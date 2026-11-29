@@ -687,6 +687,13 @@
       "when": 1795979507919,
       "tag": "0097_payday_super",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1795980666183,
+      "tag": "0098_activity_statements",
+      "breakpoints": true
     }
   ]
 }

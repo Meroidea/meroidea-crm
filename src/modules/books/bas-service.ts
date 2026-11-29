@@ -7,8 +7,8 @@ import { audit } from '@/server/audit';
 import { requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
-import { isPeriodFor, parsePeriodKey } from './bas';
-import { buildStatement } from './bas-queries';
+import { parsePeriodKey } from './bas';
+import { buildStatement, scheduledStatement } from './bas-queries';
 import { ledgerCall } from './ledger-call';
 import { formatCents } from './money';
 import type { BasSettingsInput, LodgeBasInput, SaveBasDraftInput, VoidBasInput } from './schemas';
@@ -40,13 +40,14 @@ export async function saveBasSettings(ctx: TenantContext, input: BasSettingsInpu
       ${input.reportingMethod}, ${input.paygWithholding}, ${input.paygInstalments},
       ${input.instalmentAmount}::numeric, ${input.instalmentRate}::numeric,
       ${input.fuelTaxCredits}, ${input.wineEqualisationTax}, ${input.luxuryCarTax},
-      ${input.fbtInstalments}, ${input.lodgesThroughAgent}`;
+      ${input.fbtInstalments}, ${input.lodgesThroughAgent}, ${input.paygWithholdingFrequency},
+      ${input.paygInstalmentFrequency}`;
     await tx.execute(sql`
       insert into bas_settings
         (tenant_id, gst_registered, gst_frequency, gst_basis, reporting_method, payg_withholding,
          payg_instalments, instalment_amount, instalment_rate, fuel_tax_credits,
          wine_equalisation_tax, luxury_car_tax, fbt_instalments, lodges_through_agent,
-         created_by, updated_by)
+         payg_withholding_frequency, payg_instalment_frequency, created_by, updated_by)
       values (${ctx.tenantId}, ${values}, ${ctx.userId}, ${ctx.userId})
       on conflict (tenant_id) do update set
         gst_registered = excluded.gst_registered, gst_frequency = excluded.gst_frequency,
@@ -56,7 +57,10 @@ export async function saveBasSettings(ctx: TenantContext, input: BasSettingsInpu
         fuel_tax_credits = excluded.fuel_tax_credits,
         wine_equalisation_tax = excluded.wine_equalisation_tax,
         luxury_car_tax = excluded.luxury_car_tax, fbt_instalments = excluded.fbt_instalments,
-        lodges_through_agent = excluded.lodges_through_agent, updated_by = excluded.updated_by`);
+        lodges_through_agent = excluded.lodges_through_agent,
+        payg_withholding_frequency = excluded.payg_withholding_frequency,
+        payg_instalment_frequency = excluded.payg_instalment_frequency,
+        updated_by = excluded.updated_by`);
     await audit(tx, ctx, {
       action: 'update',
       entityType: 'bas_settings',
@@ -66,7 +70,9 @@ export async function saveBasSettings(ctx: TenantContext, input: BasSettingsInpu
         gstBasis: input.gstBasis,
         reportingMethod: input.reportingMethod,
         paygWithholding: input.paygWithholding,
+        paygWithholdingFrequency: input.paygWithholdingFrequency,
         paygInstalments: input.paygInstalments,
+        paygInstalmentFrequency: input.paygInstalmentFrequency,
       },
     });
   });
@@ -76,20 +82,10 @@ export async function saveBasSettings(ctx: TenantContext, input: BasSettingsInpu
 async function draftFor(tx: Tx, ctx: TenantContext, key: string): Promise<string> {
   const range = parsePeriodKey(key);
   if (!range) throw new AppError('NOT_FOUND', 'That statement period was not found.');
-  const [settings] = (await tx.execute(sql`
-    select coalesce(b.gst_frequency, 'quarterly') as frequency,
-           coalesce(b.gst_basis, 'accrual') as basis,
-           coalesce(b.reporting_method, 'simpler') as method,
-           s.financial_year_start_month as "yearStart", s.start_date::text as "startDate"
-    from ledger_settings s left join bas_settings b on b.tenant_id = s.tenant_id
-    where s.tenant_id = ${ctx.tenantId}`)) as unknown as {
-    frequency: 'monthly' | 'quarterly' | 'annual';
-    basis: string;
-    method: string;
-    yearStart: number;
-    startDate: string;
-  }[];
-  if (!settings) throw new AppError('CONFLICT', 'Set up the books first.');
+  const [books] = (await tx.execute(
+    sql`select 1 as ok from ledger_settings where tenant_id = ${ctx.tenantId}`,
+  )) as unknown as { ok: number }[];
+  if (!books) throw new AppError('CONFLICT', 'Set up the books first.');
   const [existing] = (await tx.execute(sql`
     select id, status from bas_returns
     where tenant_id = ${ctx.tenantId} and period_start = ${range.start}::date
@@ -97,27 +93,34 @@ async function draftFor(tx: Tx, ctx: TenantContext, key: string): Promise<string
     id: string;
     status: string;
   }[];
-  if (existing) {
-    if (existing.status !== 'draft') {
-      throw new AppError('CONFLICT', 'This statement has already been lodged.');
-    }
-    return existing.id;
+  if (existing?.status === 'lodged') {
+    throw new AppError('CONFLICT', 'This statement has already been lodged.');
   }
-  if (
-    !isPeriodFor(range.start, range.end, settings.frequency, settings.yearStart) ||
-    range.end < settings.startDate
-  ) {
-    throw new AppError('NOT_FOUND', 'That statement period was not found.');
+  const scheduled = await scheduledStatement(tx, ctx, key);
+  if (!scheduled) throw new AppError('NOT_FOUND', 'That statement period was not found.');
+  const { statement, settings } = scheduled;
+  if (existing) {
+    // A draft follows the settings until it is lodged: what it carries is set again each time.
+    await tx.execute(sql`
+      update bas_returns
+      set frequency = ${statement.frequency}, form = ${statement.form},
+          withholding_from = ${statement.withholdingFrom}::date,
+          includes_instalments = ${statement.instalments}, includes_fbt = ${statement.fbt},
+          updated_by = ${ctx.userId}
+      where tenant_id = ${ctx.tenantId} and id = ${existing.id}`);
+    return existing.id;
   }
   // Two people starting the same draft at once: the live-period index lets one through.
   const created = await tx
     .execute(
       sql`
     insert into bas_returns
-      (tenant_id, period_start, period_end, frequency, basis, reporting_method, created_by,
-       updated_by)
-    values (${ctx.tenantId}, ${range.start}::date, ${range.end}::date, ${settings.frequency},
-            ${settings.basis}, ${settings.method}, ${ctx.userId}, ${ctx.userId})
+      (tenant_id, period_start, period_end, frequency, basis, reporting_method, form,
+       withholding_from, includes_instalments, includes_fbt, created_by, updated_by)
+    values (${ctx.tenantId}, ${range.start}::date, ${range.end}::date, ${statement.frequency},
+            ${settings.gstBasis}, ${settings.reportingMethod}, ${statement.form},
+            ${statement.withholdingFrom}::date, ${statement.instalments}, ${statement.fbt},
+            ${ctx.userId}, ${ctx.userId})
     returning id`,
     )
     .then(

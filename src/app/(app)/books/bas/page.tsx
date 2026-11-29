@@ -14,6 +14,7 @@ import {
   GST_FREQUENCY_LABELS,
   REPORTING_METHOD_LABELS,
   addDays,
+  statementName,
 } from '@/modules/books/bas';
 import { basOverview, type BasPeriodRow } from '@/modules/books/bas-queries';
 import { BasSettingsForm } from '@/modules/books/components/bas-tools';
@@ -21,7 +22,7 @@ import { BooksNav } from '@/modules/books/components/books-nav';
 import { formatAmount } from '@/modules/books/labels';
 import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
 
-export const metadata: Metadata = { title: 'Business Activity Statements' };
+export const metadata: Metadata = { title: 'Activity statements' };
 
 const STATUS: Record<
   BasPeriodRow['status'],
@@ -49,7 +50,7 @@ export default async function BasPage() {
   return (
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
-        title="Business Activity Statements"
+        title="Activity statements"
         description={`${GST_FREQUENCY_LABELS[settings.gstFrequency]} · ${GST_BASIS_LABELS[settings.gstBasis]} · ${REPORTING_METHOD_LABELS[settings.reportingMethod]}`}
       />
       <BooksNav current="/books/bas" />
@@ -57,7 +58,8 @@ export default async function BasPage() {
       <p className="rounded-md bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
         Meroidea works out each statement from your books, label by label, with the transactions
         behind every figure. Lodge it with the ATO in Online services for business (or through your
-        agent), then record it here: that keeps the figures and locks the period.
+        agent), then record it here: that keeps the figures, and a BAS also locks its period. With
+        monthly withholding, the months between BASs are on instalment activity statements (IAS).
       </p>
 
       {nextDue && (
@@ -66,7 +68,9 @@ export default async function BasPage() {
             <div className="flex items-start gap-3">
               <CalendarClock aria-hidden className="mt-0.5 size-5 text-primary" />
               <div>
-                <p className="font-medium">Next to lodge: {nextDue.label}</p>
+                <p className="font-medium">
+                  Next to lodge: {statementName(nextDue.form, nextDue.frequency)} {nextDue.label}
+                </p>
                 <p className="text-sm text-muted-foreground">
                   Due {formatCalendarDate(nextDue.dueDate)} ·{' '}
                   {nextDue.overdue ? (
@@ -108,7 +112,12 @@ export default async function BasPage() {
                       href={`/books/bas/${period.key}`}
                       className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 hover:bg-muted/50"
                     >
-                      <span className="min-w-0 flex-1 basis-40 font-medium">{period.label}</span>
+                      <span className="min-w-0 flex-1 basis-40 font-medium">
+                        <span className="mr-2 text-xs font-normal text-muted-foreground">
+                          {statementName(period.form, period.frequency)}
+                        </span>
+                        {period.label}
+                      </span>
                       <span className="w-40 text-sm text-muted-foreground">
                         {period.status === 'lodged' && period.lodgedOn
                           ? `Lodged ${formatCalendarDate(period.lodgedOn)}`
@@ -152,7 +161,9 @@ export default async function BasPage() {
                 gstBasis: settings.gstBasis,
                 reportingMethod: settings.reportingMethod,
                 paygWithholding: settings.paygWithholding,
+                paygWithholdingFrequency: settings.paygWithholdingFrequency ?? '',
                 paygInstalments: settings.paygInstalments,
+                paygInstalmentFrequency: settings.paygInstalmentFrequency,
                 instalmentAmount: settings.instalmentAmount ?? '',
                 instalmentRate: settings.instalmentRate ?? '',
                 fuelTaxCredits: settings.fuelTaxCredits,

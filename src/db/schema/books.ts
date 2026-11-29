@@ -441,6 +441,10 @@ export const basSettings = pgTable(
     fbtInstalments: boolean().notNull().default(false),
     /** Lodged by a registered tax or BAS agent: the agent lodgment program's due dates. */
     lodgesThroughAgent: boolean().notNull().default(false),
+    /** monthly · quarterly, or null for the usual: monthly with monthly GST, otherwise quarterly. */
+    paygWithholdingFrequency: text(),
+    /** quarterly · monthly (businesses the ATO puts on monthly instalments). */
+    paygInstalmentFrequency: text().notNull().default('quarterly'),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     createdBy: uuid(),
@@ -466,6 +470,14 @@ export const basReturns = pgTable(
     frequency: text().notNull(),
     basis: text().notNull(),
     reportingMethod: text().notNull(),
+    /** bas (GST and whatever else is due) · ias (withholding and instalments only), ADR-101. */
+    form: text().notNull().default('bas'),
+    /** PAYG withholding on this statement runs from this day to its end; null when not on it. */
+    withholdingFrom: date({ mode: 'string' }),
+    /** PAYG instalment labels are on it. */
+    includesInstalments: boolean().notNull().default(true),
+    /** FBT instalment labels are on it. */
+    includesFbt: boolean().notNull().default(true),
     /** draft · lodged */
     status: text().notNull().default('draft'),
     /** What was typed on the statement: adjustments, instalments, other taxes. */

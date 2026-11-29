@@ -1752,7 +1752,8 @@ One row per business (primary key `tenant_id`): `gst_registered`, `gst_frequency
 quarterly · annual), `gst_basis` (accrual · cash), `reporting_method` (simpler · full),
 `payg_withholding`, `payg_instalments` (none · amount · rate), `instalment_amount`,
 `instalment_rate`, `fuel_tax_credits`, `wine_equalisation_tax`, `luxury_car_tax`,
-`fbt_instalments`, `lodges_through_agent`. Absent until first saved; the app then shows quarterly,
+`fbt_instalments`, `lodges_through_agent`, `payg_withholding_frequency` (monthly · quarterly ·
+null for the usual, ADR-101), `payg_instalment_frequency` (quarterly · monthly). Absent until first saved; the app then shows quarterly,
 accrual, Simpler BAS. RLS: read `books.view`, write `books.tax`, plus the `books` feature switch.
 
 ### bas_returns 🟢 (ADR-095)
@@ -1762,7 +1763,12 @@ G18, W1–W4 outside payroll, T1–T9, 5B, 1C–1F, 6A, 6B, 7A, 7C, 7D, as text)
 `labels` (every label in whole dollars), `gst_on_sales`, `gst_on_purchases`, `payg_withheld`
 (exact cents), `net_payable` (label 9, signed, whole dollars), `currency`, `due_date`,
 `lodged_on`, `lodged_at`, `lodged_by`, `ato_reference`, `settlement_entry_id` →
-`ledger_entries`; `voided_at`, `voided_by`, `void_reason`. Unique live row per period
+`ledger_entries`; `voided_at`, `voided_by`, `void_reason`. What it carries (ADR-101): `form` (bas ·
+ias), `withholding_from` (withholding runs from this day to `period_end`, inside the period; null
+when not on it), `includes_instalments`, `includes_fbt`; rows from before were backfilled with
+withholding for their whole period. `app.bas_lodge` refuses overlapping GST periods between BASs
+and overlapping withholding between any two statements, keeps BASs in order, and moves the lock
+date only for a BAS. Unique live row per period
 (`bas_returns_live_period_key`, partial on `voided_at is null`). Sessions insert and update drafts
 only (column grants + policies `status = 'draft'`); `app.bas_returns_guard` refuses any change to a
 lodged row except voiding once. Lodging and voiding only through `app.bas_lodge` and

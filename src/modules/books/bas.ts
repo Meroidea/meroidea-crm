@@ -239,6 +239,184 @@ export function isPeriodFor(
 }
 
 // ---------------------------------------------------------------------------------------------
+// Which statement reports what (ADR-101)
+
+export type WithholdingFrequency = 'monthly' | 'quarterly';
+export type InstalmentFrequency = 'monthly' | 'quarterly';
+/** A BAS reports GST (with whatever else is due); an IAS reports withholding and instalments only. */
+export type StatementForm = 'bas' | 'ias';
+
+/** What the ATO calls a statement: a BAS, an annual GST return or an IAS. */
+export function statementName(form: StatementForm, frequency: GstFrequency): string {
+  if (form === 'ias') return 'IAS';
+  return frequency === 'annual' ? 'Annual GST return' : 'BAS';
+}
+
+export const WITHHOLDING_FREQUENCY_LABELS: Record<WithholdingFrequency, string> = {
+  monthly: 'Monthly (medium withholder: $25,001 to $1 million a year)',
+  quarterly: 'Quarterly (small withholder: $25,000 or less a year)',
+};
+
+export type ScheduleSettings = {
+  gstRegistered: boolean;
+  gstFrequency: GstFrequency;
+  paygWithholding: boolean;
+  /** Null: monthly with monthly GST, otherwise quarterly. */
+  withholdingFrequency: WithholdingFrequency | null;
+  paygInstalments: 'none' | 'amount' | 'rate';
+  instalmentFrequency: InstalmentFrequency;
+  fbtInstalments: boolean;
+};
+
+export type Statement = BasPeriod & {
+  form: StatementForm;
+  /** GST for the whole statement period. */
+  gst: boolean;
+  /** PAYG withholding from this day to the end of the statement; null when not on it. */
+  withholdingFrom: string | null;
+  /** PAYG instalment labels (T1–T11, 5A, 5B) are on it. */
+  instalments: boolean;
+  /** FBT instalment labels (6A, 6B) are on it. */
+  fbt: boolean;
+};
+
+/** How often withholding is reported: monthly GST always takes it monthly. */
+export function effectiveWithholdingFrequency(
+  settings: Pick<
+    ScheduleSettings,
+    'gstRegistered' | 'gstFrequency' | 'paygWithholding' | 'withholdingFrequency'
+  >,
+): WithholdingFrequency | null {
+  if (!settings.paygWithholding) return null;
+  if (settings.gstRegistered && settings.gstFrequency === 'monthly') return 'monthly';
+  return settings.withholdingFrequency ?? 'quarterly';
+}
+
+function monthBounds(year: number, month: number) {
+  return { start: ymd(year, month, 1), end: ymd(year, month, daysInMonth(year, month)) };
+}
+
+function quarterStart(year: number, month: number) {
+  return ymd(year, month - ((month - 1) % 3), 1);
+}
+
+/**
+ * The statements that end in one calendar month. Each obligation is due in the month its own
+ * period ends: monthly ones every month, quarterly ones in March, June, September and December.
+ * With GST due, the statement is a BAS for the GST period; otherwise an IAS covering the longest
+ * period due. So a quarterly GST reporter who withholds monthly lodges an IAS for the first two
+ * months of each quarter and a BAS for the third, carrying the quarter's GST and that month's
+ * withholding. An annual GST return stands on its own, ending with the financial year.
+ */
+export function statementsEndingIn(
+  year: number,
+  month: number,
+  settings: ScheduleSettings,
+  financialYearStartMonth: number,
+  options: { agent?: boolean } = {},
+): Statement[] {
+  const quarterEnd = month % 3 === 0;
+  const thisMonth = monthBounds(year, month);
+  const quarter = { start: quarterStart(year, month), end: thisMonth.end };
+  const statements: Statement[] = [];
+  const g = settings.gstRegistered ? settings.gstFrequency : null;
+  const w = effectiveWithholdingFrequency(settings);
+  const i = settings.paygInstalments === 'none' ? null : settings.instalmentFrequency;
+  const due = (frequency: 'monthly' | 'quarterly' | null) =>
+    frequency === 'monthly' || (frequency === 'quarterly' && quarterEnd);
+
+  if (g === 'annual') {
+    const yearEnd = shiftMonth(year, financialYearStartMonth, -1);
+    if (yearEnd.month === month) {
+      const period = periodContaining(thisMonth.start, 'annual', financialYearStartMonth, options);
+      statements.push({
+        ...period,
+        form: 'bas',
+        gst: true,
+        withholdingFrom: null,
+        instalments: false,
+        fbt: false,
+      });
+    }
+  }
+  const gstDue = g === 'monthly' || g === 'quarterly' ? due(g) : false;
+  const wDue = due(w);
+  const iDue = due(i);
+  const fbtDue = settings.fbtInstalments && quarterEnd;
+  if (!gstDue && !wDue && !iDue && !fbtDue) return statements;
+
+  let range: { start: string; end: string };
+  if (gstDue) range = g === 'monthly' ? thisMonth : quarter;
+  else {
+    const quarterly = (wDue && w === 'quarterly') || (iDue && i === 'quarterly') || fbtDue;
+    range = quarterly ? quarter : thisMonth;
+  }
+  const frequency: GstFrequency = range.start === thisMonth.start ? 'monthly' : 'quarterly';
+  statements.push({
+    key: periodKey(range.start, range.end),
+    start: range.start,
+    end: range.end,
+    label: periodLabel(frequency, range.start, range.end),
+    frequency,
+    dueDate: basDueDate(frequency, range.end, options),
+    form: gstDue ? 'bas' : 'ias',
+    gst: gstDue,
+    withholdingFrom: wDue ? (w === 'monthly' ? thisMonth.start : quarter.start) : null,
+    instalments: iDue,
+    fbt: fbtDue,
+  });
+  return statements;
+}
+
+/** Every statement ending from the month holding `from` to the month holding `to`, newest first. */
+export function statementsBetween(
+  from: string,
+  to: string,
+  settings: ScheduleSettings,
+  financialYearStartMonth: number,
+  options: { agent?: boolean; limit?: number } = {},
+): Statement[] {
+  const result: Statement[] = [];
+  const limit = options.limit ?? 60;
+  const start = parts(from);
+  let cursor = parts(to);
+  while (
+    (cursor.year > start.year || (cursor.year === start.year && cursor.month >= start.month)) &&
+    result.length < limit
+  ) {
+    const ending = statementsEndingIn(
+      cursor.year,
+      cursor.month,
+      settings,
+      financialYearStartMonth,
+      options,
+    );
+    // Newest first: when two end in the same month, the shorter one (an IAS beside the annual
+    // GST return) began later.
+    result.push(...ending.sort((a, b) => (a.start > b.start ? -1 : 1)));
+    const previous = shiftMonth(cursor.year, cursor.month, -1);
+    cursor = { year: previous.year, month: previous.month, day: 1 };
+  }
+  return result.slice(0, limit);
+}
+
+/** The statement with exactly this period under these settings, or null. */
+export function statementFor(
+  start: string,
+  end: string,
+  settings: ScheduleSettings,
+  financialYearStartMonth: number,
+  options: { agent?: boolean } = {},
+): Statement | null {
+  const { year, month } = parts(end);
+  return (
+    statementsEndingIn(year, month, settings, financialYearStartMonth, options).find(
+      (statement) => statement.start === start && statement.end === end,
+    ) ?? null
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
 // Signed cents
 
 /** Division rounded half away from zero, for signed amounts (GST on a refund rounds like a sale). */

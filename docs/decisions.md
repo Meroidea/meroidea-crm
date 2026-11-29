@@ -3244,3 +3244,45 @@ the SuperStream Alternative File Format (SAFF) file, held until it is built from
 specification rather than a vendor's description; out-of-cycle payments (due with the next regular
 payday) and changes of fund (20 days for the first contribution to a new fund) are not detected
 and need a person's judgement; working out the Super Guarantee charge on late contributions.
+
+## ADR-101 — Instalment activity statements and PAYG withholding on its own cycle
+
+**Context.** A business's obligations do not all run on its GST cycle. A medium withholder
+($25,001 to $1 million a year) reports and pays PAYG withholding monthly even when GST is
+quarterly; a business not registered for GST, or reporting GST annually, still reports
+withholding and PAYG instalments during the year. The ATO then issues an instalment activity
+statement (IAS) for the months without a BAS: with no monthly GST but monthly withholding or
+instalments, a monthly statement for the first two months of each quarter and a quarterly one for
+the third. Meroidea had one statement per GST period, so a quarterly BAS took three months of
+withholding, an annual GST return took a year of it, and a monthly BAS took the quarterly
+instalment every month.
+
+**Decision.**
+1. *A schedule, worked out per month* (`statementsEndingIn` in `bas.ts`, pure and tested). Each
+   obligation (GST, withholding, PAYG instalments, FBT instalments) is due in the month its own
+   period ends: monthly ones every month, quarterly ones at the quarter's end. With GST due, the
+   statement is a BAS for the GST period; otherwise an IAS for the longest period due. The annual
+   GST return stands alone; withholding and instalments go on IASs beside it. Monthly GST always
+   takes withholding monthly. Quarterly instalments sit on the quarter's last statement; monthly
+   instalments (a setting) on every one.
+2. *Settings*: `payg_withholding_frequency` (null keeps the usual: monthly with monthly GST,
+   otherwise quarterly) and `payg_instalment_frequency`.
+3. *Each statement keeps what it carried* (`form`, `withholding_from`, `includes_instalments`,
+   `includes_fbt`), set on its draft from the schedule and frozen at lodging, so a later change of
+   settings never rewrites a lodged statement. Withholding is worked out over its own window, with
+   late payslips (released after the previous withholding statement was lodged) carried to the next
+   statement that has withholding; GST late entries still go to the next BAS.
+4. *The database keeps each obligation reported once*: GST periods of lodged BASs never overlap,
+   withholding windows of any two lodged statements never overlap, BASs are lodged in order, and
+   only a BAS moves the lock date (an IAS reports no GST, so the books stay open for the BAS).
+5. Due dates follow the statement's own length (21st of the next month, or the quarterly dates),
+   agent dates as before. The ATO's own form for each period remains the last word on which labels
+   it carries.
+
+**Also fixed.** The GST and BAS settings form sent its parsed values to the action, which parsed
+them again and rejected the blank instalment amount and rate (already turned into null); those
+fields now parse either way.
+
+**Not done.** Large withholders (over $1 million) pay within days of each pay day by electronic
+funds transfer and report on their activity statement; Meroidea shows the monthly figures but not
+the payment cycle. Annual PAYG instalments and the GST instalment method are not modelled.

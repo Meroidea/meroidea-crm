@@ -16,6 +16,7 @@ import {
   REPORTING_METHOD_LABELS,
   VARIATION_REASONS,
   gstLabelsFor,
+  statementName,
   type BasCheck,
   type BasLabel,
 } from '@/modules/books/bas';
@@ -46,7 +47,7 @@ const PAYG_REASONS = VARIATION_REASONS.map((reason) => ({
 import { isAiConfigured } from '@/server/ai';
 import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
 
-export const metadata: Metadata = { title: 'Business Activity Statement' };
+export const metadata: Metadata = { title: 'Activity statement' };
 
 const GROUPS: { key: string; title: string }[] = [
   { key: 'G1', title: 'Taxable sales' },
@@ -84,7 +85,22 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
   const money = (value: string) => formatAmount(value, currency);
   const l = statement.labels;
   const net = Number(statement.netPayable);
-  const { settings } = statement;
+  // Only what this statement carries is shown (ADR-101): an IAS has no GST, a BAS beside monthly
+  // IASs has one month's withholding, and instalments sit on the quarter's statement.
+  const carries = statement.statement;
+  const settings = {
+    ...statement.settings,
+    gstRegistered: statement.settings.gstRegistered && carries.gst,
+    paygWithholding: statement.settings.paygWithholding && carries.withholdingFrom !== null,
+    paygInstalments: carries.instalments ? statement.settings.paygInstalments : ('none' as const),
+    fuelTaxCredits: statement.settings.fuelTaxCredits && carries.gst,
+    wineEqualisationTax: statement.settings.wineEqualisationTax && carries.gst,
+    luxuryCarTax: statement.settings.luxuryCarTax && carries.gst,
+    fbtInstalments: statement.settings.fbtInstalments && carries.fbt,
+  };
+  const name = statementName(carries.form, carries.frequency);
+  const partialWithholding =
+    carries.withholdingFrom !== null && carries.withholdingFrom !== statement.period.start;
   const blocking = statement.checks.find((check) => check.severity === 'error');
   const warnings = statement.checks.filter((check) => check.severity === 'warning').length;
 
@@ -110,7 +126,7 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
     };
   }).filter((group) => group.items.length > 0);
 
-  const manualSections = adjustmentSections(statement.settings, statement.payrollVisible);
+  const manualSections = adjustmentSections(settings, statement.payrollVisible);
 
   return (
     <div className="flex w-full max-w-5xl flex-col gap-5">
@@ -121,16 +137,18 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
         <ArrowLeft aria-hidden className="size-4" /> All statements
       </Link>
       <PageHeader
-        title={`BAS ${statement.period.label}`}
-        description={`${formatCalendarDate(statement.period.start)} – ${formatCalendarDate(statement.period.end)} · ${GST_BASIS_LABELS[statement.basis]} · due ${formatCalendarDate(statement.period.dueDate)}`}
+        title={`${name} ${statement.period.label}`}
+        description={`${formatCalendarDate(statement.period.start)} – ${formatCalendarDate(statement.period.end)}${carries.gst ? ` · ${GST_BASIS_LABELS[statement.basis]}` : ''} · due ${formatCalendarDate(statement.period.dueDate)}`}
       />
       <div className="no-print flex flex-wrap items-center gap-2">
         <Badge variant={lodged ? 'default' : statement.saved ? 'secondary' : 'outline'}>
           {lodged ? 'Lodged' : statement.saved ? 'Draft' : 'Not started'}
         </Badge>
-        <span className="text-sm text-muted-foreground">
-          {REPORTING_METHOD_LABELS[statement.reportingMethod]}
-        </span>
+        {carries.gst && (
+          <span className="text-sm text-muted-foreground">
+            {REPORTING_METHOD_LABELS[statement.reportingMethod]}
+          </span>
+        )}
         <div className="ml-auto flex gap-2">
           <PrintButton />
           {hasPermission(ctx, 'books.export') && (
@@ -156,9 +174,11 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
         <Detail label="Period">
           {formatCalendarDate(statement.period.start)} – {formatCalendarDate(statement.period.end)}
         </Detail>
-        <Detail label="GST accounting method">
-          {statement.basis === 'cash' ? 'Cash' : 'Non-cash (accruals)'}
-        </Detail>
+        {carries.gst && (
+          <Detail label="GST accounting method">
+            {statement.basis === 'cash' ? 'Cash' : 'Non-cash (accruals)'}
+          </Detail>
+        )}
         <Detail label={lodged ? 'Payment due date' : 'Form and payment due on'}>
           {formatCalendarDate(statement.period.dueDate)}
         </Detail>
@@ -229,6 +249,13 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
                 >
                   PAYG tax withheld
                 </h3>
+                {partialWithholding && carries.withholdingFrom && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    For {formatCalendarDate(carries.withholdingFrom)} to{' '}
+                    {formatCalendarDate(statement.period.end)} only: the months before were on their
+                    own IASs.
+                  </p>
+                )}
                 <dl className="divide-y">
                   {/* In the form's own order (NAT 4189). */}
                   {row('W1')}
@@ -353,8 +380,9 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
               <h2 className="font-medium">{lodged ? 'Checks' : 'Before you lodge'}</h2>
               {statement.checks.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Nothing stands out: every taxed line matches its code&apos;s rate and the GST
-                  account agrees with the statement.
+                  {carries.gst
+                    ? 'Nothing stands out: every taxed line matches its code’s rate and the GST account agrees with the statement.'
+                    : 'Nothing stands out.'}
                 </p>
               ) : (
                 <ul className="flex flex-col gap-3">
@@ -371,47 +399,49 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
         </div>
       </div>
 
-      <Card>
-        <CardContent className="flex flex-col gap-3">
-          <section aria-labelledby="worksheet-heading">
-            <h2 id="worksheet-heading" className="font-medium">
-              GST calculation worksheet
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              1A and 1B use the GST recorded on each line (the ATO&apos;s accounts method):{' '}
-              {money(statement.exact.gstOnSales)} on sales and{' '}
-              {money(statement.exact.gstOnPurchases)} on purchases, before cents are left off. The
-              worksheet&apos;s one-eleventh figures are beside them for comparison.
-            </p>
-            <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground">
-              <li>The GST amounts have been calculated using the accounts method.</li>
-              <li>Amounts for G labels are GST inclusive.</li>
-            </ul>
-            <dl className="mt-2 grid gap-x-8 sm:grid-cols-2">
-              <div className="divide-y">
-                {(['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9'] as const).map(row)}
-              </div>
-              <div className="divide-y">
-                {(
-                  [
-                    'G10',
-                    'G11',
-                    'G12',
-                    'G13',
-                    'G14',
-                    'G15',
-                    'G16',
-                    'G17',
-                    'G18',
-                    'G19',
-                    'G20',
-                  ] as const
-                ).map(row)}
-              </div>
-            </dl>
-          </section>
-        </CardContent>
-      </Card>
+      {carries.gst && (
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <section aria-labelledby="worksheet-heading">
+              <h2 id="worksheet-heading" className="font-medium">
+                GST calculation worksheet
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                1A and 1B use the GST recorded on each line (the ATO&apos;s accounts method):{' '}
+                {money(statement.exact.gstOnSales)} on sales and{' '}
+                {money(statement.exact.gstOnPurchases)} on purchases, before cents are left off. The
+                worksheet&apos;s one-eleventh figures are beside them for comparison.
+              </p>
+              <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground">
+                <li>The GST amounts have been calculated using the accounts method.</li>
+                <li>Amounts for G labels are GST inclusive.</li>
+              </ul>
+              <dl className="mt-2 grid gap-x-8 sm:grid-cols-2">
+                <div className="divide-y">
+                  {(['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9'] as const).map(row)}
+                </div>
+                <div className="divide-y">
+                  {(
+                    [
+                      'G10',
+                      'G11',
+                      'G12',
+                      'G13',
+                      'G14',
+                      'G15',
+                      'G16',
+                      'G17',
+                      'G18',
+                      'G19',
+                      'G20',
+                    ] as const
+                  ).map(row)}
+                </div>
+              </dl>
+            </section>
+          </CardContent>
+        </Card>
+      )}
 
       {!lodged && canPrepare && (
         <Card className="no-print">
@@ -499,6 +529,7 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
                 today={today}
                 periodStart={statement.period.start}
                 warnings={warnings}
+                gst={carries.gst}
                 blocked={
                   blocking
                     ? blocking.message
@@ -529,85 +560,89 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
         </Card>
       )}
 
-      <Card>
-        <CardContent className="flex flex-col gap-3">
-          <h2 className="font-medium">Transactions behind the figures</h2>
-          {groups.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No taxed transactions in this period.</p>
-          ) : (
-            groups.map((group) => (
-              <details key={group.key} className="rounded-lg border">
-                <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-2 px-3 py-2">
-                  <span className="font-medium">
-                    {group.title}{' '}
-                    <span className="text-sm font-normal text-muted-foreground">
-                      · {group.items.length}
-                    </span>
-                  </span>
-                  <span className="text-sm tabular-nums">
-                    {money(formatCentsLocal(group.gross))}
-                    {group.gst !== 0n && (
-                      <span className="text-muted-foreground">
-                        {' '}
-                        · GST {money(formatCentsLocal(group.gst))}
+      {carries.gst && (
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <h2 className="font-medium">Transactions behind the figures</h2>
+            {groups.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No taxed transactions in this period.</p>
+            ) : (
+              groups.map((group) => (
+                <details key={group.key} className="rounded-lg border">
+                  <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-2 px-3 py-2">
+                    <span className="font-medium">
+                      {group.title}{' '}
+                      <span className="text-sm font-normal text-muted-foreground">
+                        · {group.items.length}
                       </span>
-                    )}
-                  </span>
-                </summary>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="text-left text-xs text-muted-foreground">
-                      <tr>
-                        <th className="px-3 py-1 font-normal">Date</th>
-                        <th className="px-3 py-1 font-normal">Entry</th>
-                        <th className="px-3 py-1 font-normal">Account</th>
-                        <th className="px-3 py-1 font-normal">Code</th>
-                        <th className="px-3 py-1 text-right font-normal">Including GST</th>
-                        <th className="px-3 py-1 text-right font-normal">GST</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {group.items.map((item, index) => (
-                        <tr key={`${item.entryId}-${index}`}>
-                          <td className="px-3 py-1.5 whitespace-nowrap">
-                            {formatCalendarDate(item.date)}
-                            {item.late && (
-                              <Badge variant="outline" className="ml-1">
-                                Late
-                              </Badge>
-                            )}
-                          </td>
-                          <td className="px-3 py-1.5">
-                            <Link
-                              href={`/books/entries/${item.entryId}`}
-                              className="underline-offset-4 hover:underline"
-                            >
-                              #{item.entryNumber} {item.description}
-                            </Link>
-                          </td>
-                          <td className="px-3 py-1.5 whitespace-nowrap">
-                            {item.accountCode} · {item.accountName}
-                          </td>
-                          <td className="px-3 py-1.5">{item.taxCode ?? '—'}</td>
-                          <td className="px-3 py-1.5 text-right tabular-nums">
-                            {money(item.gross)}
-                          </td>
-                          <td className="px-3 py-1.5 text-right tabular-nums">{money(item.gst)}</td>
+                    </span>
+                    <span className="text-sm tabular-nums">
+                      {money(formatCentsLocal(group.gross))}
+                      {group.gst !== 0n && (
+                        <span className="text-muted-foreground">
+                          {' '}
+                          · GST {money(formatCentsLocal(group.gst))}
+                        </span>
+                      )}
+                    </span>
+                  </summary>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="text-left text-xs text-muted-foreground">
+                        <tr>
+                          <th className="px-3 py-1 font-normal">Date</th>
+                          <th className="px-3 py-1 font-normal">Entry</th>
+                          <th className="px-3 py-1 font-normal">Account</th>
+                          <th className="px-3 py-1 font-normal">Code</th>
+                          <th className="px-3 py-1 text-right font-normal">Including GST</th>
+                          <th className="px-3 py-1 text-right font-normal">GST</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </details>
-            ))
-          )}
-          {statement.itemsTruncated && (
-            <p className="text-xs text-muted-foreground">
-              Only the first 3,000 lines are listed; the labels include every line.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+                      </thead>
+                      <tbody className="divide-y">
+                        {group.items.map((item, index) => (
+                          <tr key={`${item.entryId}-${index}`}>
+                            <td className="px-3 py-1.5 whitespace-nowrap">
+                              {formatCalendarDate(item.date)}
+                              {item.late && (
+                                <Badge variant="outline" className="ml-1">
+                                  Late
+                                </Badge>
+                              )}
+                            </td>
+                            <td className="px-3 py-1.5">
+                              <Link
+                                href={`/books/entries/${item.entryId}`}
+                                className="underline-offset-4 hover:underline"
+                              >
+                                #{item.entryNumber} {item.description}
+                              </Link>
+                            </td>
+                            <td className="px-3 py-1.5 whitespace-nowrap">
+                              {item.accountCode} · {item.accountName}
+                            </td>
+                            <td className="px-3 py-1.5">{item.taxCode ?? '—'}</td>
+                            <td className="px-3 py-1.5 text-right tabular-nums">
+                              {money(item.gross)}
+                            </td>
+                            <td className="px-3 py-1.5 text-right tabular-nums">
+                              {money(item.gst)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              ))
+            )}
+            {statement.itemsTruncated && (
+              <p className="text-xs text-muted-foreground">
+                Only the first 3,000 lines are listed; the labels include every line.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
       <p className="border-t pt-3 text-xs text-muted-foreground">
         Prepared in Meroidea from the business&apos;s books for its records. This is not the
         ATO&apos;s form and cannot be lodged on paper: lodge online through Online services for

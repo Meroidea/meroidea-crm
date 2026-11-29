@@ -291,19 +291,25 @@ export type BillPaymentInput = z.output<typeof billPaymentSchema>;
 export type BillCreditInput = z.output<typeof billCreditSchema>;
 
 /** GST and BAS settings (ADR-095). */
-const rate = z
-  .string()
-  .trim()
-  .regex(/^(\d{1,3}(\.\d{1,2})?)?$/, 'Use a rate like 4.5')
-  .refine((value) => value === '' || Number(value) <= 100, 'A rate is at most 100')
-  .optional()
-  .transform((value) => value || null);
-const amountOrNone = z
-  .string()
-  .trim()
-  .regex(/^(\d{1,12}(\.\d{1,2})?)?$/, 'Use an amount like 1200.00')
-  .optional()
-  .transform((value) => value || null);
+// Blank becomes null. A form sends its parsed values to the action, which parses them again, so
+// null must parse too.
+const rate = z.preprocess(
+  (value) => value ?? '',
+  z
+    .string()
+    .trim()
+    .regex(/^(\d{1,3}(\.\d{1,2})?)?$/, 'Use a rate like 4.5')
+    .refine((value) => value === '' || Number(value) <= 100, 'A rate is at most 100')
+    .transform((value) => value || null),
+);
+const amountOrNone = z.preprocess(
+  (value) => value ?? '',
+  z
+    .string()
+    .trim()
+    .regex(/^(\d{1,12}(\.\d{1,2})?)?$/, 'Use an amount like 1200.00')
+    .transform((value) => value || null),
+);
 
 export const basSettingsSchema = z.object({
   gstRegistered: z.boolean(),
@@ -311,7 +317,14 @@ export const basSettingsSchema = z.object({
   gstBasis: z.enum(['accrual', 'cash']),
   reportingMethod: z.enum(['simpler', 'full']),
   paygWithholding: z.boolean(),
+  /** Null: the usual (monthly with monthly GST, otherwise quarterly), ADR-101. */
+  paygWithholdingFrequency: z
+    .enum(['monthly', 'quarterly', ''])
+    .nullable()
+    .default(null)
+    .transform((value) => value || null),
   paygInstalments: z.enum(['none', 'amount', 'rate']),
+  paygInstalmentFrequency: z.enum(['monthly', 'quarterly']).default('quarterly'),
   instalmentAmount: amountOrNone,
   instalmentRate: rate,
   fuelTaxCredits: z.boolean(),

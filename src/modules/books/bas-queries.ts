@@ -12,12 +12,12 @@ import {
   computeBas,
   EMPTY_MANUAL,
   itemFromLedgerLine,
-  isPeriodFor,
   labelsToStrings,
   parsePeriodKey,
   periodContaining,
   periodKey,
-  periodsBetween,
+  statementFor,
+  statementsBetween,
   addDays,
   type BasCheck,
   type BasItem,
@@ -29,8 +29,13 @@ import {
   type GLabel,
   type GstBasis,
   type GstFrequency,
+  type InstalmentFrequency,
   type LedgerTaxLine,
   type ReportingMethod,
+  type ScheduleSettings,
+  type Statement,
+  type StatementForm,
+  type WithholdingFrequency,
 } from './bas';
 import { formatCents, parseCents, toCents } from './money';
 import type { AccountType, TaxAppliesTo, TaxKind } from './packs';
@@ -49,7 +54,9 @@ export type BasSettingsView = {
   gstBasis: GstBasis;
   reportingMethod: ReportingMethod;
   paygWithholding: boolean;
+  paygWithholdingFrequency: WithholdingFrequency | null;
   paygInstalments: 'none' | 'amount' | 'rate';
+  paygInstalmentFrequency: InstalmentFrequency;
   instalmentAmount: string | null;
   instalmentRate: string | null;
   fuelTaxCredits: boolean;
@@ -66,7 +73,9 @@ const DEFAULT_SETTINGS: BasSettingsView = {
   gstBasis: 'accrual',
   reportingMethod: 'simpler',
   paygWithholding: false,
+  paygWithholdingFrequency: null,
   paygInstalments: 'none',
+  paygInstalmentFrequency: 'quarterly',
   instalmentAmount: null,
   instalmentRate: null,
   fuelTaxCredits: false,
@@ -86,7 +95,9 @@ async function readSettings(tx: Tx, ctx: TenantContext): Promise<BasSettingsView
            instalment_amount::text as "instalmentAmount", instalment_rate::text as "instalmentRate",
            fuel_tax_credits as "fuelTaxCredits", wine_equalisation_tax as "wineEqualisationTax",
            luxury_car_tax as "luxuryCarTax", fbt_instalments as "fbtInstalments",
-           lodges_through_agent as "lodgesThroughAgent"
+           lodges_through_agent as "lodgesThroughAgent",
+           payg_withholding_frequency as "paygWithholdingFrequency",
+           payg_instalment_frequency as "paygInstalmentFrequency"
     from bas_settings where tenant_id = ${ctx.tenantId}`)) as unknown as Omit<
     BasSettingsView,
     'saved'
@@ -109,6 +120,19 @@ export async function getBasSettings(ctx: TenantContext): Promise<BasSettingsVie
   return withRls(ctx, (tx) => readSettings(tx, ctx));
 }
 
+/** Which statements the business lodges, and what each carries (ADR-101). */
+export function scheduleOf(settings: BasSettingsView): ScheduleSettings {
+  return {
+    gstRegistered: settings.gstRegistered,
+    gstFrequency: settings.gstFrequency,
+    paygWithholding: settings.paygWithholding,
+    withholdingFrequency: settings.paygWithholdingFrequency,
+    paygInstalments: settings.paygInstalments,
+    instalmentFrequency: settings.paygInstalmentFrequency,
+    fbtInstalments: settings.fbtInstalments,
+  };
+}
+
 export function registrationsOf(settings: BasSettingsView): BasRegistrations {
   return {
     gst: settings.gstRegistered,
@@ -127,6 +151,10 @@ type ReturnRow = {
   frequency: GstFrequency;
   basis: GstBasis;
   reportingMethod: ReportingMethod;
+  form: StatementForm;
+  withholdingFrom: string | null;
+  includesInstalments: boolean;
+  includesFbt: boolean;
   status: 'draft' | 'lodged';
   manual: Partial<Record<keyof BasManualValues, string | null>>;
   notes: string | null;
@@ -148,7 +176,9 @@ type ReturnRow = {
 
 const RETURN_COLUMNS = sql`
   r.id, r.period_start::text as "periodStart", r.period_end::text as "periodEnd", r.frequency,
-  r.basis, r.reporting_method as "reportingMethod", r.status, r.manual, r.notes, r.labels,
+  r.basis, r.reporting_method as "reportingMethod", r.form,
+  r.withholding_from::text as "withholdingFrom", r.includes_instalments as "includesInstalments",
+  r.includes_fbt as "includesFbt", r.status, r.manual, r.notes, r.labels,
   r.gst_on_sales::text as "gstOnSales", r.gst_on_purchases::text as "gstOnPurchases",
   r.payg_withheld::text as "paygWithheld", r.net_payable::text as "netPayable",
   r.due_date::text as "dueDate", r.lodged_on::text as "lodgedOn", r.lodged_at as "lodgedAt",
@@ -166,6 +196,8 @@ const asDate = (value: Date | string | null | undefined): Date | null =>
 
 export type BasPeriodRow = {
   key: string;
+  form: StatementForm;
+  frequency: GstFrequency;
   label: string;
   start: string;
   end: string;
@@ -205,13 +237,20 @@ export async function basOverview(ctx: TenantContext): Promise<BasOverview | nul
       limit 200`)) as unknown as ReturnRow[];
 
     const options = { agent: settings.lodgesThroughAgent, limit: 40 };
-    const periods = periodsBetween(
+    // Up to the end of the running quarter (or year, for an annual return), leaving out any
+    // statement that has not begun: the running BAS shows as in progress, next month's IAS not.
+    const schedule = scheduleOf(settings);
+    const horizon =
+      schedule.gstRegistered && schedule.gstFrequency === 'annual'
+        ? periodContaining(today, 'annual', basics.financialYearStartMonth).end
+        : periodContaining(today, 'quarterly', basics.financialYearStartMonth).end;
+    const periods = statementsBetween(
       basics.startDate,
-      today,
-      settings.gstFrequency,
+      horizon,
+      schedule,
       basics.financialYearStartMonth,
       options,
-    );
+    ).filter((period) => period.start <= today);
     const rows: BasPeriodRow[] = periods.map((period) => {
       const saved = returns.find(
         (r) => r.periodStart === period.start && r.periodEnd === period.end,
@@ -219,6 +258,8 @@ export async function basOverview(ctx: TenantContext): Promise<BasOverview | nul
       const ended = period.end < today;
       return {
         key: period.key,
+        form: period.form,
+        frequency: period.frequency,
         label: period.label,
         start: period.start,
         end: period.end,
@@ -248,6 +289,8 @@ export async function basOverview(ctx: TenantContext): Promise<BasOverview | nul
       );
       rows.push({
         key: periodKey(saved.periodStart, saved.periodEnd),
+        form: saved.form,
+        frequency: saved.frequency,
         label: period.label,
         start: saved.periodStart,
         end: saved.periodEnd,
@@ -552,6 +595,11 @@ export type BasStatementItem = {
 
 export type BasStatement = {
   period: { key: string; label: string; start: string; end: string; dueDate: string };
+  /** What this statement carries (ADR-101). */
+  statement: Pick<
+    Statement,
+    'form' | 'frequency' | 'gst' | 'withholdingFrom' | 'instalments' | 'fbt'
+  >;
   settings: BasSettingsView;
   basis: GstBasis;
   reportingMethod: ReportingMethod;
@@ -590,6 +638,48 @@ export type BasStatement = {
 const ITEM_LIMIT = 3000;
 
 /**
+ * The statement a period key names under the business's current settings, for starting or
+ * lodging a draft; null when the period is not one of its statements.
+ */
+export async function scheduledStatement(
+  tx: Tx,
+  ctx: TenantContext,
+  key: string,
+): Promise<{ statement: Statement; settings: BasSettingsView } | null> {
+  const range = parsePeriodKey(key);
+  if (!range) return null;
+  const basics = await readBasics(tx, ctx);
+  if (!basics) return null;
+  const settings = await readSettings(tx, ctx);
+  const statement = statementFor(
+    range.start,
+    range.end,
+    scheduleOf(settings),
+    basics.financialYearStartMonth,
+    { agent: settings.lodgesThroughAgent },
+  );
+  if (!statement || range.end < basics.startDate) return null;
+  return { statement, settings };
+}
+
+/** A lodged statement as it was lodged, whatever the settings say now. */
+function lodgedStatement(row: ReturnRow, financialYearStartMonth: number): Statement {
+  const period = periodContaining(row.periodStart, row.frequency, financialYearStartMonth);
+  return {
+    ...period,
+    key: periodKey(row.periodStart, row.periodEnd),
+    start: row.periodStart,
+    end: row.periodEnd,
+    dueDate: row.dueDate ?? period.dueDate,
+    form: row.form,
+    gst: row.form === 'bas',
+    withholdingFrom: row.withholdingFrom,
+    instalments: row.includesInstalments,
+    fbt: row.includesFbt,
+  };
+}
+
+/**
  * Works out one statement inside a transaction: the page shows it, and lodging records exactly
  * what this returns, in the same transaction that locks the period.
  */
@@ -617,29 +707,53 @@ export async function buildStatement(
   const saved = all.find((row) => !row.voidedAt) ?? null;
   const lodged = saved?.status === 'lodged' ? saved : null;
 
-  // A period must be one of the business's own, or one it lodged before changing frequency.
-  const frequency = saved?.frequency ?? settings.gstFrequency;
-  if (!isPeriodFor(range.start, range.end, frequency, basics.financialYearStartMonth)) return null;
+  // The statement as the business's settings make it; a lodged one keeps what it was lodged as,
+  // so a change of settings never rewrites history (ADR-101).
+  const statement = lodged
+    ? lodgedStatement(lodged, basics.financialYearStartMonth)
+    : statementFor(range.start, range.end, scheduleOf(settings), basics.financialYearStartMonth, {
+        agent: settings.lodgesThroughAgent,
+      });
+  if (!statement) return null;
   if (range.end < basics.startDate) return null;
-  const period = periodContaining(range.start, frequency, basics.financialYearStartMonth, {
-    agent: settings.lodgesThroughAgent,
-  });
 
-  const [previous] = (await tx.execute(sql`
-    select r.period_end::text as "periodEnd", r.lodged_at as "lodgedAt"
-    from bas_returns r
-    where r.tenant_id = ${ctx.tenantId} and r.status = 'lodged' and r.voided_at is null
-      and r.period_end < ${range.start}::date
-    order by r.period_end desc limit 1`)) as unknown as { periodEnd: string; lodgedAt: Date }[];
-  // Late entries belong to the statement straight after the lodged one they were dated in.
-  const follows = previous && addDays(previous.periodEnd, 1) === range.start;
-  const window: Window = {
-    from: range.start,
-    to: range.end,
-    asOf: lodged?.lodgedAt ?? new Date(),
-    since: follows ? asDate(previous.lodgedAt) : null,
-    lateUntil: follows ? previous.periodEnd : null,
+  // Late entries belong to the statement straight after the lodged one they were dated in: for
+  // GST, the BAS before; for withholding, whichever statement last carried it.
+  const [previousGst] = statement.gst
+    ? ((await tx.execute(sql`
+        select r.period_end::text as "periodEnd", r.lodged_at as "lodgedAt"
+        from bas_returns r
+        where r.tenant_id = ${ctx.tenantId} and r.status = 'lodged' and r.voided_at is null
+          and r.form = 'bas' and r.period_end < ${range.start}::date
+        order by r.period_end desc limit 1`)) as unknown as { periodEnd: string; lodgedAt: Date }[])
+    : [];
+  const [previousWithholding] = statement.withholdingFrom
+    ? ((await tx.execute(sql`
+        select r.period_end::text as "periodEnd", r.lodged_at as "lodgedAt"
+        from bas_returns r
+        where r.tenant_id = ${ctx.tenantId} and r.status = 'lodged' and r.voided_at is null
+          and r.withholding_from is not null
+          and r.period_end < ${statement.withholdingFrom}::date
+        order by r.period_end desc limit 1`)) as unknown as { periodEnd: string; lodgedAt: Date }[])
+    : [];
+  const asOf = lodged?.lodgedAt ?? new Date();
+  const windowAfter = (
+    from: string,
+    previous: { periodEnd: string; lodgedAt: Date } | undefined,
+  ): Window => {
+    const follows = previous !== undefined && addDays(previous.periodEnd, 1) === from;
+    return {
+      from,
+      to: range.end,
+      asOf,
+      since: follows ? asDate(previous.lodgedAt) : null,
+      lateUntil: follows ? previous.periodEnd : null,
+    };
   };
+  const window = windowAfter(range.start, previousGst);
+  const withholdingWindow = statement.withholdingFrom
+    ? windowAfter(statement.withholdingFrom, previousWithholding)
+    : null;
   const basis = lodged?.basis ?? settings.gstBasis;
   const reportingMethod = lodged?.reportingMethod ?? settings.reportingMethod;
   const payrollVisible = hasPermission(ctx, 'books.view_payroll');
@@ -653,19 +767,33 @@ export async function buildStatement(
   const accounts = new Map(accountRows.map((row) => [row.id, row]));
   const taxCodes = new Map(taxRows.map((row) => [row.id, row]));
 
-  const items =
-    basis === 'cash'
+  const items = !statement.gst
+    ? []
+    : basis === 'cash'
       ? await cashItems(tx, ctx, window, accounts, taxCodes)
       : await accrualItems(tx, ctx, window);
-  const movement = basis === 'accrual' ? await gstAccountMovement(tx, ctx, window) : null;
+  const movement =
+    statement.gst && basis === 'accrual' ? await gstAccountMovement(tx, ctx, window) : null;
+  const withholds = settings.paygWithholding && withholdingWindow !== null;
   const payroll =
-    settings.paygWithholding && payrollVisible ? await payrollTotals(tx, window) : null;
+    withholds && payrollVisible && withholdingWindow
+      ? await payrollTotals(tx, withholdingWindow)
+      : null;
 
+  const registrations = registrationsOf(settings);
+  const manual = manualInputs(saved?.manual ?? null, settings);
   const result = computeBas({
     items,
     payroll,
-    manual: manualInputs(saved?.manual ?? null, settings),
-    registrations: registrationsOf(settings),
+    manual: statement.instalments ? manual : { ...manual, instalmentOption: 'none' },
+    registrations: {
+      gst: statement.gst && registrations.gst,
+      paygWithholding: withholds,
+      fuelTaxCredits: statement.gst && registrations.fuelTaxCredits,
+      wineEqualisationTax: statement.gst && registrations.wineEqualisationTax,
+      luxuryCarTax: statement.gst && registrations.luxuryCarTax,
+      fbtInstalments: statement.fbt && registrations.fbtInstalments,
+    },
     basis,
     gstAccountMovement: movement,
   });
@@ -683,15 +811,26 @@ export async function buildStatement(
     for (const label of ['W1', 'W2', 'W5', '4'] as const) labels[label] = '';
   }
 
-  const previousUnlodged = Boolean(previous) && !follows && !lodged;
+  const lateWindow = statement.gst ? window : withholdingWindow;
+  const previousLodged = statement.gst ? previousGst : previousWithholding;
+  const previousUnlodged =
+    !lodged && previousLodged !== undefined && lateWindow !== null && lateWindow.since === null;
 
   return {
     period: {
-      key: period.key,
-      label: period.label,
-      start: period.start,
-      end: period.end,
-      dueDate: lodged?.dueDate ?? period.dueDate,
+      key: statement.key,
+      label: statement.label,
+      start: statement.start,
+      end: statement.end,
+      dueDate: lodged?.dueDate ?? statement.dueDate,
+    },
+    statement: {
+      form: statement.form,
+      frequency: statement.frequency,
+      gst: statement.gst,
+      withholdingFrom: statement.withholdingFrom,
+      instalments: statement.instalments,
+      fbt: statement.fbt,
     },
     settings,
     basis,
@@ -741,7 +880,9 @@ export async function buildStatement(
     itemsTruncated: result.items.length > ITEM_LIMIT,
     payrollVisible,
     late:
-      window.since && window.lateUntil ? { since: window.since, until: window.lateUntil } : null,
+      lateWindow?.since && lateWindow.lateUntil
+        ? { since: lateWindow.since, until: lateWindow.lateUntil }
+        : null,
     voided: all
       .filter((row) => row.voidedAt)
       .map((row) => ({

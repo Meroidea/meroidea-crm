@@ -22,9 +22,11 @@ import {
   GST_BASIS_LABELS,
   GST_FREQUENCY_LABELS,
   REPORTING_METHOD_LABELS,
+  WITHHOLDING_FREQUENCY_LABELS,
   type GstBasis,
   type GstFrequency,
   type ReportingMethod,
+  type WithholdingFrequency,
 } from '../bas';
 import { basSettingsSchema, type BasManualValues, type BasSettingsFormValues } from '../schemas';
 
@@ -60,6 +62,7 @@ export function BasSettingsForm({ defaults }: { defaults: BasSettingsFormValues 
   const instalments = useWatch({ control, name: 'paygInstalments' });
   const frequency = useWatch({ control, name: 'gstFrequency' });
   const basis = useWatch({ control, name: 'gstBasis' });
+  const withholding = useWatch({ control, name: 'paygWithholding' });
   return (
     <form
       noValidate
@@ -138,6 +141,25 @@ export function BasSettingsForm({ defaults }: { defaults: BasSettingsFormValues 
           hint="Wages and tax withheld come from released payslips"
           {...register('paygWithholding')}
         />
+        {withholding && frequency !== 'monthly' && (
+          <Field
+            name="paygWithholdingFrequency"
+            label="PAYG withholding reported"
+            hint="Monthly withholding puts the first two months of each quarter on an IAS, and the third on the BAS"
+          >
+            <NativeSelect
+              {...fieldA11y('paygWithholdingFrequency')}
+              {...register('paygWithholdingFrequency')}
+            >
+              <option value="">Quarterly, with GST (usual)</option>
+              {(Object.keys(WITHHOLDING_FREQUENCY_LABELS) as WithholdingFrequency[]).map((key) => (
+                <option key={key} value={key}>
+                  {WITHHOLDING_FREQUENCY_LABELS[key]}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+        )}
         <div className="grid gap-3 sm:grid-cols-3">
           <Field name="paygInstalments" label="PAYG instalments">
             <NativeSelect {...fieldA11y('paygInstalments')} {...register('paygInstalments')}>
@@ -146,6 +168,21 @@ export function BasSettingsForm({ defaults }: { defaults: BasSettingsFormValues 
               <option value="rate">Option 2: income × rate (T1 × T2)</option>
             </NativeSelect>
           </Field>
+          {instalments !== 'none' && (
+            <Field
+              name="paygInstalmentFrequency"
+              label="Instalments paid"
+              hint="Quarterly unless the ATO put you on monthly instalments"
+            >
+              <NativeSelect
+                {...fieldA11y('paygInstalmentFrequency')}
+                {...register('paygInstalmentFrequency')}
+              >
+                <option value="quarterly">Quarterly</option>
+                <option value="monthly">Monthly</option>
+              </NativeSelect>
+            </Field>
+          )}
           {instalments === 'amount' && (
             <Field
               name="instalmentAmount"
@@ -323,6 +360,7 @@ export function LodgeBasForm({
   periodStart,
   warnings,
   blocked,
+  gst = true,
 }: {
   periodKey: string;
   expectedNet: string;
@@ -330,6 +368,8 @@ export function LodgeBasForm({
   periodStart: string;
   warnings: number;
   blocked: string | null;
+  /** A BAS (GST) locks the books; an IAS does not (ADR-101). */
+  gst?: boolean;
 }) {
   const { run, error, isPending } = useActionRunner();
   const [lodgedOn, setLodgedOn] = useState(today);
@@ -405,14 +445,15 @@ export function LodgeBasForm({
           warnings > 0
             ? `I have looked at the ${warnings} warning${warnings === 1 ? '' : 's'}. `
             : ''
-        }These are the figures lodged with the ATO, and the tax invoice requirements have been met`}
+        }These are the figures lodged with the ATO${gst ? ', and the tax invoice requirements have been met' : ''}`}
         hint="As the form's declaration says: the information is true and correct, and the person lodging was authorised to make it."
         checked={acknowledged}
         onChange={(event) => setAcknowledged(event.target.checked)}
       />
       <p className="text-xs text-muted-foreground">
-        Recording locks the books up to the period&apos;s last day. Anything entered into it later
-        by the person who manages the books appears on the next statement.
+        {gst
+          ? 'Recording locks the books up to the period’s last day. Anything entered into it later by the person who manages the books appears on the next statement.'
+          : 'An IAS reports no GST, so recording it leaves the books open for the BAS. A payslip released into this period later appears on the next statement with withholding.'}
       </p>
       <ErrorNote error={error} />
       <div>
