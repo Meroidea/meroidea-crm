@@ -23,6 +23,7 @@ import { AwardRatesRefresh } from '@/modules/hiring/components/award-rates-refre
 import { ContractActions } from '@/modules/hiring/components/contract-actions';
 import { ContractBody } from '@/modules/hiring/components/contract-body';
 import { PayrollCard } from '@/modules/hiring/components/payroll-card';
+import { StpDetailsForm } from '@/modules/hiring/components/stp-details';
 import { InviteMember } from '@/modules/access/components/team-tools';
 import { listRoleOptions } from '@/modules/access/queries';
 import { listActiveMembers } from '@/modules/members/queries';
@@ -35,7 +36,7 @@ import {
 } from '@/modules/hiring/components/profile-tools';
 import { getEmployee } from '@/modules/hiring/queries';
 import { employeeIdSchema } from '@/modules/hiring/schemas';
-import { listDepartments, listStaff } from '@/modules/hiring/staff-queries';
+import { getEmployeeStp, listDepartments, listStaff } from '@/modules/hiring/staff-queries';
 import { profileParamsSchema, type ProfileSection } from '@/modules/hiring/staff-schemas';
 import type { ContractStatus } from '@/modules/hiring/types';
 import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
@@ -110,11 +111,12 @@ export default async function StaffProfilePage({ params, searchParams }: PagePro
 
   const section = profileParamsSchema.parse(await searchParams).section ?? 'personal';
   const canInvite = hasPermission(ctx, 'users.manage');
-  const [departments, staff, members, roleOptions] = await Promise.all([
+  const [departments, staff, members, roleOptions, stp] = await Promise.all([
     listDepartments(ctx),
     listStaff(ctx, { view: 'all' }),
     listActiveMembers(ctx),
     canInvite ? listRoleOptions(ctx) : [],
+    section === 'payroll' ? getEmployeeStp(ctx, employee.id) : null,
   ]);
   const today = zonedToday(ctx.tenant.timezone);
   const { contract } = employee;
@@ -489,6 +491,29 @@ export default async function StaffProfilePage({ params, searchParams }: PagePro
               </p>
             ))}
 
+          {section === 'payroll' && stp && !contractor && (
+            <section className="mb-8 flex flex-col gap-4" aria-labelledby="stp-heading">
+              <div className="space-y-1">
+                <h2 id="stp-heading" className="text-lg font-semibold">
+                  Single Touch Payroll details
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  What payroll reports to the ATO about {displayName}
+                  {stp.status.basis ? ` · basis ${stp.status.basis}` : ''}
+                  {stp.status.taxTreatment ? ` · tax treatment ${stp.status.taxTreatment}` : ''}.
+                </p>
+              </div>
+              {stp.status.missing.length > 0 && (
+                <Warnings title="Still needed for STP" items={stp.status.missing} />
+              )}
+              <StpDetailsForm
+                defaults={{ id: employee.id, ...stp.values }}
+                derivedBasis={stp.status.basis}
+                derivedTaxTreatment={stp.status.taxTreatment}
+                canSeeTax={stp.canSeeTax}
+              />
+            </section>
+          )}
           {section === 'payroll' && (
             <div className="flex flex-col gap-5">
               <h2 className="text-lg font-semibold">Payroll details</h2>

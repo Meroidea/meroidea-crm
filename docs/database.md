@@ -1711,6 +1711,20 @@ a bill with a live payment or credit cannot be voided. RLS: read `books.view`, w
 `books.record`, plus the `books` feature switch. Posted by `app.ledger_post_bill_document(kind, id,
 event)`.
 
+### Payroll for STP Phase 2 (ADR-097)
+`payslips` adds `tax_manual` (tax typed by hand is kept when pay items change),
+`salary_sacrifice_super`, `salary_sacrifice_other` and `post_tax_deductions`;
+`payslips_amounts_sane` now holds net = gross − salary sacrifice − tax − deductions, never below
+zero. Pay items live in `payslips.lines` with `stpCode`, `leaveKind` and `manual`. `employees`
+adds `address_line1`, `address_line2`, `address_suburb`, `address_state` (NSW … ACT, OTH),
+`address_postcode`, `address_country`, `employment_basis` (F, P, C, L, V, D, N or null to follow
+the contract), `income_type` (SAW default), `income_country`, `tax_treatment_code` (six
+characters, or null to follow the TFN declaration) and `cessation_type` (V, I, D, R, F, C, T), each
+with a check constraint. `app.ledger_payslip_released` posts salary sacrifice to super payable and
+other deductions to `payroll_deductions` (827); `app.bas_payroll_totals(from, to, late_until,
+since, as_of)` (`books.view_payroll`) gives W1 (gross less salary sacrifice) and W2 from released
+payslips.
+
 ### bas_settings 🟢 (ADR-095)
 One row per business (primary key `tenant_id`): `gst_registered`, `gst_frequency` (monthly ·
 quarterly · annual), `gst_basis` (accrual · cash), `reporting_method` (simpler · full),

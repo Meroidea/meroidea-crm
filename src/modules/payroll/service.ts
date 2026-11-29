@@ -37,6 +37,7 @@ import { withRls, type Tx } from '@/server/db/with-rls';
 import type { AuthoriseRosterInput } from './schemas';
 import { payslipLinesFor, type WorkedShift } from './lines';
 import { payslipEmail } from './notify';
+import { suggestAllowanceType } from './stp';
 import { withholdingFor, type Withholding } from './payg';
 import type { PayslipShift, SkippedPerson } from './types';
 
@@ -342,7 +343,10 @@ export async function authoriseRoster(
         employer: employerSnapshot(ctx.tenant),
         employmentType: contract.employmentType,
         classification: contract.classification,
-        lines: pay.lines,
+        // Allowances get the ATO category their name suggests; the person can correct it.
+        lines: pay.lines.map((line) =>
+          line.kind === 'allowance' ? { ...line, stpCode: suggestAllowanceType(line.title) } : line,
+        ),
         superFundName: declaration?.superFundName ?? null,
         currency: contract.currency,
         shifts: entry.shifts,
@@ -460,7 +464,9 @@ export async function setTaxWithheld(
       .update(payslips)
       .set({
         taxWithheld: input.taxWithheld,
-        net: sql`${payslips.gross} - ${input.taxWithheld}::numeric`,
+        // Typed by hand, so adding pay items later keeps it (ADR-097).
+        taxManual: true,
+        net: sql`${payslips.gross} - ${payslips.salarySacrificeSuper} - ${payslips.salarySacrificeOther} - ${input.taxWithheld}::numeric - ${payslips.postTaxDeductions}`,
         updatedBy: ctx.userId,
       })
       .where(
@@ -468,14 +474,14 @@ export async function setTaxWithheld(
           eq(payslips.tenantId, ctx.tenantId),
           eq(payslips.id, input.id),
           eq(payslips.status, 'draft'),
-          sql`${input.taxWithheld}::numeric <= ${payslips.gross}`,
+          sql`${input.taxWithheld}::numeric <= ${payslips.gross} - ${payslips.salarySacrificeSuper} - ${payslips.salarySacrificeOther} - ${payslips.postTaxDeductions}`,
         ),
       )
       .returning({ id: payslips.id });
     if (!updated) {
       throw new AppError('VALIDATION', 'That could not be saved.', {
         taxWithheld: [
-          'Tax cannot be more than gross pay, and a released payslip cannot be changed',
+          'Tax cannot be more than the pay left after salary sacrifice and deductions, and a released payslip cannot be changed',
         ],
       });
     }

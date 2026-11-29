@@ -92,6 +92,27 @@ export const employees = pgTable(
     emergencyContactRelationship: text(),
     emergencyContactPhone: text(),
     departmentId: uuid(),
+    /**
+     * The address in parts, as Single Touch Payroll reports it (ADR-097). `address` above stays
+     * as the person typed it.
+     */
+    addressLine1: text(),
+    addressLine2: text(),
+    addressSuburb: text(),
+    /** NSW, VIC, QLD, SA, WA, TAS, NT, ACT, or OTH outside Australia. */
+    addressState: text(),
+    addressPostcode: text(),
+    addressCountry: char({ length: 2 }).notNull().default('AU'),
+    /** F, P, C, L, V, D or N; null means it follows the contract's employment type. */
+    employmentBasis: text(),
+    /** SAW unless the person is a working holiday maker, closely held payee, and so on. */
+    incomeType: text().notNull().default('SAW'),
+    /** The country for income types that need one (working holiday makers, foreign income). */
+    incomeCountry: char({ length: 2 }),
+    /** A tax treatment code chosen by a person; null means it follows the TFN declaration. */
+    taxTreatmentCode: text(),
+    /** Why employment ended, for STP: V, I, D, R, F, C or T. */
+    cessationType: text(),
     /** Last day of employment, set when status becomes 'ended'. */
     endedOn: date({ mode: 'string' }),
     endReason: text(),

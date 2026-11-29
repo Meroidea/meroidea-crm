@@ -39,6 +39,10 @@ export type PayslipDetail = PayslipRow & {
   classification: string | null;
   /** What the pay is made up of. Empty on payslips made before lines were kept. */
   lines: PayslipLine[];
+  /** Before tax (salary sacrifice) and after it (union fees, child support, …). ADR-097. */
+  salarySacrificeSuper: string;
+  salarySacrificeOther: string;
+  postTaxDeductions: string;
   yearToDate: YearToDate;
 };
 

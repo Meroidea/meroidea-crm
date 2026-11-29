@@ -484,22 +484,19 @@ async function gstAccountMovement(tx: Tx, ctx: TenantContext, window: Window): P
   return toCents(row?.movement);
 }
 
-/** Gross wages and PAYG withheld from released payslips paid in the window. */
-async function payrollTotals(
-  tx: Tx,
-  ctx: TenantContext,
-  window: Window,
-): Promise<{ gross: bigint; withheld: bigint }> {
+/**
+ * W1 and W2 from released payslips paid in the window (ADR-097): W1 is gross less salary
+ * sacrifice, as the ATO requires, so it comes from the payslips rather than the wages account.
+ */
+async function payrollTotals(tx: Tx, window: Window): Promise<{ gross: bigint; withheld: bigint }> {
   const [row] = (await tx.execute(sql`
-    select coalesce(sum(l.debit - l.credit) filter (where a.system_key = 'wages_expense'), 0)::text
-             as gross,
-           coalesce(sum(l.credit - l.debit) filter (where a.system_key = 'payg_withholding'), 0)::text
-             as withheld
-    from ledger_lines l
-    join ledger_entries e on e.tenant_id = l.tenant_id and e.id = l.entry_id
-    join ledger_accounts a on a.tenant_id = l.tenant_id and a.id = l.account_id
-    where l.tenant_id = ${ctx.tenantId} and e.payroll and e.source_type = 'payslip'
-      and ${windowSql(window)}`)) as unknown as { gross: string; withheld: string }[];
+    select w1::text as gross, w2::text as withheld
+    from app.bas_payroll_totals(
+      ${window.from}::date, ${window.to}::date, ${window.lateUntil}::date,
+      ${window.since?.toISOString() ?? null}::timestamptz, ${window.asOf.toISOString()}::timestamptz)`)) as unknown as {
+    gross: string;
+    withheld: string;
+  }[];
   return { gross: toCents(row?.gross), withheld: toCents(row?.withheld) };
 }
 
@@ -662,7 +659,7 @@ export async function buildStatement(
       : await accrualItems(tx, ctx, window);
   const movement = basis === 'accrual' ? await gstAccountMovement(tx, ctx, window) : null;
   const payroll =
-    settings.paygWithholding && payrollVisible ? await payrollTotals(tx, ctx, window) : null;
+    settings.paygWithholding && payrollVisible ? await payrollTotals(tx, window) : null;
 
   const result = computeBas({
     items,

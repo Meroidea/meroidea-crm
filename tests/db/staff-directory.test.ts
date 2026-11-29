@@ -234,13 +234,22 @@ describe('an employee’s profile', () => {
     await expectCode(() => updateEmployeeProfile(member, profile()), 'FORBIDDEN');
     await expectCode(() => updateEmployeeProfile(outsider, profile()), 'NOT_FOUND');
     await expectCode(
-      () => endEmployment(member, endEmploymentSchema.parse({ id: ava, endedOn: '2031-06-30' })),
+      () =>
+        endEmployment(
+          member,
+          endEmploymentSchema.parse({ id: ava, endedOn: '2031-06-30', cessationType: 'V' }),
+        ),
       'FORBIDDEN',
     );
   });
 
   it('ends employment once, keeps the record, and moves the person out of the current list', async () => {
-    const end = endEmploymentSchema.parse({ id: ben, endedOn: '2031-06-30', reason: 'Resigned' });
+    const end = endEmploymentSchema.parse({
+      id: ben,
+      endedOn: '2031-06-30',
+      reason: 'Resigned',
+      cessationType: 'V',
+    });
     await endEmployment(owner, end);
     expect(await getEmployee(owner, ben)).toMatchObject({
       status: 'ended',

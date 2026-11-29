@@ -8,7 +8,7 @@ import { audit } from '@/server/audit';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
-import type { EndEmploymentInput, UpdateProfileInput } from './staff-schemas';
+import type { EmployeeStpInput, EndEmploymentInput, UpdateProfileInput } from './staff-schemas';
 
 async function assertNameFree(tx: Tx, ctx: TenantContext, name: string, exceptId?: string) {
   const [clash] = await tx
@@ -198,6 +198,7 @@ export async function endEmployment(
         status: 'ended',
         endedOn: input.endedOn,
         endReason: input.reason,
+        cessationType: input.cessationType,
         updatedBy: ctx.userId,
       })
       .where(and(eq(employees.tenantId, ctx.tenantId), eq(employees.id, employee.id)));
@@ -206,7 +207,7 @@ export async function endEmployment(
       entityType: 'employee',
       entityId: employee.id,
       changes: { status: ['active', 'ended'] },
-      context: { endedOn: input.endedOn },
+      context: { endedOn: input.endedOn, cessationType: input.cessationType },
     });
     return { id: employee.id };
   });
@@ -323,5 +324,46 @@ export async function removePendingHire(ctx: TenantContext, id: string): Promise
       context: { neverStarted: true, contracts: contracts.map((contract) => contract.status) },
     });
     return { id: employee.id };
+  });
+}
+
+/**
+ * The details Single Touch Payroll reports about a person (ADR-097). A tax treatment code chosen
+ * by hand says what was declared on the TFN declaration, so it needs the sensitive-details
+ * permission as well.
+ */
+export async function updateEmployeeStp(
+  ctx: TenantContext,
+  input: EmployeeStpInput,
+): Promise<{ id: string }> {
+  requirePermission(ctx, 'employees.manage');
+  return withRls(ctx, async (tx) => {
+    const employee = await loadEmployee(tx, ctx, input.id);
+    const { id, ...fields } = input;
+    if (
+      (fields.taxTreatmentCode ?? null) !== (employee.taxTreatmentCode ?? null) &&
+      !hasPermission(ctx, 'employees.view_sensitive')
+    ) {
+      throw new AppError(
+        'FORBIDDEN',
+        'Choosing a tax treatment code needs permission to see staff tax details.',
+      );
+    }
+    const changed = (Object.keys(fields) as (keyof typeof fields)[]).filter(
+      (key) => (employee[key] ?? null) !== (fields[key] ?? null),
+    );
+    if (changed.length === 0) return { id };
+    await tx
+      .update(employees)
+      .set({ ...fields, updatedBy: ctx.userId })
+      .where(and(eq(employees.tenantId, ctx.tenantId), eq(employees.id, id)));
+    // Which fields changed, never an address or a tax code.
+    await audit(tx, ctx, {
+      action: 'update',
+      entityType: 'employee',
+      entityId: id,
+      context: { stpFields: changed },
+    });
+    return { id };
   });
 }

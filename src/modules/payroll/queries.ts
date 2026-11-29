@@ -142,6 +142,9 @@ export async function getPayslip(ctx: TenantContext, id: string): Promise<Paysli
         employmentType: payslips.employmentType,
         classification: payslips.classification,
         lines: payslips.lines,
+        salarySacrificeSuper: payslips.salarySacrificeSuper,
+        salarySacrificeOther: payslips.salarySacrificeOther,
+        postTaxDeductions: payslips.postTaxDeductions,
       })
       .from(payslips)
       .where(and(eq(payslips.tenantId, ctx.tenantId), eq(payslips.id, id)))
@@ -191,6 +194,9 @@ export async function getPayslip(ctx: TenantContext, id: string): Promise<Paysli
     employmentType: row.employmentType,
     classification: row.classification,
     lines: row.lines,
+    salarySacrificeSuper: row.salarySacrificeSuper,
+    salarySacrificeOther: row.salarySacrificeOther,
+    postTaxDeductions: row.postTaxDeductions,
     yearToDate: {
       from,
       gross: total((slip) => slip.gross),

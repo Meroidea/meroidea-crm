@@ -2,7 +2,13 @@
 
 import { authedAction } from '@/server/action';
 
-import { authoriseRosterSchema, rosterIdSchema, setTaxWithheldSchema } from './schemas';
+import { updatePayItems } from './items';
+import {
+  authoriseRosterSchema,
+  rosterIdSchema,
+  setTaxWithheldSchema,
+  updatePayItemsSchema,
+} from './schemas';
 import * as payrollService from './service';
 
 const PATHS = ['/payroll', '/payslips', '/roster'];
@@ -19,4 +25,13 @@ export const setTaxWithheldAction = authedAction(
 export const releasePayslipsAction = authedAction(
   { ...manage, input: rosterIdSchema },
   (ctx, input) => payrollService.releasePayslips(ctx, input.rosterId),
+);
+
+export const updatePayItemsAction = authedAction(
+  {
+    permission: 'payroll.manage',
+    input: updatePayItemsSchema,
+    revalidate: ['/payroll', '/payslips'],
+  },
+  (ctx, input) => updatePayItems(ctx, input),
 );

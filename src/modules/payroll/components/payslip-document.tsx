@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { EMPLOYMENT_TYPE_LABELS, type EmploymentType } from '@/modules/hiring/compliance';
-import type { PayslipLine } from '@/modules/payroll/lines';
+import { lineRole, type PayslipLine } from '@/modules/payroll/lines';
 import { formatWorked, type PayslipDetail } from '@/modules/payroll/types';
 
 const hours = (minutes: number) => Number((minutes / 60).toFixed(2)).toString();
@@ -53,7 +53,7 @@ export function PayslipDocument({
   const businessName = employer?.name ?? payslip.employerDetails?.split('\n')[0] ?? 'Employer';
 
   // Payslips made before pay lines were kept show their one line: hours at the hourly rate.
-  const lines: PayslipLine[] =
+  const allLines: PayslipLine[] =
     payslip.lines.length > 0
       ? payslip.lines
       : [
@@ -69,11 +69,26 @@ export function PayslipDocument({
             clause: null,
           },
         ];
+  // Payments in the earnings table; salary sacrifice and deductions among the deductions.
+  const lines = allLines.filter((line) => lineRole(line.kind) === 'earning');
+  const takenOff = allLines.filter((line) => lineRole(line.kind) !== 'earning');
+  // In whole cents, read from the digits: never floating-point dollars.
+  const cents = (amount: string) => {
+    const [whole = '0', fraction = ''] = amount.split('.');
+    return Number(whole) * 100 + Number(fraction.padEnd(2, '0').slice(0, 2));
+  };
+  const deductionCents =
+    cents(payslip.taxWithheld) +
+    cents(payslip.salarySacrificeSuper) +
+    cents(payslip.salarySacrificeOther) +
+    cents(payslip.postTaxDeductions);
+  const deductionsTotal = `${Math.trunc(deductionCents / 100)}.${String(deductionCents % 100).padStart(2, '0')}`;
   const minutesOf = (pick: (line: PayslipLine) => boolean) =>
     lines.filter(pick).reduce((sum, line) => sum + (line.minutes ?? 0), 0);
   const overtime = minutesOf((line) => line.kind === 'overtime');
-  // A minimum payment tops pay up for time not worked, so it is not counted as hours.
-  const worked = minutesOf((line) => line.kind !== 'minimum');
+  // A minimum payment tops pay up for time not worked, and leave is paid time off: neither is
+  // counted as hours worked.
+  const worked = minutesOf((line) => line.kind !== 'minimum' && line.kind !== 'leave');
   const employment =
     payslip.employmentType && payslip.employmentType in EMPLOYMENT_TYPE_LABELS
       ? EMPLOYMENT_TYPE_LABELS[payslip.employmentType as EmploymentType]
@@ -277,6 +292,19 @@ export function PayslipDocument({
                   {money(payslip.taxWithheld)}
                 </td>
               </tr>
+              {takenOff.map((line, index) => (
+                <tr key={`${line.title}-${index}`}>
+                  <th scope="row" className="px-3 py-2 text-left font-normal">
+                    {line.title}
+                    <span className="block text-xs text-muted-foreground">
+                      {line.kind === 'salary_sacrifice' ? 'Before tax' : 'After tax'}
+                    </span>
+                  </th>
+                  <td className={cn(numberCell, 'font-medium')} data-sensitive>
+                    {money(line.amount)}
+                  </td>
+                </tr>
+              ))}
             </tbody>
             <tfoot className="border-t bg-muted/40 font-semibold [print-color-adjust:exact]">
               <tr>
@@ -284,7 +312,7 @@ export function PayslipDocument({
                   Total deductions
                 </th>
                 <td className={numberCell} data-sensitive>
-                  {money(payslip.taxWithheld)}
+                  {money(deductionsTotal)}
                 </td>
               </tr>
             </tfoot>

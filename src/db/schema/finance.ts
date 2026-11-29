@@ -1,4 +1,5 @@
 import {
+  boolean,
   char,
   date,
   foreignKey,
@@ -116,6 +117,13 @@ export const payslips = pgTable(
     gross: numeric({ precision: 14, scale: 2 }).notNull(),
     /** Entered by whoever runs payroll; the system does not calculate tax. */
     taxWithheld: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    /** Set when someone typed the tax: a recalculation then keeps it (ADR-097). */
+    taxManual: boolean().notNull().default(false),
+    /** Taken off before tax: salary sacrificed to super (S) and for other benefits (O). */
+    salarySacrificeSuper: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    salarySacrificeOther: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    /** Taken off after tax: union fees, workplace giving, child support and others. */
+    postTaxDeductions: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
     net: numeric({ precision: 14, scale: 2 }).notNull(),
     superRate: numeric({ precision: 5, scale: 2 }).notNull(),
     superAmount: numeric({ precision: 14, scale: 2 }).notNull(),

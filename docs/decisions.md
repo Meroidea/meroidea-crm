@@ -3084,3 +3084,50 @@ upgrade payroll first. Those follow in their own decisions.
 **Consequences.** These reports are as correct as the books under them; classification choices
 (cash flow lines, what counts as an asset) are stated on each report for the accountant's review.
 Statutory payroll reports wait for the payroll upgrade.
+
+## ADR-097 — Payroll for Single Touch Payroll Phase 2: pay items, STP categories and payee details
+
+**Context.** The owner asked for STP Phase 2, leave liability, payroll tax and workers'
+compensation reports, and chose to upgrade payroll first and to lodge STP through an
+ATO-registered gateway later (not chosen yet; nothing is transmitted). Payslips held only hours,
+award lines (ordinary, penalty, overtime, allowance, minimum), gross, PAYG, net and super. STP
+Phase 2 reports gross broken down by payment type, with leave, allowances, salary sacrifice and
+deductions each under an ATO code, and payee details Meroidea did not keep.
+
+**Decision.**
+1. *STP codes in one sourced module* (`src/modules/payroll/stp.ts`): income types, employment
+   basis, cessation types, paid leave types (O, P, W, A, C, U), allowance types (CD, AD, LD, MD,
+   RD, TD, KN, QN, OD), salary sacrifice (S, O), deductions (F, W, G, D) and super liability (L,
+   R), from the ATO's STP Phase 2 employer reporting guidelines and checked against registered
+   payroll products. An ordinary time earnings code is not used until confirmed from the ATO's
+   specification.
+2. *Pay items on a draft payslip* extend its lines (one source of truth for the payslip, its year
+   to date and the books): leave (hours × rate, the leave balance it comes out of, its STP type),
+   bonuses and commissions, directors' fees, other pay, allowances, salary sacrifice and
+   deductions. Award allowances get the category their name suggests, which the person confirms.
+   Whether an item is ordinary time earnings has a default per category (leave taken yes; cash
+   outs, termination leave, parental leave, workers' compensation and most expense allowances
+   no; task and qualification allowances yes; bonuses yes) that the person can change.
+3. *Totals are worked out again on every change*: gross is every earning; salary sacrifice comes
+   off before tax; tax is the regular schedule on the pay after salary sacrifice unless it was
+   typed by hand (`tax_manual`, which then stays); deductions come off after tax; super is the
+   Super Guarantee rate on superable earnings, which include the sacrificed amount (the law since
+   2020 for OTE, and since 1 July 2026 qualifying earnings under Payday Super). The database keeps
+   net = gross − salary sacrifice − tax − deductions, net never below zero.
+4. *Books posting*: wages expense is gross; super expense the Super Guarantee; super payable the
+   Super Guarantee plus salary sacrificed to super; PAYG withheld; "Payroll deductions payable"
+   (827, added on first use) for other salary sacrifice and deductions; wages payable the net.
+5. *W1 and W2 come from released payslips* (`app.bas_payroll_totals`, `books.view_payroll`): W1 is
+   gross less salary sacrifice, as the ATO's instructions require, which the wages account alone
+   cannot show.
+6. *Payee details for STP* on the employee: address in parts, employment basis (following the
+   contract unless chosen), income type (SAW unless otherwise), its country where needed, a tax
+   treatment code (built from the TFN declaration for a regular resident, RTXXXX and the like,
+   otherwise chosen by someone who may see tax details) and the cessation reason, which ending
+   employment now requires. Each profile says what STP still needs. TFN and ABN check digit
+   tests are in the module for the validations that follow.
+
+**Not done here.** Tax methods for bonuses, back pay and termination payments (ATO Schedules 5
+and 7) are typed by hand; lump sums and employment termination payments, reportable fringe
+benefits and RESC as pay items; salaried staff (payroll still pays hours from rosters); leave
+balances, which come next (ADR-098).
