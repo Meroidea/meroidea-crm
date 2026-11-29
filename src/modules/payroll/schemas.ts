@@ -134,3 +134,48 @@ export const stpExportSchema = z.object({
   kind: z.enum(['payees', 'pay_events']),
 });
 export type StpExportInput = z.output<typeof stpExportSchema>;
+
+const money = z
+  .string()
+  .trim()
+  .regex(/^\d{1,9}(\.\d{1,2})?$/, 'Use dollars and cents, like 111.36')
+  .refine((value) => Number(value) > 0, 'More than zero');
+
+/** Super sent to funds against released payslips (ADR-100). */
+export const recordSuperPaymentSchema = z
+  .object({
+    sentOn: z.iso.date(),
+    receivedOn: z.iso.date().nullable(),
+    method: z.enum(['clearing_house', 'fund', 'other']),
+    reference: z.string().trim().max(100),
+    note: z.string().trim().max(300),
+    items: z
+      .array(z.object({ payslipId: z.uuid(), amount: money }))
+      .min(1, 'Choose the super this pays')
+      .max(500),
+    /** Records it in the books from this bank account, when set. */
+    bankAccountId: z.uuid().nullable(),
+  })
+  .refine((value) => value.receivedOn === null || value.receivedOn >= value.sentOn, {
+    path: ['receivedOn'],
+    message: 'The fund cannot receive it before it was sent',
+  });
+export type RecordSuperPaymentInput = z.output<typeof recordSuperPaymentSchema>;
+
+export const markSuperReceivedSchema = z.object({
+  paymentId: z.uuid(),
+  receivedOn: z.iso.date(),
+});
+export type MarkSuperReceivedInput = z.output<typeof markSuperReceivedSchema>;
+
+export const voidSuperPaymentSchema = z.object({
+  paymentId: z.uuid(),
+  reason: z.string().trim().min(3, 'Say why, for the record').max(300),
+});
+export type VoidSuperPaymentInput = z.output<typeof voidSuperPaymentSchema>;
+
+export const postSuperPaymentSchema = z.object({
+  paymentId: z.uuid(),
+  bankAccountId: z.uuid(),
+});
+export type PostSuperPaymentInput = z.output<typeof postSuperPaymentSchema>;

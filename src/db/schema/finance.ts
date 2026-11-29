@@ -338,3 +338,71 @@ export const leaveTransactions = pgTable(
     }),
   ],
 );
+
+/**
+ * Super paid to funds, for Payday Super tracking (ADR-100). Written only through the
+ * app.super_* functions: a payment is never edited, only marked received or voided.
+ */
+export const superPayments = pgTable(
+  'super_payments',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    /** The day the money left the business (to a clearing house or the fund). */
+    sentOn: date({ mode: 'string' }).notNull(),
+    /** The day the fund received it: the date the law looks at. Null until confirmed. */
+    receivedOn: date({ mode: 'string' }),
+    /** clearing_house · fund · other */
+    method: text().notNull(),
+    reference: text(),
+    amount: numeric({ precision: 14, scale: 2 }).notNull(),
+    currency: char({ length: 3 }).notNull(),
+    note: text(),
+    voidedAt: timestamp({ withTimezone: true }),
+    voidReason: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+  },
+  (table) => [
+    unique('super_payments_tenant_id_id_key').on(table.tenantId, table.id),
+    index('super_payments_sent_idx').on(table.tenantId, table.sentOn),
+  ],
+);
+
+/** Which payslips' super a payment covers, and how much of each. */
+export const superPaymentItems = pgTable(
+  'super_payment_items',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    paymentId: uuid().notNull(),
+    payslipId: uuid().notNull(),
+    amount: numeric({ precision: 14, scale: 2 }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique('super_payment_items_tenant_id_id_key').on(table.tenantId, table.id),
+    unique('super_payment_items_payment_payslip_key').on(
+      table.tenantId,
+      table.paymentId,
+      table.payslipId,
+    ),
+    index('super_payment_items_payslip_idx').on(table.tenantId, table.payslipId),
+    foreignKey({
+      columns: [table.tenantId, table.paymentId],
+      foreignColumns: [superPayments.tenantId, superPayments.id],
+      name: 'super_payment_items_payment_fk',
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.payslipId],
+      foreignColumns: [payslips.tenantId, payslips.id],
+      name: 'super_payment_items_payslip_fk',
+    }),
+  ],
+);

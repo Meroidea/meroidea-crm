@@ -1735,6 +1735,18 @@ characters), `payslip_id`, `effective_date`, `note`; unique per payslip, kind an
 Select and insert only. RLS: payroll managers read and write; each person reads their own through
 `app.my_employee_ids()`; `payroll` feature switch on both tables.
 
+### super_payments, super_payment_items 🟢 (ADR-100)
+`super_payments`: `sent_on`, `received_on` (the day the fund received it; null until confirmed,
+set once, not before `sent_on`), `method` (clearing_house · fund · other), `reference` (≤ 100),
+`amount` (> 0, the sum of its items), `currency`, `note` (≤ 300), `voided_at` + `void_reason`
+(together, reason 3–300). `super_payment_items`: `payment_id`, `payslip_id` (composite FKs),
+`amount` (> 0); unique per payment and payslip. Select only for sessions; written only by
+`app.super_record_payment` (released payslips, never more than `app.super_outstanding`: Super
+Guarantee plus salary sacrificed to super, less payments not voided), `app.super_mark_received`
+and `app.super_void_payment` (reverses the payment's ledger entry). `app.ledger_pay_super` posts
+`super_payment` entries (Dr super payable, Cr bank, payroll). RLS: `payroll.manage`, plus the
+`payroll` feature switch.
+
 ### bas_settings 🟢 (ADR-095)
 One row per business (primary key `tenant_id`): `gst_registered`, `gst_frequency` (monthly ·
 quarterly · annual), `gst_basis` (accrual · cash), `reporting_method` (simpler · full),

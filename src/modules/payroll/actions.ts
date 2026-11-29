@@ -9,11 +9,16 @@ import {
   rosterIdSchema,
   setTaxWithheldSchema,
   stpExportSchema,
+  markSuperReceivedSchema,
+  postSuperPaymentSchema,
+  recordSuperPaymentSchema,
+  voidSuperPaymentSchema,
   adjustLeaveSchema,
   leaveSettingsSchema,
   updatePayItemsSchema,
 } from './schemas';
 import * as payrollService from './service';
+import * as superService from './super-service';
 
 const PATHS = ['/payroll', '/payslips', '/roster'];
 const manage = { permission: 'payroll.manage', revalidate: PATHS } as const;
@@ -51,4 +56,24 @@ export const adjustLeaveAction = authedAction(
 export const recordStpExportAction = authedAction(
   { permission: 'payroll.manage', input: stpExportSchema },
   (ctx, input) => payrollService.recordStpExport(ctx, input),
+);
+
+const SUPER_PATHS = ['/payroll/super', '/books'];
+const superAction = { permission: 'payroll.manage', revalidate: SUPER_PATHS } as const;
+
+export const recordSuperPaymentAction = authedAction(
+  { ...superAction, input: recordSuperPaymentSchema },
+  (ctx, input) => superService.recordSuperPayment(ctx, input),
+);
+export const markSuperReceivedAction = authedAction(
+  { ...superAction, input: markSuperReceivedSchema },
+  (ctx, input) => superService.markSuperReceived(ctx, input),
+);
+export const voidSuperPaymentAction = authedAction(
+  { ...superAction, input: voidSuperPaymentSchema },
+  (ctx, input) => superService.voidSuperPayment(ctx, input),
+);
+export const postSuperPaymentAction = authedAction(
+  { ...superAction, input: postSuperPaymentSchema },
+  (ctx, input) => superService.postSuperPayment(ctx, input),
 );

@@ -196,6 +196,7 @@ export const ENTRY_KINDS = [
   'payslip',
   'payslip_payment',
   'bas_settlement',
+  'super_payment',
   'reversal',
 ] as const;
 export type EntryKind = (typeof ENTRY_KINDS)[number];

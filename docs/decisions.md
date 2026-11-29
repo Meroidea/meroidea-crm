@@ -3207,3 +3207,40 @@ finalisation messages; storing the ATO's receipts; full file replacement. Employ
 payments, lump sums A–E and W, and reportable fringe benefits are not produced by Meroidea payroll;
 the page says they must be reported separately if paid. When salary sacrificed to super came from
 earnings that are not qualifying earnings (rare), qualifying earnings need a manual correction.
+
+## ADR-100 — Payday Super: when super is due, and super paid to funds
+
+**Context.** From 1 July 2026 the Super Guarantee is paid with wages: each contribution must be
+received by the employee's fund within 7 business days of payday (payday is day 0), or 20 business
+days for a new employee's first contribution (the Payday Super legislation received Royal Assent
+on 6 November 2025). Late or short contributions attract the Super Guarantee charge.
+Releasing a payslip already owes its super in the books (super payable: Super Guarantee plus salary
+sacrificed to super, ADR-097), but nothing recorded when it was paid or whether it was on time.
+
+**Decision.**
+1. *Due dates* (`src/modules/payroll/payday-super.ts`, pure and tested). Business days skip
+   weekends and the seven public holidays every state and territory keeps on the day (New Year's
+   Day, Australia Day, Good Friday, Easter Monday, Anzac Day, Christmas Day, Boxing Day). Sources
+   differ on whether other state holidays count; leaving them out can only make the date shown
+   earlier than the law's, never later. Paydays before 1 July 2026 keep the quarterly due dates
+   (28 days after the quarter, moved to the next business day).
+2. *A new employee's first contribution* gets 20 business days only when it is their first
+   released payslip and their start date (earliest accepted contract) falls inside its pay period.
+   Someone brought over from another payroll system started earlier, so their first payslip here
+   keeps 7 days. Where contracts cannot be read (RLS), 7 days applies. Both err towards the
+   earlier date.
+3. *Payments* are recorded against released payslips (`super_payments`, `super_payment_items`):
+   the day sent, the day the fund received it (the date that decides on time or late, confirmed
+   when known and set once), how and the reference. A payslip is never covered for more than it
+   owes; part payments are allowed. Each payday shows Due, Overdue, Part paid, Sent awaiting the
+   fund, Received on time or Received late (with business days late). Corrections void the payment
+   (with a reason) and record it again; nothing is edited.
+4. *The books.* With `books.record` and `books.view_payroll`, a payment can be recorded in the
+   books at once or later (Dr super payable, Cr bank, dated the day sent, payroll); voiding reverses
+   it in the same transaction. Only the `app.super_*` and `app.ledger_pay_super` functions write.
+
+**Not done.** Sending super or SuperStream contribution data (waits for the gateway decision);
+the SuperStream Alternative File Format (SAFF) file, held until it is built from the ATO's own
+specification rather than a vendor's description; out-of-cycle payments (due with the next regular
+payday) and changes of fund (20 days for the first contribution to a new fund) are not detected
+and need a person's judgement; working out the Super Guarantee charge on late contributions.

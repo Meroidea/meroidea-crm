@@ -34,6 +34,9 @@ export default async function PayrollPage({ searchParams }: PageProps<'/payroll'
               <Link href="/payroll/leave">Leave and leave liability</Link>
             </Button>
             <Button asChild variant="outline" size="sm">
+              <Link href="/payroll/super">Super payments</Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
               <Link href="/payroll/stp">Single Touch Payroll</Link>
             </Button>
           </div>

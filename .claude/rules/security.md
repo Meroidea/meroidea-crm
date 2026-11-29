@@ -159,6 +159,10 @@ change as touching sensitive personal data.
   `src/modules/books/hooks.ts` inside the document's own transaction.
 - Entries from payroll stay `payroll = true` and hidden without `books.view_payroll`. Never show
   pay amounts from the books in a query that skips RLS.
+- Super payments (ADR-100) are written only by the `app.super_*` functions and posted only by
+  `app.ledger_pay_super`. Keep `super_payments` and `super_payment_items` select-only for sessions,
+  never let a payslip be covered for more than `app.super_outstanding`, and keep voiding reversing
+  the payment's ledger entry in the same transaction.
 
 ## Social inbox (ADR-064)
 
