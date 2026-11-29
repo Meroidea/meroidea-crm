@@ -34,7 +34,7 @@ import { serverEnv } from '@/server/env';
 import { hasFeature, hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
-import type { AuthoriseRosterInput } from './schemas';
+import type { AuthoriseRosterInput, StpExportInput } from './schemas';
 import { payslipLinesFor, type WorkedShift } from './lines';
 import { payslipEmail } from './notify';
 import { recordLeaveForPayslips } from './leave-service';
@@ -590,4 +590,21 @@ export async function emailReleasedPayslips(
     }),
   );
   return { emailed, emailConfigured: true };
+}
+
+/** An STP report leaves the system as a file: who took it is recorded first (ADR-099). */
+export async function recordStpExport(
+  ctx: TenantContext,
+  input: StpExportInput,
+): Promise<{ ok: true }> {
+  requirePermission(ctx, 'payroll.manage');
+  await withRls(ctx, (tx) =>
+    audit(tx, ctx, {
+      action: 'export',
+      entityType: 'stp_report',
+      entityId: null,
+      context: { yearStart: input.yearStart, kind: input.kind },
+    }),
+  );
+  return { ok: true };
 }

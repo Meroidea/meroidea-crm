@@ -4,8 +4,7 @@
  *
  * Code lists are the ATO's STP Phase 2 reporting codes, as set out in the ATO's STP Phase 2
  * employer reporting guidelines and confirmed against several registered payroll products. Each
- * is kept here once, with the label people see. One is not yet confirmed from a primary source
- * and is marked so: see SUPER_LIABILITY_TYPES.
+ * is kept here once, with the label people see.
  */
 
 export const INCOME_TYPES = {
@@ -89,13 +88,15 @@ export const DEDUCTION_TYPES = {
 export type DeductionType = keyof typeof DEDUCTION_TYPES;
 
 /**
- * L (Super Guarantee) and R (reasonable employer super contributions) are confirmed. An
- * ordinary time earnings code is reported by some products but is not confirmed from a primary
- * source here, so it is not used until checked against the ATO's specification.
+ * Super entitlement types. From 1 July 2026 (Payday Super) every pay event reports year-to-date
+ * qualifying earnings (Q) and Super Guarantee liability (L); reports without both are refused
+ * from 1 July 2027. R is reportable employer super contributions, which include salary
+ * sacrificed to super (ADR-099).
  */
-export const SUPER_LIABILITY_TYPES = {
-  L: 'Super Guarantee',
-  R: 'Reasonable employer super contributions',
+export const SUPER_ENTITLEMENT_TYPES = {
+  Q: 'Qualifying earnings',
+  L: 'Super Guarantee liability',
+  R: 'Reportable employer super contributions',
 } as const;
 
 export const LEAVE_KINDS = {

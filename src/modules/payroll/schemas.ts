@@ -125,3 +125,12 @@ export const adjustLeaveSchema = z.object({
   note: z.string().trim().min(3, 'Say why, for the record').max(300),
 });
 export type AdjustLeaveInput = z.output<typeof adjustLeaveSchema>;
+
+/** Exporting what STP would report for a financial year (ADR-099). */
+export const stpExportSchema = z.object({
+  yearStart: z.iso
+    .date()
+    .refine((value) => value.endsWith('-07-01'), 'A financial year starts 1 July'),
+  kind: z.enum(['payees', 'pay_events']),
+});
+export type StpExportInput = z.output<typeof stpExportSchema>;

@@ -29,18 +29,23 @@ export default async function PayrollPage({ searchParams }: PageProps<'/payroll'
         title="Payroll"
         description="Authorise each roster’s worked hours, add tax, and release payslips to staff."
         actions={
-          <Button asChild variant="outline" size="sm">
-            <Link href="/payroll/leave">Leave and leave liability</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/payroll/leave">Leave and leave liability</Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/payroll/stp">Single Touch Payroll</Link>
+            </Button>
+          </div>
         }
       />
       <p className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
         Gross pay is the sum of each person’s pay lines: under an award with written-down rules, its
         penalty rates, overtime and allowances; otherwise the agreed rate with your weekend and
         public-holiday loadings. Add leave, bonuses, salary sacrifice and deductions on a draft
-        payslip. Super is on ordinary time earnings. Tax uses the ATO’s tax tables where the
-        person’s TFN declaration is complete; otherwise enter it. Leave accrues when payslips are
-        released.
+        payslip. Super is on the earnings marked superable: from 1 July 2026, qualifying earnings,
+        counted before salary sacrifice. Tax uses the ATO’s tax tables where the person’s TFN
+        declaration is complete; otherwise enter it. Leave accrues when payslips are released.
       </p>
       <Card>
         <CardContent>

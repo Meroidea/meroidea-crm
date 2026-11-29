@@ -8,6 +8,7 @@ import {
   authoriseRosterSchema,
   rosterIdSchema,
   setTaxWithheldSchema,
+  stpExportSchema,
   adjustLeaveSchema,
   leaveSettingsSchema,
   updatePayItemsSchema,
@@ -46,4 +47,8 @@ export const saveLeaveSettingsAction = authedAction(
 export const adjustLeaveAction = authedAction(
   { permission: 'payroll.manage', input: adjustLeaveSchema, revalidate: ['/payroll'] },
   (ctx, input) => adjustLeave(ctx, input),
+);
+export const recordStpExportAction = authedAction(
+  { permission: 'payroll.manage', input: stpExportSchema },
+  (ctx, input) => payrollService.recordStpExport(ctx, input),
 );

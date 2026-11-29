@@ -103,8 +103,9 @@ export default async function PayrollSummaryPage({
       </Card>
       <ReportNote>
         From payslips released in Meroidea, by payment date, as they are posted to the books. Wages
-        paid outside Meroidea payroll are not included. Leave balances and leave liability follow
-        with the payroll upgrade.
+        paid outside Meroidea payroll are not included. Leave balances and leave liability are under
+        Payroll, Leave; year-to-date amounts by STP category are under Payroll, Single Touch
+        Payroll.
       </ReportNote>
     </div>
   );

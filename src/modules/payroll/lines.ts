@@ -89,7 +89,9 @@ const KIND: Record<AwardPayLine['kind'], PayslipLineKind> = {
   sunday: 'penalty',
   publicHoliday: 'penalty',
   overtime: 'overtime',
-  loading: 'allowance',
+  // A loading (the Restaurant Award's late-night amounts) is a penalty for ordinary hours: part of
+  // gross under STP Phase 2, never an allowance (ADR-099).
+  loading: 'penalty',
   allowance: 'allowance',
   minimumPayment: 'minimum',
 };

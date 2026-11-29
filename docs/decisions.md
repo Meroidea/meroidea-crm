@@ -3100,7 +3100,8 @@ deductions each under an ATO code, and payee details Meroidea did not keep.
    RD, TD, KN, QN, OD), salary sacrifice (S, O), deductions (F, W, G, D) and super liability (L,
    R), from the ATO's STP Phase 2 employer reporting guidelines and checked against registered
    payroll products. An ordinary time earnings code is not used until confirmed from the ATO's
-   specification.
+   specification. (Corrected by ADR-099: the super entitlement types are Q qualifying earnings,
+   L Super Guarantee liability and R reportable employer super contributions.)
 2. *Pay items on a draft payslip* extend its lines (one source of truth for the payslip, its year
    to date and the books): leave (hours × rate, the leave balance it comes out of, its STP type),
    bonuses and commissions, directors' fees, other pay, allowances, salary sacrifice and
@@ -3165,3 +3166,44 @@ leave liability report. Meroidea kept leave requests but no balances.
 
 **Not done.** Leave requests do not yet create the leave line on a payslip; pro-rata long service
 payments on termination are typed as pay items; leave balances are not yet printed on payslips.
+
+## ADR-099 — Single Touch Payroll Phase 2 reporting, before a gateway
+
+**Context.** Every pay event must be reported through STP Phase 2, and each financial year
+finalised by 14 July (30 September for closely held payees). Sending reports needs ATO digital
+service provider registration and a sending service, and the owner has not chosen a gateway yet.
+From 1 July 2026 (Payday Super), STP also carries year-to-date qualifying earnings and the Super
+Guarantee liability for every payee; from 1 July 2027 reports without both are refused.
+
+**Decision.**
+1. *Compute, never send.* `src/modules/payroll/stp-report.ts` (pure, tested) turns released
+   payslips into each payee's year-to-date STP Phase 2 amounts: gross before salary sacrifice and
+   without the amounts reported on their own lines; overtime; bonuses and commissions; directors'
+   fees; paid leave by type (O, P, W, A, C, U); allowances by type (an uncoded allowance takes the
+   type its name suggests); salary sacrifice S and O; deductions F, W, G and D (other deductions
+   are not STP amounts); PAYG withheld; qualifying earnings (Q); Super Guarantee liability (L);
+   and RESC (salary sacrificed to super). Penalty rates and award loadings are part of gross, not
+   allowances, so the award "loading" line maps to the penalty kind.
+2. *Qualifying earnings* are the earnings lines marked superable, counted before salary
+   sacrifice, so amounts sacrificed to super stay in. Salary sacrificed for other benefits does not
+   change them. Super Guarantee was already worked out on the same base (ADR-097).
+3. *Checks before reporting*: payer ABN (check digits), each payee's details through
+   `stpPayeeStatus` (employment basis, date of birth, address, start date, cessation reason, TFN
+   declaration and tax treatment code), payslips dated in the year but not released, and that
+   every payee's categories add back to their payslips' gross to the cent. A payslip with no pay
+   lines (made before payslips were itemised) counts wholly as salary and wages, is left out of
+   qualifying earnings, and is flagged for a person to check. Payee details are read
+   with `listEmployeeStpStatus`, which needs `employees.manage` (as the employees table's RLS
+   does); without it the report says the details were not checked.
+4. *No "finalised" or "lodged" state is stored.* There is nothing to record until a report is
+   actually sent and acknowledged. The page says plainly that Meroidea does not send STP reports
+   and that the business lodges through STP-enabled software or its registered agent using these
+   figures. Exports (payees, pay events) are audited before the file is made.
+5. BAS W1 is shown beside STP gross: total paid less salary sacrifice (ADR-095), so the two
+   reports reconcile.
+
+**Not done (waiting for the gateway decision).** Building and sending pay event, update event and
+finalisation messages; storing the ATO's receipts; full file replacement. Employment termination
+payments, lump sums A–E and W, and reportable fringe benefits are not produced by Meroidea payroll;
+the page says they must be reported separately if paid. When salary sacrificed to super came from
+earnings that are not qualifying earnings (rare), qualifying earnings need a manual correction.
