@@ -37,6 +37,7 @@ import { withRls, type Tx } from '@/server/db/with-rls';
 import type { AuthoriseRosterInput } from './schemas';
 import { payslipLinesFor, type WorkedShift } from './lines';
 import { payslipEmail } from './notify';
+import { recordLeaveForPayslips } from './leave-service';
 import { suggestAllowanceType } from './stp';
 import { withholdingFor, type Withholding } from './payg';
 import type { PayslipShift, SkippedPerson } from './types';
@@ -513,6 +514,12 @@ export async function releasePayslips(
     // Wages, tax withheld and super reach the books in the same transaction (ADR-060).
     await recordPayslipsInBooks(
       tx,
+      released.map((row) => row.id),
+    );
+    // Leave accrued on the ordinary hours and leave taken, in the same transaction (ADR-098).
+    await recordLeaveForPayslips(
+      tx,
+      ctx,
       released.map((row) => row.id),
     );
     await audit(tx, ctx, {

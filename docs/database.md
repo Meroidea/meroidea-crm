@@ -1725,6 +1725,16 @@ other deductions to `payroll_deductions` (827); `app.bas_payroll_totals(from, to
 since, as_of)` (`books.view_payroll`) gives W1 (gross less salary sacrifice) and W2 from released
 payslips.
 
+### leave_settings, leave_transactions 🟢 (ADR-098)
+`leave_settings` (one row per business): `annual_leave_weeks` (4–6), `long_service_state` (NSW,
+VIC, QLD, WA, SA, TAS, ACT, NT or null), `leave_loading_percent`. `employees` adds
+`annual_leave_weeks` and `long_service_state` overrides. `leave_transactions`: `employee_id`,
+`leave_kind` (annual, personal, long_service), `units` (ten-thousandths of an hour, signed),
+`reason` (accrued, taken, paid_out from a payslip; opening, adjusted with a note of at least three
+characters), `payslip_id`, `effective_date`, `note`; unique per payslip, kind and reason.
+Select and insert only. RLS: payroll managers read and write; each person reads their own through
+`app.my_employee_ids()`; `payroll` feature switch on both tables.
+
 ### bas_settings 🟢 (ADR-095)
 One row per business (primary key `tenant_id`): `gst_registered`, `gst_frequency` (monthly ·
 quarterly · annual), `gst_basis` (accrual · cash), `reporting_method` (simpler · full),

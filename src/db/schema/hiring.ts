@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  smallint,
   boolean,
   char,
   date,
@@ -113,6 +114,9 @@ export const employees = pgTable(
     taxTreatmentCode: text(),
     /** Why employment ended, for STP: V, I, D, R, F, C or T. */
     cessationType: text(),
+    /** Leave for this person when it differs from the business's (ADR-098): a shift worker's 5 weeks, or long service leave in another state. */
+    annualLeaveWeeks: smallint(),
+    longServiceState: text(),
     /** Last day of employment, set when status becomes 'ended'. */
     endedOn: date({ mode: 'string' }),
     endReason: text(),

@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/data/empty-state';
 import { PageHeader } from '@/components/data/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
+import { myLeaveBalances } from '@/modules/payroll/leave-service';
 import { listMyPayslips } from '@/modules/payroll/queries';
 import { formatWorked } from '@/modules/payroll/types';
 import { notFound } from 'next/navigation';
@@ -17,7 +18,7 @@ export const metadata: Metadata = { title: 'My payslips' };
 export default async function MyPayslipsPage() {
   const ctx = await requireTenantContext();
   if (!hasFeature(ctx, 'payroll')) notFound();
-  const payslips = await listMyPayslips(ctx);
+  const [payslips, leave] = await Promise.all([listMyPayslips(ctx), myLeaveBalances(ctx)]);
 
   return (
     <div className="flex w-full max-w-3xl flex-col gap-5">
@@ -25,6 +26,24 @@ export default async function MyPayslipsPage() {
         title="My payslips"
         description="Your pay for each period, once it has been released."
       />
+      {leave && (
+        <dl className="grid grid-cols-3 gap-3 rounded-xl border bg-card px-4 py-3 text-sm">
+          <div>
+            <dt className="text-xs text-muted-foreground">Annual leave</dt>
+            <dd className="font-semibold tabular-nums">{Number(leave.annual).toFixed(2)} h</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Personal leave</dt>
+            <dd className="font-semibold tabular-nums">{Number(leave.personal).toFixed(2)} h</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Long service leave</dt>
+            <dd className="font-semibold tabular-nums">
+              {Number(leave.long_service).toFixed(2)} h
+            </dd>
+          </div>
+        </dl>
+      )}
       <Card>
         <CardContent>
           {payslips.length === 0 ? (

@@ -48,6 +48,8 @@ const TYPE_WORDS: Record<string, string> = {
   books_report: 'Books report',
   bas_return: 'Business Activity Statement',
   bas_settings: 'GST and BAS settings',
+  leave_settings: 'Leave settings',
+  leave_transaction: 'Leave balance',
   library_document: 'Document',
   employee_payroll_details: 'Tax, bank and super details',
   time_entry: 'Time record',

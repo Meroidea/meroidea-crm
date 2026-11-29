@@ -3131,3 +3131,37 @@ deductions each under an ATO code, and payee details Meroidea did not keep.
 and 7) are typed by hand; lump sums and employment termination payments, reportable fringe
 benefits and RESC as pay items; salaried staff (payroll still pays hours from rosters); leave
 balances, which come next (ADR-098).
+
+## ADR-098 — Leave accruals and the leave liability
+
+**Context.** Leave balances are a real liability on the Balance Sheet and the owner asked for a
+leave liability report. Meroidea kept leave requests but no balances.
+
+**Decision.**
+1. *An append-only leave ledger* (`leave_transactions`, hours in ten-thousandths so balances add up
+   exactly): accrued, taken and paid out come from released payslips, in the release's own
+   transaction and never twice (unique per payslip, kind and reason); opening balances and
+   corrections are typed with a reason. Nothing is edited.
+2. *Accrual rules* (`src/modules/payroll/leave.ts`, pure and tested): annual leave 4 weeks a year
+   of ordinary hours (1/13 of each ordinary hour; 5 or 6 weeks where an award gives shift workers
+   more, per business or per person) and personal/carer's leave 10 days a year (1/26), for full-
+   and part-time employees under the National Employment Standards; casuals accrue neither. Long
+   service leave accrues for everyone, casuals included, at each state's rate held exactly: 8⅔
+   weeks in 10 years (NSW, Qld, WA, Tas), 1/60 of service (Vic) and 6.0667 weeks in 7 years (ACT)
+   are all 1/60 per ordinary hour; 13 weeks in 10 years (SA, NT) is 1/40. Ordinary hours are
+   ordinary and penalty-rate hours and paid leave taken; overtime, minimum-engagement top-ups and
+   leave paid out are not. Each payslip's accrual is rounded to the ten-thousandth of an hour.
+3. *Leave taken* comes from a payslip's leave lines (ADR-097): leave taken under STP type O from
+   the balance chosen, cash outs and termination payments as paid out.
+4. *The liability*: balances on any day valued at the person's current ordinary rate (a salary
+   over 52 weeks of its contract hours), annual leave with the business's leave loading (17.5%
+   under most awards; 0 where none applies), long service leave with years of service and whether
+   it is due under the state's Act. Personal leave is shown but not valued (it is not paid out).
+   The report says it is before super and payroll tax, and that long service leave may be
+   discounted and probability-weighted by the accountant (AASB 119).
+5. *Who sees it*: payroll managers see everyone's; each person sees their own balances on My
+   payslips, through `app.my_employee_ids()` (staff cannot read the employees table). The tables
+   sit under the `payroll` feature switch.
+
+**Not done.** Leave requests do not yet create the leave line on a payslip; pro-rata long service
+payments on termination are typed as pay items; leave balances are not yet printed on payslips.

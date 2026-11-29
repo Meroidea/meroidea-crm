@@ -1,4 +1,8 @@
+import { sql } from 'drizzle-orm';
 import {
+  uniqueIndex,
+  primaryKey,
+  smallint,
   boolean,
   char,
   date,
@@ -259,6 +263,74 @@ export const invoiceCreditNotes = pgTable(
       columns: [table.tenantId, table.invoiceId],
       foreignColumns: [invoices.tenantId, invoices.id],
       name: 'invoice_credit_notes_invoice_fk',
+    }),
+  ],
+);
+
+/**
+ * Leave (ADR-098): how this business accrues it. One row, made when first saved; until then the
+ * National Employment Standards' 4 weeks and no long service state or loading apply.
+ */
+export const leaveSettings = pgTable(
+  'leave_settings',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    /** 4 under the NES; 5 where an award gives shift workers a fifth week (per person below). */
+    annualLeaveWeeks: smallint().notNull().default(4),
+    /** Where the work is done, for long service leave: NSW, VIC, QLD, WA, SA, TAS, ACT, NT. */
+    longServiceState: text(),
+    /** Annual leave loading the award or agreement gives, such as 17.50; 0 where none applies. */
+    leaveLoadingPercent: numeric({ precision: 5, scale: 2 }).notNull().default('0'),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+  },
+  (table) => [primaryKey({ columns: [table.tenantId], name: 'leave_settings_pkey' })],
+);
+
+/**
+ * Every change to a person's leave balances, never edited: accrued and taken from released
+ * payslips, opening balances and corrections typed with a reason. Hours are ten-thousandths of an
+ * hour, so balances add up exactly.
+ */
+export const leaveTransactions = pgTable(
+  'leave_transactions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    employeeId: uuid().notNull(),
+    /** annual · personal · long_service */
+    leaveKind: text().notNull(),
+    /** Ten-thousandths of an hour: positive accrues, negative is taken or paid out. */
+    units: integer().notNull(),
+    /** accrued · taken · paid_out · opening · adjusted */
+    reason: text().notNull(),
+    payslipId: uuid(),
+    effectiveDate: date({ mode: 'string' }).notNull(),
+    note: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+  },
+  (table) => [
+    unique('leave_transactions_tenant_id_id_key').on(table.tenantId, table.id),
+    index('leave_transactions_employee_idx').on(table.tenantId, table.employeeId, table.effectiveDate),
+    uniqueIndex('leave_transactions_payslip_key')
+      .on(table.tenantId, table.payslipId, table.leaveKind, table.reason)
+      .where(sql`payslip_id is not null`),
+    foreignKey({
+      columns: [table.tenantId, table.employeeId],
+      foreignColumns: [employees.tenantId, employees.id],
+      name: 'leave_transactions_employee_fk',
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.payslipId],
+      foreignColumns: [payslips.tenantId, payslips.id],
+      name: 'leave_transactions_payslip_fk',
     }),
   ],
 );

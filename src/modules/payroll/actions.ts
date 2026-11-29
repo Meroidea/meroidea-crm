@@ -3,10 +3,13 @@
 import { authedAction } from '@/server/action';
 
 import { updatePayItems } from './items';
+import { adjustLeave, saveLeaveSettings } from './leave-service';
 import {
   authoriseRosterSchema,
   rosterIdSchema,
   setTaxWithheldSchema,
+  adjustLeaveSchema,
+  leaveSettingsSchema,
   updatePayItemsSchema,
 } from './schemas';
 import * as payrollService from './service';
@@ -34,4 +37,13 @@ export const updatePayItemsAction = authedAction(
     revalidate: ['/payroll', '/payslips'],
   },
   (ctx, input) => updatePayItems(ctx, input),
+);
+
+export const saveLeaveSettingsAction = authedAction(
+  { permission: 'payroll.manage', input: leaveSettingsSchema, revalidate: ['/payroll'] },
+  (ctx, input) => saveLeaveSettings(ctx, input),
+);
+export const adjustLeaveAction = authedAction(
+  { permission: 'payroll.manage', input: adjustLeaveSchema, revalidate: ['/payroll'] },
+  (ctx, input) => adjustLeave(ctx, input),
 );

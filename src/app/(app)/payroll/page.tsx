@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { EmptyState } from '@/components/data/empty-state';
 import { ListPagination } from '@/components/data/list-pagination';
 import { PageHeader } from '@/components/data/page-header';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatCalendarDate } from '@/lib/format';
@@ -27,12 +28,19 @@ export default async function PayrollPage({ searchParams }: PageProps<'/payroll'
       <PageHeader
         title="Payroll"
         description="Authorise each roster’s worked hours, add tax, and release payslips to staff."
+        actions={
+          <Button asChild variant="outline" size="sm">
+            <Link href="/payroll/leave">Leave and leave liability</Link>
+          </Button>
+        }
       />
       <p className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
         Gross pay is the sum of each person’s pay lines: under an award with written-down rules, its
         penalty rates, overtime and allowances; otherwise the agreed rate with your weekend and
-        public-holiday loadings. Super is on ordinary time. Tax is not calculated: you enter the
-        amount withheld. Leave is not applied.
+        public-holiday loadings. Add leave, bonuses, salary sacrifice and deductions on a draft
+        payslip. Super is on ordinary time earnings. Tax uses the ATO’s tax tables where the
+        person’s TFN declaration is complete; otherwise enter it. Leave accrues when payslips are
+        released.
       </p>
       <Card>
         <CardContent>
