@@ -2933,3 +2933,98 @@ statutory declarations); the business remains responsible for choosing a suitabl
 - Every invited, verified, viewed, signed, declined and voided step is in `sign_request_events`
   and printed on the certificate; staff actions are also in `audit_logs`, and signers' sign and
   decline are there with `actor_type = 'signer_link'`.
+
+## ADR-095 — GST and the Business Activity Statement, worked out from the ledger; MeroAI in the books
+
+**Context.** The owner asked that Meroidea give a correct BAS. ADR-060 listed the GST/BAS report as
+the next bookkeeping step after bills and payments. The ledger already stores, on every taxed
+line, its tax code (kind: taxable, GST-free, input taxed, export, capital, BAS excluded; applies to
+sales, purchases or both) and the GST on it, so every label can be derived rather than typed.
+
+**Decision.**
+1. *Every label is computed by one pure module* (`src/modules/books/bas.ts`, unit-tested), from
+   the ATO's instructions: G1 is total sales including GST with G2 (exports), G3 (other GST-free)
+   and G4 (input taxed) inside it; G10/G11 are capital and other purchases including GST; G14 is
+   purchases without GST in the price; anything coded BAS excluded, and journals without tax codes,
+   are not on the statement. The worksheet (G5–G9, G12–G20) is shown in full.
+2. *1A and 1B use the GST recorded on each line* (the ATO's "accounts method"), plus typed
+   adjustments (G7, G18 including GST; G15 private use takes its GST off 1B); G9 and G20 are shown
+   beside them. Every label is reported in whole dollars with the cents left off, never rounded
+   up, and never negative: GST owed back on sales is reported at 1B, and the reverse.
+3. *Classification follows the tax code*, not the account: a sales code is a sale, a purchases code
+   a purchase; a code for both (input taxed, BAS excluded) follows the account (income is a sale).
+   Signs follow the line's side, so credit notes, supplier credits, refunds and reversals net
+   against what they undo.
+4. *Cash basis*: money in and out count on their date; invoices and bills count as they are paid,
+   in proportion to the part paid (`app.bas_cash_settlements` returns each payment with its
+   document's lines less live credit notes; shares are split by largest remainder so they add up to
+   the payment exactly). A voided payment's reversal takes its share back off. Bills from before
+   the books' start date count when paid, as cash accounting requires.
+5. *PAYG withholding*: W1 and W2 are gross wages and tax withheld from payslips paid in the period
+   (the payroll entries' payment date), plus wages paid outside Meroidea payroll if typed; W3 and
+   W4 are typed. Someone who may not see pay cannot prepare a statement with PAYG withholding (the
+   check is an error) and sees W1/W2 as hidden. W3/W4 withheld must also be recorded in the books
+   as PAYG withholding payable when withheld; otherwise the settlement leaves that account below
+   zero, which shows the gap.
+6. *Summary*, checked against BAS form A (NAT 4189-09.2025): 8A = 1A + 1C + 1E + 4 + 5A + 6A + 7 +
+   7C; 8B = 1B + 1D + 1F + 5B + 6B + 7D; 9 = 8A − 8B (7 is a deferred company/fund instalment, 7D
+   the fuel tax credit, 7C an over claim; form A prints the 1A + 4 + 5A + 7 and 1B + 5B part).
+   PAYG instalments by option 1 (T7; varying it needs T8, the estimated tax for the year, T9, the
+   varied amount for the quarter, which goes to 5A, and reason code T4) or option 2 (T1 × T2, or a
+   varied rate T3 with T4, = T11). Reason codes 21–27 as printed on the form. The withholding
+   labels show in the form's order (W1, W2, W4, W3, W5), G1 is always reported including GST, and
+   recording a lodgement repeats the form's declaration that the tax invoice requirements were met. WET, LCT, FBT instalments and fuel tax
+   credits appear only for businesses registered for them.
+7. *Periods and due dates*: quarters are the ATO's calendar quarters; a year is the financial year.
+   Self-lodged: monthly the 21st of the next month; quarterly 28 October, 28 February, 28 April, 28
+   July; annual GST return 31 October. Through a registered agent: 25 November, 28 February (no
+   extension), 26 May, 25 August; December monthly 21 February. A weekend moves to Monday. Public
+   holidays are not modelled; the ATO's own notice is the last word and the screen says so.
+8. *Recording a lodgement* (`app.bas_lodge`, permission `books.tax`) works the statement out again
+   in the same transaction and refuses if label 9 moved since the person looked; keeps every label;
+   moves the lock date to the period's end; and, if asked, posts the settlement: GST net and other
+   amounts to an "ATO integrated client account", PAYG withheld in a separate entry hidden like
+   pay, and the cents dropped from the labels to "BAS rounding" (accounts added on first use for
+   businesses set up before this). Statements are lodged in order. A lodged record changes only by
+   being voided, which reverses the settlement on the first open day and keeps the lock.
+9. *Late entries*: something entered into an already-lodged period (only `books.manage` can post
+   inside the lock) is carried to the statement straight after it, which is how the ATO lets small
+   errors be corrected. A lodged statement is reproducible: it is worked out from entries made up to
+   `lodged_at`, and the page says if that ever differs from the stored labels.
+10. *Checks before lodging*: lines with no tax code (left off), codes on the wrong side, GST under a
+    tax-free code, GST not matching the code's rate, GST on an account that usually carries none
+    (warning) or none where it usually has some (information: often right for GST-free food), the
+    GST account moving by more than the taxed lines, negative labels, hidden payroll (blocks), late
+    entries, and the $82.50 tax-invoice threshold.
+11. *A new permission, `books.tax`*, for the accountant or tax agent, who lacked `books.manage`:
+    added to the Accountant template, to Admin, and by migration to any role holding both
+    `books.journal` and `books.view_payroll`.
+12. *MeroAI* (ADR-074 rules): "Review with MeroAI" sends the computed labels, checks, up to 150
+    lines and earlier lodged statements, and returns findings that cite entries by reference,
+    mapped back in code; it never recalculates or changes anything. "Read the bill" reads pasted
+    text, a photo or a PDF of a supplier's bill into the bill form, choosing accounts and purchase
+    tax codes from the business's chart only; code works out the GST and warns when it differs
+    from the bill's printed totals. Saving is the person's click through the bill form's own checks.
+
+13. *A printed statement is a record, not a lodgement.* It shows what the ATO's own printouts
+    show and what lenders and grant bodies ask for as evidence: legal and trading name, ABN,
+    period, GST accounting method ("Cash" or "Non-cash (accruals)"), due date, and once recorded
+    the date lodged, receipt ID and Document ID (`ato_document_id`). It says it is not the ATO's
+    form and cannot be lodged on paper, warns when no ABN is recorded, and prints the worksheet
+    with its notes (accounts method; G labels GST inclusive). Businesses registered for wine or
+    luxury car tax see the full forms' 2A (1A + 1C + 1E), 2B (1B + 1D + 1F) and 3 (the GST net
+    amount, unsigned); 8A and 8B are the same totals either way.
+
+**Not done.**
+- *Electronic lodgement.* Lodging a BAS with the ATO from software needs Standard Business
+  Reporting through an ATO-registered digital service provider (machine credentials, the ATO's
+  security framework, conformance testing). Until the owner decides on that, the business lodges
+  in Online services for business or through its agent and records the lodgement here.
+- Separate monthly IAS for PAYG withholding while GST is quarterly; GST instalments (option 3,
+  G21–G24); the deferred GST scheme (7A, deferred imports);
+  public holidays in due dates; apportionment for G13; GST on imports deferred (7 A/B on the
+  annual return); the annual GST return's own layout beyond the BAS labels.
+
+**Consequences.** Correct statements depend on correct tax codes; the checks and MeroAI point at
+the likely mistakes but do not replace the business's own judgment or its accountant's review,
+which ADR-060 already asks for before businesses rely on the books.

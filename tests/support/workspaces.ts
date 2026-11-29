@@ -90,6 +90,8 @@ export async function destroyWorkspace(tenantId: string, userIds: string[]): Pro
     'social_account_credentials',
     'social_message_templates',
     'social_accounts',
+    'bas_returns',
+    'bas_settings',
     'ledger_lines',
     'ledger_entries',
     'ledger_bill_payment_allocations',

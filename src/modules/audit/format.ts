@@ -46,6 +46,8 @@ const TYPE_WORDS: Record<string, string> = {
   user: 'Profile',
   books: 'Books setup',
   books_report: 'Books report',
+  bas_return: 'Business Activity Statement',
+  bas_settings: 'GST and BAS settings',
   library_document: 'Document',
   employee_payroll_details: 'Tax, bank and super details',
   time_entry: 'Time record',

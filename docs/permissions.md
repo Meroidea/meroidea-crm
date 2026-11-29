@@ -135,6 +135,7 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | `books.journal` | | Post manual journals, flagged as adjusting journals if wanted (accountant level) |
 | `books.export` | | Download reports and account transactions as CSV (audited) |
 | `books.manage` | | Set up the books, edit the chart of accounts and tax codes, opening balances, financial year, posting accounts and the lock date; post on or before the lock date |
+| `books.tax` | | GST and BAS settings; save a statement's adjustments; record a statement as lodged (which keeps its labels, moves the lock date to the period end and posts the settlement) and void that record (ADR-095). Checked again inside `app.bas_lodge` / `app.bas_void` and by RLS on `bas_settings` / `bas_returns`. Lodging with the ATO itself happens outside Meroidea |
 | `purchasing.manage` | | See and manage suppliers and their price lists, and place, re-send and cancel orders. Enforced again by RLS on `suppliers`, `supplier_items`, `purchase_orders`, `purchase_order_lines` |
 | `inventory.view` | | See stock items, quantities, values and each item's history |
 | `inventory.manage` | | Add and edit items, archive them, and record stock changes. Enforced again by RLS on the `inventory_*` tables |
@@ -266,7 +267,7 @@ permission. Manager and Staff hold none: managers do not see pay, and the books 
 | Template | Grants |
 |---|---|
 | Bookkeeper | `books.view`, `books.record`, `books.export` |
-| Accountant or tax agent | `books.view`, `books.view_payroll`, `books.journal`, `books.export` |
+| Accountant or tax agent | `books.view`, `books.view_payroll`, `books.journal`, `books.export`, `books.tax` |
 | Books viewer | `books.view` |
 
 ## Required tests (tests/db/permissions.test.ts)

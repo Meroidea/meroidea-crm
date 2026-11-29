@@ -1711,6 +1711,31 @@ a bill with a live payment or credit cannot be voided. RLS: read `books.view`, w
 `books.record`, plus the `books` feature switch. Posted by `app.ledger_post_bill_document(kind, id,
 event)`.
 
+### bas_settings 🟢 (ADR-095)
+One row per business (primary key `tenant_id`): `gst_registered`, `gst_frequency` (monthly ·
+quarterly · annual), `gst_basis` (accrual · cash), `reporting_method` (simpler · full),
+`payg_withholding`, `payg_instalments` (none · amount · rate), `instalment_amount`,
+`instalment_rate`, `fuel_tax_credits`, `wine_equalisation_tax`, `luxury_car_tax`,
+`fbt_instalments`, `lodges_through_agent`. Absent until first saved; the app then shows quarterly,
+accrual, Simpler BAS. RLS: read `books.view`, write `books.tax`, plus the `books` feature switch.
+
+### bas_returns 🟢 (ADR-095)
+One statement per period: `period_start`, `period_end`, `frequency`, `basis`,
+`reporting_method`, `status` (draft · lodged), `manual` (jsonb of what was typed: G7, G13, G15,
+G18, W1–W4 outside payroll, T1–T9, 5B, 1C–1F, 6A, 6B, 7A, 7C, 7D, as text), `notes`; when lodged
+`labels` (every label in whole dollars), `gst_on_sales`, `gst_on_purchases`, `payg_withheld`
+(exact cents), `net_payable` (label 9, signed, whole dollars), `currency`, `due_date`,
+`lodged_on`, `lodged_at`, `lodged_by`, `ato_reference`, `settlement_entry_id` →
+`ledger_entries`; `voided_at`, `voided_by`, `void_reason`. Unique live row per period
+(`bas_returns_live_period_key`, partial on `voided_at is null`). Sessions insert and update drafts
+only (column grants + policies `status = 'draft'`); `app.bas_returns_guard` refuses any change to a
+lodged row except voiding once. Lodging and voiding only through `app.bas_lodge` and
+`app.bas_void`. RLS: read `books.view`, write `books.tax`, plus the feature switch.
+
+Entries: kind `bas_settlement` with `source_type = 'bas_return'` and events `lodged` (GST, PAYG
+instalments, other taxes to the ATO account) and `lodged_payg` (PAYG withheld, `payroll = true`);
+their reversals carry `voided` / `voided_payg`. The statement never counts them.
+
 ### Functions (all `security definer`, `search_path = ''`)
 Callable by `authenticated`, each checking membership of the active business first
 (`app.ledger_caller`): `ledger_post_entry(kind, …, lines jsonb)` (money in/out and transfers need
@@ -1722,7 +1747,15 @@ Callable by `authenticated`, each checking membership of the active business fir
 `ledger_insert_entry` (the single writer: lock date unless the caller holds `books.manage`, accounts
 and tax codes of this business, whole cents, running number, immediate balance check),
 `ledger_reverse_internal`, `ledger_invoice_event`, `ledger_payslip_released`, `ledger_today`,
-`ledger_system_account`, `ledger_system_tax_code`, `ledger_entry_permission`. Errors use SQLSTATE
+`ledger_system_account`, `ledger_system_tax_code`, `ledger_entry_permission`,
+`ledger_ensure_account(tenant, key, name, type, subtype, codes)` (finds a system account or adds it
+with the first free code: `ato_clearing` 840, `payg_instalments` 625, `bas_rounding` 498).
+BAS (ADR-095): `bas_cash_settlements(from, to, late_until, since, as_of)` (`books.view`; each
+customer and supplier payment or its reversal in the window with the document it paid and that
+document's lines less live credits, for the cash basis), `bas_lodge(…)` (`books.tax`; records the
+labels, sets the lock date to the period end, posts the settlement, refuses a period overlapping or
+before a lodged one), `bas_void(id, reason)` (`books.tax`; reverses the settlement on the first
+open day). Errors use SQLSTATE
 `MB001` (locked), `MB002` (invalid), `MB003` (not set up), `42501` and `P0002`; the app maps them in
 `src/modules/books/ledger-call.ts`.
 

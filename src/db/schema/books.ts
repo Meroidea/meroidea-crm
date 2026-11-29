@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   char,
@@ -5,6 +6,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   primaryKey,
@@ -12,6 +14,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -405,6 +408,106 @@ export const ledgerBillCredits = pgTable(
       columns: [table.tenantId, table.taxCodeId],
       foreignColumns: [ledgerTaxCodes.tenantId, ledgerTaxCodes.id],
       name: 'ledger_bill_credits_tax_code_fk',
+    }),
+  ],
+);
+
+/**
+ * GST and the Business Activity Statement (ADR-095): how and when this business reports. One row
+ * per business, made the first time someone opens the statement or saves these settings.
+ */
+export const basSettings = pgTable(
+  'bas_settings',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    gstRegistered: boolean().notNull().default(true),
+    /** monthly · quarterly · annual */
+    gstFrequency: text().notNull().default('quarterly'),
+    /** accrual · cash */
+    gstBasis: text().notNull().default('accrual'),
+    /** simpler (G1, 1A, 1B) · full (adds G2, G3, G10, G11) */
+    reportingMethod: text().notNull().default('simpler'),
+    paygWithholding: boolean().notNull().default(false),
+    /** none · amount (T7 from the ATO's notice) · rate (T1 × T2) */
+    paygInstalments: text().notNull().default('none'),
+    instalmentAmount: numeric({ precision: 14, scale: 2 }),
+    /** Percent, such as 4.50. */
+    instalmentRate: numeric({ precision: 5, scale: 2 }),
+    fuelTaxCredits: boolean().notNull().default(false),
+    wineEqualisationTax: boolean().notNull().default(false),
+    luxuryCarTax: boolean().notNull().default(false),
+    fbtInstalments: boolean().notNull().default(false),
+    /** Lodged by a registered tax or BAS agent: the agent lodgment program's due dates. */
+    lodgesThroughAgent: boolean().notNull().default(false),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+  },
+  (table) => [primaryKey({ columns: [table.tenantId], name: 'bas_settings_pkey' })],
+);
+
+/**
+ * One activity statement: a draft holding what was typed on it, then the record of what was
+ * lodged with the ATO. Lodging goes only through `app.bas_lodge`, which keeps the figures, locks
+ * the period and posts the settlement entry; a lodged row changes only by being voided.
+ */
+export const basReturns = pgTable(
+  'bas_returns',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    periodStart: date({ mode: 'string' }).notNull(),
+    periodEnd: date({ mode: 'string' }).notNull(),
+    frequency: text().notNull(),
+    basis: text().notNull(),
+    reportingMethod: text().notNull(),
+    /** draft · lodged */
+    status: text().notNull().default('draft'),
+    /** What was typed on the statement: adjustments, instalments, other taxes. */
+    manual: jsonb().notNull().default({}),
+    notes: text(),
+    /** Every label in whole dollars, as lodged. */
+    labels: jsonb(),
+    /** Exact amounts behind the settlement entry. */
+    gstOnSales: numeric({ precision: 14, scale: 2 }),
+    gstOnPurchases: numeric({ precision: 14, scale: 2 }),
+    paygWithheld: numeric({ precision: 14, scale: 2 }),
+    /** Label 9: positive is paid to the ATO, negative refunded. Whole dollars. */
+    netPayable: numeric({ precision: 14, scale: 2 }),
+    currency: char({ length: 3 }),
+    dueDate: date({ mode: 'string' }),
+    /** The day it was lodged with the ATO, as the person says. */
+    lodgedOn: date({ mode: 'string' }),
+    lodgedAt: timestamp({ withTimezone: true }),
+    lodgedBy: uuid(),
+    /** The ATO's receipt ID for the lodgement. */
+    atoReference: text(),
+    /** The Document ID printed on the ATO's activity statement. */
+    atoDocumentId: text(),
+    settlementEntryId: uuid(),
+    voidedAt: timestamp({ withTimezone: true }),
+    voidedBy: uuid(),
+    voidReason: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+  },
+  (table) => [
+    unique('bas_returns_tenant_id_id_key').on(table.tenantId, table.id),
+    index('bas_returns_period_idx').on(table.tenantId, table.periodEnd),
+    uniqueIndex('bas_returns_live_period_key')
+      .on(table.tenantId, table.periodStart, table.periodEnd)
+      .where(sql`voided_at is null`),
+    foreignKey({
+      columns: [table.tenantId, table.settlementEntryId],
+      foreignColumns: [ledgerEntries.tenantId, ledgerEntries.id],
+      name: 'bas_returns_settlement_fk',
     }),
   ],
 );

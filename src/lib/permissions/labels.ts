@@ -52,6 +52,7 @@ export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   'books.journal': 'Add journals, including adjusting journals',
   'books.export': 'Export the books and reports',
   'books.manage': 'Set up the books, accounts, tax codes and lock date',
+  'books.tax': 'Prepare the BAS and record it as lodged',
   'purchasing.manage': 'Manage suppliers and orders',
   'inventory.view': 'See stock',
   'inventory.manage': 'Manage stock',

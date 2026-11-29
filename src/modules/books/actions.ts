@@ -2,9 +2,14 @@
 
 import { authedAction } from '@/server/action';
 
+import * as bas from './bas-service';
 import * as bills from './bills';
 import {
   archiveAccountSchema,
+  basSettingsSchema,
+  lodgeBasSchema,
+  saveBasDraftSchema,
+  voidBasSchema,
   billCreditSchema,
   billPaymentSchema,
   billSchema,
@@ -101,4 +106,23 @@ export const creditBillAction = authedAction(
 export const voidBillCreditAction = authedAction(
   { permission: 'books.record', input: idSchema, revalidate: BILL_PATHS },
   (ctx, input) => bills.voidBillCredit(ctx, input.id),
+);
+
+const BAS_PATHS = ['/books'];
+
+export const saveBasSettingsAction = authedAction(
+  { permission: 'books.tax', input: basSettingsSchema, revalidate: BAS_PATHS },
+  (ctx, input) => bas.saveBasSettings(ctx, input),
+);
+export const saveBasDraftAction = authedAction(
+  { permission: 'books.tax', input: saveBasDraftSchema, revalidate: BAS_PATHS },
+  (ctx, input) => bas.saveBasDraft(ctx, input),
+);
+export const lodgeBasAction = authedAction(
+  { permission: 'books.tax', input: lodgeBasSchema, revalidate: BAS_PATHS },
+  (ctx, input) => bas.lodgeBas(ctx, input),
+);
+export const voidBasLodgementAction = authedAction(
+  { permission: 'books.tax', input: voidBasSchema, revalidate: BAS_PATHS },
+  (ctx, input) => bas.voidBasLodgement(ctx, input),
 );
