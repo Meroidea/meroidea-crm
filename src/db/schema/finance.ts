@@ -318,7 +318,11 @@ export const leaveTransactions = pgTable(
   },
   (table) => [
     unique('leave_transactions_tenant_id_id_key').on(table.tenantId, table.id),
-    index('leave_transactions_employee_idx').on(table.tenantId, table.employeeId, table.effectiveDate),
+    index('leave_transactions_employee_idx').on(
+      table.tenantId,
+      table.employeeId,
+      table.effectiveDate,
+    ),
     uniqueIndex('leave_transactions_payslip_key')
       .on(table.tenantId, table.payslipId, table.leaveKind, table.reason)
       .where(sql`payslip_id is not null`),
