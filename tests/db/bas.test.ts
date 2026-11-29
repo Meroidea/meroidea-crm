@@ -340,7 +340,8 @@ describe('working out the statement', () => {
       const l = statement!.labels;
       // 500 + 250 taken, and 500 paid on the invoice (after its credit note).
       expect(l.G1).toBe('1250');
-      expect(statement!.exact.gstOnSales).toBe('45.46');
+      // 500 of the 990 owed after the credit note: 90 × 500 / 990 = 45.45.
+      expect(statement!.exact.gstOnSales).toBe('45.45');
       // 1,100 paid on the 2,230 bill: 1,085.20 of the rent and 14.80 of the fees, in proportion,
       // plus the computer bought outright.
       expect([l.G10, l.G11, l.G14]).toEqual(['1650', '1100', '14']);

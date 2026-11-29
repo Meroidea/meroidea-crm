@@ -156,6 +156,12 @@ export const BOOKS_REPORTS = [
   'balance-sheet',
   'account',
   'bas',
+  'cash-flow',
+  'aged-receivables',
+  'aged-payables',
+  'general-ledger',
+  'gst-detail',
+  'payroll-summary',
 ] as const;
 export const exportReportSchema = z.object({
   report: z.enum(BOOKS_REPORTS),
@@ -170,6 +176,9 @@ export const reportParamsSchema = z.object({
   to: isoDate.optional().catch(undefined),
   compare: z.enum(['none', 'previous']).optional().catch(undefined),
   view: z.enum(['plain', 'accountant']).optional().catch(undefined),
+  /** Ageing by due date or by the document's date. */
+  by: z.enum(['due', 'date']).optional().catch(undefined),
+  basis: z.enum(['accrual', 'cash']).optional().catch(undefined),
 });
 
 export const ENTRY_KINDS = [

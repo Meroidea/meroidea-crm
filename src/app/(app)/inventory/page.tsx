@@ -8,6 +8,7 @@ import { ListPagination } from '@/components/data/list-pagination';
 import { PageHeader } from '@/components/data/page-header';
 import { StatusCountBar } from '@/components/data/status-count-bar';
 import { withParams } from '@/components/data/url';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatMoney } from '@/lib/format';
 import { AddItemButton, UpdateStockButton } from '@/modules/inventory/components/inventory-tools';
@@ -75,12 +76,17 @@ export default async function InventoryPage({ searchParams }: PageProps<'/invent
         title="Inventory"
         description="What you have on hand, what is running low, and every change that got it there."
         actions={
-          canManage && (
-            <AddItemButton
-              categories={categories.map((category) => category.name)}
-              currency={ctx.tenant.currency}
-            />
-          )
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/inventory/valuation">Stock valuation</Link>
+            </Button>
+            {canManage && (
+              <AddItemButton
+                categories={categories.map((category) => category.name)}
+                currency={ctx.tenant.currency}
+              />
+            )}
+          </div>
         }
       />
 

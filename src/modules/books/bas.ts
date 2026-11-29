@@ -430,14 +430,25 @@ export type CashSettlement = {
  * GST in the same proportion, rounded to the cent.
  */
 export function attributeSettlement(settlement: CashSettlement): BasItem[] {
+  // A credit note on the same account and code as the line it reduces is merged with it first,
+  // so the share of GST is worked out once, on what is actually owed, rather than rounded twice.
+  const merged = new Map<string, CashDocumentLine>();
+  for (const line of settlement.lines) {
+    const key = `${line.accountId}|${line.taxCodeId ?? ''}`;
+    const existing = merged.get(key);
+    if (existing)
+      merged.set(key, { ...existing, net: existing.net + line.net, tax: existing.tax + line.tax });
+    else merged.set(key, { ...line });
+  }
+  const lines = [...merged.values()].filter((line) => line.net + line.tax !== 0n);
   // An invoice's lines add up positive and a bill's negative; credit notes go the other way.
-  const signed = settlement.lines.reduce((sum, line) => sum + line.net + line.tax, 0n);
+  const signed = lines.reduce((sum, line) => sum + line.net + line.tax, 0n);
   if (signed === 0n || settlement.allocated <= 0n) return [];
   const dir = signed < 0n ? -1n : 1n;
   const docTotal = signed * dir;
   const allocated = settlement.allocated > docTotal ? docTotal : settlement.allocated;
 
-  const rows = settlement.lines.map((line) => {
+  const rows = lines.map((line) => {
     const gross = (line.net + line.tax) * dir;
     const scaled = gross * allocated;
     const floor = scaled >= 0n ? scaled / docTotal : -((-scaled + docTotal - 1n) / docTotal);

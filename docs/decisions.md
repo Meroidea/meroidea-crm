@@ -3028,3 +3028,59 @@ sales, purchases or both) and the GST on it, so every label can be derived rathe
 **Consequences.** Correct statements depend on correct tax codes; the checks and MeroAI point at
 the likely mistakes but do not replace the business's own judgment or its accountant's review,
 which ADR-060 already asks for before businesses rely on the books.
+
+## ADR-096 — Financial and operational reports: cash flows, ageing, general ledger, GST detail, payroll and stock
+
+**Context.** The owner asked for the core financial statements accountants use for year-end tax
+returns and the operational reports owners run the business on, all "correct in layout, data and
+calculation". The Profit and Loss, Balance Sheet and Trial Balance existed (ADR-060). Statutory
+payroll reports (STP Phase 2, Payday Super, payroll tax, workers' compensation, TPAR, FBT, IAS)
+need payroll and supplier data Meroidea does not yet hold, and STP and SuperStream need an
+ATO-registered sending service; the owner chose to partner with a registered gateway and to
+upgrade payroll first. Those follow in their own decisions.
+
+**Decision.**
+1. *Statement of Cash Flows* (`statements.ts`, pure), direct method as AASB 107 sets out, with the
+   reconciliation to profit. In an entry that touches cash, each non-cash line's (credit − debit)
+   is exactly the cash it accounts for and together they equal the cash movement, so every dollar
+   is classified without apportioning. Lines: receipts from customers and payments to suppliers
+   and employees including GST; GST on assets bought or sold, and GST, PAYG and income tax paid
+   to the ATO, in operating activities (AASB Interpretation 1031); property, plant and equipment
+   in investing; borrowings and owner money in financing. Cash is every bank, cash and credit card
+   account (a card owed is negative cash). Opening balance entries set the opening cash and are
+   not movements. The reconciliation is the identity operating cash flow = profit + the change in
+   every operating balance + the non-cash part of investing and financing accounts (depreciation,
+   assets bought on credit); it and opening + change = closing are tested over randomly generated
+   ledgers. Limitation stated on the report: an asset bought on a bill shows when the bill is
+   paid, under payments to suppliers.
+2. *Aged receivables and payables* as at any day, by due date (default: current is not yet due)
+   or by document date (current is up to 30 days old), buckets current, 1–30, 31–60, 61–90 and
+   over 90 days; each customer or supplier with its documents, and the total compared with the
+   receivables or payables account, with the difference explained. Payments and credits count
+   only when dated by the day and still live. Invoices are readable only with `invoices.manage`, so
+   `app.books_aged_receivables(as_at)` (`security definer`, `books.view`) returns only what ageing
+   needs; bills are the books' own.
+3. *General Ledger* for a period: every account with movements or a balance, opening balance,
+   every line with its running balance on the account's natural side, closing balance, total
+   debits equal to total credits; income and expenses start each financial year at nothing.
+   Audited CSV export.
+4. *GST detail*: every taxed line by tax code, on either basis, worked out by the same functions
+   as the BAS (`taxItemsBetween`), so the two can never disagree; compared with the GST account's
+   movement on the accrual basis.
+5. *Cash basis precision*: a payment's share of an invoice or bill is worked out once on lines
+   merged by account and tax code, so a credit note on the same code no longer rounds separately
+   (500 of 990 owed carries 45.45 GST, not 45.46).
+6. *Payroll summary* by employee from released payslips in the books (gross, PAYG withheld,
+   super, net), for `books.view_payroll` only.
+7. *Stock valuation and movement* (inventory, `inventory.view`): per item opening, received,
+   used, wasted, corrections and stocktakes, closing, shrinkage, and values at the item's
+   recorded unit cost, worked out in exact numeric arithmetic. Stock is not posted to the books,
+   so the report says the Profit and Loss's cost of goods sold remains the accounting figure, and
+   that year-end trading stock may be valued at cost, market selling value or replacement value.
+8. Every report names the business (legal name when recorded) and the period, prints, exports to
+   CSV through the audited export, says how it was worked out, and leaves out pay for anyone who
+   may not see it.
+
+**Consequences.** These reports are as correct as the books under them; classification choices
+(cash flow lines, what counts as an asset) are stated on each report for the accountant's review.
+Statutory payroll reports wait for the payroll upgrade.

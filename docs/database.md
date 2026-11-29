@@ -1755,7 +1755,8 @@ customer and supplier payment or its reversal in the window with the document it
 document's lines less live credits, for the cash basis), `bas_lodge(…)` (`books.tax`; records the
 labels, sets the lock date to the period end, posts the settlement, refuses a period overlapping or
 before a lodged one), `bas_void(id, reason)` (`books.tax`; reverses the settlement on the first
-open day). Errors use SQLSTATE
+open day). Reports (ADR-096): `books_aged_receivables(as_at)` (`books.view`; each sent or
+paid invoice issued by the day with what was paid and credited by then, for aged receivables). Errors use SQLSTATE
 `MB001` (locked), `MB002` (invalid), `MB003` (not set up), `42501` and `P0002`; the app maps them in
 `src/modules/books/ledger-call.ts`.
 

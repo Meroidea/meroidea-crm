@@ -503,6 +503,41 @@ async function payrollTotals(
   return { gross: toCents(row?.gross), withheld: toCents(row?.withheld) };
 }
 
+/**
+ * The taxed lines of any date range, on either basis, exactly as a statement counts them: the
+ * GST detail report (ADR-096) uses this so it can never disagree with the BAS.
+ */
+export async function taxItemsBetween(
+  tx: Tx,
+  ctx: TenantContext,
+  from: string,
+  to: string,
+  basis: GstBasis,
+): Promise<{ items: BasItem[]; gstAccountMovement: bigint | null }> {
+  const window: Window = { from, to, asOf: new Date(), since: null, lateUntil: null };
+  if (basis === 'accrual') {
+    const [items, movement] = [
+      await accrualItems(tx, ctx, window),
+      await gstAccountMovement(tx, ctx, window),
+    ];
+    return { items, gstAccountMovement: movement };
+  }
+  const accountRows = (await tx.execute(sql`
+    select id, code, name, type, default_tax_code_id as "defaultTaxCodeId"
+    from ledger_accounts where tenant_id = ${ctx.tenantId}`)) as unknown as AccountInfo[];
+  const taxRows = (await tx.execute(sql`
+    select id, code, kind, applies_to as "appliesTo", rate::text as rate
+    from ledger_tax_codes where tenant_id = ${ctx.tenantId}`)) as unknown as TaxInfo[];
+  const items = await cashItems(
+    tx,
+    ctx,
+    window,
+    new Map(accountRows.map((row) => [row.id, row])),
+    new Map(taxRows.map((row) => [row.id, row])),
+  );
+  return { items, gstAccountMovement: null };
+}
+
 export type BasStatementItem = {
   entryId: string;
   entryNumber: number;

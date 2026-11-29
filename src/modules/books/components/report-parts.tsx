@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
+import { PrintButton } from '@/components/data/print-button';
+
 import { formatAmount } from '../labels';
 import type { ReportSection } from '../queries';
 
@@ -151,4 +153,41 @@ export function PayrollNote({ show }: { show: boolean }) {
       left out balances, so the report still adds up.
     </p>
   ) : null;
+}
+
+/** The heading every report shares: where it sits, what it covers, and print and export. */
+export function ReportHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string;
+  subtitle: string;
+  actions?: ReactNode;
+}) {
+  return (
+    <>
+      <nav aria-label="Breadcrumb" className="no-print text-sm text-muted-foreground">
+        <Link href="/books/reports" className="underline-offset-4 hover:underline">
+          Reports
+        </Link>{' '}
+        / {title}
+      </nav>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <p className="text-sm text-muted-foreground">{subtitle}</p>
+        </div>
+        <div className="no-print flex gap-2">
+          <PrintButton />
+          {actions}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** A note under a report: how it was worked out, in plain words. */
+export function ReportNote({ children }: { children: ReactNode }) {
+  return <p className="text-xs text-muted-foreground">{children}</p>;
 }

@@ -491,6 +491,17 @@ describe('cash basis', () => {
     expect(sales.labels.G1).toBe(88n);
   });
 
+  it('works the GST share out once on what is owed after a credit note, not rounded per line', () => {
+    const items = settle(50_000n, [
+      docLine(CODES.GST, 'income', 100_000n, 10_000n),
+      docLine(CODES.GST, 'income', -10_000n, -1_000n),
+    ]);
+    expect(items).toHaveLength(1);
+    // 90 × 500 / 990 = 45.4545… → 45.45.
+    expect(items[0]?.tax).toBe(4_545n);
+    expect((items[0]?.net ?? 0n) + (items[0]?.tax ?? 0n)).toBe(50_000n);
+  });
+
   it('takes a voided payment back off', () => {
     const items = settle(11_000n, [docLine(CODES.GST, 'income', 10_000n, 1_000n)], -1n);
     const result = bas(items, { basis: 'cash' });
