@@ -179,3 +179,60 @@ export const postSuperPaymentSchema = z.object({
   bankAccountId: z.uuid(),
 });
 export type PostSuperPaymentInput = z.output<typeof postSuperPaymentSchema>;
+
+const payrollTaxState = z.enum(['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT']);
+const optionalMoney = z
+  .string()
+  .trim()
+  .regex(/^(\d{1,12}(\.\d{1,2})?)?$/, 'Use an amount like 1200000.00')
+  .transform((value) => value || null);
+
+/** Payroll tax (ADR-102): the state staff work in unless a person is set otherwise. */
+export const payrollTaxSettingsSchema = z.object({
+  defaultState: z.union([payrollTaxState, z.literal('')]).transform((value) => value || null),
+});
+
+export const payrollTaxRegistrationSchema = z.object({
+  state: payrollTaxState,
+  monthlyReturns: z.boolean(),
+  concession: z.boolean(),
+  groupDeduction: optionalMoney,
+  enteredThreshold: optionalMoney,
+  enteredRate: z
+    .string()
+    .trim()
+    .regex(/^(\d{1,2}(\.\d{1,4})?)?$/, 'Use a rate like 4 or 6.85')
+    .transform((value) => value || null),
+});
+export type PayrollTaxRegistrationInput = z.output<typeof payrollTaxRegistrationSchema>;
+
+export const removePayrollTaxRegistrationSchema = z.object({ state: payrollTaxState });
+
+export const payrollTaxPersonSchema = z.object({
+  employeeId: z.uuid(),
+  state: z.union([payrollTaxState, z.literal('')]).transform((value) => value || null),
+});
+export type PayrollTaxPersonInput = z.output<typeof payrollTaxPersonSchema>;
+
+export const recordPayrollTaxReturnSchema = z.object({
+  state: payrollTaxState,
+  kind: z.enum(['monthly', 'annual']),
+  periodStart: z.iso.date(),
+  /** Taxable wages not on Meroidea payslips: fringe benefits, contractors (signed). */
+  otherWages: z
+    .string()
+    .trim()
+    .regex(/^(-?\d{1,12}(\.\d{1,2})?)?$/, 'Use an amount like 2500.00')
+    .transform((value) => value || '0'),
+  /** The tax the person expects, to refuse if the figures changed meanwhile. */
+  expectedTax: z.string().regex(/^\d{1,12}\.\d{2}$/),
+  lodgedOn: z.iso.date(),
+  reference: z.string().trim().max(100),
+  note: z.string().trim().max(300),
+});
+export type RecordPayrollTaxReturnInput = z.output<typeof recordPayrollTaxReturnSchema>;
+
+export const voidPayrollTaxReturnSchema = z.object({
+  id: z.uuid(),
+  reason: z.string().trim().min(3, 'Say why, for the record').max(300),
+});

@@ -3286,3 +3286,42 @@ fields now parse either way.
 **Not done.** Large withholders (over $1 million) pay within days of each pay day by electronic
 funds transfer and report on their activity statement; Meroidea shows the monthly figures but not
 the payment cycle. Annual PAYG instalments and the GST instalment method are not modelled.
+
+## ADR-102 — State and territory payroll tax
+
+**Context.** Every state and territory taxes wages above a threshold, with its own rate, taper,
+monthly method and levies, and they change yearly. A business with staff in several states claims
+in each only that state's share of the threshold. The owner asked for payroll tax in every state.
+
+**Decision.**
+1. *Rules as dated data with sources* (`src/modules/payroll/payroll-tax.ts`, pure and tested), one
+   entry per state per financial year. Confirmed for 2025–26 and 2026–27: NSW (5.45%, $1.2 million,
+   monthly threshold by days) and South Australia (nil to $1.5 million, 4.95% above $1.7 million
+   after a deduction of up to $600,000, $50,000 a month) from their offices' pages; Victoria (4.85%,
+   1.2125% regional; $1 million deduction halving above $3 million, nil at $5 million) and
+   Queensland (4.75% to $6.5 million, 4.95% above; $1.3 million reduced by $1 for every $7, nil at
+   $10.4 million) from their offices' pages with the tapers confirmed by several payroll
+   publishers; Western Australia (5.5%; $1 million reduced by $2 for every $13, nil at $7.5
+   million) from several payroll publishers. Tasmania, the ACT and the NT could not be confirmed
+   (their sites refused automated reading): the business enters the threshold and rate from its
+   notice, and nothing is guessed.
+2. *Not worked out, and said so*: South Australia's variable band ($1.5–1.7 million, RevenueSA's
+   calculator), Victoria's surcharges and Queensland's mental health levy above $10 million
+   (flagged), grouping (a member enters its nominated share of the deduction) and the employment
+   agent and contractor provisions (added as other wages on the return).
+3. *Taxable wages* from released payslips by payment date: gross before salary sacrifice plus the
+   employer's super, less paid parental leave (exempt everywhere, to caps the person checks);
+   workers' compensation paid through payroll stays in and is flagged, because states differ.
+   Each person counts in the state they work in (`payroll_tax_people`), else the business default;
+   nobody is counted in a state by guesswork.
+4. *Returns*: each state's threshold share is threshold × state wages ÷ Australian wages, then the
+   month's part (days, or a twelfth where the office uses a flat monthly figure). Monthly returns
+   judge the taper and rate on the year's Australian wages estimated from the months so far; the
+   annual reconciliation uses the year's actual wages and takes off the tax on the monthly returns
+   recorded. Recording a return works the figures out again on the server with the other wages
+   added, and refuses if the tax differs from what the person saw. Returns are voided, never
+   edited.
+
+**Not done.** Lodging with revenue offices; nexus rules for someone working in several states in
+one month (choose the state their wages are taxed in); confirmed figures for Tasmania, the ACT and
+the NT, to be added as data once read from their offices.

@@ -13,12 +13,19 @@ import {
   postSuperPaymentSchema,
   recordSuperPaymentSchema,
   voidSuperPaymentSchema,
+  payrollTaxPersonSchema,
+  payrollTaxRegistrationSchema,
+  payrollTaxSettingsSchema,
+  recordPayrollTaxReturnSchema,
+  removePayrollTaxRegistrationSchema,
+  voidPayrollTaxReturnSchema,
   adjustLeaveSchema,
   leaveSettingsSchema,
   updatePayItemsSchema,
 } from './schemas';
 import * as payrollService from './service';
 import * as superService from './super-service';
+import * as payrollTax from './payroll-tax-service';
 
 const PATHS = ['/payroll', '/payslips', '/roster'];
 const manage = { permission: 'payroll.manage', revalidate: PATHS } as const;
@@ -76,4 +83,32 @@ export const voidSuperPaymentAction = authedAction(
 export const postSuperPaymentAction = authedAction(
   { ...superAction, input: postSuperPaymentSchema },
   (ctx, input) => superService.postSuperPayment(ctx, input),
+);
+
+const TAX_PATHS = ['/payroll/payroll-tax'];
+const TAX = { permission: 'payroll.manage', revalidate: TAX_PATHS } as const;
+
+export const savePayrollTaxSettingsAction = authedAction(
+  { ...TAX, input: payrollTaxSettingsSchema },
+  (ctx, input) => payrollTax.savePayrollTaxSettings(ctx, input),
+);
+export const savePayrollTaxRegistrationAction = authedAction(
+  { ...TAX, input: payrollTaxRegistrationSchema },
+  (ctx, input) => payrollTax.savePayrollTaxRegistration(ctx, input),
+);
+export const removePayrollTaxRegistrationAction = authedAction(
+  { ...TAX, input: removePayrollTaxRegistrationSchema },
+  (ctx, input) => payrollTax.removePayrollTaxRegistration(ctx, input),
+);
+export const setPayrollTaxPersonAction = authedAction(
+  { ...TAX, input: payrollTaxPersonSchema },
+  (ctx, input) => payrollTax.setPayrollTaxPerson(ctx, input),
+);
+export const recordPayrollTaxReturnAction = authedAction(
+  { ...TAX, input: recordPayrollTaxReturnSchema },
+  (ctx, input) => payrollTax.recordPayrollTaxReturn(ctx, input),
+);
+export const voidPayrollTaxReturnAction = authedAction(
+  { ...TAX, input: voidPayrollTaxReturnSchema },
+  (ctx, input) => payrollTax.voidPayrollTaxReturn(ctx, input),
 );

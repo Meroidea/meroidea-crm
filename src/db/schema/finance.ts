@@ -406,3 +406,111 @@ export const superPaymentItems = pgTable(
     }),
   ],
 );
+
+/** Payroll tax (ADR-102): the business's default state, where staff work unless told otherwise. */
+export const payrollTaxSettings = pgTable(
+  'payroll_tax_settings',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    /** NSW · VIC · QLD · WA · SA · TAS · ACT · NT */
+    defaultState: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+  },
+  (table) => [primaryKey({ columns: [table.tenantId], name: 'payroll_tax_settings_pkey' })],
+);
+
+/** A state the business is registered for payroll tax in, and how it lodges there. */
+export const payrollTaxRegistrations = pgTable(
+  'payroll_tax_registrations',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    state: text().notNull(),
+    /** Monthly returns and an annual reconciliation, or the annual return only. */
+    monthlyReturns: boolean().notNull().default(true),
+    /** A concessional rate the revenue office has granted (regional employers). */
+    concession: boolean().notNull().default(false),
+    /** A group member's share of the group's annual deduction, replacing the usual share. */
+    groupDeduction: numeric({ precision: 14, scale: 2 }),
+    /** For a state without confirmed figures: the annual threshold and rate from its office. */
+    enteredThreshold: numeric({ precision: 14, scale: 2 }),
+    /** Percent, such as 4.0000. */
+    enteredRate: numeric({ precision: 7, scale: 4 }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+  },
+  (table) => [
+    unique('payroll_tax_registrations_tenant_id_id_key').on(table.tenantId, table.id),
+    unique('payroll_tax_registrations_state_key').on(table.tenantId, table.state),
+  ],
+);
+
+/** Where a person works for payroll tax, when not the business's default state. */
+export const payrollTaxPeople = pgTable(
+  'payroll_tax_people',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    employeeId: uuid().notNull(),
+    state: text().notNull(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedBy: uuid(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.employeeId], name: 'payroll_tax_people_pkey' }),
+    foreignKey({
+      columns: [table.tenantId, table.employeeId],
+      foreignColumns: [employees.tenantId, employees.id],
+      name: 'payroll_tax_people_employee_fk',
+    }),
+  ],
+);
+
+/** A payroll tax return as lodged with a revenue office: the figures kept, voided never edited. */
+export const payrollTaxReturns = pgTable(
+  'payroll_tax_returns',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    state: text().notNull(),
+    /** monthly · annual */
+    kind: text().notNull(),
+    periodStart: date({ mode: 'string' }).notNull(),
+    periodEnd: date({ mode: 'string' }).notNull(),
+    /** Taxable wages from released payslips in the state. */
+    payslipWages: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** Added by the person: fringe benefits, contractors, wages paid outside Meroidea (signed). */
+    otherWages: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    australianWages: numeric({ precision: 14, scale: 2 }).notNull(),
+    deduction: numeric({ precision: 14, scale: 2 }).notNull(),
+    tax: numeric({ precision: 14, scale: 2 }).notNull(),
+    currency: char({ length: 3 }).notNull(),
+    lodgedOn: date({ mode: 'string' }).notNull(),
+    reference: text(),
+    note: text(),
+    voidedAt: timestamp({ withTimezone: true }),
+    voidReason: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+  },
+  (table) => [
+    unique('payroll_tax_returns_tenant_id_id_key').on(table.tenantId, table.id),
+    uniqueIndex('payroll_tax_returns_live_key')
+      .on(table.tenantId, table.state, table.kind, table.periodStart)
+      .where(sql`voided_at is null`),
+  ],
+);

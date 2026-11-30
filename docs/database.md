@@ -1735,6 +1735,18 @@ characters), `payslip_id`, `effective_date`, `note`; unique per payslip, kind an
 Select and insert only. RLS: payroll managers read and write; each person reads their own through
 `app.my_employee_ids()`; `payroll` feature switch on both tables.
 
+### payroll_tax_settings, payroll_tax_registrations, payroll_tax_people, payroll_tax_returns 🟢 (ADR-102)
+`payroll_tax_settings` (one row per business): `default_state`. `payroll_tax_registrations`: `state`
+(unique per business), `monthly_returns`, `concession`, `group_deduction` (a group member's annual
+share), `entered_threshold` and `entered_rate` (percent, for a state without confirmed rules).
+`payroll_tax_people`: `employee_id` (composite FK), `state`: where a person works when not the
+default. `payroll_tax_returns`: `state`, `kind` (monthly · annual), `period_start`, `period_end`,
+`payslip_wages`, `other_wages` (signed), `australian_wages`, `deduction`, `tax`, `currency`,
+`lodged_on`, `reference`, `note`, `voided_at` + `void_reason`; one live return per state, kind and
+period (`payroll_tax_returns_live_key`). Returns are inserted and voided only (column grants and
+`app.payroll_tax_returns_guard`). States are the eight codes NSW · VIC · QLD · WA · SA · TAS · ACT ·
+NT. RLS: `payroll.manage` on all four, plus the `payroll` feature switch.
+
 ### super_payments, super_payment_items 🟢 (ADR-100)
 `super_payments`: `sent_on`, `received_on` (the day the fund received it; null until confirmed,
 set once, not before `sent_on`), `method` (clearing_house · fund · other), `reference` (≤ 100),
