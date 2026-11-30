@@ -19,6 +19,8 @@ import {
   recordPayrollTaxReturnSchema,
   removePayrollTaxRegistrationSchema,
   voidPayrollTaxReturnSchema,
+  recordWorkersCompSchema,
+  workersCompPolicySchema,
   adjustLeaveSchema,
   leaveSettingsSchema,
   updatePayItemsSchema,
@@ -26,6 +28,7 @@ import {
 import * as payrollService from './service';
 import * as superService from './super-service';
 import * as payrollTax from './payroll-tax-service';
+import * as workersComp from './workers-comp-service';
 
 const PATHS = ['/payroll', '/payslips', '/roster'];
 const manage = { permission: 'payroll.manage', revalidate: PATHS } as const;
@@ -111,4 +114,24 @@ export const recordPayrollTaxReturnAction = authedAction(
 export const voidPayrollTaxReturnAction = authedAction(
   { ...TAX, input: voidPayrollTaxReturnSchema },
   (ctx, input) => payrollTax.voidPayrollTaxReturn(ctx, input),
+);
+
+const WC_PATHS = ['/payroll/workers-comp'];
+const WC = { permission: 'payroll.manage', revalidate: WC_PATHS } as const;
+
+export const saveWorkersCompPolicyAction = authedAction(
+  { ...WC, input: workersCompPolicySchema },
+  (ctx, input) => workersComp.saveWorkersCompPolicy(ctx, input),
+);
+export const removeWorkersCompPolicyAction = authedAction(
+  { ...WC, input: removePayrollTaxRegistrationSchema },
+  (ctx, input) => workersComp.removeWorkersCompPolicy(ctx, input),
+);
+export const recordWorkersCompAction = authedAction(
+  { ...WC, input: recordWorkersCompSchema },
+  (ctx, input) => workersComp.recordWorkersCompDeclaration(ctx, input),
+);
+export const voidWorkersCompAction = authedAction(
+  { ...WC, input: voidPayrollTaxReturnSchema },
+  (ctx, input) => workersComp.voidWorkersCompDeclaration(ctx, input),
 );

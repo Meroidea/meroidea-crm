@@ -1747,6 +1747,18 @@ period (`payroll_tax_returns_live_key`). Returns are inserted and voided only (c
 `app.payroll_tax_returns_guard`). States are the eight codes NSW · VIC · QLD · WA · SA · TAS · ACT ·
 NT. RLS: `payroll.manage` on all four, plus the `payroll` feature switch.
 
+### workers_comp_policies, workers_comp_declarations 🟢 (ADR-105)
+`workers_comp_policies`: `state` (unique per business), `insurer`, `policy_number`,
+`period_start_month` (1–12), `rate` (percent, for an estimate), `included_parts` (text[] of the
+parts of pay the insurer's wage definition counts: ordinary · overtime · allowances · bonuses ·
+directorsFees · leaveTaken · leavePaidOut · parentalLeave · workersComp · superGuarantee).
+`workers_comp_declarations`: `state`, `period_start`, `period_end`, `actual_wages`, `other_wages`
+(signed), `estimated_wages`, `breakdown` (jsonb by part), `included_parts` (as declared), `currency`,
+`declared_on`, `reference`, `voided_at` + `void_reason`; one live declaration per state and policy
+year (`workers_comp_declarations_live_key`). Declarations are inserted and voided only (column
+grants and `app.workers_comp_declarations_guard`). RLS: `payroll.manage` on both, plus the `payroll`
+feature switch.
+
 ### super_payments, super_payment_items 🟢 (ADR-100)
 `super_payments`: `sent_on`, `received_on` (the day the fund received it; null until confirmed,
 set once, not before `sent_on`), `method` (clearing_house · fund · other), `reference` (≤ 100),

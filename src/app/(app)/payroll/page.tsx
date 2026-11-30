@@ -42,6 +42,9 @@ export default async function PayrollPage({ searchParams }: PageProps<'/payroll'
             <Button asChild variant="outline" size="sm">
               <Link href="/payroll/payroll-tax">Payroll tax</Link>
             </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/payroll/workers-comp">Workers’ compensation</Link>
+            </Button>
           </div>
         }
       />

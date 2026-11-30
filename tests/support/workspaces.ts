@@ -93,6 +93,8 @@ export async function destroyWorkspace(tenantId: string, userIds: string[]): Pro
     'fbt_benefits',
     'tpar_exclusions',
     'tpar_payees',
+    'workers_comp_declarations',
+    'workers_comp_policies',
     'payroll_tax_people',
     'payroll_tax_returns',
     'payroll_tax_registrations',

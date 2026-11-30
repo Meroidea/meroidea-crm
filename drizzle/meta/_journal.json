@@ -715,6 +715,13 @@
       "when": 1795998648445,
       "tag": "0101_fbt",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1795999172275,
+      "tag": "0102_workers_comp",
+      "breakpoints": true
     }
   ]
 }

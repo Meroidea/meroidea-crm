@@ -514,3 +514,68 @@ export const payrollTaxReturns = pgTable(
       .where(sql`voided_at is null`),
   ],
 );
+
+/** A workers' compensation policy in one state (ADR-105), and what its wage definition counts. */
+export const workersCompPolicies = pgTable(
+  'workers_comp_policies',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    state: text().notNull(),
+    insurer: text(),
+    policyNumber: text(),
+    /** The month the policy year starts in (7 for July). */
+    periodStartMonth: smallint().notNull().default(7),
+    /** The insurer's premium rate, percent of wages, for an estimate. */
+    rate: numeric({ precision: 7, scale: 4 }),
+    /** The parts of pay the insurer's wage definition includes (WAGE_PARTS keys). */
+    includedParts: text().array().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+  },
+  (table) => [
+    unique('workers_comp_policies_tenant_id_id_key').on(table.tenantId, table.id),
+    unique('workers_comp_policies_state_key').on(table.tenantId, table.state),
+  ],
+);
+
+/** A wage declaration as made to the insurer: the figures kept, voided never edited. */
+export const workersCompDeclarations = pgTable(
+  'workers_comp_declarations',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    state: text().notNull(),
+    periodStart: date({ mode: 'string' }).notNull(),
+    periodEnd: date({ mode: 'string' }).notNull(),
+    /** Wages paid in the period by the definition, payslips and other wages together. */
+    actualWages: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** Wages added by the person: contractors deemed workers, pay outside Meroidea (signed). */
+    otherWages: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    /** The estimate for the coming policy year, as declared. */
+    estimatedWages: numeric({ precision: 14, scale: 2 }).notNull(),
+    breakdown: jsonb().notNull(),
+    includedParts: text().array().notNull(),
+    currency: char({ length: 3 }).notNull(),
+    declaredOn: date({ mode: 'string' }).notNull(),
+    reference: text(),
+    voidedAt: timestamp({ withTimezone: true }),
+    voidReason: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+  },
+  (table) => [
+    unique('workers_comp_declarations_tenant_id_id_key').on(table.tenantId, table.id),
+    uniqueIndex('workers_comp_declarations_live_key')
+      .on(table.tenantId, table.state, table.periodStart)
+      .where(sql`voided_at is null`),
+  ],
+);

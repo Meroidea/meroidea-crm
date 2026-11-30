@@ -3379,3 +3379,33 @@ reportable fringe benefits amount through Single Touch Payroll.
 **Not done.** Car parking, housing, living-away-from-home, meal entertainment (50/50 or 12-week
 register) and exempt-benefit valuations are entered, not worked out; electronic lodgement; feeding
 the reportable amounts into the STP report automatically.
+
+## ADR-105 — Workers' compensation wage declarations
+
+**Context.** Each state's workers' compensation scheme sets premiums on the wages declared for a
+policy year, by its own definition of wages, and asks for actual wages after the year and an estimate
+for the next. The definitions differ on super, directors' fees, leave, parental leave and
+compensation payments.
+
+**Decision.**
+1. *Pay split into the parts definitions differ on* (`src/modules/payroll/workers-comp.ts`, pure and
+   tested): ordinary pay with penalty rates and loadings, overtime, allowances, bonuses and
+   commissions, directors' fees, paid leave taken, leave cashed or paid out, employer-paid parental
+   leave, workers' compensation paid through payroll, and employer super. Salary sacrifice is inside
+   the earnings it came from, so it counts once.
+2. *Each policy counts what its insurer's definition includes* (`included_parts`). NSW starts from
+   icare's published definition (wages, overtime, allowances, bonuses and commissions, leave
+   including termination lump sums, employer super, working directors' fees; not compensation
+   payments), with parental leave flagged because the definition is silent on it. The other schemes'
+   sites refused automated reading, so their starting point is every part except workers'
+   compensation and parental leave, marked as not confirmed, for the business to check against its
+   insurer's definition. Recording a declaration requires confirming that check.
+3. *People count in the state they work in*, set once under Payroll tax (ADR-102).
+4. *Declarations*: for an ended policy year, the wages are worked out again on the server, other
+   wages added (grossed-up fringe benefits, contractors deemed workers, pay outside Meroidea), with
+   the estimate for the next year; the breakdown and the parts counted are kept. Declarations are
+   voided, never edited. A premium estimate uses the rate from the insurer's notice.
+
+**Not done.** Industry classifications and multiple rates within one state; lodging with insurers;
+confirmed definitions for Victoria, Queensland, Western Australia, South Australia, Tasmania, the ACT
+and the NT, to be added as data once read from the schemes.

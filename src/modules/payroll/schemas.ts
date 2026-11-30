@@ -236,3 +236,58 @@ export const voidPayrollTaxReturnSchema = z.object({
   id: z.uuid(),
   reason: z.string().trim().min(3, 'Say why, for the record').max(300),
 });
+
+const wagePart = z.enum([
+  'ordinary',
+  'overtime',
+  'allowances',
+  'bonuses',
+  'directorsFees',
+  'leaveTaken',
+  'leavePaidOut',
+  'parentalLeave',
+  'workersComp',
+  'superGuarantee',
+]);
+
+/** A workers' compensation policy and what its insurer's wage definition counts (ADR-105). */
+export const workersCompPolicySchema = z.object({
+  state: payrollTaxState,
+  insurer: z
+    .string()
+    .trim()
+    .max(120)
+    .transform((value) => value || null),
+  policyNumber: z
+    .string()
+    .trim()
+    .max(60)
+    .transform((value) => value || null),
+  periodStartMonth: z.coerce.number().int().min(1).max(12),
+  rate: z
+    .string()
+    .trim()
+    .regex(/^(\d{1,2}(\.\d{1,4})?)?$/, 'A rate like 1.5')
+    .transform((value) => value || null),
+  includedParts: z.array(wagePart).min(1, 'Choose what the insurer’s definition counts'),
+});
+export type WorkersCompPolicyInput = z.output<typeof workersCompPolicySchema>;
+
+export const recordWorkersCompSchema = z.object({
+  state: payrollTaxState,
+  periodStart: z.iso.date(),
+  otherWages: z
+    .string()
+    .trim()
+    .regex(/^(-?\d{1,12}(\.\d{1,2})?)?$/, 'Use an amount like 2500.00')
+    .transform((value) => value || '0'),
+  estimatedWages: z
+    .string()
+    .trim()
+    .regex(/^\d{1,12}(\.\d{1,2})?$/, 'The estimate for next year'),
+  expectedPayslipWages: z.string().regex(/^\d{1,12}\.\d{2}$/),
+  declaredOn: z.iso.date(),
+  reference: z.string().trim().max(100),
+  checked: z.literal(true, 'Confirm the parts match your insurer’s wage definition'),
+});
+export type RecordWorkersCompInput = z.output<typeof recordWorkersCompSchema>;
