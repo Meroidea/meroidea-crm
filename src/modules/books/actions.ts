@@ -24,11 +24,14 @@ import {
   transferSchema,
   voidEntrySchema,
   tparExclusionSchema,
+  fbtBenefitSchema,
+  fbtExportSchema,
   tparExportSchema,
   tparPayeeSchema,
 } from './schemas';
 import * as books from './service';
 import * as tpar from './tpar-service';
+import * as fbt from './fbt-service';
 import { z } from 'zod';
 
 const PATHS = ['/books'];
@@ -149,4 +152,20 @@ export const setTparExclusionAction = authedAction(
 export const recordTparExportAction = authedAction(
   { permission: 'books.tax', input: tparExportSchema },
   (ctx, input) => tpar.recordTparExport(ctx, input),
+);
+
+const FBT_PATHS = ['/books/reports/fbt'];
+const fbtAction = { permission: 'books.tax', revalidate: FBT_PATHS } as const;
+
+export const saveFbtBenefitAction = authedAction(
+  { ...fbtAction, input: fbtBenefitSchema },
+  (ctx, input) => fbt.saveFbtBenefit(ctx, input),
+);
+export const deleteFbtBenefitAction = authedAction(
+  { ...fbtAction, input: z.object({ id: z.uuid() }) },
+  (ctx, input) => fbt.deleteFbtBenefit(ctx, input),
+);
+export const recordFbtExportAction = authedAction(
+  { permission: 'books.tax', input: fbtExportSchema },
+  (ctx, input) => fbt.recordFbtExport(ctx, input),
 );

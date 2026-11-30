@@ -577,3 +577,41 @@ export const tparExclusions = pgTable(
     unique('tpar_exclusions_source_key').on(table.tenantId, table.source, table.sourceId),
   ],
 );
+
+/**
+ * A fringe benefit provided in an FBT year (ADR-104), with the figures its taxable value was
+ * worked out from. Removed by setting `deleted_at`.
+ */
+export const fbtBenefits = pgTable(
+  'fbt_benefits',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    /** The year it starts in: 2026 is 1 April 2026 to 31 March 2027. */
+    fbtYear: integer().notNull(),
+    /** The employee (or their associate's employee) it was provided to. */
+    recipient: text().notNull(),
+    category: text().notNull(),
+    description: text(),
+    /** The employer can claim GST credits for it: a type 1 benefit. */
+    gstCreditable: boolean().notNull(),
+    /** The figures the value comes from: a car's base value and days, a loan's balance and rate. */
+    inputs: jsonb().notNull().default({}),
+    employeeContribution: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    grossValue: numeric({ precision: 14, scale: 2 }).notNull(),
+    taxableValue: numeric({ precision: 14, scale: 2 }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+    deletedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    unique('fbt_benefits_tenant_id_id_key').on(table.tenantId, table.id),
+    index('fbt_benefits_year_idx')
+      .on(table.tenantId, table.fbtYear)
+      .where(sql`deleted_at is null`),
+  ],
+);

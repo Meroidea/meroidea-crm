@@ -477,3 +477,74 @@ export type TparExclusionInput = z.output<typeof tparExclusionSchema>;
 export const tparExportSchema = z.object({
   yearStart: z.iso.date().refine((value) => value.endsWith('-07-01')),
 });
+
+const fbtMoney = z
+  .string()
+  .trim()
+  .regex(/^(\d{1,12}(\.\d{1,2})?)?$/, 'Use an amount like 45000.00');
+const wholeDays = z.coerce.number().int().min(0).max(366);
+
+/** A fringe benefit (ADR-104): the figures its taxable value is worked out from. */
+export const fbtBenefitSchema = z
+  .object({
+    id: z.uuid().nullable(),
+    fbtYear: z.coerce.number().int().min(2000).max(2100),
+    recipient: z.string().trim().min(1, 'Who received it').max(160),
+    category: z.enum([
+      'car_statutory',
+      'car_operating',
+      'loan',
+      'expense_payment',
+      'housing',
+      'living_away',
+      'property',
+      'residual',
+      'board',
+      'debt_waiver',
+      'meal_entertainment',
+      'car_parking',
+    ]),
+    description: z
+      .string()
+      .trim()
+      .max(300)
+      .transform((value) => value || null),
+    gstCreditable: z.boolean(),
+    employeeContribution: fbtMoney.transform((value) => value || '0'),
+    baseValue: fbtMoney.optional(),
+    daysAvailable: wholeDays.optional(),
+    heldFourYears: z.boolean().optional(),
+    operatingCosts: fbtMoney.optional(),
+    businessUsePercent: z.coerce.number().min(0).max(100).optional(),
+    loanBalance: fbtMoney.optional(),
+    loanRate: z
+      .string()
+      .trim()
+      .regex(/^(\d{1,2}(\.\d{1,2})?)?$/, 'A rate like 3.5')
+      .optional(),
+    loanDays: wholeDays.optional(),
+    value: fbtMoney.optional(),
+  })
+  .superRefine((input, context) => {
+    const need = (key: keyof typeof input, message: string) => {
+      const value = input[key];
+      if (value === undefined || value === '')
+        context.addIssue({ code: 'custom', path: [key], message });
+    };
+    if (input.category === 'car_statutory') {
+      need('baseValue', 'The car’s base value');
+      need('daysAvailable', 'Days it was available for private use');
+    } else if (input.category === 'car_operating') {
+      need('operatingCosts', 'Total operating costs for the year');
+      need('businessUsePercent', 'Business use percentage from the logbook');
+    } else if (input.category === 'loan') {
+      need('loanBalance', 'The loan balance');
+      need('loanRate', 'The interest rate charged (0 if none)');
+      need('loanDays', 'Days the loan ran in the year');
+    } else {
+      need('value', 'The taxable value');
+    }
+  });
+export type FbtBenefitInput = z.output<typeof fbtBenefitSchema>;
+
+export const fbtExportSchema = z.object({ fbtYear: z.number().int().min(2000).max(2100) });

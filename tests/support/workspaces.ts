@@ -90,6 +90,7 @@ export async function destroyWorkspace(tenantId: string, userIds: string[]): Pro
     'social_account_credentials',
     'social_message_templates',
     'social_accounts',
+    'fbt_benefits',
     'tpar_exclusions',
     'tpar_payees',
     'payroll_tax_people',

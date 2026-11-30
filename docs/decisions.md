@@ -3352,3 +3352,30 @@ contractors they paid for those services each year, due 28 August.
 
 **Not done.** Lodging electronically; withholding from contractors who quote no ABN (Meroidea does
 not withhold, so the report shows none); government entities' grants reporting.
+
+## ADR-104 — The fringe benefits tax return worksheet
+
+**Context.** Employers providing fringe benefits lodge an FBT return for each FBT year (1 April to
+31 March), due 21 May (25 June when a tax agent lodges electronically), and report each employee's
+reportable fringe benefits amount through Single Touch Payroll.
+
+**Decision.**
+1. *Rates per FBT year, with sources* (`src/modules/books/fbt.ts`, pure and tested): FBT 47%, gross-up
+   2.0802 (type 1) and 1.8868 (type 2); benchmark interest rate 8.27% for 2026–27 and 8.62% for
+   2025–26; car parking threshold $11.48 and $11.03. Confirmed from several tax publishers quoting the
+   ATO's page (the ATO's site refused automated reading). Years without rates are refused.
+2. *Taxable values worked out by Meroidea*: cars on the statutory formula (20% of the base value for
+   the days available, a third off the base value once held four full FBT years at 1 April), cars on
+   the operating cost method (the private share of the year's costs), and loans (the benchmark rate
+   less the rate charged, on the balance, for the days it ran). Other benefits are entered at their
+   taxable value. Employee contributions come off, never below nothing. The server works every value
+   out from the inputs, which are kept with the benefit.
+3. *The return*: type 1 (the employer could claim GST credits) and type 2 totals, grossed up, FBT at
+   47%, less FBT instalments (6A less 6B) on activity statements lodged for periods inside the FBT
+   year. Reportable fringe benefits amounts: each person's reportable taxable value grossed up at the
+   type 2 rate when more than $2,000; meal entertainment and car parking are excluded benefits.
+4. Benefits need `books.tax`; the worksheet exports, audited.
+
+**Not done.** Car parking, housing, living-away-from-home, meal entertainment (50/50 or 12-week
+register) and exempt-benefit valuations are entered, not worked out; electronic lodgement; feeding
+the reportable amounts into the STP report automatically.

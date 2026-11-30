@@ -91,6 +91,13 @@ const GROUPS: { title: string; reports: Report[] }[] = [
           'Contractors paid in building, cleaning, courier, IT and security services, due 28 August.',
         tax: true,
       },
+      {
+        href: '/books/reports/fbt',
+        title: 'Fringe benefits tax',
+        description:
+          'The FBT return worksheet: benefits by type, FBT payable and reportable amounts, due 21 May.',
+        tax: true,
+      },
     ],
   },
 ];

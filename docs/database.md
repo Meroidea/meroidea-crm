@@ -1759,6 +1759,14 @@ and `app.super_void_payment` (reverses the payment's ledger entry). `app.ledger_
 `super_payment` entries (Dr super payable, Cr bank, payroll). RLS: `payroll.manage`, plus the
 `payroll` feature switch.
 
+### fbt_benefits 🟢 (ADR-104)
+`fbt_year` (the year the FBT year starts in), `recipient`, `category` (car_statutory · car_operating ·
+loan · expense_payment · housing · living_away · property · residual · board · debt_waiver ·
+meal_entertainment · car_parking), `description`, `gst_creditable` (type 1), `inputs` (jsonb: the
+figures the value comes from), `employee_contribution`, `gross_value`, `taxable_value` (worked out by
+`saveFbtBenefit`, never taken from the browser; taxable ≤ gross), `deleted_at`. RLS: `books.tax`,
+plus the `books` feature switch. Soft delete only (no delete grant).
+
 ### tpar_payees, tpar_exclusions 🟢 (ADR-103)
 `tpar_payees`: `name` (spaces collapsed; unique per business on `lower(btrim(name))`, matched to
 bills' `supplier_name` and money out's `contact_name`), `abn` (11 digits), `address_line1`,
