@@ -3325,3 +3325,30 @@ in each only that state's share of the threshold. The owner asked for payroll ta
 **Not done.** Lodging with revenue offices; nexus rules for someone working in several states in
 one month (choose the state their wages are taxed in); confirmed figures for Tasmania, the ACT and
 the NT, to be added as data once read from their offices.
+
+## ADR-103 — Taxable payments annual report
+
+**Context.** Businesses providing building and construction, cleaning, courier and road freight,
+information technology, or security, investigation and surveillance services report the
+contractors they paid for those services each year, due 28 August.
+
+**Decision.**
+1. *The rules shown, not guessed*: building and construction when 50% or more of business income is
+   from those services (this year or last; the 10% test does not apply to it); the other industries
+   when those services are 10% or more of GST turnover. The page explains the tests; the business
+   decides.
+2. *Payments, not bills*: bill payments by payment date (the paid part of each bill, with the same
+   share of the bill's GST) and money out to a named payee, in the financial year; voided payments
+   and reversed entries are left out.
+3. *Payees* (`tpar_payees`) hold the ABN (checked with the ABR's algorithm) and address the report
+   needs, and whether they are paid for reportable services; names paid in the year that are not
+   yet sorted are listed to sort in one click. Matching is by name with spaces collapsed and case
+   ignored.
+4. *Exclusions* (`tpar_exclusions`): a payment for materials only, or labour incidental to
+   materials, is left off with a reason and can be brought back. Invoices for labour and materials
+   stay in full.
+5. The report lists what each payee is missing (ABN, address) and exports, audited, the fields
+   lodged: ABN, name, address, phone, gross paid including GST, GST, and tax withheld.
+
+**Not done.** Lodging electronically; withholding from contractors who quote no ABN (Meroidea does
+not withhold, so the report shows none); government entities' grants reporting.

@@ -23,8 +23,12 @@ import {
   setupBooksSchema,
   transferSchema,
   voidEntrySchema,
+  tparExclusionSchema,
+  tparExportSchema,
+  tparPayeeSchema,
 } from './schemas';
 import * as books from './service';
+import * as tpar from './tpar-service';
 import { z } from 'zod';
 
 const PATHS = ['/books'];
@@ -125,4 +129,24 @@ export const lodgeBasAction = authedAction(
 export const voidBasLodgementAction = authedAction(
   { permission: 'books.tax', input: voidBasSchema, revalidate: BAS_PATHS },
   (ctx, input) => bas.voidBasLodgement(ctx, input),
+);
+
+const TPAR_PATHS = ['/books/reports/tpar'];
+const tparAction = { permission: 'books.tax', revalidate: TPAR_PATHS } as const;
+
+export const saveTparPayeeAction = authedAction(
+  { ...tparAction, input: tparPayeeSchema },
+  (ctx, input) => tpar.saveTparPayee(ctx, input),
+);
+export const deleteTparPayeeAction = authedAction(
+  { ...tparAction, input: z.object({ id: z.uuid() }) },
+  (ctx, input) => tpar.deleteTparPayee(ctx, input),
+);
+export const setTparExclusionAction = authedAction(
+  { ...tparAction, input: tparExclusionSchema },
+  (ctx, input) => tpar.setTparExclusion(ctx, input),
+);
+export const recordTparExportAction = authedAction(
+  { permission: 'books.tax', input: tparExportSchema },
+  (ctx, input) => tpar.recordTparExport(ctx, input),
 );

@@ -523,3 +523,57 @@ export const basReturns = pgTable(
     }),
   ],
 );
+
+/**
+ * Contractors for the taxable payments annual report (ADR-103), matched to bills and money out by
+ * name. Their ABN and address go on the report.
+ */
+export const tparPayees = pgTable(
+  'tpar_payees',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    /** As it is written on the bills and payments. */
+    name: text().notNull(),
+    abn: text(),
+    addressLine1: text(),
+    addressLine2: text(),
+    suburb: text(),
+    state: text(),
+    postcode: text(),
+    phone: text(),
+    /** Paid for services the report covers. */
+    reportable: boolean().notNull().default(true),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+  },
+  (table) => [
+    unique('tpar_payees_tenant_id_id_key').on(table.tenantId, table.id),
+    uniqueIndex('tpar_payees_name_key').on(table.tenantId, sql`lower(btrim(name))`),
+  ],
+);
+
+/** A payment left off the report: materials only, or labour incidental to materials. */
+export const tparExclusions = pgTable(
+  'tpar_exclusions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    /** bill · entry (money out) */
+    source: text().notNull(),
+    sourceId: uuid().notNull(),
+    reason: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+  },
+  (table) => [
+    unique('tpar_exclusions_tenant_id_id_key').on(table.tenantId, table.id),
+    unique('tpar_exclusions_source_key').on(table.tenantId, table.source, table.sourceId),
+  ],
+);

@@ -10,7 +10,14 @@ import { hasPermission, requirePermission, requireTenantContext } from '@/server
 
 export const metadata: Metadata = { title: 'Financial reports' };
 
-type Report = { href: string; title: string; description: string; payroll?: boolean };
+type Report = {
+  href: string;
+  title: string;
+  description: string;
+  payroll?: boolean;
+  /** Needs books.tax: tax reporting with payee details. */
+  tax?: boolean;
+};
 
 const GROUPS: { title: string; reports: Report[] }[] = [
   {
@@ -77,6 +84,13 @@ const GROUPS: { title: string; reports: Report[] }[] = [
         title: 'GST Detail',
         description: 'Every taxed transaction behind 1A and 1B, by tax code, on either basis.',
       },
+      {
+        href: '/books/reports/tpar',
+        title: 'Taxable payments annual report',
+        description:
+          'Contractors paid in building, cleaning, courier, IT and security services, due 28 August.',
+        tax: true,
+      },
     ],
   },
 ];
@@ -98,6 +112,7 @@ export default async function ReportsPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             {group.reports
               .filter((report) => !report.payroll || hasPermission(ctx, 'books.view_payroll'))
+              .filter((report) => !report.tax || hasPermission(ctx, 'books.tax'))
               .map((report) => (
                 <Card
                   key={report.href}

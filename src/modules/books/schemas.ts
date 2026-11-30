@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { isValidAbn } from '@/lib/abn';
+
 import { ACCOUNT_TYPES } from './packs';
 
 const isoDate = z.iso.date('Use a valid date');
@@ -432,3 +434,46 @@ export const voidBasSchema = z.object({
   ),
 });
 export type VoidBasInput = z.output<typeof voidBasSchema>;
+
+/** A contractor for the taxable payments annual report (ADR-103). */
+export const tparPayeeSchema = z.object({
+  id: z.uuid().nullable(),
+  /** Spaces collapsed, so it matches bills however they were typed (payeeKey in tpar.ts). */
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Their name as it is on the bills')
+    .max(200)
+    .transform((value) => value.replace(/\s+/g, ' ')),
+  abn: z
+    .string()
+    .transform((value) => value.replace(/\s/g, ''))
+    .refine((value) => value === '' || isValidAbn(value), 'That ABN does not pass the ABN check')
+    .transform((value) => value || null),
+  addressLine1: optionalText(120),
+  addressLine2: optionalText(120),
+  suburb: optionalText(60),
+  state: z
+    .enum(['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT', 'OTH', ''])
+    .transform((value) => value || null),
+  postcode: z
+    .string()
+    .trim()
+    .regex(/^(\d{4})?$/, 'Four digits')
+    .transform((value) => value || null),
+  phone: optionalText(20),
+  reportable: z.boolean(),
+});
+export type TparPayeeInput = z.output<typeof tparPayeeSchema>;
+
+export const tparExclusionSchema = z.object({
+  source: z.enum(['bill', 'entry']),
+  sourceId: z.uuid(),
+  /** Null brings the payment back onto the report. */
+  reason: z.string().trim().min(3).max(300).nullable(),
+});
+export type TparExclusionInput = z.output<typeof tparExclusionSchema>;
+
+export const tparExportSchema = z.object({
+  yearStart: z.iso.date().refine((value) => value.endsWith('-07-01')),
+});

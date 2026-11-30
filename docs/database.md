@@ -1759,6 +1759,14 @@ and `app.super_void_payment` (reverses the payment's ledger entry). `app.ledger_
 `super_payment` entries (Dr super payable, Cr bank, payroll). RLS: `payroll.manage`, plus the
 `payroll` feature switch.
 
+### tpar_payees, tpar_exclusions 🟢 (ADR-103)
+`tpar_payees`: `name` (spaces collapsed; unique per business on `lower(btrim(name))`, matched to
+bills' `supplier_name` and money out's `contact_name`), `abn` (11 digits), `address_line1`,
+`address_line2`, `suburb`, `state` (the eight codes or OTH), `postcode` (4 digits), `phone`,
+`reportable`. `tpar_exclusions`: `source` (bill · entry), `source_id`, `reason` (3–300); unique per
+source. RLS: `books.tax` on both, plus the `books` feature switch. Exclusions are inserted and
+deleted, never edited.
+
 ### bas_settings 🟢 (ADR-095)
 One row per business (primary key `tenant_id`): `gst_registered`, `gst_frequency` (monthly ·
 quarterly · annual), `gst_basis` (accrual · cash), `reporting_method` (simpler · full),
