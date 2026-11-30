@@ -14,6 +14,7 @@ import {
   summariseThreadWithMeroAI,
   writeEmailWithMeroAI,
 } from './meroai-email';
+import { readBillWithMeroAI, reviewBasWithMeroAI } from './meroai-books';
 import { chaseOverdueInvoices, draftInvoiceWithMeroAI } from './meroai-invoices';
 import { buildRosterWithMeroAI } from './meroai-roster';
 import { authoriseRosterTimesheets, runPayrollWithMeroAI } from './meroai-payroll';
@@ -31,6 +32,8 @@ import {
   approveRosterSchema,
   assistantRequestSchema,
   meroAIAskInboxSchema,
+  meroAIBasReviewSchema,
+  meroAIReadBillSchema,
   meroAIAskThreadSchema,
   meroAIDraftReplySchema,
   meroAIRewriteEmailSchema,
@@ -197,4 +200,14 @@ export const askEmailThreadAction = authedAction(
 export const askEmailInboxAction = authedAction(
   { permission: 'social.view', input: meroAIAskInboxSchema },
   (ctx, input) => askInboxWithMeroAI(ctx, input.question),
+);
+
+/** MeroAI in the books (ADR-095): both read only; saving stays the person's click. */
+export const reviewBasWithMeroAIAction = authedAction(
+  { permission: 'ai.use', input: meroAIBasReviewSchema },
+  (ctx, input) => reviewBasWithMeroAI(ctx, input),
+);
+export const readBillWithMeroAIAction = authedAction(
+  { permission: 'ai.use', input: meroAIReadBillSchema },
+  (ctx, input) => readBillWithMeroAI(ctx, input),
 );

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   char,
@@ -5,6 +6,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   primaryKey,
@@ -12,6 +14,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -406,5 +409,209 @@ export const ledgerBillCredits = pgTable(
       foreignColumns: [ledgerTaxCodes.tenantId, ledgerTaxCodes.id],
       name: 'ledger_bill_credits_tax_code_fk',
     }),
+  ],
+);
+
+/**
+ * GST and the Business Activity Statement (ADR-095): how and when this business reports. One row
+ * per business, made the first time someone opens the statement or saves these settings.
+ */
+export const basSettings = pgTable(
+  'bas_settings',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    gstRegistered: boolean().notNull().default(true),
+    /** monthly · quarterly · annual */
+    gstFrequency: text().notNull().default('quarterly'),
+    /** accrual · cash */
+    gstBasis: text().notNull().default('accrual'),
+    /** simpler (G1, 1A, 1B) · full (adds G2, G3, G10, G11) */
+    reportingMethod: text().notNull().default('simpler'),
+    paygWithholding: boolean().notNull().default(false),
+    /** none · amount (T7 from the ATO's notice) · rate (T1 × T2) */
+    paygInstalments: text().notNull().default('none'),
+    instalmentAmount: numeric({ precision: 14, scale: 2 }),
+    /** Percent, such as 4.50. */
+    instalmentRate: numeric({ precision: 5, scale: 2 }),
+    fuelTaxCredits: boolean().notNull().default(false),
+    wineEqualisationTax: boolean().notNull().default(false),
+    luxuryCarTax: boolean().notNull().default(false),
+    fbtInstalments: boolean().notNull().default(false),
+    /** Lodged by a registered tax or BAS agent: the agent lodgment program's due dates. */
+    lodgesThroughAgent: boolean().notNull().default(false),
+    /** monthly · quarterly, or null for the usual: monthly with monthly GST, otherwise quarterly. */
+    paygWithholdingFrequency: text(),
+    /** quarterly · monthly (businesses the ATO puts on monthly instalments). */
+    paygInstalmentFrequency: text().notNull().default('quarterly'),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+  },
+  (table) => [primaryKey({ columns: [table.tenantId], name: 'bas_settings_pkey' })],
+);
+
+/**
+ * One activity statement: a draft holding what was typed on it, then the record of what was
+ * lodged with the ATO. Lodging goes only through `app.bas_lodge`, which keeps the figures, locks
+ * the period and posts the settlement entry; a lodged row changes only by being voided.
+ */
+export const basReturns = pgTable(
+  'bas_returns',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    periodStart: date({ mode: 'string' }).notNull(),
+    periodEnd: date({ mode: 'string' }).notNull(),
+    frequency: text().notNull(),
+    basis: text().notNull(),
+    reportingMethod: text().notNull(),
+    /** bas (GST and whatever else is due) · ias (withholding and instalments only), ADR-101. */
+    form: text().notNull().default('bas'),
+    /** PAYG withholding on this statement runs from this day to its end; null when not on it. */
+    withholdingFrom: date({ mode: 'string' }),
+    /** PAYG instalment labels are on it. */
+    includesInstalments: boolean().notNull().default(true),
+    /** FBT instalment labels are on it. */
+    includesFbt: boolean().notNull().default(true),
+    /** draft · lodged */
+    status: text().notNull().default('draft'),
+    /** What was typed on the statement: adjustments, instalments, other taxes. */
+    manual: jsonb().notNull().default({}),
+    notes: text(),
+    /** Every label in whole dollars, as lodged. */
+    labels: jsonb(),
+    /** Exact amounts behind the settlement entry. */
+    gstOnSales: numeric({ precision: 14, scale: 2 }),
+    gstOnPurchases: numeric({ precision: 14, scale: 2 }),
+    paygWithheld: numeric({ precision: 14, scale: 2 }),
+    /** Label 9: positive is paid to the ATO, negative refunded. Whole dollars. */
+    netPayable: numeric({ precision: 14, scale: 2 }),
+    currency: char({ length: 3 }),
+    dueDate: date({ mode: 'string' }),
+    /** The day it was lodged with the ATO, as the person says. */
+    lodgedOn: date({ mode: 'string' }),
+    lodgedAt: timestamp({ withTimezone: true }),
+    lodgedBy: uuid(),
+    /** The ATO's receipt ID for the lodgement. */
+    atoReference: text(),
+    /** The Document ID printed on the ATO's activity statement. */
+    atoDocumentId: text(),
+    settlementEntryId: uuid(),
+    voidedAt: timestamp({ withTimezone: true }),
+    voidedBy: uuid(),
+    voidReason: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+  },
+  (table) => [
+    unique('bas_returns_tenant_id_id_key').on(table.tenantId, table.id),
+    index('bas_returns_period_idx').on(table.tenantId, table.periodEnd),
+    uniqueIndex('bas_returns_live_period_key')
+      .on(table.tenantId, table.periodStart, table.periodEnd)
+      .where(sql`voided_at is null`),
+    foreignKey({
+      columns: [table.tenantId, table.settlementEntryId],
+      foreignColumns: [ledgerEntries.tenantId, ledgerEntries.id],
+      name: 'bas_returns_settlement_fk',
+    }),
+  ],
+);
+
+/**
+ * Contractors for the taxable payments annual report (ADR-103), matched to bills and money out by
+ * name. Their ABN and address go on the report.
+ */
+export const tparPayees = pgTable(
+  'tpar_payees',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    /** As it is written on the bills and payments. */
+    name: text().notNull(),
+    abn: text(),
+    addressLine1: text(),
+    addressLine2: text(),
+    suburb: text(),
+    state: text(),
+    postcode: text(),
+    phone: text(),
+    /** Paid for services the report covers. */
+    reportable: boolean().notNull().default(true),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+  },
+  (table) => [
+    unique('tpar_payees_tenant_id_id_key').on(table.tenantId, table.id),
+    uniqueIndex('tpar_payees_name_key').on(table.tenantId, sql`lower(btrim(name))`),
+  ],
+);
+
+/** A payment left off the report: materials only, or labour incidental to materials. */
+export const tparExclusions = pgTable(
+  'tpar_exclusions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    /** bill · entry (money out) */
+    source: text().notNull(),
+    sourceId: uuid().notNull(),
+    reason: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+  },
+  (table) => [
+    unique('tpar_exclusions_tenant_id_id_key').on(table.tenantId, table.id),
+    unique('tpar_exclusions_source_key').on(table.tenantId, table.source, table.sourceId),
+  ],
+);
+
+/**
+ * A fringe benefit provided in an FBT year (ADR-104), with the figures its taxable value was
+ * worked out from. Removed by setting `deleted_at`.
+ */
+export const fbtBenefits = pgTable(
+  'fbt_benefits',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    /** The year it starts in: 2026 is 1 April 2026 to 31 March 2027. */
+    fbtYear: integer().notNull(),
+    /** The employee (or their associate's employee) it was provided to. */
+    recipient: text().notNull(),
+    category: text().notNull(),
+    description: text(),
+    /** The employer can claim GST credits for it: a type 1 benefit. */
+    gstCreditable: boolean().notNull(),
+    /** The figures the value comes from: a car's base value and days, a loan's balance and rate. */
+    inputs: jsonb().notNull().default({}),
+    employeeContribution: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    grossValue: numeric({ precision: 14, scale: 2 }).notNull(),
+    taxableValue: numeric({ precision: 14, scale: 2 }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid(),
+    updatedBy: uuid(),
+    deletedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    unique('fbt_benefits_tenant_id_id_key').on(table.tenantId, table.id),
+    index('fbt_benefits_year_idx')
+      .on(table.tenantId, table.fbtYear)
+      .where(sql`deleted_at is null`),
   ],
 );

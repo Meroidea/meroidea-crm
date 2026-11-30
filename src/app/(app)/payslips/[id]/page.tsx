@@ -8,6 +8,7 @@ import { zonedToday } from '@/lib/dates';
 import { Badge } from '@/components/ui/badge';
 import { formatCalendarDate } from '@/lib/format';
 import { RaiseConcernButton } from '@/modules/concerns/components/concern-tools';
+import { PayItemsEditor } from '@/modules/payroll/components/pay-items-editor';
 import { PayslipDocument } from '@/modules/payroll/components/payslip-document';
 import { getPayslip } from '@/modules/payroll/queries';
 import { hasPermission, requireTenantContext } from '@/server/context';
@@ -56,6 +57,16 @@ export default async function PayslipPage({ params }: PageProps<'/payslips/[id]'
           <PrintButton />
         </div>
       </div>
+      {payroll && payslip.status === 'draft' && (
+        <PayItemsEditor
+          payslipId={payslip.id}
+          lines={payslip.lines}
+          ordinaryRate={
+            payslip.lines.find((line) => line.kind === 'ordinary' && line.minutes)?.rate ??
+            payslip.hourlyRate
+          }
+        />
+      )}
       <PayslipDocument
         payslip={payslip}
         printedOn={zonedToday(ctx.tenant.timezone)}

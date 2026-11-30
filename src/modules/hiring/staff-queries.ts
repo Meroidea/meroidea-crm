@@ -1,13 +1,14 @@
 import 'server-only';
 
-import { and, asc, desc, eq, ilike, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 
 import { departments, employees, employmentContracts } from '@/db/schema';
 import { likePattern } from '@/lib/cursor';
-import { requirePermission, type TenantContext } from '@/server/context';
-import { withRls } from '@/server/db/with-rls';
+import { stpPayeeStatus, type StpPayeeFacts, type StpPayeeStatus } from '@/modules/payroll/stp';
+import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
+import { withRls, type Tx } from '@/server/db/with-rls';
 
-import type { StaffFilters } from './staff-schemas';
+import type { EmployeeStpValues, StaffFilters } from './staff-schemas';
 import type { DepartmentRow, StaffRow } from './types';
 
 /** Departments in their set order, each with how many current people are in it. */
@@ -127,4 +128,124 @@ export async function listStaff(
     view === 'all' ? true : view === 'current' ? person.status !== 'ended' : person.status === view,
   );
   return { rows, counts };
+}
+
+export type EmployeeStpView = {
+  /** Valid codes only: the table's check constraints allow nothing else. */
+  values: Omit<EmployeeStpValues, 'id'>;
+  status: StpPayeeStatus;
+  canSeeTax: boolean;
+};
+
+type StpFactsRow = Omit<StpPayeeFacts, 'declaration'> & {
+  id: string;
+  addressLine2: string | null;
+};
+
+/** Everything STP needs to know about each person, read in one go (ADR-097, ADR-099). */
+async function stpFacts(
+  tx: Tx,
+  ctx: TenantContext,
+  employeeIds: string[],
+  canSeeTax: boolean,
+): Promise<Map<string, { row: StpFactsRow; declaration: StpPayeeFacts['declaration'] }>> {
+  const result = new Map<string, { row: StpFactsRow; declaration: StpPayeeFacts['declaration'] }>();
+  if (employeeIds.length === 0) return result;
+  const ids = sql.join(
+    employeeIds.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
+  const rows = (await tx.execute(sql`
+    select e.id, e.first_name as "firstName", e.last_name as "lastName",
+           e.date_of_birth::text as "dateOfBirth", e.address_line1 as "addressLine1",
+           e.address_line2 as "addressLine2", e.address_suburb as "addressSuburb",
+           e.address_state as "addressState", e.address_postcode as "addressPostcode",
+           e.address_country as "addressCountry", e.employment_basis as "employmentBasis",
+           e.income_type as "incomeType", e.income_country as "incomeCountry",
+           e.tax_treatment_code as "taxTreatmentCode", e.ended_on::text as "endedOn",
+           e.cessation_type as "cessationType",
+           (select c.employment_type::text from employment_contracts c
+            where c.tenant_id = e.tenant_id and c.employee_id = e.id and c.status = 'accepted'
+              and c.deleted_at is null order by c.start_date desc limit 1) as "contractEmploymentType",
+           (select min(c.start_date)::text from employment_contracts c
+            where c.tenant_id = e.tenant_id and c.employee_id = e.id and c.status = 'accepted'
+              and c.deleted_at is null) as "commencementDate"
+    from employees e
+    where e.tenant_id = ${ctx.tenantId} and e.id in (${ids}) and e.deleted_at is null`)) as unknown as StpFactsRow[];
+  const declarations = new Map<string, NonNullable<StpPayeeFacts['declaration']>>();
+  if (canSeeTax) {
+    const details = (await tx.execute(sql`
+      select employee_id as "employeeId", tax_file_number_ciphertext is not null as "hasTfn",
+             tax_resident as "taxResident", claims_tax_free_threshold as "claimsTaxFreeThreshold",
+             has_study_loan as "hasStudyLoan"
+      from employee_payroll_details
+      where tenant_id = ${ctx.tenantId} and employee_id in (${ids})`)) as unknown as (NonNullable<
+      StpPayeeFacts['declaration']
+    > & { employeeId: string })[];
+    for (const { employeeId, ...declaration } of details) declarations.set(employeeId, declaration);
+  }
+  for (const row of rows) {
+    result.set(row.id, {
+      row,
+      declaration: canSeeTax
+        ? (declarations.get(row.id) ?? {
+            hasTfn: false,
+            taxResident: null,
+            claimsTaxFreeThreshold: null,
+            hasStudyLoan: null,
+          })
+        : null,
+    });
+  }
+  return result;
+}
+
+/** A person's Single Touch Payroll details and what is still missing (ADR-097). */
+export async function getEmployeeStp(
+  ctx: TenantContext,
+  employeeId: string,
+): Promise<EmployeeStpView | null> {
+  requirePermission(ctx, 'employees.manage');
+  const canSeeTax = hasPermission(ctx, 'employees.view_sensitive');
+  return withRls(ctx, async (tx) => {
+    const found = (await stpFacts(tx, ctx, [employeeId], canSeeTax)).get(employeeId);
+    if (!found) return null;
+    const { row, declaration } = found;
+    return {
+      values: {
+        addressLine1: row.addressLine1,
+        addressLine2: row.addressLine2,
+        addressSuburb: row.addressSuburb,
+        addressState: row.addressState,
+        addressPostcode: row.addressPostcode,
+        addressCountry: row.addressCountry,
+        employmentBasis: row.employmentBasis,
+        incomeType: row.incomeType,
+        incomeCountry: row.incomeCountry,
+        taxTreatmentCode: row.taxTreatmentCode,
+      } as Omit<EmployeeStpValues, 'id'>,
+      status: stpPayeeStatus({ ...row, declaration }),
+      canSeeTax,
+    };
+  });
+}
+
+/**
+ * What STP still needs for each of these people, for the payroll report (ADR-099). Null when the
+ * person looking may not read staff records (employees.manage, which RLS also requires).
+ */
+export async function listEmployeeStpStatus(
+  ctx: TenantContext,
+  employeeIds: string[],
+): Promise<{ statuses: Map<string, StpPayeeStatus>; canSeeTax: boolean } | null> {
+  if (!hasPermission(ctx, 'employees.manage')) return null;
+  const canSeeTax = hasPermission(ctx, 'employees.view_sensitive');
+  return withRls(ctx, async (tx) => {
+    const facts = await stpFacts(tx, ctx, employeeIds, canSeeTax);
+    const statuses = new Map<string, StpPayeeStatus>();
+    for (const [id, { row, declaration }] of facts) {
+      statuses.set(id, stpPayeeStatus({ ...row, declaration }));
+    }
+    return { statuses, canSeeTax };
+  });
 }

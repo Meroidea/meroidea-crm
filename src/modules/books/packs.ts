@@ -41,6 +41,11 @@ export const SYSTEM_ACCOUNT_KEYS = [
   'sales',
   'wages_expense',
   'super_expense',
+  // The Business Activity Statement's settlement (ADR-095). Businesses set up before it get
+  // these the first time a statement is lodged (app.ledger_ensure_account).
+  'ato_clearing',
+  'payg_instalments',
+  'bas_rounding',
 ] as const;
 export type SystemAccountKey = (typeof SYSTEM_ACCOUNT_KEYS)[number];
 
@@ -170,6 +175,14 @@ const AU: CountryPack = {
       tax: 'BASX',
     },
     { code: '620', name: 'Prepayments', type: 'asset', subtype: 'current_asset', tax: 'BASX' },
+    {
+      code: '625',
+      name: 'PAYG instalments',
+      type: 'asset',
+      subtype: 'current_asset',
+      systemKey: 'payg_instalments',
+      tax: 'BASX',
+    },
     { code: '630', name: 'Inventory', type: 'asset', subtype: 'current_asset', tax: 'BASX' },
     { code: '710', name: 'Office equipment', type: 'asset', subtype: 'fixed_asset', tax: 'CAP' },
     { code: '720', name: 'Computer equipment', type: 'asset', subtype: 'fixed_asset', tax: 'CAP' },
@@ -228,6 +241,14 @@ const AU: CountryPack = {
       name: 'Income tax payable',
       type: 'liability',
       subtype: 'current_liability',
+      tax: 'BASX',
+    },
+    {
+      code: '840',
+      name: 'ATO integrated client account',
+      type: 'liability',
+      subtype: 'current_liability',
+      systemKey: 'ato_clearing',
       tax: 'BASX',
     },
     {
@@ -354,6 +375,14 @@ const AU: CountryPack = {
       type: 'expense',
       subtype: 'other_expense',
       tax: 'INP',
+    },
+    {
+      code: '498',
+      name: 'BAS rounding',
+      type: 'expense',
+      subtype: 'other_expense',
+      systemKey: 'bas_rounding',
+      tax: 'BASX',
     },
   ],
 };

@@ -35,12 +35,15 @@ export function BillForm({
   taxCodes,
   suppliers,
   currency,
+  initial,
 }: {
   today: string;
   accounts: AccountOption[];
   taxCodes: TaxOption[];
   suppliers: SupplierDefault[];
   currency: string;
+  /** A draft to start from, such as one MeroAI read from the supplier's bill (ADR-095). */
+  initial?: Partial<BillFormValues>;
 }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
@@ -65,6 +68,7 @@ export function BillForm({
       notes: '',
       allowDuplicate: false,
       items: [{ accountId: '', description: '', amount: '', taxCodeId: '' }],
+      ...initial,
     },
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'items' });

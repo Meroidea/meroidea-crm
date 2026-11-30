@@ -45,6 +45,20 @@ export async function recordPayslipsInBooks(tx: Tx, payslipIds: string[]): Promi
   }
 }
 
+/** Super paid to funds (ADR-100): clears super payable from the bank account it left. */
+export async function recordSuperPaymentInBooks(
+  tx: Tx,
+  paymentId: string,
+  bankAccountId: string,
+): Promise<string> {
+  const [row] = await ledgerCall<{ id: string }>(
+    tx,
+    sql`select app.ledger_pay_super(${paymentId}::uuid, ${bankAccountId}::uuid) as id`,
+  );
+  if (!row?.id) throw new AppError('INTERNAL', 'Could not record the payment in the books.');
+  return row.id;
+}
+
 /**
  * Refuses before something irreversible happens (an invoice emailed to a customer) if the books
  * would then refuse to record it, because the date is inside a locked period.

@@ -269,3 +269,20 @@ export type MeroAIAskThreadInput = z.output<typeof meroAIAskThreadSchema>;
 export const meroAIAskInboxSchema = z.object({
   question: z.string().trim().min(2, 'Ask a question').max(1000),
 });
+
+/** MeroAI in the books (ADR-095). */
+export const meroAIBasReviewSchema = z.object({
+  periodKey: z.string().regex(/^\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}$/),
+});
+export type MeroAIBasReviewInput = z.output<typeof meroAIBasReviewSchema>;
+
+export const meroAIReadBillSchema = z.object({
+  text: z
+    .string()
+    .trim()
+    .max(MAX_PROMPT_LENGTH * 3)
+    .optional()
+    .transform((value) => value || undefined),
+  file: optionalFile,
+});
+export type MeroAIReadBillInput = z.output<typeof meroAIReadBillSchema>;

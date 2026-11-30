@@ -69,7 +69,69 @@ export const endEmploymentSchema = z.object({
   id: z.uuid(),
   endedOn: isoDate,
   reason: optionalText(300),
+  /** Why employment ended, as Single Touch Payroll reports it (ADR-097). */
+  cessationType: z.enum(['V', 'I', 'D', 'R', 'F', 'C', 'T'], {
+    error: 'Choose why their employment ended',
+  }),
 });
+
+const blankToNull = <T extends z.ZodType>(schema: T) =>
+  z
+    .union([z.literal(''), z.null(), schema])
+    .optional()
+    .transform((value) => (value === '' || value == null ? null : (value as z.output<T>)));
+
+/** What Single Touch Payroll needs about a person beyond their contract (ADR-097). */
+export const employeeStpSchema = z
+  .object({
+    id: z.uuid(),
+    addressLine1: optionalText(200),
+    addressLine2: optionalText(200),
+    addressSuburb: optionalText(100),
+    addressState: blankToNull(z.enum(['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'NT', 'ACT', 'OTH'])),
+    addressPostcode: blankToNull(
+      z
+        .string()
+        .trim()
+        .regex(/^[0-9A-Za-z -]{3,10}$/, 'Use a postcode'),
+    ),
+    addressCountry: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{2}$/, 'Two letters, like AU')
+      .default('AU'),
+    employmentBasis: blankToNull(z.enum(['F', 'P', 'C', 'L', 'V', 'D', 'N'])),
+    incomeType: z.enum(['SAW', 'CHP', 'IAA', 'WHM', 'SWP', 'FEI', 'JPD', 'VOL', 'LAB', 'OSP']),
+    incomeCountry: blankToNull(
+      z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^[A-Z]{2}$/, 'Two letters'),
+    ),
+    taxTreatmentCode: blankToNull(
+      z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^[RAHSWFNDV][A-Z][SX][A-Z0-9]{3}$/, 'Six characters, like RTXXXX'),
+    ),
+  })
+  .superRefine((value, issue) => {
+    if (['WHM', 'FEI', 'IAA'].includes(value.incomeType) && !value.incomeCountry) {
+      issue.addIssue({
+        code: 'custom',
+        path: ['incomeCountry'],
+        message: 'This income type needs a country',
+      });
+    }
+    if (value.addressCountry === 'AU' && value.addressState === 'OTH') {
+      issue.addIssue({ code: 'custom', path: ['addressState'], message: 'Choose the state' });
+    }
+  });
+export type EmployeeStpInput = z.output<typeof employeeStpSchema>;
+export type EmployeeStpValues = z.input<typeof employeeStpSchema>;
 
 export type StaffFilters = z.output<typeof staffFiltersSchema>;
 export type ProfileFormValues = z.input<typeof updateProfileSchema>;

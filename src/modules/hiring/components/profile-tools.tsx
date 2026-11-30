@@ -6,9 +6,9 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { NativeSelect } from '@/components/forms/native-select';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { FormSection } from '@/components/forms/form-section';
-import { NativeSelect } from '@/components/forms/native-select';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { CESSATION_TYPES } from '@/modules/payroll/stp';
 import {
   endEmploymentAction,
   removePendingHireAction,
@@ -211,13 +212,19 @@ export function EndEmployment({
   const [open, setOpen] = useState(false);
   const [endedOn, setEndedOn] = useState(today);
   const [reason, setReason] = useState('');
+  const [cessationType, setCessationType] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const confirm = () =>
     startTransition(async () => {
       setError(null);
-      const result = await endEmploymentAction({ id: employeeId, endedOn, reason });
+      const result = await endEmploymentAction({
+        id: employeeId,
+        endedOn,
+        reason,
+        cessationType: cessationType as 'V',
+      });
       if (!result.ok) return setError(result.error.message);
       setOpen(false);
       router.refresh();
@@ -247,7 +254,22 @@ export function EndEmployment({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="end-reason">Reason (optional)</Label>
+              <Label htmlFor="cessation-type">Why it ended (reported to the ATO)</Label>
+              <NativeSelect
+                id="cessation-type"
+                value={cessationType}
+                onChange={(event) => setCessationType(event.target.value)}
+              >
+                <option value="">Choose…</option>
+                {Object.entries(CESSATION_TYPES).map(([code, label]) => (
+                  <option key={code} value={code}>
+                    {label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="end-reason">Notes (optional)</Label>
               <Input
                 id="end-reason"
                 value={reason}
@@ -263,7 +285,11 @@ export function EndEmployment({
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <Button variant="destructive" disabled={isPending || !endedOn} onClick={confirm}>
+            <Button
+              variant="destructive"
+              disabled={isPending || !endedOn || !cessationType}
+              onClick={confirm}
+            >
               End employment
             </Button>
           </AlertDialogFooter>

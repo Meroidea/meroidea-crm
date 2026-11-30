@@ -2933,3 +2933,479 @@ statutory declarations); the business remains responsible for choosing a suitabl
 - Every invited, verified, viewed, signed, declined and voided step is in `sign_request_events`
   and printed on the certificate; staff actions are also in `audit_logs`, and signers' sign and
   decline are there with `actor_type = 'signer_link'`.
+
+## ADR-095 — GST and the Business Activity Statement, worked out from the ledger; MeroAI in the books
+
+**Context.** The owner asked that Meroidea give a correct BAS. ADR-060 listed the GST/BAS report as
+the next bookkeeping step after bills and payments. The ledger already stores, on every taxed
+line, its tax code (kind: taxable, GST-free, input taxed, export, capital, BAS excluded; applies to
+sales, purchases or both) and the GST on it, so every label can be derived rather than typed.
+
+**Decision.**
+1. *Every label is computed by one pure module* (`src/modules/books/bas.ts`, unit-tested), from
+   the ATO's instructions: G1 is total sales including GST with G2 (exports), G3 (other GST-free)
+   and G4 (input taxed) inside it; G10/G11 are capital and other purchases including GST; G14 is
+   purchases without GST in the price; anything coded BAS excluded, and journals without tax codes,
+   are not on the statement. The worksheet (G5–G9, G12–G20) is shown in full.
+2. *1A and 1B use the GST recorded on each line* (the ATO's "accounts method"), plus typed
+   adjustments (G7, G18 including GST; G15 private use takes its GST off 1B); G9 and G20 are shown
+   beside them. Every label is reported in whole dollars with the cents left off, never rounded
+   up, and never negative: GST owed back on sales is reported at 1B, and the reverse.
+3. *Classification follows the tax code*, not the account: a sales code is a sale, a purchases code
+   a purchase; a code for both (input taxed, BAS excluded) follows the account (income is a sale).
+   Signs follow the line's side, so credit notes, supplier credits, refunds and reversals net
+   against what they undo.
+4. *Cash basis*: money in and out count on their date; invoices and bills count as they are paid,
+   in proportion to the part paid (`app.bas_cash_settlements` returns each payment with its
+   document's lines less live credit notes; shares are split by largest remainder so they add up to
+   the payment exactly). A voided payment's reversal takes its share back off. Bills from before
+   the books' start date count when paid, as cash accounting requires.
+5. *PAYG withholding*: W1 and W2 are gross wages and tax withheld from payslips paid in the period
+   (the payroll entries' payment date), plus wages paid outside Meroidea payroll if typed; W3 and
+   W4 are typed. Someone who may not see pay cannot prepare a statement with PAYG withholding (the
+   check is an error) and sees W1/W2 as hidden. W3/W4 withheld must also be recorded in the books
+   as PAYG withholding payable when withheld; otherwise the settlement leaves that account below
+   zero, which shows the gap.
+6. *Summary*, checked against BAS form A (NAT 4189-09.2025): 8A = 1A + 1C + 1E + 4 + 5A + 6A + 7 +
+   7C; 8B = 1B + 1D + 1F + 5B + 6B + 7D; 9 = 8A − 8B (7 is a deferred company/fund instalment, 7D
+   the fuel tax credit, 7C an over claim; form A prints the 1A + 4 + 5A + 7 and 1B + 5B part).
+   PAYG instalments by option 1 (T7; varying it needs T8, the estimated tax for the year, T9, the
+   varied amount for the quarter, which goes to 5A, and reason code T4) or option 2 (T1 × T2, or a
+   varied rate T3 with T4, = T11). Reason codes 21–27 as printed on the form. The withholding
+   labels show in the form's order (W1, W2, W4, W3, W5), G1 is always reported including GST, and
+   recording a lodgement repeats the form's declaration that the tax invoice requirements were met. WET, LCT, FBT instalments and fuel tax
+   credits appear only for businesses registered for them.
+7. *Periods and due dates*: quarters are the ATO's calendar quarters; a year is the financial year.
+   Self-lodged: monthly the 21st of the next month; quarterly 28 October, 28 February, 28 April, 28
+   July; annual GST return 31 October. Through a registered agent: 25 November, 28 February (no
+   extension), 26 May, 25 August; December monthly 21 February. A weekend moves to Monday. Public
+   holidays are not modelled; the ATO's own notice is the last word and the screen says so.
+8. *Recording a lodgement* (`app.bas_lodge`, permission `books.tax`) works the statement out again
+   in the same transaction and refuses if label 9 moved since the person looked; keeps every label;
+   moves the lock date to the period's end; and, if asked, posts the settlement: GST net and other
+   amounts to an "ATO integrated client account", PAYG withheld in a separate entry hidden like
+   pay, and the cents dropped from the labels to "BAS rounding" (accounts added on first use for
+   businesses set up before this). Statements are lodged in order. A lodged record changes only by
+   being voided, which reverses the settlement on the first open day and keeps the lock.
+9. *Late entries*: something entered into an already-lodged period (only `books.manage` can post
+   inside the lock) is carried to the statement straight after it, which is how the ATO lets small
+   errors be corrected. A lodged statement is reproducible: it is worked out from entries made up to
+   `lodged_at`, and the page says if that ever differs from the stored labels.
+10. *Checks before lodging*: lines with no tax code (left off), codes on the wrong side, GST under a
+    tax-free code, GST not matching the code's rate, GST on an account that usually carries none
+    (warning) or none where it usually has some (information: often right for GST-free food), the
+    GST account moving by more than the taxed lines, negative labels, hidden payroll (blocks), late
+    entries, and the $82.50 tax-invoice threshold.
+11. *A new permission, `books.tax`*, for the accountant or tax agent, who lacked `books.manage`:
+    added to the Accountant template, to Admin, and by migration to any role holding both
+    `books.journal` and `books.view_payroll`.
+12. *MeroAI* (ADR-074 rules): "Review with MeroAI" sends the computed labels, checks, up to 150
+    lines and earlier lodged statements, and returns findings that cite entries by reference,
+    mapped back in code; it never recalculates or changes anything. "Read the bill" reads pasted
+    text, a photo or a PDF of a supplier's bill into the bill form, choosing accounts and purchase
+    tax codes from the business's chart only; code works out the GST and warns when it differs
+    from the bill's printed totals. Saving is the person's click through the bill form's own checks.
+
+13. *A printed statement is a record, not a lodgement.* It shows what the ATO's own printouts
+    show and what lenders and grant bodies ask for as evidence: legal and trading name, ABN,
+    period, GST accounting method ("Cash" or "Non-cash (accruals)"), due date, and once recorded
+    the date lodged, receipt ID and Document ID (`ato_document_id`). It says it is not the ATO's
+    form and cannot be lodged on paper, warns when no ABN is recorded, and prints the worksheet
+    with its notes (accounts method; G labels GST inclusive). Businesses registered for wine or
+    luxury car tax see the full forms' 2A (1A + 1C + 1E), 2B (1B + 1D + 1F) and 3 (the GST net
+    amount, unsigned); 8A and 8B are the same totals either way.
+
+**Not done.**
+- *Electronic lodgement.* Lodging a BAS with the ATO from software needs Standard Business
+  Reporting through an ATO-registered digital service provider (machine credentials, the ATO's
+  security framework, conformance testing). Until the owner decides on that, the business lodges
+  in Online services for business or through its agent and records the lodgement here.
+- Separate monthly IAS for PAYG withholding while GST is quarterly; GST instalments (option 3,
+  G21–G24); the deferred GST scheme (7A, deferred imports);
+  public holidays in due dates; apportionment for G13; GST on imports deferred (7 A/B on the
+  annual return); the annual GST return's own layout beyond the BAS labels.
+
+**Consequences.** Correct statements depend on correct tax codes; the checks and MeroAI point at
+the likely mistakes but do not replace the business's own judgment or its accountant's review,
+which ADR-060 already asks for before businesses rely on the books.
+
+## ADR-096 — Financial and operational reports: cash flows, ageing, general ledger, GST detail, payroll and stock
+
+**Context.** The owner asked for the core financial statements accountants use for year-end tax
+returns and the operational reports owners run the business on, all "correct in layout, data and
+calculation". The Profit and Loss, Balance Sheet and Trial Balance existed (ADR-060). Statutory
+payroll reports (STP Phase 2, Payday Super, payroll tax, workers' compensation, TPAR, FBT, IAS)
+need payroll and supplier data Meroidea does not yet hold, and STP and SuperStream need an
+ATO-registered sending service; the owner chose to partner with a registered gateway and to
+upgrade payroll first. Those follow in their own decisions.
+
+**Decision.**
+1. *Statement of Cash Flows* (`statements.ts`, pure), direct method as AASB 107 sets out, with the
+   reconciliation to profit. In an entry that touches cash, each non-cash line's (credit − debit)
+   is exactly the cash it accounts for and together they equal the cash movement, so every dollar
+   is classified without apportioning. Lines: receipts from customers and payments to suppliers
+   and employees including GST; GST on assets bought or sold, and GST, PAYG and income tax paid
+   to the ATO, in operating activities (AASB Interpretation 1031); property, plant and equipment
+   in investing; borrowings and owner money in financing. Cash is every bank, cash and credit card
+   account (a card owed is negative cash). Opening balance entries set the opening cash and are
+   not movements. The reconciliation is the identity operating cash flow = profit + the change in
+   every operating balance + the non-cash part of investing and financing accounts (depreciation,
+   assets bought on credit); it and opening + change = closing are tested over randomly generated
+   ledgers. Limitation stated on the report: an asset bought on a bill shows when the bill is
+   paid, under payments to suppliers.
+2. *Aged receivables and payables* as at any day, by due date (default: current is not yet due)
+   or by document date (current is up to 30 days old), buckets current, 1–30, 31–60, 61–90 and
+   over 90 days; each customer or supplier with its documents, and the total compared with the
+   receivables or payables account, with the difference explained. Payments and credits count
+   only when dated by the day and still live. Invoices are readable only with `invoices.manage`, so
+   `app.books_aged_receivables(as_at)` (`security definer`, `books.view`) returns only what ageing
+   needs; bills are the books' own.
+3. *General Ledger* for a period: every account with movements or a balance, opening balance,
+   every line with its running balance on the account's natural side, closing balance, total
+   debits equal to total credits; income and expenses start each financial year at nothing.
+   Audited CSV export.
+4. *GST detail*: every taxed line by tax code, on either basis, worked out by the same functions
+   as the BAS (`taxItemsBetween`), so the two can never disagree; compared with the GST account's
+   movement on the accrual basis.
+5. *Cash basis precision*: a payment's share of an invoice or bill is worked out once on lines
+   merged by account and tax code, so a credit note on the same code no longer rounds separately
+   (500 of 990 owed carries 45.45 GST, not 45.46).
+6. *Payroll summary* by employee from released payslips in the books (gross, PAYG withheld,
+   super, net), for `books.view_payroll` only.
+7. *Stock valuation and movement* (inventory, `inventory.view`): per item opening, received,
+   used, wasted, corrections and stocktakes, closing, shrinkage, and values at the item's
+   recorded unit cost, worked out in exact numeric arithmetic. Stock is not posted to the books,
+   so the report says the Profit and Loss's cost of goods sold remains the accounting figure, and
+   that year-end trading stock may be valued at cost, market selling value or replacement value.
+8. Every report names the business (legal name when recorded) and the period, prints, exports to
+   CSV through the audited export, says how it was worked out, and leaves out pay for anyone who
+   may not see it.
+
+**Consequences.** These reports are as correct as the books under them; classification choices
+(cash flow lines, what counts as an asset) are stated on each report for the accountant's review.
+Statutory payroll reports wait for the payroll upgrade.
+
+## ADR-097 — Payroll for Single Touch Payroll Phase 2: pay items, STP categories and payee details
+
+**Context.** The owner asked for STP Phase 2, leave liability, payroll tax and workers'
+compensation reports, and chose to upgrade payroll first and to lodge STP through an
+ATO-registered gateway later (not chosen yet; nothing is transmitted). Payslips held only hours,
+award lines (ordinary, penalty, overtime, allowance, minimum), gross, PAYG, net and super. STP
+Phase 2 reports gross broken down by payment type, with leave, allowances, salary sacrifice and
+deductions each under an ATO code, and payee details Meroidea did not keep.
+
+**Decision.**
+1. *STP codes in one sourced module* (`src/modules/payroll/stp.ts`): income types, employment
+   basis, cessation types, paid leave types (O, P, W, A, C, U), allowance types (CD, AD, LD, MD,
+   RD, TD, KN, QN, OD), salary sacrifice (S, O), deductions (F, W, G, D) and super liability (L,
+   R), from the ATO's STP Phase 2 employer reporting guidelines and checked against registered
+   payroll products. An ordinary time earnings code is not used until confirmed from the ATO's
+   specification. (Corrected by ADR-099: the super entitlement types are Q qualifying earnings,
+   L Super Guarantee liability and R reportable employer super contributions.)
+2. *Pay items on a draft payslip* extend its lines (one source of truth for the payslip, its year
+   to date and the books): leave (hours × rate, the leave balance it comes out of, its STP type),
+   bonuses and commissions, directors' fees, other pay, allowances, salary sacrifice and
+   deductions. Award allowances get the category their name suggests, which the person confirms.
+   Whether an item is ordinary time earnings has a default per category (leave taken yes; cash
+   outs, termination leave, parental leave, workers' compensation and most expense allowances
+   no; task and qualification allowances yes; bonuses yes) that the person can change.
+3. *Totals are worked out again on every change*: gross is every earning; salary sacrifice comes
+   off before tax; tax is the regular schedule on the pay after salary sacrifice unless it was
+   typed by hand (`tax_manual`, which then stays); deductions come off after tax; super is the
+   Super Guarantee rate on superable earnings, which include the sacrificed amount (the law since
+   2020 for OTE, and since 1 July 2026 qualifying earnings under Payday Super). The database keeps
+   net = gross − salary sacrifice − tax − deductions, net never below zero.
+4. *Books posting*: wages expense is gross; super expense the Super Guarantee; super payable the
+   Super Guarantee plus salary sacrificed to super; PAYG withheld; "Payroll deductions payable"
+   (827, added on first use) for other salary sacrifice and deductions; wages payable the net.
+5. *W1 and W2 come from released payslips* (`app.bas_payroll_totals`, `books.view_payroll`): W1 is
+   gross less salary sacrifice, as the ATO's instructions require, which the wages account alone
+   cannot show.
+6. *Payee details for STP* on the employee: address in parts, employment basis (following the
+   contract unless chosen), income type (SAW unless otherwise), its country where needed, a tax
+   treatment code (built from the TFN declaration for a regular resident, RTXXXX and the like,
+   otherwise chosen by someone who may see tax details) and the cessation reason, which ending
+   employment now requires. Each profile says what STP still needs. TFN and ABN check digit
+   tests are in the module for the validations that follow.
+
+**Not done here.** Tax methods for bonuses, back pay and termination payments (ATO Schedules 5
+and 7) are typed by hand; lump sums and employment termination payments, reportable fringe
+benefits and RESC as pay items; salaried staff (payroll still pays hours from rosters); leave
+balances, which come next (ADR-098).
+
+## ADR-098 — Leave accruals and the leave liability
+
+**Context.** Leave balances are a real liability on the Balance Sheet and the owner asked for a
+leave liability report. Meroidea kept leave requests but no balances.
+
+**Decision.**
+1. *An append-only leave ledger* (`leave_transactions`, hours in ten-thousandths so balances add up
+   exactly): accrued, taken and paid out come from released payslips, in the release's own
+   transaction and never twice (unique per payslip, kind and reason); opening balances and
+   corrections are typed with a reason. Nothing is edited.
+2. *Accrual rules* (`src/modules/payroll/leave.ts`, pure and tested): annual leave 4 weeks a year
+   of ordinary hours (1/13 of each ordinary hour; 5 or 6 weeks where an award gives shift workers
+   more, per business or per person) and personal/carer's leave 10 days a year (1/26), for full-
+   and part-time employees under the National Employment Standards; casuals accrue neither. Long
+   service leave accrues for everyone, casuals included, at each state's rate held exactly: 8⅔
+   weeks in 10 years (NSW, Qld, WA, Tas), 1/60 of service (Vic) and 6.0667 weeks in 7 years (ACT)
+   are all 1/60 per ordinary hour; 13 weeks in 10 years (SA, NT) is 1/40. Ordinary hours are
+   ordinary and penalty-rate hours and paid leave taken; overtime, minimum-engagement top-ups and
+   leave paid out are not. Each payslip's accrual is rounded to the ten-thousandth of an hour.
+3. *Leave taken* comes from a payslip's leave lines (ADR-097): leave taken under STP type O from
+   the balance chosen, cash outs and termination payments as paid out.
+4. *The liability*: balances on any day valued at the person's current ordinary rate (a salary
+   over 52 weeks of its contract hours), annual leave with the business's leave loading (17.5%
+   under most awards; 0 where none applies), long service leave with years of service and whether
+   it is due under the state's Act. Personal leave is shown but not valued (it is not paid out).
+   The report says it is before super and payroll tax, and that long service leave may be
+   discounted and probability-weighted by the accountant (AASB 119).
+5. *Who sees it*: payroll managers see everyone's; each person sees their own balances on My
+   payslips, through `app.my_employee_ids()` (staff cannot read the employees table). The tables
+   sit under the `payroll` feature switch.
+
+**Not done.** Leave requests do not yet create the leave line on a payslip; pro-rata long service
+payments on termination are typed as pay items; leave balances are not yet printed on payslips.
+
+## ADR-099 — Single Touch Payroll Phase 2 reporting, before a gateway
+
+**Context.** Every pay event must be reported through STP Phase 2, and each financial year
+finalised by 14 July (30 September for closely held payees). Sending reports needs ATO digital
+service provider registration and a sending service, and the owner has not chosen a gateway yet.
+From 1 July 2026 (Payday Super), STP also carries year-to-date qualifying earnings and the Super
+Guarantee liability for every payee; from 1 July 2027 reports without both are refused.
+
+**Decision.**
+1. *Compute, never send.* `src/modules/payroll/stp-report.ts` (pure, tested) turns released
+   payslips into each payee's year-to-date STP Phase 2 amounts: gross before salary sacrifice and
+   without the amounts reported on their own lines; overtime; bonuses and commissions; directors'
+   fees; paid leave by type (O, P, W, A, C, U); allowances by type (an uncoded allowance takes the
+   type its name suggests); salary sacrifice S and O; deductions F, W, G and D (other deductions
+   are not STP amounts); PAYG withheld; qualifying earnings (Q); Super Guarantee liability (L);
+   and RESC (salary sacrificed to super). Penalty rates and award loadings are part of gross, not
+   allowances, so the award "loading" line maps to the penalty kind.
+2. *Qualifying earnings* are the earnings lines marked superable, counted before salary
+   sacrifice, so amounts sacrificed to super stay in. Salary sacrificed for other benefits does not
+   change them. Super Guarantee was already worked out on the same base (ADR-097).
+3. *Checks before reporting*: payer ABN (check digits), each payee's details through
+   `stpPayeeStatus` (employment basis, date of birth, address, start date, cessation reason, TFN
+   declaration and tax treatment code), payslips dated in the year but not released, and that
+   every payee's categories add back to their payslips' gross to the cent. A payslip with no pay
+   lines (made before payslips were itemised) counts wholly as salary and wages, is left out of
+   qualifying earnings, and is flagged for a person to check. Payee details are read
+   with `listEmployeeStpStatus`, which needs `employees.manage` (as the employees table's RLS
+   does); without it the report says the details were not checked.
+4. *No "finalised" or "lodged" state is stored.* There is nothing to record until a report is
+   actually sent and acknowledged. The page says plainly that Meroidea does not send STP reports
+   and that the business lodges through STP-enabled software or its registered agent using these
+   figures. Exports (payees, pay events) are audited before the file is made.
+5. BAS W1 is shown beside STP gross: total paid less salary sacrifice (ADR-095), so the two
+   reports reconcile.
+
+**Not done (waiting for the gateway decision).** Building and sending pay event, update event and
+finalisation messages; storing the ATO's receipts; full file replacement. Employment termination
+payments, lump sums A–E and W, and reportable fringe benefits are not produced by Meroidea payroll;
+the page says they must be reported separately if paid. When salary sacrificed to super came from
+earnings that are not qualifying earnings (rare), qualifying earnings need a manual correction.
+
+## ADR-100 — Payday Super: when super is due, and super paid to funds
+
+**Context.** From 1 July 2026 the Super Guarantee is paid with wages: each contribution must be
+received by the employee's fund within 7 business days of payday (payday is day 0), or 20 business
+days for a new employee's first contribution (the Payday Super legislation received Royal Assent
+on 6 November 2025). Late or short contributions attract the Super Guarantee charge.
+Releasing a payslip already owes its super in the books (super payable: Super Guarantee plus salary
+sacrificed to super, ADR-097), but nothing recorded when it was paid or whether it was on time.
+
+**Decision.**
+1. *Due dates* (`src/modules/payroll/payday-super.ts`, pure and tested). Business days skip
+   weekends and the seven public holidays every state and territory keeps on the day (New Year's
+   Day, Australia Day, Good Friday, Easter Monday, Anzac Day, Christmas Day, Boxing Day). Sources
+   differ on whether other state holidays count; leaving them out can only make the date shown
+   earlier than the law's, never later. Paydays before 1 July 2026 keep the quarterly due dates
+   (28 days after the quarter, moved to the next business day).
+2. *A new employee's first contribution* gets 20 business days only when it is their first
+   released payslip and their start date (earliest accepted contract) falls inside its pay period.
+   Someone brought over from another payroll system started earlier, so their first payslip here
+   keeps 7 days. Where contracts cannot be read (RLS), 7 days applies. Both err towards the
+   earlier date.
+3. *Payments* are recorded against released payslips (`super_payments`, `super_payment_items`):
+   the day sent, the day the fund received it (the date that decides on time or late, confirmed
+   when known and set once), how and the reference. A payslip is never covered for more than it
+   owes; part payments are allowed. Each payday shows Due, Overdue, Part paid, Sent awaiting the
+   fund, Received on time or Received late (with business days late). Corrections void the payment
+   (with a reason) and record it again; nothing is edited.
+4. *The books.* With `books.record` and `books.view_payroll`, a payment can be recorded in the
+   books at once or later (Dr super payable, Cr bank, dated the day sent, payroll); voiding reverses
+   it in the same transaction. Only the `app.super_*` and `app.ledger_pay_super` functions write.
+
+**Not done.** Sending super or SuperStream contribution data (waits for the gateway decision);
+the SuperStream Alternative File Format (SAFF) file, held until it is built from the ATO's own
+specification rather than a vendor's description; out-of-cycle payments (due with the next regular
+payday) and changes of fund (20 days for the first contribution to a new fund) are not detected
+and need a person's judgement; working out the Super Guarantee charge on late contributions.
+
+## ADR-101 — Instalment activity statements and PAYG withholding on its own cycle
+
+**Context.** A business's obligations do not all run on its GST cycle. A medium withholder
+($25,001 to $1 million a year) reports and pays PAYG withholding monthly even when GST is
+quarterly; a business not registered for GST, or reporting GST annually, still reports
+withholding and PAYG instalments during the year. The ATO then issues an instalment activity
+statement (IAS) for the months without a BAS: with no monthly GST but monthly withholding or
+instalments, a monthly statement for the first two months of each quarter and a quarterly one for
+the third. Meroidea had one statement per GST period, so a quarterly BAS took three months of
+withholding, an annual GST return took a year of it, and a monthly BAS took the quarterly
+instalment every month.
+
+**Decision.**
+1. *A schedule, worked out per month* (`statementsEndingIn` in `bas.ts`, pure and tested). Each
+   obligation (GST, withholding, PAYG instalments, FBT instalments) is due in the month its own
+   period ends: monthly ones every month, quarterly ones at the quarter's end. With GST due, the
+   statement is a BAS for the GST period; otherwise an IAS for the longest period due. The annual
+   GST return stands alone; withholding and instalments go on IASs beside it. Monthly GST always
+   takes withholding monthly. Quarterly instalments sit on the quarter's last statement; monthly
+   instalments (a setting) on every one.
+2. *Settings*: `payg_withholding_frequency` (null keeps the usual: monthly with monthly GST,
+   otherwise quarterly) and `payg_instalment_frequency`.
+3. *Each statement keeps what it carried* (`form`, `withholding_from`, `includes_instalments`,
+   `includes_fbt`), set on its draft from the schedule and frozen at lodging, so a later change of
+   settings never rewrites a lodged statement. Withholding is worked out over its own window, with
+   late payslips (released after the previous withholding statement was lodged) carried to the next
+   statement that has withholding; GST late entries still go to the next BAS.
+4. *The database keeps each obligation reported once*: GST periods of lodged BASs never overlap,
+   withholding windows of any two lodged statements never overlap, BASs are lodged in order, and
+   only a BAS moves the lock date (an IAS reports no GST, so the books stay open for the BAS).
+5. Due dates follow the statement's own length (21st of the next month, or the quarterly dates),
+   agent dates as before. The ATO's own form for each period remains the last word on which labels
+   it carries.
+
+**Also fixed.** The GST and BAS settings form sent its parsed values to the action, which parsed
+them again and rejected the blank instalment amount and rate (already turned into null); those
+fields now parse either way.
+
+**Not done.** Large withholders (over $1 million) pay within days of each pay day by electronic
+funds transfer and report on their activity statement; Meroidea shows the monthly figures but not
+the payment cycle. Annual PAYG instalments and the GST instalment method are not modelled.
+
+## ADR-102 — State and territory payroll tax
+
+**Context.** Every state and territory taxes wages above a threshold, with its own rate, taper,
+monthly method and levies, and they change yearly. A business with staff in several states claims
+in each only that state's share of the threshold. The owner asked for payroll tax in every state.
+
+**Decision.**
+1. *Rules as dated data with sources* (`src/modules/payroll/payroll-tax.ts`, pure and tested), one
+   entry per state per financial year. Confirmed for 2025–26 and 2026–27: NSW (5.45%, $1.2 million,
+   monthly threshold by days) and South Australia (nil to $1.5 million, 4.95% above $1.7 million
+   after a deduction of up to $600,000, $50,000 a month) from their offices' pages; Victoria (4.85%,
+   1.2125% regional; $1 million deduction halving above $3 million, nil at $5 million) and
+   Queensland (4.75% to $6.5 million, 4.95% above; $1.3 million reduced by $1 for every $7, nil at
+   $10.4 million) from their offices' pages with the tapers confirmed by several payroll
+   publishers; Western Australia (5.5%; $1 million reduced by $2 for every $13, nil at $7.5
+   million) from several payroll publishers. Tasmania, the ACT and the NT could not be confirmed
+   (their sites refused automated reading): the business enters the threshold and rate from its
+   notice, and nothing is guessed.
+2. *Not worked out, and said so*: South Australia's variable band ($1.5–1.7 million, RevenueSA's
+   calculator), Victoria's surcharges and Queensland's mental health levy above $10 million
+   (flagged), grouping (a member enters its nominated share of the deduction) and the employment
+   agent and contractor provisions (added as other wages on the return).
+3. *Taxable wages* from released payslips by payment date: gross before salary sacrifice plus the
+   employer's super, less paid parental leave (exempt everywhere, to caps the person checks);
+   workers' compensation paid through payroll stays in and is flagged, because states differ.
+   Each person counts in the state they work in (`payroll_tax_people`), else the business default;
+   nobody is counted in a state by guesswork.
+4. *Returns*: each state's threshold share is threshold × state wages ÷ Australian wages, then the
+   month's part (days, or a twelfth where the office uses a flat monthly figure). Monthly returns
+   judge the taper and rate on the year's Australian wages estimated from the months so far; the
+   annual reconciliation uses the year's actual wages and takes off the tax on the monthly returns
+   recorded. Recording a return works the figures out again on the server with the other wages
+   added, and refuses if the tax differs from what the person saw. Returns are voided, never
+   edited.
+
+**Not done.** Lodging with revenue offices; nexus rules for someone working in several states in
+one month (choose the state their wages are taxed in); confirmed figures for Tasmania, the ACT and
+the NT, to be added as data once read from their offices.
+
+## ADR-103 — Taxable payments annual report
+
+**Context.** Businesses providing building and construction, cleaning, courier and road freight,
+information technology, or security, investigation and surveillance services report the
+contractors they paid for those services each year, due 28 August.
+
+**Decision.**
+1. *The rules shown, not guessed*: building and construction when 50% or more of business income is
+   from those services (this year or last; the 10% test does not apply to it); the other industries
+   when those services are 10% or more of GST turnover. The page explains the tests; the business
+   decides.
+2. *Payments, not bills*: bill payments by payment date (the paid part of each bill, with the same
+   share of the bill's GST) and money out to a named payee, in the financial year; voided payments
+   and reversed entries are left out.
+3. *Payees* (`tpar_payees`) hold the ABN (checked with the ABR's algorithm) and address the report
+   needs, and whether they are paid for reportable services; names paid in the year that are not
+   yet sorted are listed to sort in one click. Matching is by name with spaces collapsed and case
+   ignored.
+4. *Exclusions* (`tpar_exclusions`): a payment for materials only, or labour incidental to
+   materials, is left off with a reason and can be brought back. Invoices for labour and materials
+   stay in full.
+5. The report lists what each payee is missing (ABN, address) and exports, audited, the fields
+   lodged: ABN, name, address, phone, gross paid including GST, GST, and tax withheld.
+
+**Not done.** Lodging electronically; withholding from contractors who quote no ABN (Meroidea does
+not withhold, so the report shows none); government entities' grants reporting.
+
+## ADR-104 — The fringe benefits tax return worksheet
+
+**Context.** Employers providing fringe benefits lodge an FBT return for each FBT year (1 April to
+31 March), due 21 May (25 June when a tax agent lodges electronically), and report each employee's
+reportable fringe benefits amount through Single Touch Payroll.
+
+**Decision.**
+1. *Rates per FBT year, with sources* (`src/modules/books/fbt.ts`, pure and tested): FBT 47%, gross-up
+   2.0802 (type 1) and 1.8868 (type 2); benchmark interest rate 8.27% for 2026–27 and 8.62% for
+   2025–26; car parking threshold $11.48 and $11.03. Confirmed from several tax publishers quoting the
+   ATO's page (the ATO's site refused automated reading). Years without rates are refused.
+2. *Taxable values worked out by Meroidea*: cars on the statutory formula (20% of the base value for
+   the days available, a third off the base value once held four full FBT years at 1 April), cars on
+   the operating cost method (the private share of the year's costs), and loans (the benchmark rate
+   less the rate charged, on the balance, for the days it ran). Other benefits are entered at their
+   taxable value. Employee contributions come off, never below nothing. The server works every value
+   out from the inputs, which are kept with the benefit.
+3. *The return*: type 1 (the employer could claim GST credits) and type 2 totals, grossed up, FBT at
+   47%, less FBT instalments (6A less 6B) on activity statements lodged for periods inside the FBT
+   year. Reportable fringe benefits amounts: each person's reportable taxable value grossed up at the
+   type 2 rate when more than $2,000; meal entertainment and car parking are excluded benefits.
+4. Benefits need `books.tax`; the worksheet exports, audited.
+
+**Not done.** Car parking, housing, living-away-from-home, meal entertainment (50/50 or 12-week
+register) and exempt-benefit valuations are entered, not worked out; electronic lodgement; feeding
+the reportable amounts into the STP report automatically.
+
+## ADR-105 — Workers' compensation wage declarations
+
+**Context.** Each state's workers' compensation scheme sets premiums on the wages declared for a
+policy year, by its own definition of wages, and asks for actual wages after the year and an estimate
+for the next. The definitions differ on super, directors' fees, leave, parental leave and
+compensation payments.
+
+**Decision.**
+1. *Pay split into the parts definitions differ on* (`src/modules/payroll/workers-comp.ts`, pure and
+   tested): ordinary pay with penalty rates and loadings, overtime, allowances, bonuses and
+   commissions, directors' fees, paid leave taken, leave cashed or paid out, employer-paid parental
+   leave, workers' compensation paid through payroll, and employer super. Salary sacrifice is inside
+   the earnings it came from, so it counts once.
+2. *Each policy counts what its insurer's definition includes* (`included_parts`). NSW starts from
+   icare's published definition (wages, overtime, allowances, bonuses and commissions, leave
+   including termination lump sums, employer super, working directors' fees; not compensation
+   payments), with parental leave flagged because the definition is silent on it. The other schemes'
+   sites refused automated reading, so their starting point is every part except workers'
+   compensation and parental leave, marked as not confirmed, for the business to check against its
+   insurer's definition. Recording a declaration requires confirming that check.
+3. *People count in the state they work in*, set once under Payroll tax (ADR-102).
+4. *Declarations*: for an ended policy year, the wages are worked out again on the server, other
+   wages added (grossed-up fringe benefits, contractors deemed workers, pay outside Meroidea), with
+   the estimate for the next year; the breakdown and the parts counted are kept. Declarations are
+   voided, never edited. A premium estimate uses the rate from the insurer's notice.
+
+**Not done.** Industry classifications and multiple rates within one state; lodging with insurers;
+confirmed definitions for Victoria, Queensland, Western Australia, South Australia, Tasmania, the ACT
+and the NT, to be added as data once read from the schemes.

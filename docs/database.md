@@ -1711,6 +1711,113 @@ a bill with a live payment or credit cannot be voided. RLS: read `books.view`, w
 `books.record`, plus the `books` feature switch. Posted by `app.ledger_post_bill_document(kind, id,
 event)`.
 
+### Payroll for STP Phase 2 (ADR-097)
+`payslips` adds `tax_manual` (tax typed by hand is kept when pay items change),
+`salary_sacrifice_super`, `salary_sacrifice_other` and `post_tax_deductions`;
+`payslips_amounts_sane` now holds net = gross − salary sacrifice − tax − deductions, never below
+zero. Pay items live in `payslips.lines` with `stpCode`, `leaveKind` and `manual`. `employees`
+adds `address_line1`, `address_line2`, `address_suburb`, `address_state` (NSW … ACT, OTH),
+`address_postcode`, `address_country`, `employment_basis` (F, P, C, L, V, D, N or null to follow
+the contract), `income_type` (SAW default), `income_country`, `tax_treatment_code` (six
+characters, or null to follow the TFN declaration) and `cessation_type` (V, I, D, R, F, C, T), each
+with a check constraint. `app.ledger_payslip_released` posts salary sacrifice to super payable and
+other deductions to `payroll_deductions` (827); `app.bas_payroll_totals(from, to, late_until,
+since, as_of)` (`books.view_payroll`) gives W1 (gross less salary sacrifice) and W2 from released
+payslips.
+
+### leave_settings, leave_transactions 🟢 (ADR-098)
+`leave_settings` (one row per business): `annual_leave_weeks` (4–6), `long_service_state` (NSW,
+VIC, QLD, WA, SA, TAS, ACT, NT or null), `leave_loading_percent`. `employees` adds
+`annual_leave_weeks` and `long_service_state` overrides. `leave_transactions`: `employee_id`,
+`leave_kind` (annual, personal, long_service), `units` (ten-thousandths of an hour, signed),
+`reason` (accrued, taken, paid_out from a payslip; opening, adjusted with a note of at least three
+characters), `payslip_id`, `effective_date`, `note`; unique per payslip, kind and reason.
+Select and insert only. RLS: payroll managers read and write; each person reads their own through
+`app.my_employee_ids()`; `payroll` feature switch on both tables.
+
+### payroll_tax_settings, payroll_tax_registrations, payroll_tax_people, payroll_tax_returns 🟢 (ADR-102)
+`payroll_tax_settings` (one row per business): `default_state`. `payroll_tax_registrations`: `state`
+(unique per business), `monthly_returns`, `concession`, `group_deduction` (a group member's annual
+share), `entered_threshold` and `entered_rate` (percent, for a state without confirmed rules).
+`payroll_tax_people`: `employee_id` (composite FK), `state`: where a person works when not the
+default. `payroll_tax_returns`: `state`, `kind` (monthly · annual), `period_start`, `period_end`,
+`payslip_wages`, `other_wages` (signed), `australian_wages`, `deduction`, `tax`, `currency`,
+`lodged_on`, `reference`, `note`, `voided_at` + `void_reason`; one live return per state, kind and
+period (`payroll_tax_returns_live_key`). Returns are inserted and voided only (column grants and
+`app.payroll_tax_returns_guard`). States are the eight codes NSW · VIC · QLD · WA · SA · TAS · ACT ·
+NT. RLS: `payroll.manage` on all four, plus the `payroll` feature switch.
+
+### workers_comp_policies, workers_comp_declarations 🟢 (ADR-105)
+`workers_comp_policies`: `state` (unique per business), `insurer`, `policy_number`,
+`period_start_month` (1–12), `rate` (percent, for an estimate), `included_parts` (text[] of the
+parts of pay the insurer's wage definition counts: ordinary · overtime · allowances · bonuses ·
+directorsFees · leaveTaken · leavePaidOut · parentalLeave · workersComp · superGuarantee).
+`workers_comp_declarations`: `state`, `period_start`, `period_end`, `actual_wages`, `other_wages`
+(signed), `estimated_wages`, `breakdown` (jsonb by part), `included_parts` (as declared), `currency`,
+`declared_on`, `reference`, `voided_at` + `void_reason`; one live declaration per state and policy
+year (`workers_comp_declarations_live_key`). Declarations are inserted and voided only (column
+grants and `app.workers_comp_declarations_guard`). RLS: `payroll.manage` on both, plus the `payroll`
+feature switch.
+
+### super_payments, super_payment_items 🟢 (ADR-100)
+`super_payments`: `sent_on`, `received_on` (the day the fund received it; null until confirmed,
+set once, not before `sent_on`), `method` (clearing_house · fund · other), `reference` (≤ 100),
+`amount` (> 0, the sum of its items), `currency`, `note` (≤ 300), `voided_at` + `void_reason`
+(together, reason 3–300). `super_payment_items`: `payment_id`, `payslip_id` (composite FKs),
+`amount` (> 0); unique per payment and payslip. Select only for sessions; written only by
+`app.super_record_payment` (released payslips, never more than `app.super_outstanding`: Super
+Guarantee plus salary sacrificed to super, less payments not voided), `app.super_mark_received`
+and `app.super_void_payment` (reverses the payment's ledger entry). `app.ledger_pay_super` posts
+`super_payment` entries (Dr super payable, Cr bank, payroll). RLS: `payroll.manage`, plus the
+`payroll` feature switch.
+
+### fbt_benefits 🟢 (ADR-104)
+`fbt_year` (the year the FBT year starts in), `recipient`, `category` (car_statutory · car_operating ·
+loan · expense_payment · housing · living_away · property · residual · board · debt_waiver ·
+meal_entertainment · car_parking), `description`, `gst_creditable` (type 1), `inputs` (jsonb: the
+figures the value comes from), `employee_contribution`, `gross_value`, `taxable_value` (worked out by
+`saveFbtBenefit`, never taken from the browser; taxable ≤ gross), `deleted_at`. RLS: `books.tax`,
+plus the `books` feature switch. Soft delete only (no delete grant).
+
+### tpar_payees, tpar_exclusions 🟢 (ADR-103)
+`tpar_payees`: `name` (spaces collapsed; unique per business on `lower(btrim(name))`, matched to
+bills' `supplier_name` and money out's `contact_name`), `abn` (11 digits), `address_line1`,
+`address_line2`, `suburb`, `state` (the eight codes or OTH), `postcode` (4 digits), `phone`,
+`reportable`. `tpar_exclusions`: `source` (bill · entry), `source_id`, `reason` (3–300); unique per
+source. RLS: `books.tax` on both, plus the `books` feature switch. Exclusions are inserted and
+deleted, never edited.
+
+### bas_settings 🟢 (ADR-095)
+One row per business (primary key `tenant_id`): `gst_registered`, `gst_frequency` (monthly ·
+quarterly · annual), `gst_basis` (accrual · cash), `reporting_method` (simpler · full),
+`payg_withholding`, `payg_instalments` (none · amount · rate), `instalment_amount`,
+`instalment_rate`, `fuel_tax_credits`, `wine_equalisation_tax`, `luxury_car_tax`,
+`fbt_instalments`, `lodges_through_agent`, `payg_withholding_frequency` (monthly · quarterly ·
+null for the usual, ADR-101), `payg_instalment_frequency` (quarterly · monthly). Absent until first saved; the app then shows quarterly,
+accrual, Simpler BAS. RLS: read `books.view`, write `books.tax`, plus the `books` feature switch.
+
+### bas_returns 🟢 (ADR-095)
+One statement per period: `period_start`, `period_end`, `frequency`, `basis`,
+`reporting_method`, `status` (draft · lodged), `manual` (jsonb of what was typed: G7, G13, G15,
+G18, W1–W4 outside payroll, T1–T9, 5B, 1C–1F, 6A, 6B, 7A, 7C, 7D, as text), `notes`; when lodged
+`labels` (every label in whole dollars), `gst_on_sales`, `gst_on_purchases`, `payg_withheld`
+(exact cents), `net_payable` (label 9, signed, whole dollars), `currency`, `due_date`,
+`lodged_on`, `lodged_at`, `lodged_by`, `ato_reference`, `settlement_entry_id` →
+`ledger_entries`; `voided_at`, `voided_by`, `void_reason`. What it carries (ADR-101): `form` (bas ·
+ias), `withholding_from` (withholding runs from this day to `period_end`, inside the period; null
+when not on it), `includes_instalments`, `includes_fbt`; rows from before were backfilled with
+withholding for their whole period. `app.bas_lodge` refuses overlapping GST periods between BASs
+and overlapping withholding between any two statements, keeps BASs in order, and moves the lock
+date only for a BAS. Unique live row per period
+(`bas_returns_live_period_key`, partial on `voided_at is null`). Sessions insert and update drafts
+only (column grants + policies `status = 'draft'`); `app.bas_returns_guard` refuses any change to a
+lodged row except voiding once. Lodging and voiding only through `app.bas_lodge` and
+`app.bas_void`. RLS: read `books.view`, write `books.tax`, plus the feature switch.
+
+Entries: kind `bas_settlement` with `source_type = 'bas_return'` and events `lodged` (GST, PAYG
+instalments, other taxes to the ATO account) and `lodged_payg` (PAYG withheld, `payroll = true`);
+their reversals carry `voided` / `voided_payg`. The statement never counts them.
+
 ### Functions (all `security definer`, `search_path = ''`)
 Callable by `authenticated`, each checking membership of the active business first
 (`app.ledger_caller`): `ledger_post_entry(kind, …, lines jsonb)` (money in/out and transfers need
@@ -1722,7 +1829,16 @@ Callable by `authenticated`, each checking membership of the active business fir
 `ledger_insert_entry` (the single writer: lock date unless the caller holds `books.manage`, accounts
 and tax codes of this business, whole cents, running number, immediate balance check),
 `ledger_reverse_internal`, `ledger_invoice_event`, `ledger_payslip_released`, `ledger_today`,
-`ledger_system_account`, `ledger_system_tax_code`, `ledger_entry_permission`. Errors use SQLSTATE
+`ledger_system_account`, `ledger_system_tax_code`, `ledger_entry_permission`,
+`ledger_ensure_account(tenant, key, name, type, subtype, codes)` (finds a system account or adds it
+with the first free code: `ato_clearing` 840, `payg_instalments` 625, `bas_rounding` 498).
+BAS (ADR-095): `bas_cash_settlements(from, to, late_until, since, as_of)` (`books.view`; each
+customer and supplier payment or its reversal in the window with the document it paid and that
+document's lines less live credits, for the cash basis), `bas_lodge(…)` (`books.tax`; records the
+labels, sets the lock date to the period end, posts the settlement, refuses a period overlapping or
+before a lodged one), `bas_void(id, reason)` (`books.tax`; reverses the settlement on the first
+open day). Reports (ADR-096): `books_aged_receivables(as_at)` (`books.view`; each sent or
+paid invoice issued by the day with what was paid and credited by then, for aged receivables). Errors use SQLSTATE
 `MB001` (locked), `MB002` (invalid), `MB003` (not set up), `42501` and `P0002`; the app maps them in
 `src/modules/books/ledger-call.ts`.
 

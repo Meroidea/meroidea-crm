@@ -509,7 +509,14 @@ describe('TikTok', () => {
       reads += 1;
       return { code: 0, data: { messages: [] } };
     });
-    const content = JSON.stringify({ conversation_id: 'tt-conv-throttle' });
+    // The throttle counts in clock-aligned one-minute windows (src/server/rate-limit.ts). A
+    // burst that crossed into the next minute would start a fresh count and let all eight
+    // through, so start it where the minute cannot turn over midway, on a conversation of its own.
+    const secondsIntoMinute = new Date().getUTCSeconds();
+    if (secondsIntoMinute >= 40) {
+      await new Promise((resolve) => setTimeout(resolve, (61 - secondsIntoMinute) * 1000));
+    }
+    const content = JSON.stringify({ conversation_id: `tt-conv-throttle-${stamp}` });
     for (let i = 0; i < 8; i += 1) await notify({ event: 'im_receive_msg', content });
     expect(reads).toBe(6);
     await notify({ event: 'im_receive_msg', content }, 'sign');

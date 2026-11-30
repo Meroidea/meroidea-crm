@@ -7,6 +7,7 @@ import {
   assignDepartmentSchema,
   createDepartmentSchema,
   departmentIdSchema,
+  employeeStpSchema,
   endEmploymentSchema,
   linkLoginSchema,
   renameDepartmentSchema,
@@ -55,4 +56,9 @@ export const removePendingHireAction = authedAction(
 export const linkEmployeeLoginAction = authedAction(
   { ...manage, input: linkLoginSchema },
   (ctx, input) => staffService.linkEmployeeLogin(ctx, input),
+);
+
+export const updateEmployeeStpAction = authedAction(
+  { permission: 'employees.manage', input: employeeStpSchema, revalidate: ['/staff'] },
+  (ctx, input) => staffService.updateEmployeeStp(ctx, input),
 );

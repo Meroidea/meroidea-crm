@@ -61,6 +61,8 @@ export const PERMISSIONS = {
   'books.export': { scoped: false },
   /** Set up the books, the chart of accounts, tax codes, opening balances and the lock date. */
   'books.manage': { scoped: false },
+  /** Prepare the Business Activity Statement and record it as lodged, which locks the period (ADR-095). */
+  'books.tax': { scoped: false },
   'purchasing.manage': { scoped: false },
   'inventory.view': { scoped: false },
   'inventory.manage': { scoped: false },
@@ -353,12 +355,13 @@ export const ROLE_TEMPLATES: {
     key: 'accountant',
     name: 'Accountant or tax agent',
     description:
-      'An outside accountant: reads the books and reports, adds adjusting journals and exports for tax time.',
+      'An outside accountant: reads the books and reports, adds adjusting journals, prepares and records the BAS, and exports for tax time.',
     grants: {
       'books.view': true,
       'books.view_payroll': true,
       'books.journal': true,
       'books.export': true,
+      'books.tax': true,
     },
   },
   {

@@ -15,6 +15,8 @@ export const ENTRY_KIND_LABELS: Record<EntryKind, string> = {
   bill_credit: 'Supplier credit',
   payslip: 'Pay run',
   payslip_payment: 'Wages paid',
+  bas_settlement: 'BAS settlement',
+  super_payment: 'Super paid',
   reversal: 'Reversal',
 };
 

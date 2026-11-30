@@ -10,7 +10,26 @@ import type { RosterRates, RosterRules } from '@/modules/roster/types';
  * for weekends and public holidays. Pure, so the same hours always give the same payslip.
  */
 
-export type PayslipLineKind = 'ordinary' | 'penalty' | 'overtime' | 'allowance' | 'minimum';
+export type PayslipLineKind =
+  | 'ordinary'
+  | 'penalty'
+  | 'overtime'
+  | 'allowance'
+  | 'minimum'
+  // Added on a draft payslip by the person running payroll (ADR-097).
+  | 'leave'
+  | 'bonus'
+  | 'directors_fees'
+  | 'other_earning'
+  | 'salary_sacrifice'
+  | 'deduction';
+
+/** Paid out, or taken off before tax, or taken off after it. */
+export function lineRole(kind: PayslipLineKind): 'earning' | 'salary_sacrifice' | 'deduction' {
+  if (kind === 'salary_sacrifice') return 'salary_sacrifice';
+  if (kind === 'deduction') return 'deduction';
+  return 'earning';
+}
 
 export type PayslipLine = {
   title: string;
@@ -28,6 +47,16 @@ export type PayslipLine = {
   superable: boolean;
   /** The award clause, when the line comes from an award. */
   clause: string | null;
+  /**
+   * The STP Phase 2 code (ADR-097): the allowance type for an allowance, the paid leave type for
+   * leave, S or O for salary sacrifice, F, W, G or D for a deduction (null for one STP does not
+   * report). Missing on payslips made before; worked out when reported.
+   */
+  stpCode?: string | null;
+  /** Which balance paid leave comes out of. */
+  leaveKind?: 'annual' | 'personal' | 'long_service' | 'other' | null;
+  /** Added by a person rather than worked out from hours. */
+  manual?: boolean;
 };
 
 export type WorkedShift = {
@@ -60,7 +89,9 @@ const KIND: Record<AwardPayLine['kind'], PayslipLineKind> = {
   sunday: 'penalty',
   publicHoliday: 'penalty',
   overtime: 'overtime',
-  loading: 'allowance',
+  // A loading (the Restaurant Award's late-night amounts) is a penalty for ordinary hours: part of
+  // gross under STP Phase 2, never an allowance (ADR-099).
+  loading: 'penalty',
   allowance: 'allowance',
   minimumPayment: 'minimum',
 };

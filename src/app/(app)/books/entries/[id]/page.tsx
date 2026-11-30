@@ -60,7 +60,9 @@ export default async function EntryPage({
       ? { href: `/invoices/${entry.sourceId}`, label: `Open invoice ${entry.reference ?? ''}` }
       : entry.sourceType === 'payslip' && entry.sourceId && hasPermission(ctx, 'payroll.manage')
         ? { href: `/payslips/${entry.sourceId}`, label: 'Open payslip' }
-        : null;
+        : entry.sourceType === 'super_payment' && hasPermission(ctx, 'payroll.manage')
+          ? { href: '/payroll/super', label: 'Open super payments' }
+          : null;
 
   return (
     <div className="flex w-full max-w-4xl flex-col gap-5">

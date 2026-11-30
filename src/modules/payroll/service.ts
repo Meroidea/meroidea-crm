@@ -34,9 +34,11 @@ import { serverEnv } from '@/server/env';
 import { hasFeature, hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
-import type { AuthoriseRosterInput } from './schemas';
+import type { AuthoriseRosterInput, StpExportInput } from './schemas';
 import { payslipLinesFor, type WorkedShift } from './lines';
 import { payslipEmail } from './notify';
+import { recordLeaveForPayslips } from './leave-service';
+import { suggestAllowanceType } from './stp';
 import { withholdingFor, type Withholding } from './payg';
 import type { PayslipShift, SkippedPerson } from './types';
 
@@ -342,7 +344,10 @@ export async function authoriseRoster(
         employer: employerSnapshot(ctx.tenant),
         employmentType: contract.employmentType,
         classification: contract.classification,
-        lines: pay.lines,
+        // Allowances get the ATO category their name suggests; the person can correct it.
+        lines: pay.lines.map((line) =>
+          line.kind === 'allowance' ? { ...line, stpCode: suggestAllowanceType(line.title) } : line,
+        ),
         superFundName: declaration?.superFundName ?? null,
         currency: contract.currency,
         shifts: entry.shifts,
@@ -460,7 +465,9 @@ export async function setTaxWithheld(
       .update(payslips)
       .set({
         taxWithheld: input.taxWithheld,
-        net: sql`${payslips.gross} - ${input.taxWithheld}::numeric`,
+        // Typed by hand, so adding pay items later keeps it (ADR-097).
+        taxManual: true,
+        net: sql`${payslips.gross} - ${payslips.salarySacrificeSuper} - ${payslips.salarySacrificeOther} - ${input.taxWithheld}::numeric - ${payslips.postTaxDeductions}`,
         updatedBy: ctx.userId,
       })
       .where(
@@ -468,14 +475,14 @@ export async function setTaxWithheld(
           eq(payslips.tenantId, ctx.tenantId),
           eq(payslips.id, input.id),
           eq(payslips.status, 'draft'),
-          sql`${input.taxWithheld}::numeric <= ${payslips.gross}`,
+          sql`${input.taxWithheld}::numeric <= ${payslips.gross} - ${payslips.salarySacrificeSuper} - ${payslips.salarySacrificeOther} - ${payslips.postTaxDeductions}`,
         ),
       )
       .returning({ id: payslips.id });
     if (!updated) {
       throw new AppError('VALIDATION', 'That could not be saved.', {
         taxWithheld: [
-          'Tax cannot be more than gross pay, and a released payslip cannot be changed',
+          'Tax cannot be more than the pay left after salary sacrifice and deductions, and a released payslip cannot be changed',
         ],
       });
     }
@@ -507,6 +514,12 @@ export async function releasePayslips(
     // Wages, tax withheld and super reach the books in the same transaction (ADR-060).
     await recordPayslipsInBooks(
       tx,
+      released.map((row) => row.id),
+    );
+    // Leave accrued on the ordinary hours and leave taken, in the same transaction (ADR-098).
+    await recordLeaveForPayslips(
+      tx,
+      ctx,
       released.map((row) => row.id),
     );
     await audit(tx, ctx, {
@@ -577,4 +590,21 @@ export async function emailReleasedPayslips(
     }),
   );
   return { emailed, emailConfigured: true };
+}
+
+/** An STP report leaves the system as a file: who took it is recorded first (ADR-099). */
+export async function recordStpExport(
+  ctx: TenantContext,
+  input: StpExportInput,
+): Promise<{ ok: true }> {
+  requirePermission(ctx, 'payroll.manage');
+  await withRls(ctx, (tx) =>
+    audit(tx, ctx, {
+      action: 'export',
+      entityType: 'stp_report',
+      entityId: null,
+      context: { yearStart: input.yearStart, kind: input.kind },
+    }),
+  );
+  return { ok: true };
 }
