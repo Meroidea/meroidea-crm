@@ -16,7 +16,7 @@ import { AppError } from '@/lib/errors';
 import { scopeFilter } from '@/lib/permissions/scope';
 import { contactScope } from '@/modules/contacts/access';
 import { listMemberIdsWithPermission } from '@/modules/members/queries';
-import { notify } from '@/modules/notifications/service';
+import { notify, readNoticesAbout } from '@/modules/notifications/service';
 import { audit } from '@/server/audit';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
@@ -1563,8 +1563,10 @@ export async function markConversationRead(
   conversationId: string,
 ): Promise<void> {
   requirePermission(ctx, 'social.view');
-  const cleared = await withRls(ctx, (tx) =>
-    tx
+  const cleared = await withRls(ctx, async (tx) => {
+    // The person's own "new message" notice for it is read too (ADR-107).
+    await readNoticesAbout(tx, ctx, 'new_message', `/social/${conversationId}`);
+    return tx
       .update(socialConversations)
       .set({ unreadCount: 0 })
       .where(
@@ -1574,8 +1576,8 @@ export async function markConversationRead(
           sql`${socialConversations.unreadCount} > 0`,
         ),
       )
-      .returning({ id: socialConversations.id }),
-  );
+      .returning({ id: socialConversations.id });
+  });
   if (cleared.length === 0 || !hasPermission(ctx, 'social.reply')) return;
   await afterResponse(() => sendReadReceipt(ctx, conversationId));
 }

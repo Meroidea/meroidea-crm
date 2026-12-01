@@ -207,7 +207,8 @@ change as touching sensitive personal data.
   - `sendMediaReply` re-checks the path prefix, the leading bytes and the platform's type and
     size, and deletes what it refuses. Never send a path the browser made up.
   - Meta gets a ten-minute signed link to that one object, never a longer or broader one.
-- An assignment notice never contains what the customer wrote.
+- An assignment notice never contains what the customer wrote. Nor does a new-message notice
+  (ADR-107): it names the channel only, never the customer or their words.
 - Inbox foundations (ADR-068):
   - Private notes are `social_messages` with `direction = 'note'`. Every customer-facing read
     (email, live chat, any public page) must exclude them. Keep `social_messages_note_author` and

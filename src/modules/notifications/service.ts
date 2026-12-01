@@ -30,6 +30,7 @@ export const NOTIFICATION_EMAIL: Record<string, string> = {
   enquiry_received: 'A new enquiry arrived from your website',
   features_enabled: 'New features have been switched on for your business',
   conversation_assigned: 'A customer conversation has been assigned to you',
+  new_message: 'A customer has sent a new message',
   sla_at_risk: 'A ticket is close to missing its response target',
   sla_breached: 'A ticket has missed its response target',
 };
@@ -153,6 +154,51 @@ export async function sendNoticeEmails(
     if (!result.sent && result.reason === 'failed') failed.push(...items);
   }
   return { failed };
+}
+
+/**
+ * The people among a business who still have an unread notice of `type` pointing at `url`, so a
+ * module can avoid raising a second one about the same thing (ADR-107).
+ */
+export async function usersWithUnreadNotice(
+  tx: Tx,
+  tenantId: string,
+  type: keyof typeof NOTIFICATION_EMAIL,
+  url: string,
+): Promise<Set<string>> {
+  const rows = await tx
+    .select({ userId: notifications.userId })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.tenantId, tenantId),
+        eq(notifications.type, type),
+        eq(notifications.url, url),
+        isNull(notifications.readAt),
+      ),
+    );
+  return new Set(rows.map((row) => row.userId));
+}
+
+/** Marks the signed-in person's own unread notices of `type` pointing at `url` as read. */
+export async function readNoticesAbout(
+  tx: Tx,
+  ctx: TenantContext,
+  type: keyof typeof NOTIFICATION_EMAIL,
+  url: string,
+): Promise<void> {
+  await tx
+    .update(notifications)
+    .set({ readAt: new Date() })
+    .where(
+      and(
+        eq(notifications.tenantId, ctx.tenantId),
+        eq(notifications.userId, ctx.userId),
+        eq(notifications.type, type),
+        eq(notifications.url, url),
+        isNull(notifications.readAt),
+      ),
+    );
 }
 
 export async function markRead(ctx: TenantContext, id: string | 'all'): Promise<{ id: string }> {

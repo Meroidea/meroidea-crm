@@ -158,6 +158,9 @@ What the business needs:
   ticks) and Messenger ("seen"). Instagram and TikTok offer businesses no such call.
 - Conversations can be assigned to a colleague, snoozed, and searched by name, number or what
   was said.
+- A customer's new message raises a notice in the bell (ADR-107): for the conversation's
+  assignee, or for everyone who may reply while nobody is assigned. One unread notice per
+  conversation per person, read by opening the conversation. It names the channel only.
 - Inbox foundations (ADR-068):
   - Colleagues can leave private notes in a conversation. Notes are never sent to the customer.
   - Saved replies are typed with `/` in the reply box (Settings → Saved replies on either area).

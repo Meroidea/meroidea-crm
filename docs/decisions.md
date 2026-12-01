@@ -3431,3 +3431,37 @@ only), X direct messages (paid API tier) and Viber. Google Business Messages no 
 
 **Consequences.** Customers who write to a business on any other network are not seen in
 Meroidea. Adding a network later needs the owner's approval and a new ADR.
+
+## ADR-107 — A notice when a customer writes on a social network
+
+**Status.** Accepted (2026-12-01).
+
+**Context.** A customer's message on Facebook/Messenger, Instagram, TikTok or WhatsApp updated the
+inbox live, but told nobody: the only notice was "assigned to you" (ADR-067). Someone working
+elsewhere in Meroidea did not know a customer was waiting, and the platforms' reply windows
+(24 hours, 48 hours for TikTok) kept running.
+
+**Decision.**
+1. After a customer's message is stored, in its own savepoint so a failure never loses the message
+   or undoes a lead or ticket (`noticeNewMessage` in `src/modules/social/ingest.ts`), a
+   `new_message` notice goes to:
+   - the conversation's assignee, while they still hold `social.view`;
+   - otherwise everyone whose role holds `social.reply`.
+
+   Only the business's own active people, never support access, and only while the `social`
+   feature is on (ADR-038).
+2. One unread notice per conversation per person: someone who still has one gets no second, so a
+   busy chat raises one notice, not one per message. Opening the conversation
+   (`markConversationRead`) reads that person's notice, and the next message raises a new one.
+3. The notice says "A customer sent a new <channel> message" and links to the conversation. It
+   never names the customer or carries what they wrote (rules/security.md).
+4. The four social networks only (ADR-106). Email and live chat are not announced this way: email
+   brings newsletters and automated mail, and announcing them is a separate decision.
+5. In the bell only, like the assignment notice. No email: an email for every customer message
+   would be noise, and whether to send one is the owner's choice.
+6. The notifications module owns its table: `usersWithUnreadNotice` and `readNoticesAbout` in
+   `src/modules/notifications/service.ts` are the only way other modules read or mark these.
+
+**Consequences.** A business with many people who may reply gives each of them a notice for an
+unassigned conversation. Assigning conversations narrows it to one person. Tests:
+`tests/db/social-new-message-notices.test.ts`.

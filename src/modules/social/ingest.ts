@@ -1,10 +1,13 @@
 import 'server-only';
 
+import { randomUUID } from 'node:crypto';
+
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 
 import { socialAccounts, socialConversations, socialMessages } from '@/db/schema';
 import { ticketForInboundMessage } from '@/modules/helpdesk/customer';
 import { CHANNEL_NAMES, matchChannelSender } from '@/modules/leads/channel-intake';
+import { notify, usersWithUnreadNotice } from '@/modules/notifications/service';
 import type { Tx } from '@/server/db/with-rls';
 
 import {
@@ -316,6 +319,100 @@ export async function afterInboundMessage(
       name: error instanceof Error ? error.name : typeof error,
     });
   }
+  // Its own savepoint: a notice that cannot be stored must not undo the lead or ticket above.
+  try {
+    await tx.transaction((savepoint) => noticeNewMessage(savepoint, scope));
+  } catch (error) {
+    console.error('[social] could not notify about a message', {
+      name: error instanceof Error ? error.name : typeof error,
+    });
+  }
+}
+
+/** The social networks a new message is announced for (ADR-106, ADR-107). */
+const ANNOUNCED: readonly SocialPlatform[] = ['facebook', 'instagram', 'tiktok', 'whatsapp'];
+
+/**
+ * Tells the team a customer has written (ADR-107): the conversation's assignee, or, while nobody
+ * is assigned (or the assignee can no longer read the inbox), everyone who may reply. Someone
+ * who already has an unread notice for this conversation gets no second one, so a busy chat
+ * raises one notice, not one per message; opening the conversation reads it
+ * (`markConversationRead`). The notice names the channel only, never the customer or what they
+ * wrote (rules/security.md).
+ */
+async function noticeNewMessage(
+  tx: Tx,
+  scope: AccountScope & { conversationId: string },
+): Promise<void> {
+  const [row] = await tx
+    .select({
+      platform: socialAccounts.platform,
+      assignedUserId: socialConversations.assignedUserId,
+      unreadCount: socialConversations.unreadCount,
+    })
+    .from(socialConversations)
+    .innerJoin(
+      socialAccounts,
+      and(
+        eq(socialAccounts.tenantId, socialConversations.tenantId),
+        eq(socialAccounts.id, socialConversations.accountId),
+      ),
+    )
+    .where(
+      and(
+        eq(socialConversations.tenantId, scope.tenantId),
+        eq(socialConversations.id, scope.conversationId),
+      ),
+    )
+    .limit(1);
+  const platform = row?.platform as SocialPlatform | undefined;
+  if (!row || !platform || !ANNOUNCED.includes(platform) || row.unreadCount === 0) return;
+  const url = `/social/${scope.conversationId}`;
+  let people = row.assignedUserId
+    ? await noticeRecipients(tx, scope.tenantId, 'social.view', row.assignedUserId)
+    : [];
+  if (people.length === 0) {
+    people = await noticeRecipients(tx, scope.tenantId, 'social.reply', null);
+  }
+  const waiting = await usersWithUnreadNotice(tx, scope.tenantId, 'new_message', url);
+  const channel = CHANNEL_NAMES[platform];
+  await notify(
+    tx,
+    { tenantId: scope.tenantId, userId: null },
+    people
+      .filter((userId) => !waiting.has(userId))
+      .map((userId) => ({
+        userId,
+        type: 'new_message',
+        title: `A customer sent a new ${channel} message`,
+        url,
+        dedupeKey: `new_message:${scope.conversationId}:${randomUUID()}`,
+      })),
+  );
+}
+
+/**
+ * The business's own active people (never support access) whose role holds `permission` while
+ * the Social inbox feature is on (ADR-038), optionally only `onlyUser`.
+ */
+async function noticeRecipients(
+  tx: Tx,
+  tenantId: string,
+  permission: 'social.view' | 'social.reply',
+  onlyUser: string | null,
+): Promise<string[]> {
+  const rows = (await tx.execute(sql`
+    select m.user_id as "userId"
+    from public.tenant_memberships m
+    join public.role_permissions rp
+      on rp.tenant_id = m.tenant_id and rp.role_id = m.role_id and rp.permission = ${permission}
+    where m.tenant_id = ${tenantId}::uuid
+      and m.status = 'active'
+      and not m.is_support
+      and app.feature_enabled(${tenantId}::uuid, 'social')
+      and (${onlyUser}::uuid is null or m.user_id = ${onlyUser}::uuid)
+  `)) as unknown as { userId: string }[];
+  return rows.map((row) => row.userId);
 }
 
 async function followUpInbound(
