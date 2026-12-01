@@ -6,6 +6,7 @@ The inbox also takes email, under its own feature: see [email-inbox.md](email-in
 The social inbox (ADR-064, ADR-066) lets a business connect its Facebook Pages, Instagram
 professional accounts, WhatsApp number and TikTok business account, and read and answer customers'
 messages in Meroidea. It lives under **Communication** in the menu (ADR-088).
+These four are the only social networks Meroidea connects (ADR-106).
 The code is built; what stands between it and a client business is a one-time setup by the
 platform owner with Meta and TikTok, including their reviews. This page is that checklist.
 

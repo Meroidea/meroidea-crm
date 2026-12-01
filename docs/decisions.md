@@ -3409,3 +3409,25 @@ compensation payments.
 **Not done.** Industry classifications and multiple rates within one state; lodging with insurers;
 confirmed definitions for Victoria, Queensland, Western Australia, South Australia, Tasmania, the ACT
 and the NT, to be added as data once read from the schemes.
+
+## ADR-106 — Social channels: Facebook/Messenger, Instagram, TikTok and WhatsApp only
+
+**Status.** Accepted (2026-12-01), on the owner's instruction.
+
+**Context.** The social inbox already connects Facebook Pages (Messenger), Instagram professional
+accounts, TikTok business accounts and WhatsApp numbers (ADR-064 to ADR-067). A review of the goal
+"every social media message of a business in one place" listed other networks that could be
+added: Telegram (business bots, no review needed), LinkedIn Page messages (approved partners
+only), X direct messages (paid API tier) and Viber. Google Business Messages no longer exists
+(shut down in 2024).
+
+**Decision.**
+1. The social inbox serves exactly four networks: Facebook/Messenger, Instagram, TikTok and
+   WhatsApp. No other social network is built. The `social_accounts_platform_check` constraint
+   already allows only these four alongside the separate `email` and `livechat` channels.
+2. Work on social messaging goes into making these four complete, not into adding networks.
+3. Email (ADR-070) and live chat on the business's own website (ADR-072) are not social networks.
+   They keep their own features and are unaffected.
+
+**Consequences.** Customers who write to a business on any other network are not seen in
+Meroidea. Adding a network later needs the owner's approval and a new ADR.
