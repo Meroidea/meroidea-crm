@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 
+import { MeroideaLogo } from '@/components/brand/meroidea-logo';
+
 import { MobileMenu } from '@/components/marketing/mobile-menu';
 
 import { useScrolled } from '@/components/motion/use-scrolled';
@@ -28,14 +30,8 @@ export function SiteHeader() {
       )}
     >
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
-        <Link
-          href="/"
-          className="flex shrink-0 items-center gap-2.5 text-xl font-semibold tracking-tight"
-        >
-          <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-lg text-primary-foreground">
-            M
-          </span>
-          Meroidea
+        <Link href="/" className="flex shrink-0 items-center rounded-md">
+          <MeroideaLogo height={34} preload />
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-1 sm:flex">

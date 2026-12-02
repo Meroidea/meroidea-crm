@@ -1,6 +1,7 @@
 import { ArrowRight, History, KeyRound, MapPin, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 
+import { MeroideaLogo } from '@/components/brand/meroidea-logo';
 import { Button } from '@/components/ui/button';
 
 /*
@@ -92,11 +93,8 @@ export function SiteFooter() {
         {/* Brand + links */}
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 py-12 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="col-span-2 max-w-sm lg:col-span-1 lg:max-w-xs">
-            <Link href="/" className="flex items-center gap-2 font-semibold">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-sm text-primary-foreground shadow-sm">
-                M
-              </span>
-              Meroidea
+            <Link href="/" className="inline-flex items-center rounded-md">
+              <MeroideaLogo height={34} />
             </Link>
             <p className="mt-4 text-sm text-muted-foreground">
               People, sales, work, documents and the numbers behind them — one platform, one login.

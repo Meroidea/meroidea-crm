@@ -1,9 +1,13 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import { ImageResponse } from 'next/og';
 
 /*
  * The card shown when a Meroidea link is shared (WhatsApp, Messenger, LinkedIn, Slack, X…).
- * Generated once at build time. Colours are the brand palette (blanxer_ui_design.md); raw values
- * are needed here because the image renderer has no access to the CSS theme.
+ * Generated once at build time. Colours are the brand palette (blanxer_ui_design.md) and the
+ * logo's violet and blue (ADR-106); raw values are needed here because the image renderer has no
+ * access to the CSS theme. The logo is the owner's artwork from public/brand, unaltered.
  */
 
 export const alt = 'Meroidea — one workspace to run your business';
@@ -17,29 +21,11 @@ const CORNFLOWER = '#7DA0FA';
 const CORAL = '#F3797E';
 const INK = '#1F2937';
 const MUTED = '#6B7280';
+const LOGO_VIOLET = '#613FAF';
+const LOGO_BLUE = '#1997D2';
 
-function Mark({ size: px }: { size: number }) {
-  return (
-    <svg width={px} height={px} viewBox="0 0 64 64">
-      <defs>
-        <linearGradient id="og-mark" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={INDIGO} />
-          <stop offset="1" stopColor={PERIWINKLE} />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="15" fill="url(#og-mark)" />
-      <path
-        d="M17 47V23l15 15 15-15v24"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="6.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="49" cy="13.5" r="5" fill={SKY} />
-    </svg>
-  );
-}
+const brandFile = async (name: string) =>
+  `data:image/png;base64,${await readFile(join(process.cwd(), 'public/brand', name), 'base64')}`;
 
 const COLUMNS = [
   { title: 'New', color: CORNFLOWER, cards: [78, 56] },
@@ -47,7 +33,11 @@ const COLUMNS = [
   { title: 'Won', color: INDIGO, cards: [70] },
 ];
 
-export default function OpengraphImage() {
+export default async function OpengraphImage() {
+  const [mark, wordmark] = await Promise.all([
+    brandFile('meroidea-mark.png'),
+    brandFile('meroidea-wordmark.png'),
+  ]);
   return new ImageResponse(
     <div
       style={{
@@ -94,11 +84,9 @@ export default function OpengraphImage() {
           width: 640,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-          <Mark size={64} />
-          <span style={{ fontSize: 38, fontWeight: 700, color: INK, letterSpacing: -1 }}>
-            Meroidea
-          </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
+          <img src={mark} width={146} height={77} alt="" />
+          <img src={wordmark} width={229} height={31} alt="Meroidea" />
         </div>
         <div
           style={{
@@ -115,7 +103,7 @@ export default function OpengraphImage() {
           <span>One workspace to</span>
           <span
             style={{
-              backgroundImage: `linear-gradient(90deg, ${INDIGO}, ${PERIWINKLE})`,
+              backgroundImage: `linear-gradient(90deg, ${LOGO_VIOLET}, ${LOGO_BLUE})`,
               backgroundClip: 'text',
               color: 'transparent',
             }}

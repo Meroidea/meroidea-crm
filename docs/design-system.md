@@ -64,26 +64,43 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   used inside the signed-in app, where it would compete with tables and forms.
 - Dark mode: not in MVP; tokens make it a later addition.
 
-## MeroAI (ADR-078, ADR-080, ADR-085, ADR-086)
+## The Meroidea logo (ADR-106)
+
+- **Files.** `public/brand`: `meroidea-mark.png` (the ribbons), `meroidea-wordmark.png` (MEROIDEA)
+  and `meroidea-logo.png` (the full logo as drawn). They are the owner's artwork, unaltered: never
+  recolour, redraw, stretch, re-letter, outline or put effects on them.
+- **Component.** `MeroideaLogo` from `src/components/brand/meroidea-logo.tsx`; `height` is the
+  whole logo's height. `stacked` (the logo as drawn) for sign-in and hero spots, from about 80px
+  tall; `horizontal` (ribbons beside the lettering) for headers and footers, 26–34px; `mark` (the
+  ribbons alone) where there is no room for the lettering, with `label` when it is the only name.
+- **Grounds.** Light grounds only (there is no dark mode); give it clear space of at least the
+  lettering's height on every side. A business's workspace sidebar shows the business, not
+  Meroidea.
+- **Colours.** `--brand-violet` `#613FAF`, `--brand-lilac` `#8D6CC7`, `--brand-indigo` `#4475C4`,
+  `--brand-blue` `#1997D2`, `--brand-cyan` `#2FC4E4`, sampled from the artwork. Violet and indigo
+  may carry text (white on them passes AA); blue and cyan are for fills, glints and dots only.
+
+## MeroAI (ADR-078, ADR-080, ADR-085, ADR-086, ADR-106)
 
 - **Mark.** `MeroOrb` from `src/components/motion/mero-orb.tsx`. Never use a sparkle icon for
   MeroAI. Use `state="thinking"` while a MeroAI request runs and `idle` otherwise.
 - **Sizes.** `size` is the height. 20–24 in a summary or row, 30 in the header button, 32–40 on a
   card, 120–140 for an empty state. Below 64 the mark is as wide as the word (2.6 times its
   height), so leave room for it in the row.
-- **Look.** A turning sphere of black dots (`--meroai-ink`) swirls into the letters of "meroAI";
-  a thin scan line resolves them into the typed word, solid and crisp; the word holds about two
-  seconds, then breaks back into dots and returns to the sphere (about seven seconds a loop,
-  ADR-086). Transparent ground, the same in every business. While MeroAI works it rests as the
-  spinning sphere.
+- **Look.** The Meroidea ribbons, as drawn, break under a scan line into dots of their own colours;
+  the dots swirl into "meroAI" (violet above, blue below); the scan line resolves them into the
+  typed word in the same colours; the word holds about two seconds, then breaks back into dots
+  that fly home and close into the logo (about eight seconds a loop, ADR-106). Transparent
+  ground, the same in every business. While MeroAI works it rests as the logo's dots, flowing
+  like a ribbon.
 - **Classes.** These are for MeroAI only:
-  - `.meroai-text`: the "MeroAI" wordmark, ink with a passing glint.
+  - `.meroai-text`: the "MeroAI" wordmark, the logo's violet into indigo with blue passing through.
   - `.meroai-chip`: the mark as a button on its own (the header trigger): a quiet raised pill
     that lifts a hair on hover and settles when pressed.
-  - `.meroai-button`: the one primary action of a MeroAI surface, on a shadcn `Button`: ink, a
-    fine dot grain and a passing glint.
-  - `.meroai-surface`: the panel background, a faint field of dots fading down the card.
-  - `.meroai-edge`: the panel border, ink fading to the border colour. It combines with
-    `.meroai-surface`.
+  - `.meroai-button`: the one primary action of a MeroAI surface, on a shadcn `Button`: the logo's
+    violet into indigo, a fine grain of cyan dots and a passing cyan glint.
+  - `.meroai-surface`: the panel background, a faint field of lilac dots fading down the card.
+  - `.meroai-edge`: the panel border, from the logo's violet through the border colour to its
+    cyan. It combines with `.meroai-surface`.
 - **Motion.** The mark pauses off screen and in background tabs. With reduced motion, it is the
   typed word, still, the glints don't move and the chip doesn't lift. The orb is `aria-hidden`; always pair it with words.

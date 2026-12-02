@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { Dialog } from 'radix-ui';
 import { useState } from 'react';
 
+import { MeroideaLogo } from '@/components/brand/meroidea-logo';
 import { Button } from '@/components/ui/button';
 
 type MenuLink = { href: string; label: string; hint: string; icon: LucideIcon; tint: string };
@@ -92,15 +93,8 @@ export function MobileMenu() {
 
           <div className="relative flex items-center justify-between px-5 pt-5">
             <Dialog.Title asChild>
-              <Link
-                href="/"
-                onClick={close}
-                className="flex items-center gap-2.5 text-lg font-semibold tracking-tight"
-              >
-                <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-lg text-primary-foreground">
-                  M
-                </span>
-                Meroidea
+              <Link href="/" onClick={close} className="flex items-center rounded-md">
+                <MeroideaLogo height={32} />
               </Link>
             </Dialog.Title>
             <Dialog.Close asChild>

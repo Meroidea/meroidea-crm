@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { MeroideaLogo } from '@/components/brand/meroidea-logo';
 import { DotBackground } from '@/components/layout/dot-background';
 import { Button } from '@/components/ui/button';
 
@@ -15,11 +16,8 @@ export default function NotFound() {
   return (
     <div className="relative isolate flex min-h-svh flex-col items-center justify-center gap-6 px-4 py-12">
       <DotBackground />
-      <Link href="/" className="flex items-center gap-2 font-semibold">
-        <span className="flex size-7 items-center justify-center rounded-md bg-primary text-sm text-primary-foreground">
-          M
-        </span>
-        Meroidea
+      <Link href="/" className="flex items-center rounded-md">
+        <MeroideaLogo height={32} />
       </Link>
       <div className="w-full max-w-md rounded-xl border bg-card p-8 text-center">
         <p className="text-sm font-medium text-muted-foreground">404</p>

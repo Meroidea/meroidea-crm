@@ -6,10 +6,11 @@ import { serverEnv } from '@/server/env';
 /*
  * One layout for every email Meroidea sends, in HTML and plain text from the same blocks.
  *
- * Built for inboxes, not browsers: tables for layout, inline styles, no web fonts, no images (the
- * mark is drawn in HTML, so nothing is blocked or flagged as image-only), every link spelled out
- * in the text part, and the text part says the same as the HTML. Callers pass plain text only;
- * this file does all the escaping.
+ * Built for inboxes, not browsers: tables for layout, inline styles, no web fonts, every link
+ * spelled out in the text part, and the text part says the same as the HTML. The only pictures
+ * are the Meroidea logo in platform emails (ADR-106), served from APP_URL with alt text, so an
+ * inbox that blocks images still shows the name. Callers pass plain text only; this file does all
+ * the escaping.
  *
  * Three looks:
  * - platform: from Meroidea itself (agreements, logins, alerts), signed by the Meroidea team;
@@ -19,6 +20,10 @@ import { serverEnv } from '@/server/env';
  */
 
 const BRAND = '#4b49ac';
+/** The logo's violet and blue (ADR-106): Meroidea's own emails wear its logo colours. */
+const LOGO_VIOLET = '#613faf';
+const LOGO_BLUE = '#1997d2';
+const LOGO_CYAN = '#2fc4e4';
 const INK = '#1f2937';
 const MUTED = '#6b7280';
 const LINE = '#e5e7eb';
@@ -74,6 +79,14 @@ function siteHost(): string {
     return new URL(serverEnv().APP_URL).host;
   } catch {
     return 'meroidea.com';
+  }
+}
+
+function brandUrl(file: string): string {
+  try {
+    return new URL(`/brand/${file}`, serverEnv().APP_URL).toString();
+  } catch {
+    return `https://meroidea.com/brand/${file}`;
   }
 }
 
@@ -168,23 +181,30 @@ function blockText(block: EmailBlock): string {
 
 function headerHtml(sender: EmailSender, accent: string): string {
   if (sender.kind === 'personal') return '';
-  const name = sender.kind === 'platform' ? 'Meroidea' : sender.name;
-  const initial = escapeHtml((name.trim()[0] ?? 'M').toUpperCase());
-  // The platform's mark carries its sky-blue "idea" dot; a business gets its own initial.
-  const dot =
-    sender.kind === 'platform'
-      ? `<td width="8" valign="top" style="padding:0"><div style="width:8px;height:8px;border-radius:8px;background:#98bdff;margin-left:-6px"></div></td>`
-      : '';
+  if (sender.kind === 'platform') {
+    // The logo's own files, at their own proportions (405x214 and 496x67).
+    return `<tr><td style="padding:28px 32px 0">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td valign="middle" style="padding:0"><img src="${escapeHtml(brandUrl('meroidea-mark.png'))}" width="68" height="36" alt="" style="display:block;border:0;width:68px;height:36px"></td>
+<td valign="middle" style="padding-left:12px"><img src="${escapeHtml(brandUrl('meroidea-wordmark.png'))}" width="104" height="14" alt="Meroidea" style="display:block;border:0;width:104px;height:14px;font-size:16px;line-height:16px;font-weight:700;color:${LOGO_VIOLET};font-family:${FONT}"></td>
+</tr></table></td></tr>`;
+  }
+  const initial = escapeHtml((sender.name.trim()[0] ?? 'M').toUpperCase());
   return `<tr><td style="padding:28px 32px 0">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-<td width="36" height="36" align="center" valign="middle" bgcolor="${accent}" style="width:36px;height:36px;border-radius:10px;background:${accent};font-size:18px;line-height:36px;font-weight:700;color:#ffffff;font-family:${FONT}">${initial}</td>${dot}
-<td style="padding-left:12px;font-size:17px;line-height:22px;font-weight:700;color:${INK};font-family:${FONT}">${escapeHtml(name)}</td>
+<td width="36" height="36" align="center" valign="middle" bgcolor="${accent}" style="width:36px;height:36px;border-radius:10px;background:${accent};font-size:18px;line-height:36px;font-weight:700;color:#ffffff;font-family:${FONT}">${initial}</td>
+<td style="padding-left:12px;font-size:17px;line-height:22px;font-weight:700;color:${INK};font-family:${FONT}">${escapeHtml(sender.name)}</td>
 </tr></table></td></tr>`;
 }
 
 export function renderEmail(content: EmailContent): { html: string; text: string } {
   const { sender } = content;
-  const accent = sender.kind === 'business' ? safeColor(sender.color) : BRAND;
+  const accent =
+    sender.kind === 'business'
+      ? safeColor(sender.color)
+      : sender.kind === 'platform'
+        ? LOGO_VIOLET
+        : BRAND;
   const signature = content.signature ?? defaultSignature(sender);
   const host = siteHost();
   const footerLine =
@@ -198,7 +218,7 @@ export function renderEmail(content: EmailContent): { html: string; text: string
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${escapeHtml(content.preheader)}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${CANVAS}" style="background:${CANVAS}"><tr><td align="center" style="padding:32px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid ${LINE};border-radius:16px;font-family:${FONT}">
-${sender.kind === 'personal' ? '' : `<tr><td height="4" style="height:4px;line-height:4px;font-size:0;background:${accent};border-radius:16px 16px 0 0">&nbsp;</td></tr>`}
+${sender.kind === 'personal' ? '' : `<tr><td height="4" bgcolor="${accent}" style="height:4px;line-height:4px;font-size:0;background:${accent};${sender.kind === 'platform' ? `background-image:linear-gradient(90deg,${LOGO_VIOLET},${LOGO_BLUE},${LOGO_CYAN});` : ''}border-radius:16px 16px 0 0">&nbsp;</td></tr>`}
 ${headerHtml(sender, accent)}
 <tr><td style="padding:${sender.kind === 'personal' ? '32px' : '24px'} 32px 8px">
 ${content.heading ? `<h1 style="margin:0 0 16px;font-size:22px;line-height:30px;font-weight:700;color:${INK};letter-spacing:-0.01em">${escapeHtml(content.heading)}</h1>` : ''}

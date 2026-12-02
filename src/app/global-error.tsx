@@ -19,8 +19,17 @@ export default function GlobalError({
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full">
         <title>Something went wrong · Meroidea</title>
-        <div className="relative isolate flex min-h-svh items-center justify-center px-4 py-12">
+        <div className="relative isolate flex min-h-svh flex-col items-center justify-center gap-6 px-4 py-12">
           <DotBackground />
+          {/* A plain <img>: this screen must render even when the app around it has failed. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/meroidea-logo.png"
+            alt="Meroidea"
+            width={496}
+            height={299}
+            className="h-20 w-auto"
+          />
           <div className="w-full max-w-md rounded-xl border bg-card p-8 text-center">
             <h1 className="text-xl font-semibold">Something went wrong</h1>
             <p className="mt-2 text-sm text-muted-foreground">

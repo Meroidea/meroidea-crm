@@ -19,6 +19,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+import { MeroideaLogo } from '@/components/brand/meroidea-logo';
+
 /*
  * An illustrative home screen for the marketing page, in the iPadOS idiom. Object names follow the
  * code defaults (docs/terminology.md), companies are fictional and every figure is synthetic.
@@ -453,9 +455,7 @@ export function AdminPortalDemo() {
   return (
     <div className="flex h-full w-full overflow-hidden rounded-[0.9rem] bg-card text-[8px] shadow-lg ring-1 ring-black/5 sm:text-[9px]">
       <nav className="hidden w-10 shrink-0 flex-col items-center gap-2 border-r bg-muted/40 py-3 sm:flex">
-        <span className="flex size-6 items-center justify-center rounded-[7px] bg-primary text-[9px] font-bold text-primary-foreground">
-          M
-        </span>
+        <MeroideaLogo variant="mark" height={14} className="my-1.5" />
         <div className="mt-1 flex flex-col items-center gap-1.5">
           {RAIL.map(({ icon: Icon, active, badge }, index) => (
             <span

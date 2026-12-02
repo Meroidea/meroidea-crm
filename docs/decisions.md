@@ -3409,3 +3409,77 @@ compensation payments.
 **Not done.** Industry classifications and multiple rates within one state; lodging with insurers;
 confirmed definitions for Victoria, Queensland, Western Australia, South Australia, Tasmania, the ACT
 and the NT, to be added as data once read from the schemes.
+
+## ADR-106 — The Meroidea logo, and MeroAI in its colours
+
+**Status.** Accepted (2026-12-02). Replaces the placeholder "M" mark everywhere it was used, and the
+monochrome ink and the sphere of ADR-080 and ADR-086. ADR-086's loop (scan line, typed word held
+about two seconds, rest while working) and ADR-085's wide small marks (`markWidth`) stand.
+
+**Context.** The owner supplied the Meroidea logo (two ribbons, violet over blue, above the
+lettering MEROIDEA, shown on a graph-paper disc) and asked for it to be used wherever it fits,
+professionally and creatively, without changing how it looks. They also asked that MeroAI use the
+logo's colour palette, and that its mark start from this logo instead of a sphere, transforming
+into the word "meroAI" with dots in the logo's own colours.
+
+**Decision.**
+1. *The artwork, unaltered* (`public/brand`). The supplied picture was a JPEG with the logo on a
+   white, grid-lined disc. The logo is lifted off it by saturation (the logo's pixels are strongly
+   coloured, the backdrop white and grey): solid pixels keep their exact colour, and only the
+   anti-aliased rim is un-blended from white. Three transparent PNGs: the ribbon symbol
+   (`meroidea-mark.png`, 405×214), the lettering (`meroidea-wordmark.png`, 496×67) and the full
+   logo as drawn (`meroidea-logo.png`, 496×299). They are never recoloured, redrawn, stretched or
+   re-lettered. Their sizes live in `src/components/brand/files.ts`.
+2. *One component, three arrangements* (`MeroideaLogo`, `src/components/brand/meroidea-logo.tsx`):
+   - `stacked`: the full logo exactly as drawn: sign-in pages and the error screen. On sign-in it
+     sits on a faint graph-paper disc (`.brand-grid-halo`), after the original artwork;
+   - `horizontal`: the symbol with the lettering beside it, for headers and footers, where the
+     stacked lettering would be too small to read. Both pieces keep their own proportions;
+   - `mark`: the symbol alone, for tight spots (the platform header on phones, the demo's rail).
+3. *Where it appears.* The public site's header, phone menu and footer; sign-in and every page in
+   `(auth)`; the 404 page; the platform console; the service-agreement waiting and suspended pages;
+   `/verify`; the root error screen; the link-preview card (`opengraph-image.tsx`, from the same
+   files); and the favicon, app icon, Apple touch icon and home-screen icons, made from the symbol
+   on transparent or white grounds at its own proportions. The manifest's theme colour is the
+   logo's violet. A business's own workspace keeps the business's name and colour in its sidebar:
+   Meroidea is the platform there, not the brand.
+4. *Meroidea's own emails* (platform sender only) are headed by the symbol and lettering, served
+   from `APP_URL/brand`, with alt text "Meroidea", so an inbox that blocks pictures still shows the
+   name. Their accent is the logo's violet, with a violet-to-cyan stripe where gradients render.
+   This relaxes the old "no images" rule for that one header. Business and personal emails are
+   unchanged.
+5. *The palette* (sampled from the artwork, `globals.css`): `--brand-violet` `#613faf` (the
+   lettering), `--brand-lilac` `#8d6cc7`, `--brand-indigo` `#4475c4` (where the ribbons overlap),
+   `--brand-blue` `#1997d2`, `--brand-cyan` `#2fc4e4`. Violet (7.4:1) and indigo (4.6:1) pass AA
+   under white text; blue and cyan are for fills, glints and dots only. `--meroai-ink` is now the
+   violet.
+6. *MeroAI's classes in the logo's colours.* `.meroai-text` runs violet into indigo with the blue
+   passing through; `.meroai-button` is violet into indigo (so white text passes AA everywhere on
+   it) with a grain of cyan dots and a cyan glint; `.meroai-surface` is a field of lilac dots;
+   `.meroai-edge` runs from violet through the border to cyan; `.meroai-chip` keeps its shape with
+   violet and blue shadows.
+7. *MeroAI's mark* (`MeroOrb`, about eight seconds a loop):
+   1. the Meroidea symbol, as drawn;
+   2. a thin scan line breaks it into dots, each in the colour of the logo pixel it sat on
+      (`samplePixels`);
+   3. the dots swirl into the letters of "meroAI". Each is matched by column across x, then top to
+      bottom within the column (`pairByColumns`), so the violet ribbon lands in the upper part of
+      the letters and the blue one below;
+   4. the scan line resolves them into the typed word, painted in the colours of the dots that
+      landed in it (each grid cell takes the mean of its dots, smoothed by the browser as it scales
+      up), so nothing changes colour at the line;
+   5. the word holds about two seconds, breaks back into dots, and they fly home;
+   6. the scan line closes them back into the logo.
+
+   While MeroAI works, the mark rests as the logo's dots, flowing like a ribbon with a band of light
+   across them; a word already out finishes its loop first. With reduced motion it is the typed
+   word, still. If the logo cannot load, it is the typed word in the violet, still.
+
+**Consequences.**
+- The sphere maths (Fibonacci lattice, rotation) and `wobble` are removed; the new helpers are in
+  `mero-orb-math.ts` and unit tested.
+- A larger, sharper logo needs vector or higher-resolution artwork: the files are as large as the
+  supplied picture allowed (the symbol is 405 pixels wide), which is sharp up to about 200 pixels
+  wide on a high-density screen.
+- The rest of the app keeps the Skydash palette (`--primary` `#4b49ac`); only MeroAI, Meroidea's
+  own emails and the brand surfaces wear the logo's colours.

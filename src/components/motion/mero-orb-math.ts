@@ -1,38 +1,12 @@
 /**
- * The geometry, timing and colour arithmetic behind MeroAI's mark (ADR-078, ADR-086): a sphere
- * of dots that swirls into the word "meroAI", resolves into the typed word, and goes back again.
- * Pure, so it is tested without a canvas.
+ * The geometry, timing and colour arithmetic behind MeroAI's mark (ADR-086, ADR-106): the
+ * Meroidea logo breaks into dots of its own colours, the dots write the word "meroAI", the word
+ * resolves into type, and it all goes back again. Pure, so it is tested without a canvas.
  */
 
-export type Vec3 = { x: number; y: number; z: number };
 export type Rgb = { r: number; g: number; b: number };
-
-/**
- * `count` points spread evenly over a unit sphere (the Fibonacci lattice): no clumps at the
- * poles, which a random spread would give, so the shell reads as a smooth surface.
- */
-export function fibonacciSphere(count: number): Vec3[] {
-  const points: Vec3[] = [];
-  const golden = Math.PI * (3 - Math.sqrt(5));
-  for (let index = 0; index < count; index += 1) {
-    const y = 1 - (index / Math.max(1, count - 1)) * 2;
-    const radius = Math.sqrt(Math.max(0, 1 - y * y));
-    const theta = golden * index;
-    points.push({ x: Math.cos(theta) * radius, y, z: Math.sin(theta) * radius });
-  }
-  return points;
-}
-
-/** Turns a point about the vertical axis, then tilts it towards the viewer. */
-export function rotate(point: Vec3, yaw: number, tilt: number): Vec3 {
-  const cosY = Math.cos(yaw);
-  const sinY = Math.sin(yaw);
-  const x = point.x * cosY + point.z * sinY;
-  const z1 = -point.x * sinY + point.z * cosY;
-  const cosX = Math.cos(tilt);
-  const sinX = Math.sin(tilt);
-  return { x, y: point.y * cosX - z1 * sinX, z: point.y * sinX + z1 * cosX };
-}
+export type Point2 = { x: number; y: number };
+export type ColourPoint = Point2 & { colour: Rgb };
 
 /** "#4b49ac" or "rgb(75, 73, 172)" (what a canvas reports back) as numbers; null otherwise. */
 export function parseRgb(value: string): Rgb | null {
@@ -58,19 +32,25 @@ export function mix(a: Rgb, b: Rgb, amount: number): Rgb {
 export const rgba = (color: Rgb, alpha: number) =>
   `rgba(${color.r}, ${color.g}, ${color.b}, ${Math.min(1, Math.max(0, alpha))})`;
 
-/** Smooth, never-quite-repeating wobble from a few sines: enough for flowing ribbons. */
-export function wobble(a: number, b: number): number {
-  return (
-    (Math.sin(a * 1.7 + b) +
-      Math.sin(a * 0.9 - b * 1.3) * 0.6 +
-      Math.sin(a * 2.3 + b * 0.7) * 0.3) /
-    1.9
+/** The mean of some colours, rounded; black for none. */
+export function averageColour(colours: readonly Rgb[]): Rgb {
+  if (colours.length === 0) return { r: 0, g: 0, b: 0 };
+  const sum = colours.reduce(
+    (total, c) => ({ r: total.r + c.r, g: total.g + c.g, b: total.b + c.b }),
+    {
+      r: 0,
+      g: 0,
+      b: 0,
+    },
   );
+  return {
+    r: Math.round(sum.r / colours.length),
+    g: Math.round(sum.g / colours.length),
+    b: Math.round(sum.b / colours.length),
+  };
 }
 
-export type Point2 = { x: number; y: number };
-
-/** A small seeded generator, so the same word always gives the same dots. */
+/** A small seeded generator, so the same picture always gives the same dots. */
 function seeded(seed: number) {
   let state = seed >>> 0 || 1;
   return () => {
@@ -79,22 +59,22 @@ function seeded(seed: number) {
   };
 }
 
+type Mask = { width: number; height: number; data: ArrayLike<number> };
+
 /**
- * `count` points inside the opaque pixels of a mask (text drawn on a canvas), centred and scaled
- * so x runs from -1 to 1 across the mask's width, y on the same scale. Picked in a scattered but
- * repeatable order, so the dots fill the letters evenly instead of in rows; when the letters have
- * fewer pixels than dots, points repeat with a little jitter. Sorted left to right.
+ * `count` opaque pixels of a mask, as points centred and scaled so x runs from -1 to 1 across
+ * the mask's width (y on the same scale), each with the pixel it came from. Picked in a scattered
+ * but repeatable order, so the dots fill the shape evenly instead of in rows; when the shape has
+ * fewer pixels than dots, pixels repeat with a little jitter. Sorted left to right.
  */
-export function sampleMask(
-  mask: { width: number; height: number; data: ArrayLike<number> },
-  count: number,
-): Point2[] {
+function pickInked(mask: Mask, count: number): (Point2 & { pixel: number })[] {
   const half = mask.width / 2;
-  const inked: Point2[] = [];
+  const inked: (Point2 & { pixel: number })[] = [];
   for (let y = 0; y < mask.height; y += 1) {
     for (let x = 0; x < mask.width; x += 1) {
-      if ((mask.data[(y * mask.width + x) * 4 + 3] ?? 0) >= 128) {
-        inked.push({ x: (x + 0.5 - half) / half, y: (y + 0.5 - mask.height / 2) / half });
+      const pixel = y * mask.width + x;
+      if ((mask.data[pixel * 4 + 3] ?? 0) >= 128) {
+        inked.push({ x: (x + 0.5 - half) / half, y: (y + 0.5 - mask.height / 2) / half, pixel });
       }
     }
   }
@@ -109,9 +89,76 @@ export function sampleMask(
     const point = inked[index % inked.length]!;
     return index < inked.length
       ? point
-      : { x: point.x + (random() - 0.5) * jitter, y: point.y + (random() - 0.5) * jitter };
+      : {
+          x: point.x + (random() - 0.5) * jitter,
+          y: point.y + (random() - 0.5) * jitter,
+          pixel: point.pixel,
+        };
   });
   return points.sort((a, b) => a.x - b.x || a.y - b.y);
+}
+
+/** `count` points inside the opaque pixels of a mask (text drawn on a canvas). See pickInked. */
+export function sampleMask(mask: Mask, count: number): Point2[] {
+  return pickInked(mask, count).map(({ x, y }) => ({ x, y }));
+}
+
+/**
+ * `count` points inside a picture's opaque pixels, each carrying that pixel's own colour: the
+ * logo turned into dots without changing a single colour.
+ */
+export function samplePixels(mask: Mask, count: number): ColourPoint[] {
+  return pickInked(mask, count).map(({ x, y, pixel }) => ({
+    x,
+    y,
+    colour: {
+      r: mask.data[pixel * 4] ?? 0,
+      g: mask.data[pixel * 4 + 1] ?? 0,
+      b: mask.data[pixel * 4 + 2] ?? 0,
+    },
+  }));
+}
+
+/**
+ * Which `to` point each `from` point flies to (a permutation of indexes). Both sets are cut into
+ * the same number of columns by rank across x, and matched top to bottom within each column. So
+ * the left of the logo writes the left of the word, and its upper ribbon (violet) lands in the
+ * upper part of the letters while the lower ribbon (blue) lands below: the word keeps the logo's
+ * colours in the logo's arrangement.
+ */
+export function pairByColumns(
+  from: readonly Point2[],
+  to: readonly Point2[],
+  columns = Math.max(3, Math.round(Math.sqrt(from.length) / 1.5)),
+): number[] {
+  const n = Math.min(from.length, to.length);
+  const byX = (points: readonly Point2[]) =>
+    Array.from({ length: n }, (_, index) => index).sort(
+      (a, b) => points[a]!.x - points[b]!.x || points[a]!.y - points[b]!.y,
+    );
+  const fromOrder = byX(from);
+  const toOrder = byX(to);
+  const slot = new Array<number>(n);
+  const bands = Math.max(1, Math.min(columns, n));
+  for (let column = 0; column < bands; column += 1) {
+    const start = Math.floor((column * n) / bands);
+    const end = Math.floor(((column + 1) * n) / bands);
+    const sources = fromOrder.slice(start, end).sort((a, b) => from[a]!.y - from[b]!.y);
+    const targets = toOrder.slice(start, end).sort((a, b) => to[a]!.y - to[b]!.y);
+    sources.forEach((source, rank) => {
+      slot[source] = targets[rank]!;
+    });
+  }
+  return slot;
+}
+
+/**
+ * The logo's box inside the mark: as large as fits 90% of the width and 86% of the height, at the
+ * logo's own proportions (never stretched).
+ */
+export function fitLogo(width: number, height: number, aspect: number): { w: number; h: number } {
+  const h = Math.min(height * 0.86, (width * 0.9) / aspect);
+  return { w: h * aspect, h };
 }
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
@@ -142,17 +189,20 @@ export const easeInOutCubic = (t: number) => {
 };
 
 /**
- * One loop of the mark, in seconds: the turning sphere; its dots swirling into the letters; a
- * scan line resolving the dots into the typed word; the word held; the scan line breaking it back
- * into dots; and the dots returning to the sphere.
+ * One loop of the mark, in seconds: the Meroidea logo, still; a scan line breaking it into dots
+ * of its own colours; the dots swirling into the letters; the scan line resolving them into the
+ * typed word; the word held; the scan line breaking it back into dots; the dots flying home to
+ * the logo; and the scan line closing them back into the logo.
  */
 export const LOGO_TIMELINE = {
-  sphere: 1.1,
-  form: 1.5,
+  logo: 1.2,
+  shatter: 0.45,
+  form: 1.4,
   resolve: 0.5,
   hold: 2.2,
   dissolve: 0.5,
-  release: 1.3,
+  release: 1.2,
+  assemble: 0.45,
 } as const;
 export type LogoStage = keyof typeof LOGO_TIMELINE;
 const STAGES = Object.keys(LOGO_TIMELINE) as LogoStage[];
@@ -166,7 +216,7 @@ export function logoPhase(seconds: number): { stage: LogoStage; t: number } {
     if (into < length) return { stage, t: into / length };
     into -= length;
   }
-  return { stage: 'sphere', t: 0 };
+  return { stage: 'logo', t: 0 };
 }
 
 /**

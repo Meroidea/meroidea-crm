@@ -98,4 +98,22 @@ describe('email template', () => {
     expect(text).not.toContain('$40.00');
     expect(html).toContain('$40.00');
   });
+
+  it('heads Meroidea’s own emails with its logo, named for inboxes that block pictures', () => {
+    const { html } = renderEmail({
+      ...base,
+      sender: { kind: 'platform' },
+      blocks: [{ type: 'paragraph', text: 'Welcome.' }],
+    });
+    expect(html).toMatch(
+      /<img src="[^"]+\/brand\/meroidea-mark\.png" width="68" height="36" alt=""/,
+    );
+    expect(html).toMatch(/<img src="[^"]+\/brand\/meroidea-wordmark\.png"[^>]*alt="Meroidea"/);
+    const business = renderEmail({
+      ...base,
+      sender: { kind: 'business', name: 'Cafe' },
+      blocks: [{ type: 'paragraph', text: 'Hi.' }],
+    }).html;
+    expect(business).not.toContain('/brand/');
+  });
 });
