@@ -722,6 +722,13 @@
       "when": 1795999172275,
       "tag": "0102_workers_comp",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1796176263080,
+      "tag": "0103_social_delete",
+      "breakpoints": true
     }
   ]
 }

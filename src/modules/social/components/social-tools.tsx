@@ -61,7 +61,7 @@ export function DisconnectButton({ accountId, name }: { accountId: string; name:
         onClick={() => {
           if (
             window.confirm(
-              `Disconnect “${name}”? New messages stop arriving here and replies can no longer be sent. The conversations so far stay.`,
+              `Disconnect “${name}”? New messages stop arriving here and replies can no longer be sent. The conversations so far stay until you delete them under Disconnected.`,
             )
           ) {
             run(() => disconnectAccountAction({ accountId }));

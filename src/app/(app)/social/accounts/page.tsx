@@ -17,6 +17,7 @@ import {
   ChatWidgetCreate,
   ChatWidgetSettings,
 } from '@/modules/social/components/chat-widget-setup';
+import { DeleteAccountDataButton } from '@/modules/social/components/delete-controls';
 import { EmailInboxConnect } from '@/modules/social/components/email-inbox-connect';
 import { WhatsAppConnect } from '@/modules/social/components/whatsapp-connect';
 import { inboxDomain } from '@/modules/social/providers/resend';
@@ -27,7 +28,7 @@ import {
 } from '@/modules/social/format';
 import { whatsappSignupSettings } from '@/modules/social/providers/whatsapp';
 import { mailboxOf, type Mailbox } from '@/modules/social/providers/types';
-import { listAccounts } from '@/modules/social/queries';
+import { listAccounts, listDisconnectedAccounts } from '@/modules/social/queries';
 import { requirePermission, requireTenantContext } from '@/server/context';
 import { serverEnv } from '@/server/env';
 
@@ -52,6 +53,8 @@ export default async function ConnectedAccountsPage({
   // social media accounts and website chat.
   const area: Mailbox = params.area === 'email' ? 'email' : 'social';
   const listed = await listAccounts(ctx);
+  // Email inboxes keep their own Bin; disconnected social accounts can be erased (ADR-108).
+  const disconnected = area === 'social' ? await listDisconnectedAccounts(ctx) : [];
   const available = listed.available;
   const accounts = listed.accounts.filter((account) => mailboxOf(account.platform) === area);
   // New leads for unknown senders need the CRM (ADR-068).
@@ -312,6 +315,47 @@ export default async function ConnectedAccountsPage({
           </ul>
         )}
       </section>
+
+      {disconnected.length > 0 && (
+        <section
+          aria-label="Disconnected accounts"
+          className="overflow-hidden rounded-xl border bg-card"
+        >
+          <header className="border-b bg-muted/40 px-4 py-2.5">
+            <h2 className="text-sm font-medium">Disconnected</h2>
+            <p className="text-xs text-muted-foreground">
+              Their conversations stay until you delete them. Delete an account&apos;s data when its
+              owner asks for it to be erased, or when you no longer need it.
+            </p>
+          </header>
+          <ul className="divide-y">
+            {disconnected.map((account) => (
+              <li
+                key={account.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+              >
+                <Avatar name={account.name} className="size-9 text-xs" />
+                <div className="min-w-0 flex-1 basis-48">
+                  <p className="flex flex-wrap items-center gap-2">
+                    <span className="truncate font-medium">{account.name}</span>
+                    <Badge variant="outline">{PLATFORM_LABELS[account.platform]}</Badge>
+                  </p>
+                  <p className="truncate text-sm text-muted-foreground">
+                    {account.conversations}{' '}
+                    {account.conversations === 1 ? 'conversation' : 'conversations'} · disconnected{' '}
+                    {formatDateTime(ctx, account.disconnectedAt)}
+                  </p>
+                </div>
+                <DeleteAccountDataButton
+                  accountId={account.id}
+                  name={account.name}
+                  conversations={account.conversations}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

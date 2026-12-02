@@ -45,6 +45,7 @@ import {
 } from './schemas';
 import * as bin from './bin-service';
 import * as compose from './compose-service';
+import * as erase from './delete-service';
 import * as email from './email-service';
 import * as triage from './email-triage';
 import { chatWidgetSchema } from './livechat-schemas';
@@ -92,6 +93,18 @@ export const startConnectAction = authedAction(
 export const disconnectAccountAction = authedAction(
   { permission: 'social.manage', input: accountIdSchema, revalidate: paths },
   (ctx, input) => social.disconnectAccount(ctx, input.accountId),
+);
+
+/** Deletes a disconnected account and everything it brought in, for good (ADR-108). */
+export const deleteAccountDataAction = authedAction(
+  { permission: 'social.manage', input: accountIdSchema, revalidate: paths },
+  (ctx, input) => erase.deleteAccountData(ctx, input.accountId),
+);
+
+/** Deletes one conversation, its messages, notes and files, for good (ADR-108). */
+export const deleteConversationAction = authedAction(
+  { permission: 'social.manage', input: conversationIdSchema, revalidate: paths },
+  (ctx, input) => erase.deleteConversation(ctx, input.conversationId),
 );
 
 export const replyAction = authedAction(

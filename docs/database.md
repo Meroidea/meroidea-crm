@@ -1965,6 +1965,21 @@ messages, name, handle and picture.
   sweep (`/api/cron/email-bin`, `bin-sweep.ts`) calls it for threads binned over 30 days ago and
   writes a `system` audit row for each.
 
+**Deleting social conversations and accounts for good (migration `0103`, ADR-108).** No new
+tables or columns: three `security definer` functions.
+- `app.social_delete_conversation_rows(tenant, conversation)` (not granted to sessions) deletes a
+  conversation of any non-email account with its messages and notes. It also:
+  - unlinks tickets and tracked help links;
+  - deletes the live chat visitor rows that point at it;
+  - returns its files (`attachments[].storagePath`, the avatar) for the application to remove
+    after the commit.
+- `app.social_purge_conversation(conversation)`: for a person with `social.manage` in the active
+  business. Refuses email threads (`P0002`), which use the Bin.
+- `app.social_purge_account(account)`: `social.manage`, a non-email account of the active
+  business, already disconnected (`55000` otherwise). Deletes all its conversations as above, its
+  WhatsApp templates, live chat visitors and any credentials left, then the account row, and
+  returns the files.
+
 **Workflow (migration `0075`, ADR-067).**
 - `social_conversations.assigned_user_id uuid`: composite foreign key
   `(tenant_id, assigned_user_id)` → `tenant_memberships (tenant_id, user_id)`, indexed

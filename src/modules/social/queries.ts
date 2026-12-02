@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, desc, eq, gt, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
@@ -539,6 +539,49 @@ export async function listAccounts(ctx: TenantContext): Promise<{
       email: emailInboxConfigured(),
     },
   };
+}
+
+/**
+ * Accounts disconnected but still holding their conversations (ADR-108), for Connected accounts,
+ * where a manager can delete what they brought in. Email inboxes keep their own Bin.
+ */
+export async function listDisconnectedAccounts(ctx: TenantContext): Promise<
+  {
+    id: string;
+    platform: SocialPlatform;
+    name: string;
+    disconnectedAt: Date;
+    conversations: number;
+  }[]
+> {
+  requirePermission(ctx, 'social.manage');
+  const rows = await withRls(ctx, (tx) =>
+    tx
+      .select({
+        id: socialAccounts.id,
+        platform: socialAccounts.platform,
+        name: socialAccounts.name,
+        disconnectedAt: socialAccounts.disconnectedAt,
+        // Written out in full, as in listAccounts.
+        conversations: sql<number>`(select count(*)::int from public.social_conversations c
+          where c.tenant_id = social_accounts.tenant_id and c.account_id = social_accounts.id)`,
+      })
+      .from(socialAccounts)
+      .where(
+        and(
+          eq(socialAccounts.tenantId, ctx.tenantId),
+          isNotNull(socialAccounts.disconnectedAt),
+          ne(socialAccounts.platform, 'email'),
+        ),
+      )
+      .orderBy(desc(socialAccounts.disconnectedAt))
+      .limit(100),
+  );
+  return rows.map((row) => ({
+    ...row,
+    platform: row.platform as SocialPlatform,
+    disconnectedAt: row.disconnectedAt ?? new Date(0),
+  }));
 }
 
 /**

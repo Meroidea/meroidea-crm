@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 
 import { AssignSelect, SnoozeControl } from './conversation-controls';
+import { DeleteConversationButton } from './delete-controls';
 import { CustomerAvatar, PlatformBadge } from './platform-badge';
 import { ReplyWindowBadge } from './reply-window';
 import { ContactLinker, StatusButton, SuggestedContacts } from './social-tools';
@@ -56,6 +57,8 @@ export function ConversationDetails(props: {
   };
   /** The helpdesk tickets for this conversation (ADR-069); empty for people who cannot work them. */
   ticket?: ReactNode;
+  /** Managers may delete it for good (ADR-108); email threads use the Bin instead. */
+  canDelete?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -156,6 +159,15 @@ export function ConversationDetails(props: {
             />
           </Section>
         </>
+      )}
+
+      {props.canDelete && (
+        <Section title="Privacy">
+          <p className="text-xs text-muted-foreground">
+            When a customer asks to be erased, delete their conversation here.
+          </p>
+          <DeleteConversationButton conversationId={props.conversationId} />
+        </Section>
       )}
     </div>
   );

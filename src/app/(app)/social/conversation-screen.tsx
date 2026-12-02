@@ -177,6 +177,7 @@ export async function ConversationScreen({
       members={canReply ? members : []}
       myUserId={ctx.userId}
       canReply={canReply}
+      canDelete={platform !== 'email' && hasPermission(ctx, 'social.manage')}
       contact={{
         label: contactLabel,
         id: conversation.contactId,
