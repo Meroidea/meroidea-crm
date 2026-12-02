@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, Send } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -143,8 +144,14 @@ export function ContactForm() {
       )}
 
       <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-muted-foreground">
-          We use your details only to reply to you. No newsletters.
+        {/* The collection notice (APP 5): who collects, why, and where the rest is explained. */}
+        <p className="max-w-sm text-xs text-muted-foreground">
+          Meroidea uses your details only to reply to you. No newsletters. Without an email address
+          we cannot reply. Our{' '}
+          <Link href="/privacy" className="text-primary underline-offset-4 hover:underline">
+            Privacy Policy
+          </Link>{' '}
+          explains how we handle them and how to access or correct them.
         </p>
         <Button type="submit" size="lg" disabled={isSubmitting} className="group">
           {isSubmitting ? 'Sending…' : 'Send message'}

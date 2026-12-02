@@ -4,9 +4,15 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
 /*
- * Only links to pages and sections that exist today. Add Privacy, Terms and Contact here when
- * those pages ship — never as placeholders that go nowhere.
+ * Only links to pages and sections that exist today, never placeholders that go nowhere. The
+ * legal links sit in the bottom bar, visible without opening a menu, as TikTok's app review asks
+ * (ADR-108).
  */
+const LEGAL = [
+  { href: '/privacy', label: 'Privacy' },
+  { href: '/terms', label: 'Terms' },
+  { href: '/data-deletion', label: 'Delete your data' },
+];
 const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   {
     title: 'Product',
@@ -137,6 +143,20 @@ export function SiteFooter() {
 
         <div className="flex flex-col gap-2 border-t border-foreground/10 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} Meroidea. All rights reserved.</p>
+          <nav aria-label="Legal">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1">
+              {LEGAL.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="underline-offset-4 transition-colors hover:text-primary hover:underline"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
           <p className="flex items-center gap-1.5">
             <MapPin aria-hidden className="size-3.5" /> Built and hosted in Sydney, Australia
           </p>

@@ -17,6 +17,14 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         Meroidea
       </Link>
       {children}
+      <nav aria-label="Legal" className="flex gap-4 text-xs text-muted-foreground">
+        <Link href="/privacy" className="underline-offset-4 hover:text-primary hover:underline">
+          Privacy
+        </Link>
+        <Link href="/terms" className="underline-offset-4 hover:text-primary hover:underline">
+          Terms
+        </Link>
+      </nav>
     </div>
   );
 }

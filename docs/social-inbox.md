@@ -37,9 +37,15 @@ choose which Pages and Instagram accounts to share; Instagram needs no Facebook 
    sent from the thread. Use a test Page and Instagram account you own; in development mode,
    people with a role on the app can already use everything, which is how to record it.
    Optionally request the *Human Agent* feature so replies between 24 hours and 7 days work.
-7. **Privacy policy and data deletion.** The app needs a privacy policy URL and a data deletion
-   instructions URL (a page explaining that a business disconnects in `/social/accounts` and can
-   ask the platform owner to delete stored messages).
+7. **Privacy policy and data deletion** (ADR-108).
+   - Privacy policy URL: `https://<your domain>/privacy`.
+   - Data deletion instructions URL: `https://<your domain>/data-deletion`. It explains Disconnect
+     then **Delete its data** on Connected accounts, and **Delete conversation** for one
+     customer.
+   - Set `LEGAL_ENTITY_NAME`, `LEGAL_ABN`, `PRIVACY_EMAIL` and `LEGAL_POSTAL_ADDRESS` first.
+   - Have the pages reviewed by a lawyer first: [legal-review.md](legal-review.md).
+   - With an instructions URL and no callback, check App Dashboard → Advanced → "User Data
+     Deletion Requests", which Meta updates every 21 days, and act on it.
 8. **Settings** (Vercel, production): `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID`,
    `META_WEBHOOK_VERIFY_TOKEN`, and `META_GRAPH_VERSION` (default `v27.0`; move it forward when Meta
    retires that version).
@@ -117,6 +123,10 @@ created by the migration; its size is the platform's cost.
    from TikTok are not applied.
 5. **Settings:** `TIKTOK_APP_ID`, `TIKTOK_APP_SECRET`, and `TIKTOK_AUTH_URL` (the "TikTok account
    holder authorization URL" shown on the app's page; Meroidea adds the `state`).
+6. **Terms and privacy URLs.** TikTok's review needs a Terms of Service URL
+   (`https://<your domain>/terms`) and a Privacy Policy URL (`/privacy`), both linked from the
+   website without opening a menu (they are in every public page's footer), and verified as your
+   domain on the developer portal (ADR-108).
 
 ## 5. Switch it on for a business
 

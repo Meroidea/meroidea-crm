@@ -80,6 +80,21 @@ const serverEnvSchema = z.object({
    * assistant says it is not set up. One key serves every business, so its quota is shared.
    */
   GEMINI_API_KEY: z.string().min(1).optional(),
+  /**
+   * Who runs Meroidea, for the public privacy policy, terms and data deletion pages (ADR-108).
+   * Without them the pages name "Meroidea" and point to the contact form; set all of them before
+   * submitting Meta's or TikTok's review.
+   */
+  LEGAL_ENTITY_NAME: z.string().trim().min(2).max(160).optional(),
+  /** Australian Business Number, 11 digits (spaces allowed). */
+  LEGAL_ABN: z
+    .string()
+    .regex(/^\d{2} ?\d{3} ?\d{3} ?\d{3}$/)
+    .optional(),
+  /** Where privacy questions, access, correction and deletion requests go. */
+  PRIVACY_EMAIL: z.email().optional(),
+  /** A postal address for privacy requests and complaints, on one line. */
+  LEGAL_POSTAL_ADDRESS: z.string().trim().min(5).max(240).optional(),
   /** Model names, so a retired model can be replaced without a code change. */
   GEMINI_MODEL_REASONING: z
     .string()

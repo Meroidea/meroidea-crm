@@ -15,6 +15,7 @@ in Sydney.
 | [architecture.md](architecture.md) | Layers, folder structure, request lifecycle, API conventions, custom fields, board, documents, import, lead intake, reporting, notifications, environments, costs |
 | [database.md](database.md) | ERD, every table/column/index/FK, tenant config, business rules, RLS strategy, cron jobs, seed data |
 | [social-inbox.md](social-inbox.md) | Setting up the social inbox: the Meta and TikTok apps, their reviews, the settings and what businesses need |
+| [legal-review.md](legal-review.md) | Brief for the lawyer reviewing the privacy policy, terms of use and data deletion pages: sources, requirements met, owner decisions, open questions and product gaps |
 | [email-inbox.md](email-inbox.md) | Setting up the email inbox: the Resend domain, receiving, the webhook, the settings and how threads, contacts and attachments behave |
 | [leads.md](leads.md) | Lead management for B2B and B2C: capture, routing, outreach, handover, conversion, pipelines, SLAs, privacy, reports |
 | [permissions.md](permissions.md) | Permission catalog, scopes, default role matrix, required tests |

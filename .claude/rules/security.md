@@ -207,6 +207,13 @@ change as touching sensitive personal data.
   - `sendMediaReply` re-checks the path prefix, the leading bytes and the platform's type and
     size, and deletes what it refuses. Never send a path the browser made up.
   - Meta gets a ten-minute signed link to that one object, never a longer or broader one.
+- Deleting for good (ADR-108) runs only through `app.social_purge_conversation` and
+  `app.social_purge_account` (`social.manage`, the active business; an account only once
+  disconnected), called by `delete-service.ts`. Keep `app.social_delete_conversation_rows`
+  ungranted, audit each deletion without content, and remove files only after the commit.
+- The public legal pages (`/privacy`, `/terms`, `/data-deletion`, ADR-108) describe what the code
+  does. Change them in the same change as any behaviour they describe, and keep
+  `docs/legal-review.md` up to date.
 - An assignment notice never contains what the customer wrote. Nor does a new-message notice
   (ADR-107): it names the channel only, never the customer or their words.
 - Inbox foundations (ADR-068):

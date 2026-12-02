@@ -3465,3 +3465,67 @@ elsewhere in Meroidea did not know a customer was waiting, and the platforms' re
 **Consequences.** A business with many people who may reply gives each of them a notice for an
 unassigned conversation. Assigning conversations narrows it to one person. Tests:
 `tests/db/social-new-message-notices.test.ts`.
+
+## ADR-108 — Privacy policy, terms of use, data deletion page, and deleting social data for good
+
+**Status.** Accepted (2026-12-02). The pages are drafts for review by a qualified lawyer
+(`docs/legal-review.md`).
+
+**Context.** Meta's App Review needs:
+- a public, crawlable privacy policy that explains what data is processed, how, why, and how
+  users can request deletion (Platform Terms 4.a–4.b);
+- a data deletion instructions URL or callback.
+
+TikTok's review needs a Terms of Service and a Privacy Policy, linked from the website without
+opening a menu. Under the Privacy Act, APP 1.4 lists what a privacy policy must contain, and
+APP 1.7–1.9 add automated decisions from 10 December 2026. Meroidea holds tax file numbers, so the
+TFN Rule and the Notifiable Data Breaches scheme apply whatever its turnover (s 11, s 26WE(1)(d)).
+A deletion page must describe a process that exists. Until now a social media conversation could
+not be deleted at all, and doing it by hand in the cloud database is not allowed.
+
+**Decision.**
+1. *Three public pages* under the marketing layout:
+   - `/privacy`: layered, with a summary first and sections following APP 1.4, 1.7–1.9, 8, 11,
+     12 and 13, the NDB scheme and the TFN Rule;
+   - `/terms`: short; the business's service agreement (ADR-047) prevails, and the Australian
+     Consumer Law is preserved;
+   - `/data-deletion`.
+
+   They share `LegalPage`, are plain server-rendered HTML, and are linked from every public
+   page's footer bar, from the sign-in pages, and from the contact form's collection notice
+   (APP 5).
+2. *Operator details from settings*: `LEGAL_ENTITY_NAME`, `LEGAL_ABN`, `PRIVACY_EMAIL`,
+   `LEGAL_POSTAL_ADDRESS` (`src/server/legal.ts`). A missing detail is left out, never shown as a
+   placeholder, and contact falls back to the website's contact form.
+3. *Delete conversation* in a conversation's details: `social.manage`, any channel except email,
+   which keeps its Bin (ADR-093). It goes through `app.social_purge_conversation` (migration
+   `0103`) and deletes:
+   - the messages, private notes and stored files;
+   - a live chat visitor's details.
+
+   Tickets and tracked help links stay, unlinked.
+4. *Delete its data* for a disconnected account on Connected accounts, under a new "Disconnected"
+   list. It goes through `app.social_purge_account` and deletes:
+   - every conversation as in point 3;
+   - its WhatsApp templates and live chat visitors;
+   - any token left, and the account row.
+
+   It is refused while the account is connected, so nothing arrives halfway through.
+5. Both are audited (`delete`, `permanent: true`, the platform, and a count for an account), never
+   with content. Files are removed from storage after the commit (`delete-service.ts`).
+6. The pages state only what the code does, checked on writing. A change to the behaviour they
+   describe changes them in the same commit (`.claude/rules/security.md`).
+
+**Consequences.**
+- The deletion instructions URL is acceptable to Meta instead of a callback. Without a callback,
+  the platform owner must act on Meta's "User Data Deletion Requests" list.
+- Retention periods, operator details and the questions in `docs/legal-review.md` are open.
+
+**Not done.**
+- Meta's data deletion callback;
+- a public vulnerability reporting address;
+- automatic destruction of tax file numbers;
+- a privacy policy link for each business's own public forms;
+- recording WhatsApp opt-in.
+
+All are listed in `docs/legal-review.md`.
