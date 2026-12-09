@@ -385,7 +385,7 @@ export const opportunityItems = pgTable(
     closedAt: timestamp({ withTimezone: true }),
     lostReasonId: uuid(),
     lostReasonNote: text(),
-    /** The counterparty's own reference, e.g. an application or student number. */
+    /** The counterparty's own reference, e.g. an order, case or application number. */
     externalReference: text(),
     /** What the item's revenue is worked out from, e.g. a tuition fee. */
     baseAmount: numeric({ precision: 14, scale: 2 }),

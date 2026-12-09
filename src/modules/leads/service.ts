@@ -775,7 +775,7 @@ export async function convertLead(
   return { id: input.contactId, opportunityId: outcome.opportunityId };
 }
 
-/** Links two people as a household or group (B2C): parent and student, a couple… */
+/** Links two people as a household or group (B2C): family members, a couple… */
 export async function linkContacts(
   ctx: TenantContext,
   input: { contactId: string; relatedContactId: string; relationship: string },
