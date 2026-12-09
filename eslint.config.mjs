@@ -76,6 +76,9 @@ const eslintConfig = defineConfig([
       'src/modules/social/webhooks.ts',
       // The daily Bin sweep, run only by the scheduler's route (ADR-093).
       'src/modules/social/bin-sweep.ts',
+      // The daily removal of checklist uploads never finished, run only by the scheduler's
+      // route; it reads storage's own table and touches only unreferenced objects (ADR-106).
+      'src/modules/documents/upload-sweep.ts',
       // Re-sealing account tokens onto a new key with the payroll numbers (ADR-040, ADR-064).
       'src/modules/social/key-rotation.ts',
       // The public help portal: no session; starts from the business's slug, reads published

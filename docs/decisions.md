@@ -3475,7 +3475,12 @@ document library (ADR-030) is a different thing: company files, not a person's r
     start, and each one says which stage needs it. The check is a definer function, so a person who
     may move the opportunity but not see documents still learns what blocks it, by name and status
     only. Saving stage rules without the gate field leaves the gate as it was.
+13. *Uploads never finished.* A browser can send a file with its ticket and never call the finish
+    step, or the finish step can fail to delete a refused file. Such an object is unreachable but
+    still personal data, so a daily scheduled job removes objects shaped like checklist uploads
+    that are a day old and named by no document row (rows of removed files keep their objects). It
+    reads storage's own table through the privileged connection, as deleting a business does, and
+    is the only documents code that uses it.
 
-**Not done.** Bulk upload;
-removing objects whose upload was started but never finished; a report of missing and expiring
+**Not done.** Bulk upload; a report of missing and expiring
 documents across records; asking a customer to upload through a link.

@@ -59,6 +59,9 @@ change as touching sensitive personal data.
   `document_requirements_guard`: decisions need `documents.verify` in the database too, and a
   removed file is never brought back. A contact-level document reached through an opportunity
   must check that opportunity belongs to the same contact (`assertBelongsVisible`).
+  `src/modules/documents/upload-sweep.ts` is the only documents code that may use `adminDb`
+  (called only by `/api/cron/document-uploads` with `CRON_SECRET`); it removes only objects with
+  the checklist path shape, a day old, that no `documents` row names.
 - The document library (`src/modules/files`) accepts docx, xlsx, pptx and pdf only, and checks
   the file's leading bytes match its extension after upload; a mismatch is deleted from storage.
 - The two editing-service endpoints under `src/app/api/documents/` have no session. Never relax
