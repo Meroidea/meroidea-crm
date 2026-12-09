@@ -313,6 +313,13 @@ function RequirementRow({
           )}
       </div>
 
+      {requirement.neededFor.length > 0 &&
+        requirement.status !== 'verified' &&
+        requirement.status !== 'waived' && (
+          <p className="text-xs text-muted-foreground">
+            Needed to move to {requirement.neededFor.join(', ')}
+          </p>
+        )}
       {requirement.status === 'rejected' && requirement.rejectionReason && (
         <p className="text-xs text-destructive-text">Rejected: {requirement.rejectionReason}</p>
       )}

@@ -15,7 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { contacts } from './crm';
-import { opportunities, opportunityItems, pipelines } from './sales';
+import { opportunities, opportunityItems, pipelineStages, pipelines } from './sales';
 import { tenantMemberships, tenants } from './tenancy';
 
 /**
@@ -213,6 +213,44 @@ export const documents = pgTable(
       columns: [table.tenantId, table.deletedBy],
       foreignColumns: [tenantMemberships.tenantId, tenantMemberships.userId],
       name: 'documents_tenant_deleted_by_fk',
+    }),
+  ],
+);
+
+/**
+ * Documents an opportunity must have settled (verified or waived) before it may enter a stage:
+ * a stage gate beside required fields and the stage checklist (ADR-106). Contact-level types are
+ * checked on the opportunity's person, opportunity-level ones on the opportunity, item-level ones
+ * on each of its live items. A gated type also goes on the checklists of that pipeline.
+ */
+export const pipelineStageDocuments = pgTable(
+  'pipeline_stage_documents',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    stageId: uuid().notNull(),
+    documentTypeId: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique('pipeline_stage_documents_tenant_id_id_key').on(table.tenantId, table.id),
+    unique('pipeline_stage_documents_one_key').on(
+      table.tenantId,
+      table.stageId,
+      table.documentTypeId,
+    ),
+    index('pipeline_stage_documents_type_idx').on(table.tenantId, table.documentTypeId),
+    foreignKey({
+      columns: [table.tenantId, table.stageId],
+      foreignColumns: [pipelineStages.tenantId, pipelineStages.id],
+      name: 'pipeline_stage_documents_tenant_stage_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.tenantId, table.documentTypeId],
+      foreignColumns: [documentTypes.tenantId, documentTypes.id],
+      name: 'pipeline_stage_documents_tenant_type_fk',
     }),
   ],
 );

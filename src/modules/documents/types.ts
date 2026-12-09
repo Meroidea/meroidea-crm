@@ -37,6 +37,8 @@ export type ChecklistRequirement = {
   verifiedByName: string | null;
   verifiedAt: Date | null;
   files: ChecklistFile[];
+  /** Stages of this opportunity's pipeline that need it verified or waived (ADR-106). */
+  neededFor: string[];
 };
 
 export type Checklist = {

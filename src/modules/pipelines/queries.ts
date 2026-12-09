@@ -4,6 +4,7 @@ import { and, asc, eq, isNull, or } from 'drizzle-orm';
 
 import { lostReasons, pipelineStages, pipelines } from '@/db/schema';
 import { AppError } from '@/lib/errors';
+import { loadStageDocumentGates } from '@/modules/documents/queries';
 import type { TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
@@ -27,6 +28,8 @@ export type Stage = {
   ownerTeamId: string | null;
   onEnter: 'notify' | 'reassign' | 'task';
   requiredFields: string[];
+  /** Document types an opportunity must have verified or waived to enter it (ADR-106). */
+  requiredDocumentTypeIds: string[];
   checklist: ChecklistItem[];
   requiresApproval: boolean;
   /** Item stages: entering moves the opportunity forward to this stage, never back. */
@@ -139,6 +142,12 @@ export async function loadPipelineConfig(
       .orderBy(asc(lostReasons.position), asc(lostReasons.name)),
   ]);
 
+  const gates = await loadStageDocumentGates(
+    tx,
+    ctx,
+    stages.map((stage) => stage.id),
+  );
+
   return {
     ...pipeline,
     stages: stages.map((stage) => ({
@@ -156,6 +165,7 @@ export async function loadPipelineConfig(
         ? (stage.onEnter as Stage['onEnter'])
         : 'notify',
       requiredFields: stage.requiredFields,
+      requiredDocumentTypeIds: gates.get(stage.id) ?? [],
       checklist: parseChecklist(stage.checklist),
       requiresApproval: stage.requiresApproval,
       advancesParentToStageId: stage.advancesParentToStageId,

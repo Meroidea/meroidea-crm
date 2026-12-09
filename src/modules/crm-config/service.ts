@@ -30,6 +30,7 @@ import { isScoped, PERMISSION_KEYS, type PermissionKey } from '@/lib/permissions
 import { DEFAULT_ITEM_PIPELINE, DEFAULT_PIPELINE } from '@/lib/tenant/defaults';
 import { choicesOf, keyFromLabel, reconcileChoices } from '@/modules/custom-fields/validation';
 import { formFieldsSchema, type FormField } from '@/modules/leads/form-fields';
+import { saveStageDocumentGate } from '@/modules/documents/service';
 import { audit } from '@/server/audit';
 import { requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
@@ -629,6 +630,48 @@ export function togglePipeline(
   });
 }
 
+/**
+ * Document gates (ADR-106) belong on opportunity stages that are entered by moving: not on item
+ * stages (items carry no gates of their own, ADR-058), not on a lost stage (losing needs only a
+ * reason), and not on a pipeline's first stage, where a record starts before anything is collected.
+ */
+async function saveStageDocuments(
+  tx: Tx,
+  ctx: TenantContext,
+  stage: typeof pipelineStages.$inferSelect,
+  typeIds: string[],
+): Promise<{ before: string[]; after: string[] }> {
+  if (typeIds.length > 0) {
+    const [pipeline] = await tx
+      .select({ objectType: pipelines.objectType })
+      .from(pipelines)
+      .where(and(eq(pipelines.tenantId, ctx.tenantId), eq(pipelines.id, stage.pipelineId)))
+      .limit(1);
+    const [first] = await tx
+      .select({ id: pipelineStages.id })
+      .from(pipelineStages)
+      .where(
+        and(
+          eq(pipelineStages.tenantId, ctx.tenantId),
+          eq(pipelineStages.pipelineId, stage.pipelineId),
+          eq(pipelineStages.isActive, true),
+        ),
+      )
+      .orderBy(asc(pipelineStages.position))
+      .limit(1);
+    const reason =
+      pipeline?.objectType !== 'opportunity'
+        ? 'Item stages cannot require documents.'
+        : stage.category === 'lost'
+          ? 'A lost stage cannot require documents.'
+          : first?.id === stage.id
+            ? 'The first stage cannot require documents: records start there.'
+            : null;
+    if (reason) throw new AppError('VALIDATION', reason, { documentTypeIds: [reason] });
+  }
+  return saveStageDocumentGate(tx, ctx, stage, typeIds);
+}
+
 export function saveStageRules(ctx: TenantContext, input: StageRulesInput): Promise<Result> {
   return configure(ctx, async (tx) => {
     const [stage] = await tx
@@ -639,6 +682,9 @@ export function saveStageRules(ctx: TenantContext, input: StageRulesInput): Prom
     if (!stage) throw new AppError('NOT_FOUND', 'That stage was not found.');
     if (input.ownerUserId) await assertMembers(tx, ctx, [input.ownerUserId]);
     await assertTeam(tx, ctx, input.ownerTeamId);
+    const documentGate = input.documentTypeIds
+      ? await saveStageDocuments(tx, ctx, stage, input.documentTypeIds)
+      : { before: [], after: [] };
     const next = {
       ownerUserId: input.ownerUserId,
       ownerTeamId: input.ownerTeamId,
@@ -648,7 +694,10 @@ export function saveStageRules(ctx: TenantContext, input: StageRulesInput): Prom
       // A lost stage needs only its reason; approvals guard moving forward.
       requiresApproval: stage.category === 'lost' ? false : input.requiresApproval,
     };
-    const changes = diffChanges(stage, next);
+    const changes: Record<string, [unknown, unknown]> = diffChanges(stage, next);
+    if (documentGate.before.join() !== documentGate.after.join()) {
+      changes.documentTypeIds = [documentGate.before, documentGate.after];
+    }
     if (Object.keys(changes).length === 0) return { id: stage.id };
     await tx.update(pipelineStages).set(next).where(eq(pipelineStages.id, stage.id));
     await audit(tx, ctx, {

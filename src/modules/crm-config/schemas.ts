@@ -123,6 +123,8 @@ export const stageRulesSchema = z
       .max(20)
       .default([]),
     requiresApproval: z.boolean().default(false),
+    /** Documents to verify or waive before entering the stage (ADR-106). Left out: unchanged. */
+    documentTypeIds: z.array(z.uuid()).max(20).optional(),
   })
   .refine((rules) => !(rules.ownerUserId && rules.ownerTeamId), {
     message: 'Choose a person or a team, not both',

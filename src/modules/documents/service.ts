@@ -2,13 +2,14 @@ import 'server-only';
 
 import { createHash, randomUUID } from 'node:crypto';
 
-import { and, eq, isNull, max, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, max, ne, sql } from 'drizzle-orm';
 
 import {
   documentRequirements,
   documents,
   documentTypes,
   opportunityItems,
+  pipelineStageDocuments,
   pipelines,
 } from '@/db/schema';
 import { AppError } from '@/lib/errors';
@@ -26,6 +27,7 @@ import {
   type VisibleRecord,
 } from './access';
 import {
+  type DocumentStatus,
   displayFileName,
   MAX_RECORD_FILE_BYTES,
   matchesRecordFile,
@@ -715,4 +717,112 @@ export async function eraseContactDocuments(tx: Tx, contactId: string): Promise<
     sql`select path from app.erase_contact_documents(${contactId}::uuid) as path`,
   )) as unknown as { path: string }[];
   return rows.map((row) => row.path);
+}
+
+/* ----------------------------------------------------------------------------------------- */
+/* Stage gates (ADR-106)                                                                       */
+/* ----------------------------------------------------------------------------------------- */
+
+const GATE_STATUS: Record<DocumentStatus, string> = {
+  pending: 'not received yet',
+  received: 'waiting to be verified',
+  rejected: 'rejected',
+  verified: 'verified',
+  waived: 'waived',
+};
+const GATE_LISTED = 6;
+
+/**
+ * Refuses entry to a stage while documents it needs are not verified or waived. The caller has
+ * already checked that the person may see and move the opportunity. The check itself is
+ * `app.stage_documents_missing`, so someone who may move an opportunity but not see documents is
+ * still told what blocks it: type names and statuses only.
+ */
+export async function assertStageDocuments(
+  tx: Tx,
+  opportunityId: string,
+  stage: { id: string; name: string },
+): Promise<void> {
+  const rows = (await tx.execute(sql`
+    select type_name, item_title, status
+    from app.stage_documents_missing(${opportunityId}::uuid, ${stage.id}::uuid)`)) as unknown as {
+    type_name: string;
+    item_title: string | null;
+    status: DocumentStatus | null;
+  }[];
+  if (rows.length === 0) return;
+  const listed = rows.slice(0, GATE_LISTED).map((row) => {
+    const what = row.item_title ? `${row.type_name} for ${row.item_title}` : row.type_name;
+    return `${what} (${row.status ? GATE_STATUS[row.status] : 'not on the checklist'})`;
+  });
+  const more = rows.length > GATE_LISTED ? `, and ${rows.length - GATE_LISTED} more` : '';
+  throw new AppError(
+    'VALIDATION',
+    `Before moving to ${stage.name}, verify or waive: ${listed.join(', ')}${more}.`,
+  );
+}
+
+/**
+ * Sets the documents a stage needs. The caller (the pipeline editor's service, settings.manage)
+ * has checked the stage may carry gates; this checks the types: this business's, still in use
+ * (or already on the gate), and meant for this pipeline or every pipeline. Returns the ids before
+ * and after, for the caller's audit row.
+ */
+export async function saveStageDocumentGate(
+  tx: Tx,
+  ctx: TenantContext,
+  stage: { id: string; pipelineId: string },
+  typeIds: string[],
+): Promise<{ before: string[]; after: string[] }> {
+  requirePermission(ctx, 'settings.manage');
+  const wanted = [...new Set(typeIds)];
+  const current = await tx
+    .select({ typeId: pipelineStageDocuments.documentTypeId })
+    .from(pipelineStageDocuments)
+    .where(
+      and(
+        eq(pipelineStageDocuments.tenantId, ctx.tenantId),
+        eq(pipelineStageDocuments.stageId, stage.id),
+      ),
+    );
+  const before = current.map((row) => row.typeId).sort();
+  const adding = wanted.filter((id) => !before.includes(id));
+  if (adding.length > 0) {
+    const found = await tx
+      .select({
+        id: documentTypes.id,
+        pipelineId: documentTypes.pipelineId,
+        isActive: documentTypes.isActive,
+      })
+      .from(documentTypes)
+      .where(and(eq(documentTypes.tenantId, ctx.tenantId), inArray(documentTypes.id, adding)));
+    const usable = found.filter(
+      (type) => type.isActive && (type.pipelineId === null || type.pipelineId === stage.pipelineId),
+    );
+    if (usable.length !== adding.length) {
+      throw new AppError('VALIDATION', 'Choose documents used in this pipeline.', {
+        documentTypeIds: ['Invalid'],
+      });
+    }
+    await tx.insert(pipelineStageDocuments).values(
+      adding.map((documentTypeId) => ({
+        tenantId: ctx.tenantId,
+        stageId: stage.id,
+        documentTypeId,
+      })),
+    );
+  }
+  const removing = before.filter((id) => !wanted.includes(id));
+  if (removing.length > 0) {
+    await tx
+      .delete(pipelineStageDocuments)
+      .where(
+        and(
+          eq(pipelineStageDocuments.tenantId, ctx.tenantId),
+          eq(pipelineStageDocuments.stageId, stage.id),
+          inArray(pipelineStageDocuments.documentTypeId, removing),
+        ),
+      );
+  }
+  return { before, after: [...wanted].sort() };
 }

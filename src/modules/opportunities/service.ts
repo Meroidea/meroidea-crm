@@ -24,7 +24,7 @@ import { assertCanAccess, canAccess, scopeDecision } from '@/lib/permissions/sco
 import { recordSystemActivity } from '@/modules/activities/service';
 import { contactRecord } from '@/modules/contacts/access';
 import { loadCustomFields } from '@/modules/custom-fields/queries';
-import { ensureChecklist } from '@/modules/documents/service';
+import { assertStageDocuments, ensureChecklist } from '@/modules/documents/service';
 import { cleanCustomFields } from '@/modules/custom-fields/validation';
 import { nextInTurn } from '@/modules/leads/routing';
 import {
@@ -165,6 +165,21 @@ async function assertAnItemWon(tx: Tx, ctx: TenantContext, opportunityId: string
     const item = ctx.tenant.labels.opportunityItem.plural.toLowerCase();
     throw new AppError('VALIDATION', `Mark one of its ${item} won first.`);
   }
+}
+
+/**
+ * Documents a stage needs (ADR-106) are checked on the way into any stage but the pipeline's
+ * first: that is where a record starts, before anything could have been collected for it.
+ */
+async function assertStageDocumentsFor(
+  tx: Tx,
+  pipeline: PipelineConfig,
+  opportunityId: string,
+  stage: Stage,
+): Promise<void> {
+  const first = pipeline.stages.find((candidate) => candidate.isActive);
+  if (first?.id === stage.id) return;
+  await assertStageDocuments(tx, opportunityId, stage);
 }
 
 function assertChecklistDone(stage: Stage, state: unknown): void {
@@ -369,6 +384,9 @@ export async function openOpportunity(
   await audit(tx, ctx, { action: 'create', entityType: 'opportunity', entityId: created.id });
   // Its required documents, and its person's, go on the checklist at once (milestone 10).
   await ensureChecklist(tx, created.id);
+  // Starting in a later stage passes that stage's document gate, like moving into it would; a
+  // person's documents already verified on another opportunity count.
+  await assertStageDocumentsFor(tx, pipeline, created.id, stage);
 
   const entry = await enterStageOwner(
     tx,
@@ -592,8 +610,8 @@ type MoveResult = { id: string; pendingApproval: boolean };
 /**
  * docs/database.md §10 and docs/leads.md §4.8: close the current stage visit, open a new one,
  * sync status and closed_at, record a stage_changed activity and an audit row — all in one
- * transaction. Moving forward checks the stage gates first: the target's required fields and the
- * current stage's checklist. A stage that needs approval turns the move into a request unless the
+ * transaction. Moving forward checks the stage gates first: the target's required fields and
+ * documents, and the current stage's checklist. A stage that needs approval turns the move into a request unless the
  * mover may approve. Moving to a lost stage needs a reason; moving out of won/lost reopens.
  */
 async function performMove(
@@ -627,6 +645,7 @@ async function performMove(
       if (current && current.category === 'open')
         assertChecklistDone(current, existing.checklistState);
       await assertRequiredFields(tx, ctx, target, existing);
+      await assertStageDocumentsFor(tx, pipeline, existing.id, target);
     }
     if (target.category === 'won') await assertAnItemWon(tx, ctx, existing.id);
     if (

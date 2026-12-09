@@ -9,6 +9,8 @@ import {
   documentTypes,
   opportunities,
   opportunityItems,
+  pipelineStageDocuments,
+  pipelineStages,
   pipelines,
   users,
 } from '@/db/schema';
@@ -21,6 +23,38 @@ import type { Checklist, ChecklistFile, DocumentLevel, DocumentTypeRow } from '.
 const verifiers = alias(users, 'verifier_users');
 const uploaders = alias(users, 'uploader_users');
 const LEVEL_ORDER: Record<DocumentLevel, number> = { contact: 0, opportunity: 1, item: 2 };
+
+/** The documents each stage needs (ADR-106), for the pipeline editor and the stage gates. */
+export async function loadStageDocumentGates(
+  tx: Tx,
+  ctx: Pick<TenantContext, 'tenantId'>,
+  stageIds: string[],
+): Promise<Map<string, string[]>> {
+  const gates = new Map<string, string[]>();
+  if (stageIds.length === 0) return gates;
+  const rows = await tx
+    .select({
+      stageId: pipelineStageDocuments.stageId,
+      typeId: pipelineStageDocuments.documentTypeId,
+    })
+    .from(pipelineStageDocuments)
+    .innerJoin(
+      documentTypes,
+      and(
+        eq(documentTypes.tenantId, pipelineStageDocuments.tenantId),
+        eq(documentTypes.id, pipelineStageDocuments.documentTypeId),
+      ),
+    )
+    .where(
+      and(
+        eq(pipelineStageDocuments.tenantId, ctx.tenantId),
+        inArray(pipelineStageDocuments.stageId, stageIds),
+      ),
+    )
+    .orderBy(asc(documentTypes.position), asc(documentTypes.name));
+  for (const row of rows) gates.set(row.stageId, [...(gates.get(row.stageId) ?? []), row.typeId]);
+  return gates;
+}
 
 /** Every document type, for Settings. */
 export async function listDocumentTypes(ctx: TenantContext): Promise<DocumentTypeRow[]> {
@@ -116,13 +150,27 @@ async function readFiles(tx: Tx, ctx: TenantContext, where: SQL | undefined) {
     .limit(1000);
 }
 
+/**
+ * The types in use for a pipeline (every type when it is null). `isRequired` also covers a type
+ * that a stage of the pipeline needs (ADR-106), which belongs on its checklists just the same.
+ */
 async function activeTypes(tx: Tx, ctx: TenantContext, pipelineId: string | null) {
+  const gated =
+    pipelineId === null
+      ? sql<boolean>`false`
+      : sql<boolean>`exists (
+          select 1 from ${pipelineStageDocuments}
+          join ${pipelineStages} on ${pipelineStages.tenantId} = ${pipelineStageDocuments.tenantId}
+            and ${pipelineStages.id} = ${pipelineStageDocuments.stageId}
+          where ${pipelineStageDocuments.tenantId} = ${documentTypes.tenantId}
+            and ${pipelineStageDocuments.documentTypeId} = ${documentTypes.id}
+            and ${pipelineStages.pipelineId} = ${pipelineId})`;
   return tx
     .select({
       id: documentTypes.id,
       name: documentTypes.name,
       level: documentTypes.level,
-      isRequired: documentTypes.isRequired,
+      isRequired: sql<boolean>`(${documentTypes.isRequired} or ${gated})`,
     })
     .from(documentTypes)
     .where(
@@ -138,9 +186,40 @@ async function activeTypes(tx: Tx, ctx: TenantContext, pipelineId: string | null
     .limit(500);
 }
 
+/** For each document type, the active stages of a pipeline that need it (ADR-106). */
+async function gateStagesByType(
+  tx: Tx,
+  ctx: TenantContext,
+  pipelineId: string | null,
+): Promise<Map<string, string[]>> {
+  const byType = new Map<string, string[]>();
+  if (!pipelineId) return byType;
+  const rows = await tx
+    .select({ typeId: pipelineStageDocuments.documentTypeId, stage: pipelineStages.name })
+    .from(pipelineStageDocuments)
+    .innerJoin(
+      pipelineStages,
+      and(
+        eq(pipelineStages.tenantId, pipelineStageDocuments.tenantId),
+        eq(pipelineStages.id, pipelineStageDocuments.stageId),
+      ),
+    )
+    .where(
+      and(
+        eq(pipelineStageDocuments.tenantId, ctx.tenantId),
+        eq(pipelineStages.pipelineId, pipelineId),
+        eq(pipelineStages.isActive, true),
+      ),
+    )
+    .orderBy(asc(pipelineStages.position));
+  for (const row of rows) byType.set(row.typeId, [...(byType.get(row.typeId) ?? []), row.stage]);
+  return byType;
+}
+
 function assemble(
   requirements: Awaited<ReturnType<typeof readRequirements>>,
   files: Awaited<ReturnType<typeof readFiles>>,
+  gates: Map<string, string[]> = new Map(),
 ): Pick<Checklist, 'requirements' | 'looseFiles'> {
   const byRequirement = new Map<string, ChecklistFile[]>();
   const looseFiles: ChecklistFile[] = [];
@@ -174,6 +253,7 @@ function assemble(
       verifiedByName: row.verifiedByName,
       verifiedAt: row.verifiedAt,
       files: byRequirement.get(row.id) ?? [],
+      neededFor: gates.get(row.typeId) ?? [],
     })),
     looseFiles,
   };
@@ -196,7 +276,7 @@ export async function getOpportunityChecklist(
       .from(opportunities)
       .where(and(eq(opportunities.tenantId, ctx.tenantId), eq(opportunities.id, opportunityId)))
       .limit(1);
-    const [requirements, items, types] = await Promise.all([
+    const [requirements, items, types, gates] = await Promise.all([
       readRequirements(
         tx,
         ctx,
@@ -221,6 +301,7 @@ export async function getOpportunityChecklist(
         .orderBy(asc(opportunityItems.position))
         .limit(200),
       activeTypes(tx, ctx, opportunity?.pipelineId ?? null),
+      gateStagesByType(tx, ctx, opportunity?.pipelineId ?? null),
     ]);
     const requirementIds = requirements.map((requirement) => requirement.id);
     const files = await readFiles(
@@ -243,7 +324,7 @@ export async function getOpportunityChecklist(
       }, 0);
 
     return {
-      ...assemble(requirements, files),
+      ...assemble(requirements, files, gates),
       addableTypes: types
         .filter((type) => (type.level === 'item' ? items.length > 0 : !present.has(`${type.id}:`)))
         .map(({ id, name, level }) => ({ id, name, level })),

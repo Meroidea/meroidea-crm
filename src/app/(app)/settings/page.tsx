@@ -175,7 +175,8 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
   const teamOptions = teams.map((team) => ({ value: team.id, label: team.name }));
   const business = readBusinessDetails(ctx.tenant.settings);
   const channels = tab === 'channels' ? (await listAccounts(ctx)).accounts : [];
-  const documentTypeRows = crm && tab === 'documents' ? await listDocumentTypes(ctx) : [];
+  const documentTypeRows =
+    crm && (tab === 'documents' || tab === 'pipeline') ? await listDocumentTypes(ctx) : [];
 
   return (
     <div className="flex w-full max-w-6xl flex-col gap-5">
@@ -461,6 +462,9 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
                           people={people}
                           teams={teamOptions}
                           customFields={customFields.filter((field) => field.isActive)}
+                          documentTypes={documentTypeRows
+                            .filter((type) => !type.pipelineId || type.pipelineId === pipeline.id)
+                            .map(({ id, name, isActive }) => ({ id, name, isActive }))}
                         />
                       </CardContent>
                     </>

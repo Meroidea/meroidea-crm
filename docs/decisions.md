@@ -3463,7 +3463,19 @@ document library (ADR-030) is a different thing: company files, not a person's r
     see documents; with nobody to tell, to everyone who verifies documents across the business. A
     new date is a new dedupe key, so the next document is reminded about in its turn. Emails say
     only that a document needs attention.
+12. *Documents as a stage gate* (migration `0106`). A stage can name document types to verify or
+    waive before an opportunity enters it, in a link table with composite keys rather than an array
+    on the stage, so a gate can only point at this business's stages and types. The check sits with
+    the stage's required fields: on every forward move, and when an opportunity is opened in a
+    later stage, where a person's documents verified on another opportunity already count. Moving
+    back is never gated. Not on a pipeline's first stage (records start there before anything is
+    collected), a lost stage (losing needs only a reason) or item stages (items carry no gates of
+    their own, ADR-058); an item-level type on an opportunity stage is checked on each live item
+    that is not lost. A gated type is needed on that pipeline's checklists, so it is there from the
+    start, and each one says which stage needs it. The check is a definer function, so a person who
+    may move the opportunity but not see documents still learns what blocks it, by name and status
+    only. Saving stage rules without the gate field leaves the gate as it was.
 
-**Not done.** A document as a stage gate; bulk upload;
+**Not done.** Bulk upload;
 removing objects whose upload was started but never finished; a report of missing and expiring
 documents across records; asking a customer to upload through a link.

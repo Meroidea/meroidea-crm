@@ -263,22 +263,30 @@ export type StageRuleRow = {
   ownerTeamId: string | null;
   onEnter: 'notify' | 'reassign' | 'task';
   requiredFields: string[];
+  requiredDocumentTypeIds: string[];
   checklist: { id: string; label: string }[];
   requiresApproval: boolean;
 };
 
+/** A document type a stage of this pipeline could require (ADR-106). */
+export type GateDocumentOption = { id: string; name: string; isActive: boolean };
+
 function StageRulesSheet({
   stage,
+  isFirst,
   onClose,
   people,
   teams,
   customFields,
+  documentTypes,
 }: {
   stage: StageRuleRow;
+  isFirst: boolean;
   onClose: () => void;
   people: Option[];
   teams: Option[];
   customFields: { key: string; label: string }[];
+  documentTypes: GateDocumentOption[];
 }) {
   const { run, error, isPending } = useActionRunner();
   const [owner, setOwner] = useState(
@@ -292,7 +300,13 @@ function StageRulesSheet({
   const [required, setRequired] = useState(stage.requiredFields);
   const [checklist, setChecklist] = useState(stage.checklist);
   const [approval, setApproval] = useState(stage.requiresApproval);
+  const [documentIds, setDocumentIds] = useState(stage.requiredDocumentTypeIds);
   const [item, setItem] = useState('');
+  // Documents can gate any stage entered by moving: not the first, where records start.
+  const canGateDocuments = stage.category !== 'lost' && !isFirst;
+  const documentChoices = documentTypes.filter(
+    (type) => type.isActive || documentIds.includes(type.id),
+  );
   const fields = [
     ...OPPORTUNITY_FIELD_KEYS.map((key) => ({ ref: key, label: OPPORTUNITY_FIELD_LABELS[key] })),
     ...customFields.map((field) => ({ ref: `custom:${field.key}`, label: field.label })),
@@ -321,6 +335,7 @@ function StageRulesSheet({
                   requiredFields: required,
                   checklist,
                   requiresApproval: approval,
+                  ...(canGateDocuments ? { documentTypeIds: documentIds } : {}),
                 }),
               onClose,
             );
@@ -384,6 +399,42 @@ function StageRulesSheet({
                   </label>
                 ))}
               </fieldset>
+              {canGateDocuments && (
+                <fieldset className="flex flex-col gap-1.5">
+                  <legend className="text-sm font-medium">
+                    Documents to verify or waive before entering
+                  </legend>
+                  {documentChoices.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      No document types for this pipeline yet. Add them under Documents.
+                    </p>
+                  ) : (
+                    documentChoices.map((type) => (
+                      <label key={type.id} className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-primary"
+                          checked={documentIds.includes(type.id)}
+                          onChange={(e) =>
+                            setDocumentIds(
+                              e.target.checked
+                                ? [...documentIds, type.id]
+                                : documentIds.filter((id) => id !== type.id),
+                            )
+                          }
+                        />
+                        {type.name}
+                        {!type.isActive && (
+                          <span className="text-xs text-muted-foreground">(switched off)</span>
+                        )}
+                      </label>
+                    ))
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    They go on the checklist of every record in this pipeline.
+                  </p>
+                </fieldset>
+              )}
               <label className="flex items-start gap-2 text-sm">
                 <input
                   type="checkbox"
@@ -461,11 +512,13 @@ export function StageRulesList({
   people,
   teams,
   customFields,
+  documentTypes,
 }: {
   stages: StageRuleRow[];
   people: Option[];
   teams: Option[];
   customFields: { key: string; label: string }[];
+  documentTypes: GateDocumentOption[];
 }) {
   const [editing, setEditing] = useState<StageRuleRow | null>(null);
   const nameOf = (stage: StageRuleRow) =>
@@ -483,6 +536,8 @@ export function StageRulesList({
             owner && `Owner: ${owner}`,
             stage.requiredFields.length > 0 &&
               `${stage.requiredFields.length} required field${stage.requiredFields.length === 1 ? '' : 's'}`,
+            stage.requiredDocumentTypeIds.length > 0 &&
+              `${stage.requiredDocumentTypeIds.length} document${stage.requiredDocumentTypeIds.length === 1 ? '' : 's'}`,
             stage.checklist.length > 0 && `${stage.checklist.length}-item checklist`,
             stage.requiresApproval && 'Needs approval',
           ].filter(Boolean);
@@ -505,10 +560,12 @@ export function StageRulesList({
         <StageRulesSheet
           key={editing.id}
           stage={editing}
+          isFirst={stages[0]?.id === editing.id}
           onClose={() => setEditing(null)}
           people={people}
           teams={teams}
           customFields={customFields}
+          documentTypes={documentTypes}
         />
       )}
     </div>

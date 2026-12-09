@@ -768,11 +768,35 @@ Read: `documents.view`. Insert: `documents.upload`, `uploaded_by = auth.uid()`, 
 path under the contact's own folder. Update (removing): `documents.delete`, on `deleted_at` and
 `deleted_by` only.
 
+### pipeline_stage_documents (stage gates) 🟢 (migration `0106`)
+```sql
+id, tenant_id,
+stage_id          uuid not null   -- fk (tenant_id, stage_id) -> pipeline_stages, on delete cascade
+document_type_id  uuid not null   -- fk (tenant_id, document_type_id) -> document_types
+created_at
+unique (tenant_id, stage_id, document_type_id) ; index (tenant_id, document_type_id)
+```
+The documents an opportunity must have verified or waived before it enters the stage, checked
+with the stage's required fields on every forward move and when an opportunity is opened in a
+later stage. Contact-level types are looked for on the opportunity's person (so one verified on
+another opportunity counts), opportunity-level ones on the opportunity, item-level ones on each
+live item that is not lost. Only on opportunity stages, never a lost stage or a pipeline's first
+stage (records start there), and the type must be active and meant for that pipeline or every
+pipeline (`crm-config/service.ts saveStageRules`). A gated type counts as needed on that
+pipeline's checklists. Read: anyone in the business. Insert and delete: `settings.manage`; no
+updates. `tenant_isolation`-style read policy plus the `feature_switch` policy for `crm`.
+
 ### Functions
-- `app.ensure_document_checklist(opportunity)` (security definer): adds the required, active
-  types that match the opportunity's pipeline at all three levels, skipping any already there.
+- `app.ensure_document_checklist(opportunity)` (security definer): adds the active types that
+  match the opportunity's pipeline and are required or gate one of its stages, at all three
+  levels, skipping any already there.
   Called when an opportunity or an item is created, so people without `documents.upload` can
   still open them.
+- `app.stage_documents_missing(opportunity, stage)` (security definer, `0106`): the gated types
+  not yet verified or waived for that opportunity, with the item title for item-level ones and the
+  current status. Definer so someone who may move an opportunity but not see documents learns what
+  blocks the move (names and statuses only). Called only by server code after its scope check;
+  the `app` schema is not exposed over the API.
 - `app.merge_contact_documents(keep, drop)` (`contacts.merge`): when both contacts have the same
   contact-level type, the better decision survives (verified, then waived, received, rejected,
   pending), the other row's files move to it, and the other row goes; then every requirement and
@@ -2422,6 +2446,7 @@ to `audit.view`). The viewer is `/audit` (`src/modules/audit`).
 | Rule | Where |
 |---|---|
 | Stage change: close current `stage_history` row, open a new one, set `stage_entered_at`, sync `status`/`closed_at`, log `stage_changed` activity, audit. Moving to `lost` requires a lost reason. Moving out of won/lost reopens. | `opportunities/service.ts moveStage()` |
+| Document gate (ADR-106): moving forward into a stage, or opening an opportunity in a stage other than its pipeline's first, needs that stage's documents verified or waived; the error names each one and its status. Moving back is never gated. | `opportunities/service.ts performMove()` / `openOpportunity()`, `documents/service.ts assertStageDocuments()` |
 | Stage must belong to the opportunity's pipeline. Changing pipeline requires choosing a stage in the new pipeline. | same |
 | Item stage change: same history/activity/audit pattern, the activity on the parent's timeline. Item stages carry no gates of their own. If the new stage has `advances_parent_to_stage_id` and the parent is `open` in an earlier stage of that pipeline, the parent moves there in the same transaction, through the parent stage's own gates (required fields, checklist, approval), recorded as the person who moved the item. A gate that is not met leaves the parent where it is and says why; a stage needing approval becomes a request. Never moves the parent backwards (ADR-058). | `opportunities/item-service.ts moveItemStage()`, `service.ts advanceFromItem()` |
 | `expected_revenue`: what was entered, else `base_amount × revenue_rate / 100`, rounded half up to the cent in integer arithmetic. | `opportunities/item-revenue.ts` |
