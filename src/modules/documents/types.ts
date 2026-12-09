@@ -1,0 +1,52 @@
+import type { DocumentStatus } from './formats';
+
+export type DocumentLevel = 'contact' | 'opportunity' | 'item';
+
+export type DocumentTypeRow = {
+  id: string;
+  name: string;
+  description: string | null;
+  level: DocumentLevel;
+  pipelineId: string | null;
+  pipelineName: string | null;
+  isRequired: boolean;
+  isSensitive: boolean;
+  isActive: boolean;
+};
+
+export type ChecklistFile = {
+  id: string;
+  fileName: string;
+  sizeBytes: number;
+  uploadedByName: string | null;
+  createdAt: Date;
+};
+
+export type ChecklistRequirement = {
+  id: string;
+  typeName: string;
+  level: DocumentLevel;
+  isSensitive: boolean;
+  itemId: string | null;
+  itemTitle: string | null;
+  status: DocumentStatus;
+  expiresOn: string | null;
+  dueDate: string | null;
+  notes: string | null;
+  rejectionReason: string | null;
+  verifiedByName: string | null;
+  verifiedAt: Date | null;
+  files: ChecklistFile[];
+};
+
+export type Checklist = {
+  requirements: ChecklistRequirement[];
+  /** Files on the record that answer no checklist item. */
+  looseFiles: ChecklistFile[];
+  /** Active types that could still be added here, by level. */
+  addableTypes: { id: string; name: string; level: DocumentLevel }[];
+  /** Required types this record should have but lacks (made required after it was opened). */
+  missingRequired: number;
+  /** The record's items, for item-level documents. */
+  items: { id: string; title: string }[];
+};

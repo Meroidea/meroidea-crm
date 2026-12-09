@@ -53,6 +53,12 @@ change as touching sensitive personal data.
   path `{tenant_id}/{entity_type}/{entity_id}/{uuid}`. Client-supplied paths are never trusted.
 - Downloads: server checks permission, writes an audit row, returns a signed URL valid ≤ 60s.
 - Validate MIME type and size server-side (allow-list: pdf, jpg, png, webp, heic, docx; ≤ 15 MB).
+- Record documents (`src/modules/documents`, ADR-106) go only under
+  `{tenant_id}/contacts/{contact_id}/`; `finishDocumentUpload` re-checks that path, the size and
+  the leading bytes and deletes what it refuses. Keep `documents_guard` and
+  `document_requirements_guard`: decisions need `documents.verify` in the database too, and a
+  removed file is never brought back. A contact-level document reached through an opportunity
+  must check that opportunity belongs to the same contact (`assertBelongsVisible`).
 - The document library (`src/modules/files`) accepts docx, xlsx, pptx and pdf only, and checks
   the file's leading bytes match its extension after upload; a mismatch is deleted from storage.
 - The two editing-service endpoints under `src/app/api/documents/` have no session. Never relax

@@ -3409,3 +3409,53 @@ compensation payments.
 **Not done.** Industry classifications and multiple rates within one state; lodging with insurers;
 confirmed definitions for Victoria, Queensland, Western Australia, South Australia, Tasmania, the ACT
 and the NT, to be added as data once read from the schemes.
+
+## ADR-106 — Record documents: checklists on contacts, opportunities and items
+
+**Context.** Milestone 10. A business collects documents from the people it serves: some once per
+person (an identity document), some once per opportunity (a signed agreement), some once per item
+(an order confirmation). Staff need to see what is missing, decide whether what arrived is
+acceptable, and know when something expires, without asking the same person twice for the same
+document. These are personal files, so who may see, download and judge them matters. The shared
+document library (ADR-030) is a different thing: company files, not a person's records.
+
+**Decision.**
+1. *Three tables* (`document_types`, `document_requirements`, `documents`, migration `0103`). A type
+   has a level (contact, opportunity, item), an optional pipeline, and flags for required and
+   sensitive. A requirement is one line of a checklist, unique per type and record (`nulls not
+   distinct`). A file belongs to a contact always, and to a requirement when it was uploaded for one.
+2. *Verified once, counted everywhere.* Contact-level requirements hang off the contact, so every
+   opportunity of that contact shows the same row with the same decision. An opportunity's
+   checklist is the union of its contact's rows, its own, and its live items'.
+3. *Checklists fill themselves.* `app.ensure_document_checklist` (security definer) runs when an
+   opportunity or item is created and adds the required, active types that match the pipeline,
+   never duplicating. A type made required later is offered on each checklist ("Add them") rather
+   than written into every record at once.
+4. *Who sees what.* Row access needs `documents.view`, uploads `documents.upload`, decisions
+   `documents.verify`, removing `documents.delete`, all also behind the `crm` feature switch.
+   Record scope follows the record the person reached the checklist through: a contact-level
+   document is reachable through any opportunity of that contact the person can see
+   (`viaOpportunityId`, checked to belong to the same contact), or through the contact itself.
+   Outside scope the answer is `NOT_FOUND`. As elsewhere, RLS enforces the permission and the
+   service enforces own/team scope.
+5. *Decisions are guarded in the database too.* A trigger refuses a signed-in person a change to
+   or from verified, rejected or waived without `documents.verify`, refuses verifying a requirement
+   without a live file, requires a reason exactly when rejected, and stamps who decided and when.
+   Column grants keep sessions to the status, dates, notes and reason.
+6. *Uploads* follow the library's pattern: a one-time ticket for a server-chosen path under the
+   contact's folder, the browser sends the file to storage, and the finish step checks the path, the
+   size (≤ 15 MB) and the leading bytes for pdf, jpeg, png, webp, heic or docx, records a SHA-256,
+   and deletes anything refused or any object whose database write failed. An upload moves its
+   requirement to received.
+7. *Downloads* are 60-second signed links, each one audited. Types are sensitive by default;
+   downloading a sensitive type's file, or a file with no type, needs `documents.download`.
+8. *Expiry* is a date on the requirement, not the file, because that is what a person checks
+   against; the checklist warns 60 days ahead and marks expired rows.
+9. *Merging and erasing a contact* carry documents through definer functions: on merge the better
+   decision of two duplicate contact-level rows survives and its files are kept; on erasure the
+   rows go and the stored files are removed after the transaction commits.
+10. *Timeline.* Uploads and decisions are `document` activities naming the type, never the file.
+
+**Not done.** Expiry notifications by scheduled job; a document as a stage gate; bulk upload;
+removing objects whose upload was started but never finished; a report of missing and expiring
+documents across records; asking a customer to upload through a link.

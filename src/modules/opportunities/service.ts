@@ -24,6 +24,7 @@ import { assertCanAccess, canAccess, scopeDecision } from '@/lib/permissions/sco
 import { recordSystemActivity } from '@/modules/activities/service';
 import { contactRecord } from '@/modules/contacts/access';
 import { loadCustomFields } from '@/modules/custom-fields/queries';
+import { ensureChecklist } from '@/modules/documents/service';
 import { cleanCustomFields } from '@/modules/custom-fields/validation';
 import { nextInTurn } from '@/modules/leads/routing';
 import {
@@ -366,6 +367,8 @@ export async function openOpportunity(
     opportunityId: created.id,
   });
   await audit(tx, ctx, { action: 'create', entityType: 'opportunity', entityId: created.id });
+  // Its required documents, and its person's, go on the checklist at once (milestone 10).
+  await ensureChecklist(tx, created.id);
 
   const entry = await enterStageOwner(
     tx,

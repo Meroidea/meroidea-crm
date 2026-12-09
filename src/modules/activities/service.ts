@@ -29,7 +29,8 @@ type SystemActivity = {
     | 'converted'
     | 'merged'
     | 'approval'
-    | 'enquiry';
+    | 'enquiry'
+    | 'document';
   body?: string | null;
   subject: string;
   contactId?: string | null;

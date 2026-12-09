@@ -91,8 +91,8 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | `tasks.assign_others` | | Assign tasks to other users |
 | `documents.view` | | See the checklist and file names |
 | `documents.upload` | | Upload files |
-| `documents.download` | | Download/preview files (audited) |
-| `documents.verify` | | Mark requirements verified / rejected / waived |
+| `documents.download` | | Download files of sensitive document types (every download is audited; files of types marked not sensitive need only `documents.view`) |
+| `documents.verify` | | Mark requirements verified / rejected / waived, reopen them, and remove the last file of a verified one |
 | `documents.delete` | | Soft-delete files |
 | `partners.view` | | See partners and partner panels |
 | `partners.manage` | | Create/edit partners and terms |

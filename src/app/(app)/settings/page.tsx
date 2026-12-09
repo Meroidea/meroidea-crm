@@ -1,5 +1,6 @@
 import {
   Building,
+  FileCheck2,
   FileInput,
   Inbox,
   KanbanSquare,
@@ -47,6 +48,8 @@ import {
   getWebForms,
 } from '@/modules/crm-config/queries';
 import { getCustomFields } from '@/modules/custom-fields/queries';
+import { DocumentTypesEditor } from '@/modules/documents/components/document-types-editor';
+import { listDocumentTypes } from '@/modules/documents/queries';
 import { getLeadConfig } from '@/modules/leads/config';
 import { listActiveMembers } from '@/modules/members/queries';
 import { getPipelineConfig, getPipelineSummaries } from '@/modules/pipelines/queries';
@@ -87,6 +90,7 @@ const TABS: {
   { key: 'routing', label: 'Routing', icon: Route, crm: true },
   { key: 'pipeline', label: 'Pipelines', icon: KanbanSquare, crm: true },
   { key: 'lost', label: 'Lost reasons', icon: XCircle, crm: true },
+  { key: 'documents', label: 'Documents', icon: FileCheck2, crm: true },
   { key: 'fields', label: 'Fields and names', icon: ListPlus, crm: true },
   { key: 'outreach', label: 'Emails and sequences', icon: Mail, crm: true },
   { key: 'forms', label: 'Website forms', icon: FileInput, crm: true },
@@ -120,7 +124,7 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
       getSettingsLists(ctx),
       getAcceptedAgreement(ctx),
       crm && ['leads', 'sources', 'routing'].includes(tab) ? getLeadConfig(ctx) : null,
-      crm && tab === 'pipeline' ? getPipelineSummaries(ctx) : [],
+      crm && (tab === 'pipeline' || tab === 'documents') ? getPipelineSummaries(ctx) : [],
       crm && tab === 'pipeline' ? getPipelineSummaries(ctx, 'opportunity_item') : [],
       needsPeople ? listActiveMembers(ctx) : [],
       needsPeople ? getTeams(ctx) : [],
@@ -171,6 +175,7 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
   const teamOptions = teams.map((team) => ({ value: team.id, label: team.name }));
   const business = readBusinessDetails(ctx.tenant.settings);
   const channels = tab === 'channels' ? (await listAccounts(ctx)).accounts : [];
+  const documentTypeRows = crm && tab === 'documents' ? await listDocumentTypes(ctx) : [];
 
   return (
     <div className="flex w-full max-w-6xl flex-col gap-5">
@@ -653,6 +658,33 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
               </CardHeader>
               <CardContent>
                 <LostReasonList items={lists.reasons} />
+              </CardContent>
+            </>
+          )}
+          {tab === 'documents' && (
+            <>
+              <CardHeader>
+                <CardTitle>Documents</CardTitle>
+                <CardDescription>
+                  What you collect from each {ctx.tenant.labels.contact.singular.toLowerCase()},{' '}
+                  {ctx.tenant.labels.opportunity.singular.toLowerCase()} or{' '}
+                  {ctx.tenant.labels.opportunityItem.singular.toLowerCase()}. Required documents go
+                  on the checklist automatically, and one verified once counts everywhere it is
+                  needed.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <DocumentTypesEditor
+                  types={documentTypeRows}
+                  pipelines={pipelines
+                    .filter((candidate) => candidate.isActive)
+                    .map((candidate) => ({ id: candidate.id, name: candidate.name }))}
+                  names={{
+                    contact: ctx.tenant.labels.contact.singular,
+                    opportunity: ctx.tenant.labels.opportunity.singular,
+                    item: ctx.tenant.labels.opportunityItem.singular,
+                  }}
+                />
               </CardContent>
             </>
           )}

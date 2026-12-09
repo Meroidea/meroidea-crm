@@ -6,9 +6,10 @@ import { contacts } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { assertCanAccess } from '@/lib/permissions/scope';
 import { recordSystemActivity, redactContactActivities } from '@/modules/activities/service';
+import { eraseContactDocuments, mergeContactDocuments } from '@/modules/documents/service';
 import { redactContactTasks } from '@/modules/tasks/service';
 import { audit } from '@/server/audit';
-import { removeSocialMedia } from '@/server/storage';
+import { removeObjects, removeSocialMedia } from '@/server/storage';
 import { requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
@@ -154,6 +155,7 @@ export async function mergeContacts(
 
     const next = mergedValues(keep, drop);
     await tx.execute(sql`select app.merge_contact_references(${keep.id}::uuid, ${drop.id}::uuid)`);
+    await mergeContactDocuments(tx, keep.id, drop.id);
     const now = new Date();
     await tx
       .update(contacts)
@@ -216,8 +218,11 @@ export async function anonymizeContact(ctx: TenantContext, id: string): Promise<
       sql`select id from app.contacts_merged_into(${contact.id}::uuid) as id`,
     )) as unknown as { id: string }[];
     const media: string[] = [];
+    const files: string[] = [];
     for (const id of [contact.id, ...merged.map((row) => row.id)]) {
-      media.push(...(await eraseRecord(tx, ctx, id, now)));
+      const traces = await eraseRecord(tx, ctx, id, now);
+      media.push(...traces.media);
+      files.push(...traces.files);
     }
     await audit(tx, ctx, {
       action: 'update',
@@ -225,14 +230,21 @@ export async function anonymizeContact(ctx: TenantContext, id: string): Promise<
       entityId: contact.id,
       context: { erasedOnRequest: true, mergedRecordsErased: merged.length },
     });
-    return { id: contact.id, media };
+    return { id: contact.id, media, files };
   });
   if (erased.media.length > 0) await removeSocialMedia(erased.media);
+  // Their passports, transcripts and other checklist files (milestone 10).
+  if (erased.files.length > 0) await removeObjects(erased.files);
   return { id: erased.id };
 }
 
 /** Clears one record's personal details and the traces they left elsewhere. */
-async function eraseRecord(tx: Tx, ctx: TenantContext, id: string, now: Date): Promise<string[]> {
+async function eraseRecord(
+  tx: Tx,
+  ctx: TenantContext,
+  id: string,
+  now: Date,
+): Promise<{ media: string[]; files: string[] }> {
   // Traces first: some are found by the contact's email address, cleared just after.
   await redactContactActivities(tx, ctx, id);
   await redactContactTasks(tx, ctx, id);
@@ -242,6 +254,7 @@ async function eraseRecord(tx: Tx, ctx: TenantContext, id: string, now: Date): P
     sql`select path from app.social_media_paths_for_contact(${id}::uuid) as path`,
   )) as unknown as { path: string }[];
   await tx.execute(sql`select app.erase_contact_traces(${id}::uuid)`);
+  const files = await eraseContactDocuments(tx, id);
   await tx
     .update(contacts)
     .set({
@@ -275,5 +288,5 @@ async function eraseRecord(tx: Tx, ctx: TenantContext, id: string, now: Date): P
       updatedBy: ctx.userId,
     })
     .where(and(eq(contacts.tenantId, ctx.tenantId), eq(contacts.id, id)));
-  return media.map((row) => row.path);
+  return { media: media.map((row) => row.path), files };
 }

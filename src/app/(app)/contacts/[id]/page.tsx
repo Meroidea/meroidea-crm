@@ -26,6 +26,10 @@ import { TaskQuickAdd } from '@/modules/tasks/components/task-quick-add';
 import { listTasksFor } from '@/modules/tasks/queries';
 import { formatMoney } from '@/lib/format';
 import { getCustomFields } from '@/modules/custom-fields/queries';
+import { DocumentChecklist } from '@/modules/documents/components/document-checklist';
+import { checklistPermissions } from '@/modules/documents/permissions';
+import { getContactChecklist } from '@/modules/documents/queries';
+import { zonedToday } from '@/lib/dates';
 import { displayCustomValue } from '@/modules/custom-fields/validation';
 import { HouseholdLinks } from '@/modules/leads/components/household-links';
 import { LeadPanel } from '@/modules/leads/components/lead-panel';
@@ -93,6 +97,7 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
     duplicates,
     conversations,
     articleReads,
+    checklist,
   ] = await Promise.all([
     hasPermission(ctx, 'opportunities.view')
       ? listOpportunitiesForContact(ctx, contact.id)
@@ -109,6 +114,9 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
     canEdit ? listPossibleDuplicates(ctx, contact) : Promise.resolve([]),
     conversationsForContact(ctx, contact.id),
     articleViewsTimeline(ctx, contact.id),
+    hasPermission(ctx, 'documents.view') && !contact.anonymizedAt
+      ? getContactChecklist(ctx, contact.id)
+      : Promise.resolve(null),
   ]);
   const canEmail =
     hasPermission(ctx, 'activities.create') &&
@@ -335,6 +343,27 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
                   <Detail label="Industry">{contact.industry ?? '—'}</Detail>
                   <Detail label="Company size">{contact.companySize ?? '—'}</Detail>
                 </dl>
+              </CardContent>
+            </Card>
+          )}
+          {checklist && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Documents</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <DocumentChecklist
+                  checklist={checklist}
+                  record={{ contactId: contact.id }}
+                  names={{
+                    contact: ctx.tenant.labels.contact.singular,
+                    opportunity: ctx.tenant.labels.opportunity.singular,
+                    item: ctx.tenant.labels.opportunityItem.singular,
+                  }}
+                  can={checklistPermissions(ctx)}
+                  today={zonedToday(ctx.tenant.timezone)}
+                  timezone={ctx.tenant.timezone}
+                />
               </CardContent>
             </Card>
           )}
