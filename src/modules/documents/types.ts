@@ -52,3 +52,10 @@ export type Checklist = {
   /** The record's items, for item-level documents. */
   items: { id: string; title: string }[];
 };
+
+/** The tenant's words for the records a checklist belongs to. */
+export type ChecklistNames = { contact: string; opportunity: string; item: string };
+
+/** Where a checklist is shown: an opportunity (its person's documents are reached through it) or a contact. */
+export type ChecklistRecord =
+  { opportunityId: string; contactId?: never } | { contactId: string; opportunityId?: never };

@@ -3490,5 +3490,13 @@ document library (ADR-030) is a different thing: company files, not a person's r
     opportunities, lost items and removed or erased people are left out, as in the reminders. No
     export yet: a list of people's documents leaving the system would need its own permission and
     audit.
+15. *Several files at once* (`documents/bulk-match.ts`, `components/bulk-upload.tsx`). Up to 20
+    files are chosen together and each is matched to a checklist item from its file name: most of
+    the document type's words must appear in the name, with filler such as "scan" or "copy"
+    ignored, and the item's title, then an item still waiting for its file, breaking a tie. Two
+    equal fits, or none, leave the file under other files. The match is only a suggestion the
+    person checks and can change before anything is sent; nothing new on the server, as every
+    file goes through the one-file ticket, content check and audit, three at a time. A file that
+    fails stays listed with the reason.
 
-**Not done.** Bulk upload; asking a customer to upload through a link.
+**Not done.** Asking a customer to upload through a link.

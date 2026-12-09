@@ -1,9 +1,9 @@
 'use client';
 
-import { createBrowserClient } from '@supabase/ssr';
 import {
   CheckCircle2,
   Download,
+  Files,
   FileText,
   ListPlus,
   Pencil,
@@ -21,31 +21,33 @@ import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { publicEnv } from '@/lib/env.public';
 import { formatCalendarDate, formatDate } from '@/lib/format';
 import { formatBytes } from '@/modules/files/formats';
 import {
   addRequirementAction,
   decideRequirementAction,
   documentDownloadAction,
-  finishDocumentUploadAction,
   removeDocumentAction,
-  startDocumentUploadAction,
   syncChecklistAction,
   updateRequirementAction,
 } from '@/modules/documents/actions';
 import {
   checklistProgress,
   DOCUMENT_STATUS_LABELS,
-  MAX_RECORD_FILE_BYTES,
   RECORD_FILE_ACCEPT,
-  RECORD_FILE_FORMATS,
-  recordFileExtension,
   type DocumentStatus,
 } from '@/modules/documents/formats';
-import type { Checklist, ChecklistFile, ChecklistRequirement } from '@/modules/documents/types';
+import type {
+  Checklist,
+  ChecklistFile,
+  ChecklistNames,
+  ChecklistRecord,
+  ChecklistRequirement,
+} from '@/modules/documents/types';
 
 import { ExpiryBadge, StatusBadge } from './badges';
+import { BulkUpload } from './bulk-upload';
+import { sendFile, type UploadTarget } from './send-file';
 
 export type ChecklistPermissions = {
   upload: boolean;
@@ -54,45 +56,6 @@ export type ChecklistPermissions = {
   remove: boolean;
 };
 
-type Names = { contact: string; opportunity: string; item: string };
-
-/** Where the checklist is shown: an opportunity (its person's documents are reached through it) or a contact. */
-type ChecklistRecord =
-  { opportunityId: string; contactId?: never } | { contactId: string; opportunityId?: never };
-
-/** Sends one file through the two-step upload: ticket, bytes straight to storage, check. */
-async function sendFile(
-  file: File,
-  target: {
-    requirementId: string | null;
-    contactId: string | null;
-    opportunityId: string | null;
-    viaOpportunityId: string | null;
-  },
-): Promise<string | null> {
-  const extension = recordFileExtension(file.name);
-  if (!extension) return 'Use a PDF, a photo (JPEG, PNG, WebP or HEIC) or a Word document.';
-  if (file.size > MAX_RECORD_FILE_BYTES) return 'Files can be up to 15 MB.';
-  const ticket = await startDocumentUploadAction({
-    ...target,
-    fileName: file.name,
-    sizeBytes: file.size,
-  });
-  if (!ticket.ok) return ticket.error.message;
-  const sent = await createBrowserClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey)
-    .storage.from('documents')
-    .uploadToSignedUrl(ticket.data.path, ticket.data.token, file, {
-      contentType: RECORD_FILE_FORMATS[extension].mimeType,
-    });
-  if (sent.error) return 'The upload did not complete. Try again.';
-  const saved = await finishDocumentUploadAction({
-    ...target,
-    fileName: file.name,
-    path: ticket.data.path,
-  });
-  return saved.ok ? null : saved.error.message;
-}
-
 function UploadControl({
   label,
   target,
@@ -100,7 +63,7 @@ function UploadControl({
   compact,
 }: {
   label: string;
-  target: Parameters<typeof sendFile>[1];
+  target: UploadTarget;
   onError: (message: string | null) => void;
   compact?: boolean;
 }) {
@@ -515,7 +478,7 @@ function AddDocument({
 }: {
   checklist: Checklist;
   record: ChecklistRecord;
-  names: Names;
+  names: ChecklistNames;
 }) {
   const { run, error, isPending } = useActionRunner();
   const [open, setOpen] = useState(false);
@@ -616,12 +579,13 @@ export function DocumentChecklist({
 }: {
   checklist: Checklist;
   record: ChecklistRecord;
-  names: Names;
+  names: ChecklistNames;
   can: ChecklistPermissions;
   today: string;
   timezone: string;
 }) {
   const { run, error, setError } = useActionRunner();
+  const [bulk, setBulk] = useState(false);
   const via = record.opportunityId ?? null;
   const contactLevel = checklist.requirements.filter(
     (requirement) => requirement.level === 'contact',
@@ -712,7 +676,20 @@ export function DocumentChecklist({
               ))}
             </ul>
           )}
+          {bulk && can.upload && (
+            <BulkUpload
+              checklist={checklist}
+              record={record}
+              names={names}
+              onClose={() => setBulk(false)}
+            />
+          )}
           <div className="flex flex-wrap gap-1.5">
+            {can.upload && !bulk && (
+              <Button type="button" size="sm" variant="ghost" onClick={() => setBulk(true)}>
+                <Files aria-hidden /> Upload several
+              </Button>
+            )}
             {can.upload && (
               <UploadControl
                 label="Upload a file"
