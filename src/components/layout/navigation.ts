@@ -13,6 +13,7 @@ import {
   CalendarCheck,
   CalendarDays,
   ClipboardList,
+  FileCheck2,
   Files,
   Banknote,
   ChartPie,
@@ -130,6 +131,13 @@ export const NAVIGATION: NavGroup[] = [
         icon: Target,
         label: { labelKey: 'opportunity' },
         permission: 'opportunities.view',
+        available: true,
+      },
+      {
+        href: '/checklists',
+        icon: FileCheck2,
+        label: { title: 'Checklists' },
+        permission: 'documents.view',
         available: true,
       },
       {

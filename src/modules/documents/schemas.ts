@@ -104,3 +104,13 @@ export type FinishUploadInput = z.infer<typeof finishUploadSchema>;
 
 export const documentRefSchema = z.object({ id: z.uuid(), ...viaSchema });
 export type DocumentRef = z.infer<typeof documentRefSchema>;
+
+/** Checklists across records (ADR-106): which list, one document type, and the page cursor. */
+export const WORKLIST_VIEWS = ['overdue', 'chase', 'verify', 'expiring', 'expired'] as const;
+export type WorklistView = (typeof WORKLIST_VIEWS)[number];
+export const worklistFiltersSchema = z.object({
+  view: z.enum(WORKLIST_VIEWS).catch('chase'),
+  typeId: z.uuid().optional().catch(undefined),
+  cursor: z.string().max(120).optional().catch(undefined),
+});
+export type WorklistFilters = z.infer<typeof worklistFiltersSchema>;

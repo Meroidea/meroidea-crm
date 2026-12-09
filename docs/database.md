@@ -792,6 +792,10 @@ updates. `tenant_isolation`-style read policy plus the `feature_switch` policy f
   levels, skipping any already there.
   Called when an opportunity or an item is created, so people without `documents.upload` can
   still open them.
+- Checklists across records (`/checklists`): `documents/worklist-queries.ts` reads
+  `document_requirements` with the record scope described in ADR-106 §14, by the
+  `(tenant_id, expires_on)` index and the contact and opportunity indexes; keyset by a text sort
+  key and the id.
 - `app.stage_documents_missing(opportunity, stage)` (security definer, `0106`): the gated types
   not yet verified or waived for that opportunity, with the item title for item-level ones and the
   current status. Definer so someone who may move an opportunity but not see documents learns what

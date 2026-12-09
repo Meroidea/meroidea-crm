@@ -3481,6 +3481,14 @@ document library (ADR-030) is a different thing: company files, not a person's r
     that are a day old and named by no document row (rows of removed files keep their objects). It
     reads storage's own table through the privileged connection, as deleting a business does, and
     is the only documents code that uses it.
+14. *Checklists across records* (`/checklists`, `documents/worklist-queries.ts`). A worklist, not a
+    chart, so it lives beside the records and needs `documents.view`, not `reports.view`. Five lists:
+    overdue, to collect (pending or rejected), to verify (received), expiring within 60 days and
+    expired, with counts and a document type filter, 50 a page by keyset. A person's own documents
+    show when the person is in the viewer's contact scope or has an opportunity in their
+    opportunity scope, the same rule as the checklist; the others follow their opportunity. Closed
+    opportunities, lost items and removed or erased people are left out, as in the reminders. No
+    export yet: a list of people's documents leaving the system would need its own permission and
+    audit.
 
-**Not done.** Bulk upload; a report of missing and expiring
-documents across records; asking a customer to upload through a link.
+**Not done.** Bulk upload; asking a customer to upload through a link.

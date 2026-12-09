@@ -2,7 +2,6 @@
 
 import { createBrowserClient } from '@supabase/ssr';
 import {
-  AlertTriangle,
   CheckCircle2,
   Download,
   FileText,
@@ -19,13 +18,11 @@ import { useId, useRef, useState } from 'react';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { publicEnv } from '@/lib/env.public';
 import { formatCalendarDate, formatDate } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { formatBytes } from '@/modules/files/formats';
 import {
   addRequirementAction,
@@ -40,7 +37,6 @@ import {
 import {
   checklistProgress,
   DOCUMENT_STATUS_LABELS,
-  expiryState,
   MAX_RECORD_FILE_BYTES,
   RECORD_FILE_ACCEPT,
   RECORD_FILE_FORMATS,
@@ -48,6 +44,8 @@ import {
   type DocumentStatus,
 } from '@/modules/documents/formats';
 import type { Checklist, ChecklistFile, ChecklistRequirement } from '@/modules/documents/types';
+
+import { ExpiryBadge, StatusBadge } from './badges';
 
 export type ChecklistPermissions = {
   upload: boolean;
@@ -61,37 +59,6 @@ type Names = { contact: string; opportunity: string; item: string };
 /** Where the checklist is shown: an opportunity (its person's documents are reached through it) or a contact. */
 type ChecklistRecord =
   { opportunityId: string; contactId?: never } | { contactId: string; opportunityId?: never };
-
-const STATUS_STYLE: Record<DocumentStatus, string> = {
-  pending: 'bg-muted text-muted-foreground',
-  received: 'bg-accent text-accent-foreground',
-  verified: 'bg-primary/10 text-positive-text',
-  rejected: 'bg-destructive/10 text-destructive-text',
-  waived: 'bg-muted text-muted-foreground line-through decoration-1',
-};
-
-function StatusBadge({ status }: { status: DocumentStatus }) {
-  return (
-    <Badge variant="outline" className={cn('border-transparent', STATUS_STYLE[status])}>
-      {DOCUMENT_STATUS_LABELS[status]}
-    </Badge>
-  );
-}
-
-function ExpiryBadge({ expiresOn, today }: { expiresOn: string | null; today: string }) {
-  const state = expiryState(expiresOn, today);
-  if (state.kind === 'none') return null;
-  return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-warning-border bg-warning px-1.5 py-0.5 text-xs text-warning-text">
-      <AlertTriangle aria-hidden className="size-3" />
-      {state.kind === 'expired'
-        ? `Expired ${formatCalendarDate(expiresOn)}`
-        : state.days === 0
-          ? 'Expires today'
-          : `Expires in ${state.days} ${state.days === 1 ? 'day' : 'days'}`}
-    </span>
-  );
-}
 
 /** Sends one file through the two-step upload: ticket, bytes straight to storage, check. */
 async function sendFile(
