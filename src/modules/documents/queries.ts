@@ -4,6 +4,9 @@ import { and, asc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import {
+  contacts,
+  documentRequestItems,
+  documentRequests,
   documentRequirements,
   documents,
   documentTypes,
@@ -18,10 +21,17 @@ import { requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
 import { assertContactVisible, assertOpportunityVisible } from './access';
-import type { Checklist, ChecklistFile, DocumentLevel, DocumentTypeRow } from './types';
+import type {
+  Checklist,
+  ChecklistFile,
+  ChecklistRequest,
+  DocumentLevel,
+  DocumentTypeRow,
+} from './types';
 
 const verifiers = alias(users, 'verifier_users');
 const uploaders = alias(users, 'uploader_users');
+const requesters = alias(users, 'requester_users');
 const LEVEL_ORDER: Record<DocumentLevel, number> = { contact: 0, opportunity: 1, item: 2 };
 
 /** The documents each stage needs (ADR-106), for the pipeline editor and the stage gates. */
@@ -141,6 +151,7 @@ async function readFiles(tx: Tx, ctx: TenantContext, where: SQL | undefined) {
       fileName: documents.fileName,
       sizeBytes: documents.sizeBytes,
       uploadedByName: uploaders.fullName,
+      byCustomer: sql<boolean>`${documents.documentRequestId} is not null`,
       createdAt: documents.createdAt,
     })
     .from(documents)
@@ -259,6 +270,94 @@ function assemble(
   };
 }
 
+// Links that ended more than this long ago drop off the checklist; the audit log keeps them.
+const REQUEST_HISTORY_DAYS = 30;
+
+/**
+ * The upload links sent from a record (ADR-106 §16): from an opportunity, or from the person's
+ * own page when `opportunityId` is null. Live ones and those that ended in the last 30 days.
+ */
+async function readRequests(
+  tx: Tx,
+  ctx: TenantContext,
+  contactId: string,
+  opportunityId: string | null,
+): Promise<ChecklistRequest[]> {
+  const since = new Date(Date.now() - REQUEST_HISTORY_DAYS * 86_400_000).toISOString();
+  const rows = await tx
+    .select({
+      id: documentRequests.id,
+      createdAt: documentRequests.createdAt,
+      createdByName: requesters.fullName,
+      expiresAt: documentRequests.expiresAt,
+      revokedAt: documentRequests.revokedAt,
+      live: sql<boolean>`${documentRequests.revokedAt} is null and ${documentRequests.expiresAt} > now()`,
+      lastUploadAt: documentRequests.lastUploadAt,
+      emailed: documentRequests.emailed,
+    })
+    .from(documentRequests)
+    .leftJoin(requesters, eq(requesters.id, documentRequests.createdBy))
+    .where(
+      and(
+        eq(documentRequests.tenantId, ctx.tenantId),
+        eq(documentRequests.contactId, contactId),
+        opportunityId
+          ? eq(documentRequests.opportunityId, opportunityId)
+          : isNull(documentRequests.opportunityId),
+        sql`coalesce(${documentRequests.revokedAt}, ${documentRequests.expiresAt}) > ${since}::timestamptz`,
+      ),
+    )
+    .orderBy(sql`${documentRequests.createdAt} desc`)
+    .limit(10);
+  if (rows.length === 0) return [];
+  const asked = await tx
+    .select({
+      requestId: documentRequestItems.requestId,
+      typeName: documentTypes.name,
+      arrived: sql<boolean>`${documentRequirements.status} <> all (array['pending', 'rejected']::document_status[])`,
+    })
+    .from(documentRequestItems)
+    .innerJoin(
+      documentRequirements,
+      and(
+        eq(documentRequirements.tenantId, documentRequestItems.tenantId),
+        eq(documentRequirements.id, documentRequestItems.requirementId),
+      ),
+    )
+    .innerJoin(
+      documentTypes,
+      and(
+        eq(documentTypes.tenantId, documentRequirements.tenantId),
+        eq(documentTypes.id, documentRequirements.documentTypeId),
+      ),
+    )
+    .where(
+      and(
+        eq(documentRequestItems.tenantId, ctx.tenantId),
+        inArray(
+          documentRequestItems.requestId,
+          rows.map((row) => row.id),
+        ),
+      ),
+    )
+    .orderBy(asc(documentTypes.position), asc(documentTypes.name));
+  return rows.map((row) => ({
+    ...row,
+    documents: asked
+      .filter((item) => item.requestId === row.id)
+      .map(({ typeName, arrived }) => ({ typeName, arrived })),
+  }));
+}
+
+async function hasEmail(tx: Tx, ctx: TenantContext, contactId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ has: sql<boolean>`coalesce(trim(${contacts.email}), '') <> ''` })
+    .from(contacts)
+    .where(and(eq(contacts.tenantId, ctx.tenantId), eq(contacts.id, contactId)))
+    .limit(1);
+  return row?.has ?? false;
+}
+
 /**
  * An opportunity's checklist (docs/database.md §6): its person's own documents, the
  * opportunity's, and each item's. A passport verified once shows as verified on every
@@ -276,7 +375,7 @@ export async function getOpportunityChecklist(
       .from(opportunities)
       .where(and(eq(opportunities.tenantId, ctx.tenantId), eq(opportunities.id, opportunityId)))
       .limit(1);
-    const [requirements, items, types, gates] = await Promise.all([
+    const [requirements, items, types, gates, requests, customerHasEmail] = await Promise.all([
       readRequirements(
         tx,
         ctx,
@@ -302,6 +401,8 @@ export async function getOpportunityChecklist(
         .limit(200),
       activeTypes(tx, ctx, opportunity?.pipelineId ?? null),
       gateStagesByType(tx, ctx, opportunity?.pipelineId ?? null),
+      readRequests(tx, ctx, contactId, opportunityId),
+      hasEmail(tx, ctx, contactId),
     ]);
     const requirementIds = requirements.map((requirement) => requirement.id);
     const files = await readFiles(
@@ -330,6 +431,8 @@ export async function getOpportunityChecklist(
         .map(({ id, name, level }) => ({ id, name, level })),
       missingRequired,
       items,
+      requests,
+      customerHasEmail,
     };
   });
 }
@@ -342,7 +445,7 @@ export async function getContactChecklist(
   requirePermission(ctx, 'documents.view');
   return withRls(ctx, async (tx) => {
     await assertContactVisible(tx, ctx, contactId);
-    const [requirements, types] = await Promise.all([
+    const [requirements, types, requests, customerHasEmail] = await Promise.all([
       readRequirements(
         tx,
         ctx,
@@ -352,6 +455,8 @@ export async function getContactChecklist(
         ),
       ),
       activeTypes(tx, ctx, null),
+      readRequests(tx, ctx, contactId, null),
+      hasEmail(tx, ctx, contactId),
     ]);
     const requirementIds = requirements.map((requirement) => requirement.id);
     const files = await readFiles(
@@ -374,6 +479,8 @@ export async function getContactChecklist(
         .map(({ id, name, level }) => ({ id, name, level })),
       missingRequired: 0,
       items: [],
+      requests,
+      customerHasEmail,
     };
   });
 }

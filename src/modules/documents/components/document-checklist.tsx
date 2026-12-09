@@ -47,6 +47,7 @@ import type {
 
 import { ExpiryBadge, StatusBadge } from './badges';
 import { BulkUpload } from './bulk-upload';
+import { RequestDocuments } from './request-documents';
 import { sendFile, type UploadTarget } from './send-file';
 
 export type ChecklistPermissions = {
@@ -127,7 +128,8 @@ function FileRow({
           {file.fileName}
         </span>
         <span className="text-muted-foreground">
-          {formatBytes(file.sizeBytes)} · {file.uploadedByName ?? 'Someone'} ·{' '}
+          {formatBytes(file.sizeBytes)} ·{' '}
+          {file.byCustomer ? 'The customer' : (file.uploadedByName ?? 'Someone')} ·{' '}
           {formatDate({ tenant: { timezone } }, file.createdAt)}
         </span>
       </span>
@@ -654,6 +656,14 @@ export function DocumentChecklist({
           timezone={timezone}
         />
       ))}
+
+      <RequestDocuments
+        checklist={checklist}
+        record={record}
+        names={names}
+        canUpload={can.upload}
+        timezone={timezone}
+      />
 
       {(checklist.looseFiles.length > 0 || can.upload) && (
         <section className="flex flex-col gap-2">

@@ -2,12 +2,15 @@
 
 import { authedAction } from '@/server/action';
 
+import * as requestService from './request-service';
 import {
   addRequirementSchema,
+  createDocumentRequestSchema,
   decideRequirementSchema,
   documentRefSchema,
   documentTypeFieldsSchema,
   finishUploadSchema,
+  revokeDocumentRequestSchema,
   startUploadSchema,
   syncChecklistSchema,
   updateDocumentTypeSchema,
@@ -57,4 +60,12 @@ export const documentDownloadAction = authedAction(
 export const removeDocumentAction = authedAction(
   { permission: 'documents.delete', input: documentRefSchema, revalidate: RECORD_PATHS },
   (ctx, input) => documentsService.removeDocument(ctx, input),
+);
+export const createDocumentRequestAction = authedAction(
+  { permission: 'documents.upload', input: createDocumentRequestSchema, revalidate: RECORD_PATHS },
+  (ctx, input) => requestService.createDocumentRequest(ctx, input),
+);
+export const revokeDocumentRequestAction = authedAction(
+  { permission: 'documents.upload', input: revokeDocumentRequestSchema, revalidate: RECORD_PATHS },
+  (ctx, input) => requestService.revokeDocumentRequest(ctx, input),
 );

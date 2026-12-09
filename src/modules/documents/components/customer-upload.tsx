@@ -1,0 +1,198 @@
+'use client';
+
+import { createBrowserClient } from '@supabase/ssr';
+import { CheckCircle2, Upload } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useId, useRef, useState } from 'react';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { publicEnv } from '@/lib/env.public';
+import {
+  finishCustomerUploadAction,
+  startCustomerUploadAction,
+} from '@/modules/documents/public-actions';
+import {
+  RECORD_FILE_ACCEPT,
+  RECORD_FILE_FORMATS,
+  recordFileExtension,
+  recordFileProblem,
+} from '@/modules/documents/formats';
+import type { CustomerItemState } from '@/modules/documents/public';
+
+type Item = {
+  requirementId: string;
+  name: string;
+  itemTitle: string | null;
+  state: CustomerItemState;
+};
+
+const STATE_TEXT: Record<CustomerItemState, string> = {
+  needed: 'Needed',
+  again: 'Please send a new copy',
+  received: 'Received, thank you',
+  accepted: 'Accepted',
+};
+const STATE_STYLE: Record<CustomerItemState, string> = {
+  needed: 'bg-muted text-muted-foreground',
+  again: 'bg-destructive/10 text-destructive-text',
+  received: 'bg-accent text-accent-foreground',
+  accepted: 'bg-primary/10 text-positive-text',
+};
+
+async function sendOne(token: string, requirementId: string, file: File, website: string) {
+  const problem = recordFileProblem(file.name, file.size);
+  const extension = recordFileExtension(file.name);
+  if (problem || !extension) return problem;
+  const ticket = await startCustomerUploadAction({
+    token,
+    requirementId,
+    fileName: file.name,
+    sizeBytes: file.size,
+    website,
+  });
+  if (!ticket.ok) return ticket.error.message;
+  const sent = await createBrowserClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey)
+    .storage.from('documents')
+    .uploadToSignedUrl(ticket.data.path, ticket.data.token, file, {
+      contentType: RECORD_FILE_FORMATS[extension].mimeType,
+    });
+  if (sent.error) return 'The upload did not complete. Try again.';
+  const saved = await finishCustomerUploadAction({
+    token,
+    requirementId,
+    fileName: file.name,
+    path: ticket.data.path,
+  });
+  return saved.ok ? null : saved.error.message;
+}
+
+function ItemRow({ token, item, honeypot }: { token: string; item: Item; honeypot: () => string }) {
+  const id = useId();
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [state, setState] = useState(item.state);
+  const [sent, setSent] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <li className="flex flex-col gap-2 border-b py-4 last:border-b-0">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="min-w-0 font-medium">
+          {item.name}
+          {item.itemTitle && (
+            <span className="font-normal text-muted-foreground"> · {item.itemTitle}</span>
+          )}
+        </span>
+        <Badge variant="outline" className={cn('border-transparent', STATE_STYLE[state])}>
+          {STATE_TEXT[state]}
+        </Badge>
+      </div>
+      {sent.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {sent.map((name, index) => (
+            <li
+              key={`${name}-${index}`}
+              className="flex items-center gap-1.5 text-xs text-muted-foreground"
+            >
+              <CheckCircle2 aria-hidden className="size-3.5 shrink-0 text-positive-text" />
+              <span className="min-w-0 truncate">{name}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {state !== 'accepted' && (
+        <div>
+          <input
+            ref={input}
+            id={id}
+            type="file"
+            multiple
+            accept={RECORD_FILE_ACCEPT}
+            className="sr-only"
+            disabled={busy}
+            onChange={async (event) => {
+              const files = [...(event.target.files ?? [])].slice(0, 10);
+              if (files.length === 0) return;
+              setBusy(true);
+              setError(null);
+              const problems: string[] = [];
+              for (const file of files) {
+                const problem = await sendOne(token, item.requirementId, file, honeypot());
+                if (problem) problems.push(`${file.name}: ${problem}`);
+                else {
+                  setSent((current) => [...current, file.name]);
+                  setState('received');
+                }
+              }
+              setBusy(false);
+              if (input.current) input.current.value = '';
+              setError(problems.length > 0 ? problems.join(' ') : null);
+              router.refresh();
+            }}
+          />
+          <Button
+            asChild
+            size="sm"
+            variant={state === 'received' ? 'outline' : 'default'}
+            disabled={busy}
+          >
+            <label htmlFor={id} className="cursor-pointer">
+              <Upload aria-hidden />{' '}
+              {busy ? 'Uploading…' : state === 'received' ? 'Add another file' : 'Upload'}
+            </label>
+          </Button>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-xs text-destructive-text">
+          {error}
+        </p>
+      )}
+    </li>
+  );
+}
+
+/**
+ * The customer's list of requested documents (ADR-106 §16). Each takes one or more files, which
+ * the business then checks; nothing already sent can be opened from here.
+ */
+export function CustomerUpload({ token, items }: { token: string; items: Item[] }) {
+  const trap = useRef<HTMLInputElement>(null);
+  if (items.length === 0) {
+    return (
+      <p className="rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">
+        Nothing is needed through this link any more. Thank you.
+      </p>
+    );
+  }
+  return (
+    <div className="rounded-lg border bg-card px-4">
+      {/* Hidden from people; a script that fills every field gives itself away. */}
+      <input
+        ref={trap}
+        type="text"
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden
+        className="absolute -left-[9999px] size-px opacity-0"
+      />
+      <ul>
+        {items.map((item) => (
+          <ItemRow
+            key={item.requirementId}
+            token={token}
+            item={item}
+            honeypot={() => trap.current?.value ?? ''}
+          />
+        ))}
+      </ul>
+      <p className="border-t py-3 text-xs text-muted-foreground">
+        PDF, photos (JPEG, PNG, WebP, HEIC) or Word documents, up to 15 MB each.
+      </p>
+    </div>
+  );
+}

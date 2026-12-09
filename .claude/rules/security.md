@@ -55,13 +55,22 @@ change as touching sensitive personal data.
 - Validate MIME type and size server-side (allow-list: pdf, jpg, png, webp, heic, docx; ≤ 15 MB).
 - Record documents (`src/modules/documents`, ADR-106) go only under
   `{tenant_id}/contacts/{contact_id}/`; `finishDocumentUpload` re-checks that path, the size and
-  the leading bytes and deletes what it refuses. Keep `documents_guard` and
+  the leading bytes and deletes what it refuses, but never an object a document already names
+  (`pathAlreadyRecorded`: a replayed finish step must not destroy a saved file). Keep `documents_guard` and
   `document_requirements_guard`: decisions need `documents.verify` in the database too, and a
   removed file is never brought back. A contact-level document reached through an opportunity
   must check that opportunity belongs to the same contact (`assertBelongsVisible`).
-  `src/modules/documents/upload-sweep.ts` is the only documents code that may use `adminDb`
-  (called only by `/api/cron/document-uploads` with `CRON_SECRET`); it removes only objects with
-  the checklist path shape, a day old, that no `documents` row names.
+  `src/modules/documents/upload-sweep.ts` (called only by `/api/cron/document-uploads` with
+  `CRON_SECRET`) and `src/modules/documents/public.ts` are the only documents code that may use
+  `adminDb`. The sweep removes only objects with the checklist path shape, a day old, that no
+  `documents` row names.
+- Customer upload links (ADR-106 §16): `documents/public.ts` starts from the link's hash and never
+  takes a tenant, contact, opportunity or request id from the caller; a checklist item id is
+  checked against the request's own items. The link only takes files: never return a file, a file
+  name, notes, a rejection reason or the person's details from it. Keep the path regex, size and
+  leading-bytes checks, the honeypot and both rate limits. Never grant sessions `token_hash` or
+  any way to set `documents.document_request_id`. `/upload/*` sends no referrer and stays out of
+  the request log.
 - The document library (`src/modules/files`) accepts docx, xlsx, pptx and pdf only, and checks
   the file's leading bytes match its extension after upload; a mismatch is deleted from storage.
 - The two editing-service endpoints under `src/app/api/documents/` have no session. Never relax

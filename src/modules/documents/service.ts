@@ -34,6 +34,7 @@ import {
   RECORD_FILE_FORMATS,
   recordFileExtension,
 } from './formats';
+import { pathAlreadyRecorded } from './storage-path';
 import type {
   AddRequirementInput,
   DecideRequirementInput,
@@ -577,6 +578,9 @@ export async function finishDocumentUpload(
       return created;
     });
   } catch (error) {
+    if (pathAlreadyRecorded(error)) {
+      throw new AppError('CONFLICT', 'That file has already been saved.');
+    }
     await removeObject(input.path);
     throw error;
   }

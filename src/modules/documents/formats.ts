@@ -33,6 +33,16 @@ export function recordFileExtension(fileName: string): RecordFileExtension | nul
   return extension && extension in RECORD_FILE_FORMATS ? (extension as RecordFileExtension) : null;
 }
 
+/** A reason the browser can give before sending anything; the server checks again. */
+export function recordFileProblem(fileName: string, sizeBytes: number): string | null {
+  if (!recordFileExtension(fileName)) {
+    return 'Use a PDF, a photo (JPEG, PNG, WebP or HEIC) or a Word document.';
+  }
+  if (sizeBytes === 0) return 'That file is empty.';
+  if (sizeBytes > MAX_RECORD_FILE_BYTES) return 'Files can be up to 15 MB.';
+  return null;
+}
+
 /** The name shown for a file: its own, trimmed to what the database keeps. */
 export function displayFileName(fileName: string): string {
   const trimmed = fileName.trim().replace(/[\u0000-\u001f\u007f]/g, '');

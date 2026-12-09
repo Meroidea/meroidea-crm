@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
+  check,
   date,
   foreignKey,
   index,
@@ -144,6 +145,91 @@ export const documentRequirements = pgTable(
   ],
 );
 
+/**
+ * A link a customer uses to upload requested documents without an account (ADR-106 §16). Only the
+ * link's sha256 is stored; sessions are never granted the column. The link only takes files: it
+ * never shows or returns one.
+ */
+export const documentRequests = pgTable(
+  'document_requests',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    contactId: uuid().notNull(),
+    /** The opportunity it was sent from, if any; the link closes with it. */
+    opportunityId: uuid(),
+    tokenHash: text().notNull().unique('document_requests_token_hash_key'),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    /** Shown to the customer on the upload page. */
+    message: text(),
+    /** Whether the link went to the customer by email (else it was shown to the sender). */
+    emailed: boolean().notNull().default(false),
+    lastUploadAt: timestamp({ withTimezone: true }),
+    revokedAt: timestamp({ withTimezone: true }),
+    revokedBy: uuid(),
+    createdBy: uuid().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique('document_requests_tenant_id_id_key').on(table.tenantId, table.id),
+    index('document_requests_contact_idx').on(table.tenantId, table.contactId),
+    foreignKey({
+      columns: [table.tenantId, table.contactId],
+      foreignColumns: [contacts.tenantId, contacts.id],
+      name: 'document_requests_tenant_contact_fk',
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.opportunityId],
+      foreignColumns: [opportunities.tenantId, opportunities.id],
+      name: 'document_requests_tenant_opportunity_fk',
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.createdBy],
+      foreignColumns: [tenantMemberships.tenantId, tenantMemberships.userId],
+      name: 'document_requests_tenant_created_by_fk',
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.revokedBy],
+      foreignColumns: [tenantMemberships.tenantId, tenantMemberships.userId],
+      name: 'document_requests_tenant_revoked_by_fk',
+    }),
+  ],
+);
+
+/** The checklist items a request asks for. */
+export const documentRequestItems = pgTable(
+  'document_request_items',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    requestId: uuid().notNull(),
+    requirementId: uuid().notNull(),
+  },
+  (table) => [
+    unique('document_request_items_tenant_id_id_key').on(table.tenantId, table.id),
+    unique('document_request_items_one_key').on(
+      table.tenantId,
+      table.requestId,
+      table.requirementId,
+    ),
+    index('document_request_items_requirement_idx').on(table.tenantId, table.requirementId),
+    foreignKey({
+      columns: [table.tenantId, table.requestId],
+      foreignColumns: [documentRequests.tenantId, documentRequests.id],
+      name: 'document_request_items_tenant_request_fk',
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.requirementId],
+      foreignColumns: [documentRequirements.tenantId, documentRequirements.id],
+      name: 'document_request_items_tenant_requirement_fk',
+    }),
+  ],
+);
+
 export const documents = pgTable(
   'documents',
   {
@@ -163,7 +249,9 @@ export const documents = pgTable(
     mimeType: text().notNull(),
     sizeBytes: bigint({ mode: 'number' }).notNull(),
     sha256: text(),
-    uploadedBy: uuid().notNull(),
+    /** Null only for a file the customer sent through a request link. */
+    uploadedBy: uuid(),
+    documentRequestId: uuid(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp({ withTimezone: true }),
     deletedBy: uuid(),
@@ -209,6 +297,15 @@ export const documents = pgTable(
       foreignColumns: [tenantMemberships.tenantId, tenantMemberships.userId],
       name: 'documents_tenant_uploaded_by_fk',
     }),
+    foreignKey({
+      columns: [table.tenantId, table.documentRequestId],
+      foreignColumns: [documentRequests.tenantId, documentRequests.id],
+      name: 'documents_tenant_request_fk',
+    }),
+    check(
+      'documents_uploader',
+      sql`${table.uploadedBy} is not null or ${table.documentRequestId} is not null`,
+    ),
     foreignKey({
       columns: [table.tenantId, table.deletedBy],
       foreignColumns: [tenantMemberships.tenantId, tenantMemberships.userId],

@@ -688,7 +688,7 @@ Overdue is computed (`status = 'open' and due_at < now()`), never stored.
 
 ---
 
-## 6. Documents 🟢 (milestone 10, migrations `0103`–`0104`, ADR-106)
+## 6. Documents 🟢 (milestone 10, migrations `0103`–`0108`, ADR-106)
 
 Files are kept in the private `documents` bucket under
 `{tenant_id}/contacts/{contact_id}/{uuid}.{ext}`, a path the server chooses. Every table below has
@@ -758,15 +758,49 @@ storage_path    text not null unique   -- server-generated, see above
 mime_type       text not null     -- pdf, jpeg, png, webp, heic, docx (check)
 size_bytes      bigint not null   -- 1 .. 15 MB (check)
 sha256          text
-uploaded_by     uuid not null
+uploaded_by     uuid              -- null only for a customer's upload through a link (`0107`)
+document_request_id uuid          -- fk (tenant_id, document_request_id) -> document_requests
 created_at, deleted_at, deleted_by   -- both set or both null
+check (uploaded_by is not null or document_request_id is not null)
 index (tenant_id, contact_id) ; index (tenant_id, opportunity_id) ; index (requirement_id)
 ```
 Trigger `app.documents_guard()`: a file linked to a requirement must belong to the same contact
 and type; a removed file cannot be brought back, and `deleted_by` is stamped by the database.
 Read: `documents.view`. Insert: `documents.upload`, `uploaded_by = auth.uid()`, not deleted, and a
-path under the contact's own folder. Update (removing): `documents.delete`, on `deleted_at` and
-`deleted_by` only.
+path under the contact's own folder; a restrictive policy keeps `document_request_id` null, so only
+the link's own code (`documents/public.ts`, privileged connection) writes a customer's file.
+Update (removing): `documents.delete`, on `deleted_at` and `deleted_by` only.
+
+### document_requests and document_request_items (customer upload links) 🟢 (migrations `0107`–`0108`)
+```sql
+document_requests:
+id, tenant_id,
+contact_id      uuid not null     -- fk (tenant_id, contact_id) -> contacts
+opportunity_id  uuid              -- the opportunity it was sent from, if any
+token_hash      text not null unique   -- sha256 of the link's secret; never granted to sessions
+expires_at      timestamptz not null   -- 7, 14 or 30 days after sending
+message         text              -- shown to the customer; cleared on erasure
+emailed         boolean not null default false
+last_upload_at, revoked_at, revoked_by
+created_by      uuid not null, created_at
+index (tenant_id, contact_id)
+
+document_request_items:
+id, tenant_id,
+request_id      uuid not null     -- fk (tenant_id, request_id) -> document_requests
+requirement_id  uuid not null     -- fk (tenant_id, requirement_id) -> document_requirements
+unique (tenant_id, request_id, requirement_id) ; index (tenant_id, requirement_id)
+```
+A link a customer uses to upload requested documents without an account (ADR-106 §16). It is live
+while not revoked or expired, the business is open with `crm` on, the person is not removed or
+erased, and the opportunity it came from (if any) is open and not removed. Read: `documents.view`.
+Insert: `documents.upload`, in the sender's own name, unrevoked and unused, created now; the whole
+row is granted because Drizzle writes `default` into columns it is not given (`0108`). Update:
+`revoked_at`, `revoked_by` only, by `documents.upload`, in their own name. Sessions are granted
+every column of `document_requests` for reading except `token_hash`. Items: read with
+`documents.view`, insert with `documents.upload`, no updates or deletes. Both have the
+`feature_switch` policy for `crm`. Merging people moves items onto the surviving requirement and
+the requests onto the kept person; erasing a person closes their links and clears the messages.
 
 ### pipeline_stage_documents (stage gates) 🟢 (migration `0106`)
 ```sql

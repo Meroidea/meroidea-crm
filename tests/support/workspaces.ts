@@ -144,6 +144,8 @@ export async function destroyWorkspace(tenantId: string, userIds: string[]): Pro
     // stage gates at stages and document types (ADR-106).
     'pipeline_stage_documents',
     'documents',
+    'document_request_items',
+    'document_requests',
     'document_requirements',
     'document_types',
     'payslips',

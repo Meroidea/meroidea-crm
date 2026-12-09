@@ -35,6 +35,7 @@ export const NOTIFICATION_EMAIL: Record<string, string> = {
   document_expiring: 'A document is due to expire soon',
   document_expired: 'A document has expired',
   document_overdue: 'A requested document is overdue',
+  document_uploaded: 'A customer uploaded a document',
 };
 
 export type NoticeInput = {

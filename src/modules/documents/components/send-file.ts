@@ -3,9 +3,9 @@ import { createBrowserClient } from '@supabase/ssr';
 import { publicEnv } from '@/lib/env.public';
 import { finishDocumentUploadAction, startDocumentUploadAction } from '@/modules/documents/actions';
 import {
-  MAX_RECORD_FILE_BYTES,
   RECORD_FILE_FORMATS,
   recordFileExtension,
+  recordFileProblem,
 } from '@/modules/documents/formats';
 
 export type UploadTarget = {
@@ -16,14 +16,7 @@ export type UploadTarget = {
 };
 
 /** A reason the browser can give before sending anything; the server checks again. */
-export function fileProblem(file: File): string | null {
-  if (!recordFileExtension(file.name)) {
-    return 'Use a PDF, a photo (JPEG, PNG, WebP or HEIC) or a Word document.';
-  }
-  if (file.size === 0) return 'That file is empty.';
-  if (file.size > MAX_RECORD_FILE_BYTES) return 'Files can be up to 15 MB.';
-  return null;
-}
+export const fileProblem = (file: File) => recordFileProblem(file.name, file.size);
 
 /** Sends one file through the two-step upload: ticket, bytes straight to storage, check. */
 export async function sendFile(file: File, target: UploadTarget): Promise<string | null> {

@@ -3499,4 +3499,23 @@ document library (ADR-030) is a different thing: company files, not a person's r
     file goes through the one-file ticket, content check and audit, three at a time. A file that
     fails stays listed with the reason.
 
-**Not done.** Asking a customer to upload through a link.
+16. *Asking the customer* (`documents/request-service.ts`, `documents/public.ts`, `/upload/<link>`).
+    Staff with `documents.upload` choose open checklist items (pending or rejected) on a record
+    they can see and send a link, by email when the person has an address and email is set up,
+    otherwise shown once to copy. The link's secret is 32 random bytes; only its sha256 is stored,
+    never granted to sessions. The link only takes files: its page lists the items asked for with
+    a plain state (needed, send again, received, accepted) and never shows a file, file name,
+    note, rejection reason or the person's name. So, unlike a signing link, it has no emailed code:
+    a leaked link can at worst add files that staff still verify, and staff, who can already
+    upload, gain nothing by seeing it, which is why it may be shown to them to pass on by message.
+    Customer files go through the same path shape, size and content checks, guards and abandoned
+    upload sweep as staff ones; they are written by `documents/public.ts` through the privileged
+    connection (the link is the credential), with `uploaded_by` null, the request's id, a
+    `customer_link` audit row and an activity. The sender is notified, by email for the first file
+    only. Limits: 60 files per link and 60 per sender address an hour; a honeypot field. A link
+    closes when withdrawn, after 7, 14 or 30 days, when its opportunity closes, when the CRM is
+    switched off or the business closes, and when the person is erased. Merging people keeps it
+    working.
+
+**Not done.** Reminding the customer automatically when a link is about to expire; a customer
+portal that shows their documents back to them (it would need its own sign-in).

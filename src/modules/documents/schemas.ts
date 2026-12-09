@@ -114,3 +114,46 @@ export const worklistFiltersSchema = z.object({
   cursor: z.string().max(120).optional().catch(undefined),
 });
 export type WorklistFilters = z.infer<typeof worklistFiltersSchema>;
+
+/** Asking the customer for documents through a link (ADR-106 §16). */
+export const REQUEST_LINK_DAYS = [7, 14, 30] as const;
+export const MAX_REQUESTED_DOCUMENTS = 20;
+export const createDocumentRequestSchema = z.object({
+  contactId: optionalId,
+  opportunityId: optionalId,
+  requirementIds: z
+    .array(z.uuid())
+    .min(1, 'Choose at least one document')
+    .max(MAX_REQUESTED_DOCUMENTS)
+    .transform((ids) => [...new Set(ids)]),
+  message: optionalText(1000),
+  days: z.coerce
+    .number()
+    .refine((value) => (REQUEST_LINK_DAYS as readonly number[]).includes(value), {
+      message: 'Choose how long the link stays open',
+    }),
+  /** Email it to the customer, or show it to the sender to pass on another way. */
+  delivery: z.enum(['email', 'link']),
+});
+export type CreateDocumentRequestInput = z.infer<typeof createDocumentRequestSchema>;
+
+export const revokeDocumentRequestSchema = z.object({ id: z.uuid(), ...viaSchema });
+export type RevokeDocumentRequestInput = z.infer<typeof revokeDocumentRequestSchema>;
+
+/** A customer link's secret: 32 random bytes, base64url. Checked before any lookup. */
+export const requestTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+export const customerUploadStartSchema = z.object({
+  token: requestTokenSchema,
+  requirementId: z.uuid(),
+  fileName: z.string().trim().min(1).max(500),
+  sizeBytes: z.number().int().positive(),
+  /** Left empty by people; filled by form-filling scripts. */
+  website: z.string().max(200).optional(),
+});
+export type CustomerUploadStart = z.infer<typeof customerUploadStartSchema>;
+
+export const customerUploadFinishSchema = customerUploadStartSchema
+  .omit({ sizeBytes: true, website: true })
+  .extend({ path: z.string().min(1).max(300) });
+export type CustomerUploadFinish = z.infer<typeof customerUploadFinishSchema>;

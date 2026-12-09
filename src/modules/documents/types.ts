@@ -19,6 +19,8 @@ export type ChecklistFile = {
   fileName: string;
   sizeBytes: number;
   uploadedByName: string | null;
+  /** Sent by the customer through a request link (ADR-106 §16). */
+  byCustomer: boolean;
   createdAt: Date;
 };
 
@@ -51,6 +53,24 @@ export type Checklist = {
   missingRequired: number;
   /** The record's items, for item-level documents. */
   items: { id: string; title: string }[];
+  /** Links sent to the customer from this record, newest first (ADR-106 §16). */
+  requests: ChecklistRequest[];
+  /** Whether the person has an email address to send a link to. */
+  customerHasEmail: boolean;
+};
+
+export type ChecklistRequest = {
+  id: string;
+  createdAt: Date;
+  createdByName: string | null;
+  expiresAt: Date;
+  revokedAt: Date | null;
+  /** Not withdrawn and not expired, as of the page load. */
+  live: boolean;
+  lastUploadAt: Date | null;
+  emailed: boolean;
+  /** The documents asked for, with whether each has arrived since. */
+  documents: { typeName: string; arrived: boolean }[];
 };
 
 /** The tenant's words for the records a checklist belongs to. */
