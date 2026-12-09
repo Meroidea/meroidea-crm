@@ -736,6 +736,13 @@
       "when": 1796780123600,
       "tag": "0104_document_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796783025005,
+      "tag": "0105_document_alerts",
+      "breakpoints": true
     }
   ]
 }

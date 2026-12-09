@@ -15,7 +15,7 @@ function authorized(header: string | null): boolean {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-/** The scheduler's daily lead alerts (vercel.json). Only the scheduler's secret may call it. */
+/** The scheduler's daily lead alerts and document reminders (vercel.json). Only the scheduler's secret may call it. */
 export async function GET(request: Request) {
   if (!authorized(request.headers.get('authorization'))) {
     return NextResponse.json({ ok: false }, { status: 401 });

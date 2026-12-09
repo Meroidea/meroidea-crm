@@ -3455,7 +3455,15 @@ document library (ADR-030) is a different thing: company files, not a person's r
    decision of two duplicate contact-level rows survives and its files are kept; on erasure the
    rows go and the stored files are removed after the transaction commits.
 10. *Timeline.* Uploads and decisions are `document` activities naming the type, never the file.
+11. *Reminders* (migration `0105`). `app.sweep_document_alerts` runs beside the lead alerts, from the
+    daily scheduled job and while people use the app. A document received or verified is flagged once
+    60 days before it expires and once when it expires; a pending or rejected one once when its due
+    date passes. Only recent dates count (30 days after expiry, 7 after the due date), so switching
+    it on never floods anyone with old dates. The notice goes to the record's owner when they may
+    see documents; with nobody to tell, to everyone who verifies documents across the business. A
+    new date is a new dedupe key, so the next document is reminded about in its turn. Emails say
+    only that a document needs attention.
 
-**Not done.** Expiry notifications by scheduled job; a document as a stage gate; bulk upload;
+**Not done.** A document as a stage gate; bulk upload;
 removing objects whose upload was started but never finished; a report of missing and expiring
 documents across records; asking a customer to upload through a link.
