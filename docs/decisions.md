@@ -3515,7 +3515,16 @@ document library (ADR-030) is a different thing: company files, not a person's r
     only. Limits: 60 files per link and 60 per sender address an hour; a honeypot field. A link
     closes when withdrawn, after 7, 14 or 30 days, when its opportunity closes, when the CRM is
     switched off or the business closes, and when the person is erased. Merging people keeps it
-    working.
+    working. The request is committed before its email is sent, never inside the transaction:
+    sending can take seconds, and a timeout after delivery would roll the request back and leave
+    the customer a dead link. If sending fails the link is shown to the sender with that reason,
+    and the row is marked emailed only after a send succeeds (`0109`).
+17. *Review fixes* (migration `0109`). The reminders now skip lost items only, not won ones, as the
+    Checklists page and the stage gates do (closed opportunities are still skipped). A request's
+    progress counts only received and verified documents and leaves out waived ones. A session
+    may add items only to its own unrevoked request, for that request's person. Uploads that lose
+    their connection end with a reason instead of staying "Uploading…", and the customer is told
+    when more than 10 files were chosen at once.
 
 **Not done.** Reminding the customer automatically when a link is about to expire; a customer
 portal that shows their documents back to them (it would need its own sign-in).

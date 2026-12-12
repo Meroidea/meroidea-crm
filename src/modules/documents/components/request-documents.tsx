@@ -23,6 +23,8 @@ import type {
   ChecklistRequirement,
 } from '@/modules/documents/types';
 
+type SentResult = { emailed: boolean; emailFailed: boolean; link: string | null };
+
 function label(requirement: ChecklistRequirement, names: ChecklistNames, onOpportunity: boolean) {
   if (requirement.level === 'item' && requirement.itemTitle) {
     return `${requirement.typeName} · ${requirement.itemTitle}`;
@@ -42,7 +44,7 @@ function RequestForm({
   checklist: Checklist;
   record: ChecklistRecord;
   names: ChecklistNames;
-  onDone: (sent: { emailed: boolean; link: string | null }) => void;
+  onDone: (sent: SentResult) => void;
 }) {
   const ids = useId();
   const { run, error, isPending } = useActionRunner();
@@ -190,8 +192,10 @@ function RequestRow({
             ? `withdrawn ${day(request.revokedAt)}`
             : live
               ? `open until ${day(request.expiresAt)}`
-              : `expired ${day(request.expiresAt)}`}{' '}
-          · {arrived} of {request.documents.length} in
+              : `expired ${day(request.expiresAt)}`}
+          {request.documents.length > 0
+            ? ` · ${arrived} of ${request.documents.length} in`
+            : ' · nothing still asked'}
         </span>
         {live && canRevoke && (
           <Button
@@ -208,9 +212,11 @@ function RequestRow({
           </Button>
         )}
       </div>
-      <p className="text-muted-foreground">
-        {request.documents.map((document) => document.typeName).join(', ')}
-      </p>
+      {request.documents.length > 0 && (
+        <p className="text-muted-foreground">
+          {request.documents.map((document) => document.typeName).join(', ')}
+        </p>
+      )}
       <ErrorNote error={error} />
     </li>
   );
@@ -234,7 +240,7 @@ export function RequestDocuments({
   timezone: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [result, setResult] = useState<{ emailed: boolean; link: string | null } | null>(null);
+  const [result, setResult] = useState<SentResult | null>(null);
   const [copied, setCopied] = useState(false);
   const anyOpen = checklist.requirements.some(
     (requirement) => requirement.status === 'pending' || requirement.status === 'rejected',
@@ -281,7 +287,11 @@ export function RequestDocuments({
       )}
       {result?.link && (
         <div className="flex flex-col gap-2 rounded-md border border-warning-border bg-warning px-3 py-2 text-sm text-warning-text">
-          <span>Copy this link and send it to them. It won’t be shown again.</span>
+          <span>
+            {result.emailFailed
+              ? 'The email could not be sent. Copy this link and send it to them another way. It won’t be shown again.'
+              : 'Copy this link and send it to them. It won’t be shown again.'}
+          </span>
           <div className="flex gap-2">
             <Input
               readOnly
@@ -295,8 +305,14 @@ export function RequestDocuments({
               size="sm"
               variant="outline"
               onClick={async () => {
-                await navigator.clipboard.writeText(result.link!);
-                setCopied(true);
+                // The clipboard can be refused (permissions, an insecure page); the field stays
+                // selectable either way.
+                try {
+                  await navigator.clipboard.writeText(result.link!);
+                  setCopied(true);
+                } catch {
+                  setCopied(false);
+                }
               }}
             >
               <Copy aria-hidden /> {copied ? 'Copied' : 'Copy'}

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import {
   contacts,
@@ -44,6 +44,8 @@ async function myName(tx: Tx, ctx: TenantContext): Promise<string> {
 export type SentRequest = {
   id: string;
   emailed: boolean;
+  /** True when an email was asked for and could not be sent; the link is then shown instead. */
+  emailFailed: boolean;
   /** Shown once to the sender when it was not emailed; never stored. */
   link: string | null;
 };
@@ -53,6 +55,11 @@ export type SentRequest = {
  * opportunity it may ask for that opportunity's and its person's documents; from a person's page,
  * their own. Staff can already upload these files themselves, so a link they hold gives them
  * nothing new: it is emailed when asked and possible, and otherwise shown to pass on.
+ *
+ * The request is committed before any email goes out. Sending inside the transaction would hold
+ * row locks for as long as the mail service takes, and a timeout after the mail was delivered
+ * would roll the request back and leave the customer holding a dead link. The row is marked
+ * emailed only once sending succeeded.
  */
 export async function createDocumentRequest(
   ctx: TenantContext,
@@ -62,7 +69,7 @@ export async function createDocumentRequest(
   if ((input.opportunityId === null) === (input.contactId === null)) {
     throw new AppError('VALIDATION', 'Choose one record.');
   }
-  return withRls(ctx, async (tx) => {
+  const saved = await withRls(ctx, async (tx) => {
     const record = input.opportunityId
       ? await assertOpportunityVisible(tx, ctx, input.opportunityId)
       : await assertContactVisible(tx, ctx, input.contactId!);
@@ -134,7 +141,6 @@ export async function createDocumentRequest(
 
     const { token, hash } = createLinkToken();
     const expiresAt = new Date(Date.now() + input.days * DAY);
-    const sendByEmail = input.delivery === 'email' && email !== null && isEmailConfigured();
     const [created] = await tx
       .insert(documentRequests)
       .values({
@@ -144,7 +150,7 @@ export async function createDocumentRequest(
         tokenHash: hash,
         expiresAt,
         message: input.message,
-        emailed: sendByEmail,
+        emailed: false,
         createdBy: ctx.userId,
       })
       .returning({ id: documentRequests.id });
@@ -164,6 +170,7 @@ export async function createDocumentRequest(
       opportunityId: record.opportunityId,
       metadata: { documentRequestId: created.id, requirementIds: input.requirementIds },
     });
+    // `delivery` is what was asked for; `document_requests.emailed` records whether it was sent.
     await audit(tx, ctx, {
       action: 'create',
       entityType: 'document_request',
@@ -171,45 +178,53 @@ export async function createDocumentRequest(
       context: {
         contactId: record.contactId,
         requirementIds: input.requirementIds,
-        delivery: sendByEmail ? 'email' : 'link',
+        delivery: input.delivery,
         days: input.days,
       },
     });
-
-    if (!sendByEmail) return { id: created.id, emailed: false, link: requestLink(token) };
-    // Sent as the last step of the transaction, so a link is never emailed for a request that
-    // was not saved. If sending fails the request is still useful: the link is shown instead,
-    // and the saved row says it was not emailed.
-    const result = await sendEmail({
-      to: email!,
-      fromName: `${await myName(tx, ctx)} at ${ctx.tenant.name}`,
-      replyTo: ctx.email,
-      ...documentRequestEmail({
-        business: { name: ctx.tenant.name, color: ctx.tenant.primaryColor },
-        firstName: person.firstName,
-        count: names.length,
-        message: input.message,
-        link: requestLink(token),
-        expiresAt,
-        timezone: ctx.tenant.timezone,
-      }),
-    });
-    if (result.sent) return { id: created.id, emailed: true, link: null };
-    throw new EmailNotSent(created.id, requestLink(token));
-  }).catch(async (error: unknown) => {
-    if (!(error instanceof EmailNotSent)) throw error;
-    // The transaction above rolled back; save the request again as one to pass on by hand.
-    return createDocumentRequest(ctx, { ...input, delivery: 'link' });
+    return {
+      id: created.id,
+      link: requestLink(token),
+      expiresAt,
+      count: names.length,
+      sendTo: input.delivery === 'email' ? email : null,
+      firstName: person.firstName,
+      senderName: await myName(tx, ctx),
+    };
   });
-}
 
-class EmailNotSent extends Error {
-  constructor(
-    readonly requestId: string,
-    readonly link: string,
-  ) {
-    super('email not sent');
+  if (!saved.sendTo) {
+    return { id: saved.id, emailed: false, emailFailed: false, link: saved.link };
   }
+  const result = isEmailConfigured()
+    ? await sendEmail({
+        to: saved.sendTo,
+        fromName: `${saved.senderName} at ${ctx.tenant.name}`,
+        replyTo: ctx.email,
+        ...documentRequestEmail({
+          business: { name: ctx.tenant.name, color: ctx.tenant.primaryColor },
+          firstName: saved.firstName,
+          count: saved.count,
+          message: input.message,
+          link: saved.link,
+          expiresAt: saved.expiresAt,
+          timezone: ctx.tenant.timezone,
+        }),
+      })
+    : ({ sent: false, reason: 'not_configured' } as const);
+  if (!result.sent) {
+    return { id: saved.id, emailed: false, emailFailed: true, link: saved.link };
+  }
+  // The email is out; if recording that fails, the link still works and the sender is told it
+  // was sent, which is true. The flag only drives what the checklist shows.
+  await withRls(ctx, (tx) =>
+    tx.execute(sql`select app.mark_document_request_emailed(${saved.id}::uuid)`),
+  ).catch((error: unknown) => {
+    console.error('[documents] request email not recorded', {
+      name: error instanceof Error ? error.name : typeof error,
+    });
+  });
+  return { id: saved.id, emailed: true, emailFailed: false, link: null };
 }
 
 /** Closes a link at once. Files already sent through it stay. */

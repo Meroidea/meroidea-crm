@@ -18,11 +18,30 @@ export type UploadTarget = {
 /** A reason the browser can give before sending anything; the server checks again. */
 export const fileProblem = (file: File) => recordFileProblem(file.name, file.size);
 
-/** Sends one file through the two-step upload: ticket, bytes straight to storage, check. */
+export const UPLOAD_INTERRUPTED =
+  'The upload did not complete. Check your connection and try again.';
+
+/**
+ * Sends one file through the two-step upload: ticket, bytes straight to storage, check. Never
+ * throws: a dropped connection or a server action the network refused comes back as a reason,
+ * so the caller's busy state always ends.
+ */
 export async function sendFile(file: File, target: UploadTarget): Promise<string | null> {
   const problem = fileProblem(file);
   const extension = recordFileExtension(file.name);
   if (problem || !extension) return problem;
+  try {
+    return await sendChecked(file, extension, target);
+  } catch {
+    return UPLOAD_INTERRUPTED;
+  }
+}
+
+async function sendChecked(
+  file: File,
+  extension: NonNullable<ReturnType<typeof recordFileExtension>>,
+  target: UploadTarget,
+): Promise<string | null> {
   const ticket = await startDocumentUploadAction({
     ...target,
     fileName: file.name,
@@ -34,7 +53,7 @@ export async function sendFile(file: File, target: UploadTarget): Promise<string
     .uploadToSignedUrl(ticket.data.path, ticket.data.token, file, {
       contentType: RECORD_FILE_FORMATS[extension].mimeType,
     });
-  if (sent.error) return 'The upload did not complete. Try again.';
+  if (sent.error) return UPLOAD_INTERRUPTED;
   const saved = await finishDocumentUploadAction({
     ...target,
     fileName: file.name,

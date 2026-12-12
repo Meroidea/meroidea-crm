@@ -688,7 +688,7 @@ Overdue is computed (`status = 'open' and due_at < now()`), never stored.
 
 ---
 
-## 6. Documents 🟢 (milestone 10, migrations `0103`–`0108`, ADR-106)
+## 6. Documents 🟢 (milestone 10, migrations `0103`–`0109`, ADR-106)
 
 Files are kept in the private `documents` bucket under
 `{tenant_id}/contacts/{contact_id}/{uuid}.{ext}`, a path the server chooses. Every table below has
@@ -771,7 +771,7 @@ path under the contact's own folder; a restrictive policy keeps `document_reques
 the link's own code (`documents/public.ts`, privileged connection) writes a customer's file.
 Update (removing): `documents.delete`, on `deleted_at` and `deleted_by` only.
 
-### document_requests and document_request_items (customer upload links) 🟢 (migrations `0107`–`0108`)
+### document_requests and document_request_items (customer upload links) 🟢 (migrations `0107`–`0109`)
 ```sql
 document_requests:
 id, tenant_id,
@@ -780,7 +780,7 @@ opportunity_id  uuid              -- the opportunity it was sent from, if any
 token_hash      text not null unique   -- sha256 of the link's secret; never granted to sessions
 expires_at      timestamptz not null   -- 7, 14 or 30 days after sending
 message         text              -- shown to the customer; cleared on erasure
-emailed         boolean not null default false
+emailed         boolean not null default false  -- set only by app.mark_document_request_emailed
 last_upload_at, revoked_at, revoked_by
 created_by      uuid not null, created_at
 index (tenant_id, contact_id)
@@ -797,8 +797,12 @@ erased, and the opportunity it came from (if any) is open and not removed. Read:
 Insert: `documents.upload`, in the sender's own name, unrevoked and unused, created now; the whole
 row is granted because Drizzle writes `default` into columns it is not given (`0108`). Update:
 `revoked_at`, `revoked_by` only, by `documents.upload`, in their own name. Sessions are granted
-every column of `document_requests` for reading except `token_hash`. Items: read with
-`documents.view`, insert with `documents.upload`, no updates or deletes. Both have the
+every column of `document_requests` for reading except `token_hash`. A request is saved with
+`emailed` false and committed before the email goes out; `app.mark_document_request_emailed`
+(security definer, `documents.upload`, `0109`) then sets it, only on the caller's own unrevoked
+request. Items: read with `documents.view`; insert with `documents.upload`, only into the
+inserter's own unrevoked request and only for a requirement of that request's person (`0109`); no
+updates or deletes. Both have the
 `feature_switch` policy for `crm`. Merging people moves items onto the surviving requirement and
 the requests onto the kept person; erasing a person closes their links and clears the messages.
 
@@ -2622,7 +2626,7 @@ Defined in custom migrations; each calls a SQL function that inserts `notificati
 | `notify_tasks_due` | every 15 min | tasks with `remind_at` or `due_at` in the next 30 min → `task_due_soon` |
 | `notify_tasks_overdue` | hourly | open tasks past due → `task_overdue` (once per task per day) |
 | `notify_stale_opportunities` | hourly; acts for tenants where local time is 08:00 | open opps with `last_activity_at` older than stage/tenant threshold → owner |
-| `app.sweep_document_alerts` 🟢 (migration `0105`) | daily with the lead alerts (`/api/cron/lead-alerts`), and at most every 15 minutes while the business's people use the app | received or verified documents 60 days before expiry (`document_expiring`) and on expiry, within 30 days of the date (`document_expired`); pending or rejected ones past their due date, within 7 days (`document_overdue`). To the record's owner (the contact, else the item's or the opportunity's owner) when they hold `documents.view`, otherwise to everyone who verifies documents business-wide. One notice per requirement and date (dedupe key); emailed without names. Closed opportunities and items, deleted and erased contacts are skipped |
+| `app.sweep_document_alerts` 🟢 (migration `0105`) | daily with the lead alerts (`/api/cron/lead-alerts`), and at most every 15 minutes while the business's people use the app | received or verified documents 60 days before expiry (`document_expiring`) and on expiry, within 30 days of the date (`document_expired`); pending or rejected ones past their due date, within 7 days (`document_overdue`). To the record's owner (the contact, else the item's or the opportunity's owner) when they hold `documents.view`, otherwise to everyone who verifies documents business-wide. One notice per requirement and date (dedupe key); emailed without names. Closed opportunities, lost items (`0109`; won items are still chased, as on the Checklists page), deleted and erased contacts are skipped |
 | `removeAbandonedUploads` 🟢 (ADR-106) | daily, `/api/cron/document-uploads` (vercel.json) | removes objects in the `documents` bucket shaped like checklist uploads (`{tenant}/contacts/{contact}/{uuid}.{ext}`) that are older than 24 hours and named by no `documents` row, removed rows included: an upload whose finish step never ran. Reads `storage.objects` through the privileged connection (`documents/upload-sweep.ts`) |
 | `purge_soft_deleted` 🟡 | weekly | hard-delete rows soft-deleted > 90 days (and their files) |
 | `sla_sweep` 🟢 | every 5 min | `app.sla_sweep()` (ADR-069): sets `*_breached_at` on running targets past due, and notifies (`sla_at_risk`, `sla_breached`, dedupe key per ticket and target) the assignee, the policy's escalation person on a breach, or everyone with `tickets.manage` when nobody else applies. Scheduled by migration `0078` where `pg_cron` is available |

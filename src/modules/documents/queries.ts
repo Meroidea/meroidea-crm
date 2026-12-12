@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import {
@@ -314,7 +314,7 @@ async function readRequests(
     .select({
       requestId: documentRequestItems.requestId,
       typeName: documentTypes.name,
-      arrived: sql<boolean>`${documentRequirements.status} <> all (array['pending', 'rejected']::document_status[])`,
+      arrived: sql<boolean>`${documentRequirements.status} in ('received', 'verified')`,
     })
     .from(documentRequestItems)
     .innerJoin(
@@ -338,6 +338,9 @@ async function readRequests(
           documentRequestItems.requestId,
           rows.map((row) => row.id),
         ),
+        // A waived document is no longer asked for: the customer's page drops it, so it is
+        // neither waiting nor arrived.
+        ne(documentRequirements.status, 'waived'),
       ),
     )
     .orderBy(asc(documentTypes.position), asc(documentTypes.name));

@@ -41,10 +41,28 @@ const STATE_STYLE: Record<CustomerItemState, string> = {
   accepted: 'bg-primary/10 text-positive-text',
 };
 
+const MAX_FILES_AT_ONCE = 10;
+const INTERRUPTED = 'The upload did not complete. Check your connection and try again.';
+
+/** Never throws, so the row's busy state always ends; a dropped connection is a reason. */
 async function sendOne(token: string, requirementId: string, file: File, website: string) {
   const problem = recordFileProblem(file.name, file.size);
   const extension = recordFileExtension(file.name);
   if (problem || !extension) return problem;
+  try {
+    return await sendChecked(token, requirementId, file, extension, website);
+  } catch {
+    return INTERRUPTED;
+  }
+}
+
+async function sendChecked(
+  token: string,
+  requirementId: string,
+  file: File,
+  extension: NonNullable<ReturnType<typeof recordFileExtension>>,
+  website: string,
+): Promise<string | null> {
   const ticket = await startCustomerUploadAction({
     token,
     requirementId,
@@ -58,7 +76,7 @@ async function sendOne(token: string, requirementId: string, file: File, website
     .uploadToSignedUrl(ticket.data.path, ticket.data.token, file, {
       contentType: RECORD_FILE_FORMATS[extension].mimeType,
     });
-  if (sent.error) return 'The upload did not complete. Try again.';
+  if (sent.error) return INTERRUPTED;
   const saved = await finishCustomerUploadAction({
     token,
     requirementId,
@@ -73,9 +91,18 @@ function ItemRow({ token, item, honeypot }: { token: string; item: Item; honeypo
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [state, setState] = useState(item.state);
+  const [sentHere, setSentHere] = useState(false);
+  const [seenState, setSeenState] = useState(item.state);
   const [sent, setSent] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // The server's state wins as soon as it changes (after the refresh, or when the business
+  // later accepts or asks again); until then a file sent from here shows as received.
+  if (seenState !== item.state) {
+    setSeenState(item.state);
+    setSentHere(false);
+  }
+  const state: CustomerItemState =
+    sentHere && (item.state === 'needed' || item.state === 'again') ? 'received' : item.state;
 
   return (
     <li className="flex flex-col gap-2 border-b py-4 last:border-b-0">
@@ -114,17 +141,25 @@ function ItemRow({ token, item, honeypot }: { token: string; item: Item; honeypo
             className="sr-only"
             disabled={busy}
             onChange={async (event) => {
-              const files = [...(event.target.files ?? [])].slice(0, 10);
+              const chosen = [...(event.target.files ?? [])];
+              const files = chosen.slice(0, MAX_FILES_AT_ONCE);
               if (files.length === 0) return;
               setBusy(true);
               setError(null);
               const problems: string[] = [];
+              if (chosen.length > files.length) {
+                problems.push(
+                  `Only ${MAX_FILES_AT_ONCE} files can be sent at once; the other ${
+                    chosen.length - files.length
+                  } were not sent. Choose them again.`,
+                );
+              }
               for (const file of files) {
                 const problem = await sendOne(token, item.requirementId, file, honeypot());
                 if (problem) problems.push(`${file.name}: ${problem}`);
                 else {
                   setSent((current) => [...current, file.name]);
-                  setState('received');
+                  setSentHere(true);
                 }
               }
               setBusy(false);

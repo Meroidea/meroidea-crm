@@ -21,6 +21,7 @@ import {
   updateRequirement,
 } from '@/modules/documents/service';
 import type { Checklist } from '@/modules/documents/types';
+import { sweepTenant } from '@/modules/notifications/alerts';
 import { createItem } from '@/modules/opportunities/item-service';
 import { createItemSchema, createOpportunitySchema } from '@/modules/opportunities/schemas';
 import { createOpportunity } from '@/modules/opportunities/service';
@@ -695,5 +696,41 @@ describe('merging and erasing people', () => {
       sql`select notes from document_requirements where id = ${passport.id}`,
     )) as unknown as { notes: string | null }[];
     expect(requirement?.notes).toBeNull();
+  });
+});
+
+describe('reminders on items', () => {
+  it('chase a won item’s overdue document, but not a lost item’s', async () => {
+    const deal = await newCase(owner, 'Wren');
+    const add = (title: string) =>
+      createItem(
+        owner,
+        createItemSchema.parse({ opportunityId: deal.opportunityId, organizationId, title }),
+      );
+    const won = await add('Line won');
+    const lost = await add('Line lost');
+    const checklist = await getOpportunityChecklist(owner, deal.opportunityId);
+    const wonDoc = find(checklist, 'Order confirmation', won.id).id;
+    const lostDoc = find(checklist, 'Order confirmation', lost.id).id;
+    await adminDb().execute(sql`
+      update document_requirements set due_date =
+        (now() at time zone (select timezone from tenants where id = ${tenantId}))::date - 2
+      where id in (${wonDoc}, ${lostDoc})`);
+    await adminDb().execute(sql`
+      update opportunity_items set status = 'won' where id = ${won.id}`);
+    await adminDb().execute(sql`
+      update opportunity_items set status = 'lost',
+        lost_reason_id = (select id from lost_reasons where tenant_id = ${tenantId} limit 1)
+      where id = ${lost.id}`);
+
+    await sweepTenant(tenantId);
+
+    const rows = (await adminDb().execute(sql`
+      select dedupe_key from notifications
+      where tenant_id = ${tenantId} and type = 'document_overdue'`)) as unknown as {
+      dedupe_key: string;
+    }[];
+    expect(rows.some((row) => row.dedupe_key.includes(wonDoc))).toBe(true);
+    expect(rows.some((row) => row.dedupe_key.includes(lostDoc))).toBe(false);
   });
 });

@@ -473,4 +473,88 @@ describe('asking the customer for documents', () => {
     expect(identity.status).toBe('received');
     expect(identity.files.some((file) => file.byCustomer)).toBe(true);
   });
+  it('shows the link when the email cannot be sent, and the request still works', async () => {
+    const record = await newCase(mia, 'Nia', mail('rq-nia'));
+    // Email is not set up in tests, which is the same answer as a failed send.
+    const sent = await send(mia, record, [record.identity], { delivery: 'email' });
+    expect(sent).toMatchObject({ emailed: false, emailFailed: true });
+    const view = await getCustomerUploadView(tokenOf(sent.link));
+    expect(view!.items.map((item) => item.name)).toEqual(['Identity document']);
+    const [row] = (await adminDb().execute(
+      sql`select emailed from document_requests where id = ${sent.id}`,
+    )) as unknown as { emailed: boolean }[];
+    expect(row).toEqual({ emailed: false });
+    // A link asked for directly is not a failure.
+    expect((await send(mia, record, [record.agreement])).emailFailed).toBe(false);
+  });
+
+  it('lets only the sender mark their own request as emailed', async () => {
+    const record = await newCase(mia, 'Oli');
+    const sent = await send(mia, record, [record.identity]);
+    const mark = (ctx: TenantContext) =>
+      withRls(ctx, (tx) =>
+        tx.execute(sql`select app.mark_document_request_emailed(${sent.id}::uuid)`),
+      );
+    const emailed = async () =>
+      (
+        (await adminDb().execute(
+          sql`select emailed from document_requests where id = ${sent.id}`,
+        )) as unknown as { emailed: boolean }[]
+      )[0]!.emailed;
+
+    // Another member, and another business: nothing changes.
+    await mark(max);
+    await mark(other.ctx);
+    expect(await emailed()).toBe(false);
+    // Someone who may not send links at all is refused.
+    expect(await rejection(() => mark(viewer))).toMatch(/not allowed/);
+    // A withdrawn request stays as it was.
+    const withdrawn = await send(mia, record, [record.agreement]);
+    await revokeDocumentRequest(mia, { id: withdrawn.id, viaOpportunityId: null });
+    await withRls(mia, (tx) =>
+      tx.execute(sql`select app.mark_document_request_emailed(${withdrawn.id}::uuid)`),
+    );
+    const [closed] = (await adminDb().execute(
+      sql`select emailed from document_requests where id = ${withdrawn.id}`,
+    )) as unknown as { emailed: boolean }[];
+    expect(closed!.emailed).toBe(false);
+
+    await mark(mia);
+    expect(await emailed()).toBe(true);
+  });
+
+  it('never lets a session add another person’s document, or add to someone else’s request', async () => {
+    const record = await newCase(mia, 'Pia');
+    const stranger = await newCase(mia, 'Quinn');
+    const sent = await send(mia, record, [record.identity]);
+    const addItem = (ctx: TenantContext, requirementId: string) =>
+      rejection(() =>
+        withRls(ctx, (tx) =>
+          tx.execute(sql`
+            insert into document_request_items (tenant_id, request_id, requirement_id)
+            values (${tenantId}, ${sent.id}, ${requirementId})`),
+        ),
+      );
+    // Another person's document, into the sender's own request.
+    expect(await addItem(mia, stranger.identity)).toMatch(/row-level security/);
+    // The right person's document, but someone else's request.
+    expect(await addItem(owner, record.address)).toMatch(/row-level security/);
+    const view = await getCustomerUploadView(tokenOf(sent.link));
+    expect(view!.items.map((item) => item.name)).toEqual(['Identity document']);
+  });
+
+  it('neither counts nor lists a document that was waived after it was asked for', async () => {
+    const record = await newCase(owner, 'Rae');
+    await send(owner, record, [record.identity, record.agreement]);
+    await decideRequirement(owner, {
+      id: record.agreement,
+      status: 'waived',
+      reason: null,
+      viaOpportunityId: record.opportunityId,
+    });
+    const checklist = await getOpportunityChecklist(owner, record.opportunityId);
+    expect(checklist.requests[0]!.documents).toEqual([
+      { typeName: 'Identity document', arrived: false },
+    ]);
+  });
 });
