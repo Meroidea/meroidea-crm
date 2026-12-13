@@ -214,6 +214,31 @@ function MeroCharacter() {
             />
           </g>
         </g>
+        {/* Raised to wave: the arm lifts beside the head, palm open, and swings. */}
+        <g className="mc-wave-arm">
+          <path
+            d="M45.2 38 Q50.4 32 50.8 25.6"
+            fill="none"
+            stroke="var(--mc-suit-lo)"
+            strokeWidth="5.6"
+            strokeLinecap="round"
+          />
+          <ellipse cx="51" cy="22.6" rx="2.9" ry="3.3" fill="url(#mc-skin)" />
+          <ellipse
+            cx="48.5"
+            cy="23.9"
+            rx="1"
+            ry="1.7"
+            transform="rotate(-35 48.5 23.9)"
+            fill="url(#mc-skin)"
+          />
+          <path
+            d="M50 20.4 v1.6 M52 20.4 v1.6"
+            stroke="var(--mc-skin-lo)"
+            strokeWidth="0.5"
+            strokeLinecap="round"
+          />
+        </g>
       </g>
     </svg>
   );

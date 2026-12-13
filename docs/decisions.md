@@ -3564,7 +3564,8 @@ human cartoon rather than a robot, with lively movements, in the brand's colours
    - it arrives with a spring;
    - the character breathes, sways their head, blinks, and the curl on top springs;
    - their eyes follow the mouse a little, anywhere on the page;
-   - a 16-second routine runs on one clock: they wave with a grin, look left and right with raised
+   - a 16-second routine runs on one clock: they raise an arm beside their head and wave with a
+     grin (the resting hand hides meanwhile), look left and right with raised
      brows, wink and blush, then drum their fingers on the ledge;
    - on hover they peek up, raise their brows, grin, blush and wave, and the glass grows;
    - a press sends a ripple from where it was pressed;
