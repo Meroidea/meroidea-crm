@@ -10,6 +10,7 @@ import { PrivacyBlurToggle } from '@/components/layout/privacy-blur-toggle';
 import { UserMenu } from '@/components/layout/user-menu';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 import { AssistantDrawer } from '@/modules/ai/components/assistant-drawer';
 import { getMyName } from '@/modules/members/queries';
 import { sweepIfDue } from '@/modules/notifications/alerts';
@@ -21,6 +22,7 @@ import { getPlatformAdmin } from '@/server/platform';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const ctx = await requireTenantContext();
+  const showAssistant = hasPermission(ctx, 'ai.use') && isAiConfigured();
   const [platformAdmin, unread, name] = await Promise.all([
     getPlatformAdmin(),
     countUnread(ctx),
@@ -58,28 +60,38 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
                   Platform
                 </Link>
               )}
-              {hasPermission(ctx, 'ai.use') && isAiConfigured() && (
-                <AssistantDrawer
-                  // A new business means a new drawer: a conversation never follows a person
-                  // from one business into another (ADR-074).
-                  key={ctx.tenantId}
-                  contactLabel={ctx.tenant.labels.contact.singular}
-                  abilities={{
-                    invoices: hasPermission(ctx, 'invoices.manage'),
-                    rosters: hasPermission(ctx, 'rosters.manage'),
-                    contacts: hasPermission(ctx, 'contacts.view'),
-                    nextActions:
-                      hasPermission(ctx, 'opportunities.view') || hasPermission(ctx, 'tasks.view'),
-                    saveNotes: hasPermission(ctx, 'activities.create'),
-                  }}
-                />
-              )}
               <NotificationBell unread={unread} />
               <PrivacyBlurToggle />
               <UserMenu name={name} email={ctx.email} roleName={ctx.roleName} />
             </div>
           </header>
-          <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
+          {/* Room at the end of every page, so MeroAI's launcher never covers the last row; not
+              under a full-screen page (the document editor), which hides the launcher. */}
+          <main
+            className={cn(
+              'min-w-0 flex-1 p-4 md:p-6',
+              showAssistant &&
+                'pb-24 has-[>[data-full-screen]]:pb-4 md:pb-28 md:has-[>[data-full-screen]]:pb-6',
+            )}
+          >
+            {children}
+          </main>
+          {showAssistant && (
+            <AssistantDrawer
+              // A new business means a new drawer: a conversation never follows a person
+              // from one business into another (ADR-074).
+              key={ctx.tenantId}
+              contactLabel={ctx.tenant.labels.contact.singular}
+              abilities={{
+                invoices: hasPermission(ctx, 'invoices.manage'),
+                rosters: hasPermission(ctx, 'rosters.manage'),
+                contacts: hasPermission(ctx, 'contacts.view'),
+                nextActions:
+                  hasPermission(ctx, 'opportunities.view') || hasPermission(ctx, 'tasks.view'),
+                saveNotes: hasPermission(ctx, 'activities.create'),
+              }}
+            />
+          )}
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>

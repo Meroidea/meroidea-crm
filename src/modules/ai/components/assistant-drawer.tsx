@@ -21,6 +21,7 @@ import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES } from '../attachments';
 import { MAX_HISTORY, MAX_PROMPT_LENGTH } from '../schemas';
 import type { AssistantArtifact } from '../types';
 import { ArtifactCard } from './artifact-cards';
+import { MeroAiLauncher } from './meroai-launcher';
 
 /** Shown while a request runs; mounted per request, so its clock starts at zero each time. */
 function Working() {
@@ -57,6 +58,9 @@ export type AssistantAbilities = {
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const CONTACT_PAGE = new RegExp(`^/contacts/(${UUID})`, 'i');
 const OPPORTUNITY_PAGE = new RegExp(`^/opportunities/(${UUID})`, 'i');
+const FULL_SCREEN_PAGE = new RegExp(`^/documents/${UUID}/edit`, 'i');
+/** With Ctrl (⌘ on a Mac), opens and closes MeroAI from anywhere. */
+const SHORTCUT = '.';
 
 /** The record on screen, so "this contact" means something. Ids only ever leave the page. */
 function pageContext(pathname: string): { contactId?: string; opportunityId?: string } {
@@ -67,7 +71,8 @@ function pageContext(pathname: string): { contactId?: string; opportunityId?: st
 }
 
 /**
- * The AI assistant as a slide-over from the header (ADR-074). It asks, shows a preview card, and
+ * The AI assistant (ADR-074), opened from a floating launcher at the bottom left of every page
+ * (ADR-107) as a slide-over. It asks, shows a preview card, and
  * the person approves or discards. Conversations live only in this panel: nothing is stored, and
  * closing the browser tab forgets them.
  */
@@ -80,7 +85,17 @@ export function AssistantDrawer({
 }) {
   const pathname = usePathname();
   const context = pageContext(pathname);
-  const [open, setOpen] = useState(false);
+  // The document editor fills the screen and keeps its own controls in that corner.
+  const hidden = FULL_SCREEN_PAGE.test(pathname);
+  const [open, setOpenState] = useState(false);
+  // An answer that arrived while the panel was closed, shown as a dot on the launcher.
+  const [unseen, setUnseen] = useState(false);
+  const openRef = useRef(false);
+  const setOpen = (next: boolean) => {
+    openRef.current = next;
+    setOpenState(next);
+    if (next) setUnseen(false);
+  };
   const [messages, setMessages] = useState<Message[]>([]);
   const [prompt, setPrompt] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -94,6 +109,17 @@ export function AssistantDrawer({
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, pending]);
+
+  useEffect(() => {
+    if (hidden) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== SHORTCUT || !(event.metaKey || event.ctrlKey) || event.altKey) return;
+      event.preventDefault();
+      setOpen(!openRef.current);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [hidden]);
 
   const send = (text: string, attachment: File | null = file) => {
     const trimmed = text.trim();
@@ -145,6 +171,7 @@ export function AssistantDrawer({
               failed: true,
             },
       ]);
+      if (!openRef.current) setUnseen(true);
     });
   };
 
@@ -205,16 +232,16 @@ export function AssistantDrawer({
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button
-          variant="ghost"
-          aria-label="MeroAI"
-          title="MeroAI"
-          className="meroai-chip h-10 rounded-full px-3"
-        >
-          <MeroOrb size={30} state={pending ? 'thinking' : 'idle'} />
-        </Button>
-      </SheetTrigger>
+      {!hidden && (
+        <SheetTrigger asChild>
+          <MeroAiLauncher
+            state={pending ? 'thinking' : 'idle'}
+            attention={unseen}
+            open={open}
+            shortcut={SHORTCUT}
+          />
+        </SheetTrigger>
+      )}
       <SheetContent
         side="right"
         className="meroai-surface gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
