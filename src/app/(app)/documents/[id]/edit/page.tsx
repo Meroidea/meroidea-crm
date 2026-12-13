@@ -30,7 +30,7 @@ export default async function EditDocumentPage({ params }: PageProps<'/documents
 
   return (
     // Fills the space under the app's header: the editor needs a fixed height to lay itself out.
-    <div className="-m-4 flex h-[calc(100svh-3.5rem)] flex-col md:-m-6">
+    <div data-full-screen className="-m-4 flex h-[calc(100svh-3.5rem)] flex-col md:-m-6">
       <div className="flex items-center gap-3 border-b bg-card px-4 py-2">
         <Link
           href={`/documents/${document.id}`}
