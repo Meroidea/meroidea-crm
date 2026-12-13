@@ -71,7 +71,7 @@ function pageContext(pathname: string): { contactId?: string; opportunityId?: st
 }
 
 /**
- * The AI assistant (ADR-074), opened from a floating launcher at the bottom left of every page
+ * The AI assistant (ADR-074), opened from a floating launcher at the bottom right of every page
  * (ADR-107) as a slide-over. It asks, shows a preview card, and
  * the person approves or discards. Conversations live only in this panel: nothing is stored, and
  * closing the browser tab forgets them.

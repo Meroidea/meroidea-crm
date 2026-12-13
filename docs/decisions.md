@@ -2549,7 +2549,7 @@ should feel minimal and deliberate, not like generated filler.
 - The header trigger is a `.meroai-chip`, a quiet raised pill in the ink tokens: a fine border, a
   soft top highlight and a small shadow. It lifts a pixel on hover and settles when pressed, so
   the mark reads as a button. Other marks sit in cards and stay plain. (Superseded by ADR-107:
-  the trigger is now a floating launcher at the bottom left.)
+  the trigger is now a floating launcher at the bottom right.)
 
 **Consequences.**
 - The word is readable for most of each loop, and the dots come round every seven seconds.
@@ -3530,11 +3530,12 @@ document library (ADR-030) is a different thing: company files, not a person's r
 **Not done.** Reminding the customer automatically when a link is about to expire; a customer
 portal that shows their documents back to them (it would need its own sign-in).
 
-## ADR-107 — MeroAI opens from a character launcher at the bottom left
+## ADR-107 — MeroAI opens from a character launcher at the bottom right
 
 **Status.** Accepted (2026-12-13). Moves the trigger of ADR-074's assistant out of the header and
 replaces ADR-086's `.meroai-chip`. The mark itself (ADR-086), with its dots that turn into the
-word, is unchanged and stays in MeroAI's ink. The character and the glass around it use the
+word, is unchanged and still monochrome. On the launcher it is drawn in white ink (`--meroai-ink`
+set to white) so it reads on the brand's indigo. The character and the glass around it use the
 brand's colours, an exception to ADR-086's monochrome rule that the owner asked for. Everything
 else MeroAI shows stays monochrome.
 
@@ -3546,50 +3547,60 @@ pointer that taps it so people know it can be pressed. They then asked for the c
 human cartoon rather than a robot, with lively movements, in the brand's colours. Finally they
 pointed to a soft 3D cartoon boy in a light-blue polo as the look to follow. That picture is a
 watermarked stock image, so it is not used. The character is an original drawing in the same
-style.
+style. Last, they asked for a smaller circle in the brand's colours, a thinner ledge, no loose
+strand of hair, a character that interacts with people, and the launcher on the right, beside the
+scroll bar.
 
 **Decision.**
 1. *Where.* `MeroAiLauncher` (`src/modules/ai/components/meroai-launcher.tsx`) is the drawer's
-   `SheetTrigger`. It is fixed at the bottom left, beside the sidebar, and follows it when it
-   folds to icons. On a phone, where the sidebar is a drawer, it sits in the corner, above the
-   iPhone home bar. It is on every page of the app for people with `ai.use` when AI is set up. It
-   steps aside while the panel is open, and focus returns to it when the panel closes. The panel
-   is the same slide-over from the right, with the same conversation rules.
-2. *Look.* A frosted glass circle (backdrop blur, white gradients, a specular shine, a faint sky
-   tint and soft indigo shadows) with **no border**. Inside it is the character over the MeroAI
-   mark at a small size. The character is an original cartoon person in shaded SVG, drawn in a
-   soft 3D style. They have a swept brown quiff, thick brows, big eyes with whites and hazel irises,
-   a button nose, coral cheeks and an open, toothy smile. They wear a sky-blue polo with a collar
-   and rest their hands on a periwinkle and indigo ledge. The shirt, ledge, cheeks and thought dots
-   are CSS variables (`--mc-*`) set from the theme's brand colours (`--primary`, `--chart-2`…`5`).
-   Skin, hair and eyes are the character's own. Keyboard focus draws an outline outside the glass in
-   `--ring`, never a border on it.
+   `SheetTrigger`. It is fixed at the bottom right, beside the scroll bar, above the iPhone home
+   bar, on every page of the app for people with `ai.use` when AI is set up. It steps aside while
+   the panel is open, and focus returns to it when the panel closes. The panel is the same
+   slide-over from the right, with the same conversation rules.
+2. *Look.* A glass circle (4.25rem, 4.75rem from 640px) in the brand's colours: periwinkle to
+   indigo, frosted with a backdrop blur, a specular shine and a sky glow at the bottom, with **no
+   border**. Inside it is the character over the MeroAI mark in white. The character is an
+   original cartoon person in shaded SVG, drawn in a soft 3D style. They have swept brown hair,
+   thick brows, big eyes with whites and hazel irises, a button nose, coral cheeks and an open,
+   toothy smile. They wear a sky-blue polo with a collar and lean on a thin, light ledge. The
+   shirt, ledge, cheeks and thought dots are CSS variables (`--mc-*`) set from the theme's brand
+   colours (`--primary`, `--chart-2`…`5`). Skin, hair and eyes are the character's own. Keyboard
+   focus draws an outline outside the glass in `--ring`, never a border on it.
 3. *Motion*, all stopped under `prefers-reduced-motion`:
    - it arrives with a spring;
-   - the character breathes, sways their head and blinks, and the quiff bounces;
-   - their irises follow the mouse inside the whites of their eyes, anywhere on the page;
+   - the character breathes, sways their head and blinks;
    - a 16-second routine runs on one clock: they raise an arm beside their head and wave with a
      grin (the resting hand hides meanwhile), look left and right with raised
      brows, wink and blush, then open both arms wide, palms up, in welcome;
-   - on hover they peek up, raise their brows, grin, blush and wave, and the glass grows;
+   - on hover they peek up, raise their brows, grin, blush and wave, the glass grows, and a small
+     bubble says something: a greeting for the time of day, then lines such as "Need a hand?" in
+     turn;
    - a press sends a ripple from where it was pressed;
    - while MeroAI works they tilt their head, look up with one brow raised and lips pursed, drum
      their fingers, and dots rise in the brand's colours while the mark spins;
    - when an answer arrives with the panel closed they hop, grin and wave, and a coral dot waits
      until it is opened.
-4. *Tapping hint.* Every eight seconds a small pointer comes in, presses the glass beside the
+4. *Interaction.* The character responds to the person at the screen (mouse only; skipped under
+   reduced motion except dozing, which then shows without moving):
+   - their head turns (up to 7°) and their irises move towards the mouse anywhere on the page;
+   - within 170px of the launcher they brighten up: brows raised, a grin, blushing cheeks;
+   - they glance up or down the way the page scrolls, then look back at the mouse;
+   - after 30 seconds without a mouse move, key, touch, wheel or scroll they doze off (eyes shut,
+     head nodding, z's drifting up), and the next sign of life wakes them with a jump and wide
+     eyes. They never doze while MeroAI is working, an answer waits or the panel is open.
+5. *Tapping hint.* Every eight seconds a small pointer comes in, presses the glass beside the
    character and leaves. The glass dips, and the character rises with wide eyes at the same moment. The hint
    stops for good once the person has opened MeroAI on that browser (`localStorage`, no personal
    data), and hides while the pointer is over the launcher.
-5. *Hello.* The first time on a browser, a small bubble shows typing dots, then "Hi, I'm MeroAI.
+6. *Hello.* The first time on a browser, a small bubble shows typing dots, then "Hi, I'm MeroAI.
    Ask me anything about your work." with the shortcut. It goes after nine seconds or when
    dismissed. It is counted as seen only once it has appeared.
-6. *Shortcut.* Ctrl+. (⌘. on a Mac) opens and closes MeroAI from anywhere. The launcher's title
+7. *Shortcut.* Ctrl+. (⌘. on a Mac) opens and closes MeroAI from anywhere. The launcher's title
    and `aria-keyshortcuts` say so.
-7. *Room.* Pages get extra space at the bottom so the launcher never covers their last row. The
+8. *Room.* Pages get extra space at the bottom so the launcher never covers their last row. The
    full-screen document editor (`data-full-screen`) hides the launcher and gets no extra space.
-   Next.js's development badge stays bottom left. On a desktop it sits over the sidebar, clear of
-   the launcher. Moved to the bottom right, it covered dialog buttons in the browser tests.
+   Next.js's development badge stays bottom left, clear of the launcher. Moved to the bottom
+   right, it covered dialog buttons in the browser tests.
 
 **Consequences.**
 - No new dependency. The character is SVG moved by CSS, rather than a 3D library, which would
@@ -3598,5 +3609,5 @@ style.
 - Nothing above the glass may set `opacity`, `filter`, `mask` or `will-change` on it. Any of these
   makes a backdrop root, and the glass stops blurring the page. That is why the entrance animation
   fills backwards only.
-- A page with its own control in the bottom-left corner must leave room for the launcher, or hide
-  it as the document editor does.
+- A page with its own control in the bottom-right corner must leave room for the launcher, or
+  hide it as the document editor does.
