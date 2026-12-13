@@ -3549,7 +3549,9 @@ pointed to a soft 3D cartoon boy in a light-blue polo as the look to follow. Tha
 watermarked stock image, so it is not used. The character is an original drawing in the same
 style. Last, they asked for a smaller circle in the brand's colours, a thinner ledge, no loose
 strand of hair, a character that interacts with people, and the launcher on the right, beside the
-scroll bar.
+scroll bar. When the circle still read as too big and the launcher as not inventive enough, the
+character moved out of the circle: the circle became a small "portal" that holds only the word,
+and the character climbs out of it.
 
 **Decision.**
 1. *Where.* `MeroAiLauncher` (`src/modules/ai/components/meroai-launcher.tsx`) is the drawer's
@@ -3557,24 +3559,28 @@ scroll bar.
    bar, on every page of the app for people with `ai.use` when AI is set up. It steps aside while
    the panel is open, and focus returns to it when the panel closes. The panel is the same
    slide-over from the right, with the same conversation rules.
-2. *Look.* A glass circle (4.25rem, 4.75rem from 640px) in the brand's colours: periwinkle to
+2. *Look.* A glass circle (3.5rem, 3.75rem from 640px) in the brand's colours: periwinkle to
    indigo, frosted with a backdrop blur, a specular shine and a sky glow at the bottom, with **no
-   border**. Inside it is the character over the MeroAI mark in white. The character is an
+   border**. Inside it is only the MeroAI mark in white. The character climbs out of the circle:
+   their head and shoulders stand above it and their hands grip its rim. A CSS mask the size of
+   the circle hides whatever of them is inside it, so they can sink into it and pop back out
+   (the "portal"). The character is an
    original cartoon person in shaded SVG, drawn in a soft 3D style. They have swept brown hair,
    thick brows, big eyes with whites and hazel irises, a button nose, coral cheeks and an open,
-   toothy smile. They wear a sky-blue polo with a collar and lean on a thin, light ledge. The
-   shirt, ledge, cheeks and thought dots are CSS variables (`--mc-*`) set from the theme's brand
+   toothy smile. They wear a sky-blue polo with a collar. The shirt, cheeks and thought dots are CSS variables (`--mc-*`) set from the theme's brand
    colours (`--primary`, `--chart-2`…`5`). Skin, hair and eyes are the character's own. Keyboard
    focus draws an outline outside the glass in `--ring`, never a border on it.
 3. *Motion*, all stopped under `prefers-reduced-motion`:
    - it arrives with a spring;
    - the character breathes, sways their head and blinks;
    - a 16-second routine runs on one clock: they raise an arm beside their head and wave with a
-     grin (the resting hand hides meanwhile), look left and right with raised
-     brows, wink and blush, then open both arms wide, palms up, in welcome;
-   - on hover they peek up, raise their brows, grin, blush and wave, the glass grows, and a small
-     bubble says something: a greeting for the time of day, then lines such as "Need a hand?" in
-     turn;
+     grin (the resting hand hides meanwhile), duck down into the circle and pop back out with wide
+     eyes (peekaboo), look left and right with raised brows, wink and blush, then open both arms
+     wide, palms up, in welcome;
+   - on hover they climb further out, raise their brows, grin, blush and wave, the launcher grows,
+     and a small bubble beside their face says something: a greeting for the time of day, then
+     lines such as "Need a hand?" in turn;
+   - when the panel opens they dive into the circle, and come back out when it closes;
    - a press sends a ripple from where it was pressed;
    - while MeroAI works they tilt their head, look up with one brow raised and lips pursed, drum
      their fingers, and dots rise in the brand's colours while the mark spins;
@@ -3583,11 +3589,12 @@ scroll bar.
 4. *Interaction.* The character responds to the person at the screen (mouse only; skipped under
    reduced motion except dozing, which then shows without moving):
    - their head turns (up to 7°) and their irises move towards the mouse anywhere on the page;
-   - within 170px of the launcher they brighten up: brows raised, a grin, blushing cheeks;
+   - within 170px of the launcher they rise a little and brighten up: brows raised, a grin,
+     blushing cheeks;
    - they glance up or down the way the page scrolls, then look back at the mouse;
-   - after 30 seconds without a mouse move, key, touch, wheel or scroll they doze off (eyes shut,
-     head nodding, z's drifting up), and the next sign of life wakes them with a jump and wide
-     eyes. They never doze while MeroAI is working, an answer waits or the panel is open.
+   - after 30 seconds without a mouse move, key, touch, wheel or scroll they doze off, slumping
+     onto the rim (eyes shut, head nodding, z's drifting up), and the next sign of life wakes them
+     with a jump and wide eyes. They never doze while MeroAI is working, an answer waits or the panel is open.
 5. *Tapping hint.* Every eight seconds a small pointer comes in, presses the glass beside the
    character and leaves. The glass dips, and the character rises with wide eyes at the same moment. The hint
    stops for good once the person has opened MeroAI on that browser (`localStorage`, no personal
@@ -3606,7 +3613,10 @@ scroll bar.
 - No new dependency. The character is SVG moved by CSS, rather than a 3D library, which would
   be a new runtime dependency and far more weight for a button. Its depth comes from gradients,
   highlights and shadows.
-- Nothing above the glass may set `opacity`, `filter`, `mask` or `will-change` on it. Any of these
+- The peekaboo pauses while the character is hovered, near the mouse, thinking, asleep or
+  showing an answer, so it never interrupts those reactions.
+- The mask sits on the character, never on the glass or the button. Nothing above the glass may
+  set `opacity`, `filter`, `mask` or `will-change` on it. Any of these
   makes a backdrop root, and the glass stops blurring the page. That is why the entrance animation
   fills backwards only.
 - A page with its own control in the bottom-right corner must leave room for the launcher, or

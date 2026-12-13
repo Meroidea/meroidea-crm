@@ -445,11 +445,13 @@
   }
 }
 
-/* MeroAI's launcher (ADR-107): a cartoon person leaning on a ledge over the MeroAI word, in a
-   borderless glass circle in the brand's colours at the bottom right. They breathe, sway, blink and
-   run a 16-second routine (wave, look around, wink, open their arms). They react to the person at
-   the screen: head and eyes follow the mouse, they brighten up as it comes near, glance the way the
-   page scrolls, chat on hover, and doze off when nobody is there. A small pointer taps the circle
+/* MeroAI's launcher (ADR-107): a small glass circle in the brand's colours at the bottom right,
+   holding the MeroAI word, with a cartoon person climbing out of it, gripping its rim. The circle is
+   a portal: whatever of them is inside it is hidden, so they can duck in and pop back out. They
+   breathe, sway, blink and run a 16-second routine (wave, peekaboo, look around, wink, open their
+   arms). They react to the person at the screen: head and eyes follow the mouse, they lean out as it
+   comes near, glance the way the page scrolls, climb out and chat on hover, slump onto the rim and
+   doze when nobody is there, and dive in when the panel opens. A small pointer taps the circle
    until MeroAI has been opened once. Everything stops under `prefers-reduced-motion`. */
 @keyframes meroai-launcher-in {
   from {
@@ -495,8 +497,41 @@
   }
 }
 
-/* The 16-second routine, one clock for every part: a wave and a grin (0-20%), a look left and
-   right with raised brows (28-53%), a wink (57-67%), then arms open wide in welcome (72-91%). */
+/* The 16-second routine, one clock for every part: a wave and a grin (0-20%), peekaboo (27-40%:
+   they duck into the circle and pop back out wide-eyed) and a look left and right (41-53%), a wink
+   (57-67%), then arms open wide in welcome (72-91%). */
+@keyframes mc-life-peek {
+  0%,
+  26%,
+  41%,
+  100% {
+    translate: 0 0;
+  }
+  28% {
+    translate: 0 -2px;
+  }
+  31%,
+  35.5% {
+    translate: 0 50px;
+  }
+  38.5% {
+    translate: 0 -4px;
+  }
+}
+
+@keyframes mc-life-pop-eyes {
+  0%,
+  37%,
+  44%,
+  100% {
+    scale: 1;
+  }
+  39%,
+  42% {
+    scale: 1.28;
+  }
+}
+
 /* The wave: the resting hand lowers out of sight as the raised arm swings up, waves and drops. */
 @keyframes mc-life-raise {
   0%,
@@ -540,17 +575,17 @@
 
 @keyframes mc-life-gaze {
   0%,
-  28%,
-  53%,
+  40%,
+  54%,
   100% {
     translate: 0 0;
   }
-  31%,
-  38% {
+  42%,
+  46% {
     translate: -0.9px 0.15px;
   }
-  42%,
-  49% {
+  48.5%,
+  52% {
     translate: 0.9px -0.2px;
   }
 }
@@ -844,29 +879,29 @@
   0%,
   48% {
     opacity: 0;
-    translate: calc(var(--meroai-size) * 0.86) calc(var(--meroai-size) * 0.92);
+    translate: calc(var(--meroai-size) * 0.95 - 0.53rem) calc(var(--meroai-size) * 0.9);
     scale: 1;
   }
   56% {
     opacity: 1;
-    translate: calc(var(--meroai-size) * 0.86) calc(var(--meroai-size) * 0.92);
+    translate: calc(var(--meroai-size) * 0.95 - 0.53rem) calc(var(--meroai-size) * 0.9);
   }
   66% {
-    translate: calc(var(--meroai-size) * 0.64) calc(var(--meroai-size) * 0.4);
+    translate: calc(var(--meroai-size) * 0.66 - 0.53rem) calc(var(--meroai-size) * 0.58);
     scale: 1;
   }
   69% {
     scale: 0.8;
   }
   73% {
-    translate: calc(var(--meroai-size) * 0.64) calc(var(--meroai-size) * 0.4);
+    translate: calc(var(--meroai-size) * 0.66 - 0.53rem) calc(var(--meroai-size) * 0.58);
     scale: 1;
     opacity: 1;
   }
   84%,
   100% {
     opacity: 0;
-    translate: calc(var(--meroai-size) * 0.9) calc(var(--meroai-size) * 1);
+    translate: calc(var(--meroai-size) * 1 - 0.53rem) calc(var(--meroai-size) * 0.95);
     scale: 1;
   }
 }
@@ -982,6 +1017,7 @@
 @layer components {
   /* Bottom right of the page, beside the scroll bar, above the iPhone home bar. */
   .meroai-dock {
+    --meroai-size: 3.5rem;
     position: fixed;
     right: 1rem;
     bottom: max(1rem, env(safe-area-inset-bottom));
@@ -998,6 +1034,11 @@
   .meroai-dock > * {
     pointer-events: auto;
   }
+  @media (min-width: 640px) {
+    .meroai-dock {
+      --meroai-size: 3.75rem;
+    }
+  }
   @media (min-width: 768px) {
     .meroai-dock {
       right: 1.5rem;
@@ -1012,14 +1053,18 @@
   .meroai-dock[data-open] > * {
     pointer-events: none;
   }
+  /* The character dives into the circle as the panel opens. */
+  .meroai-dock[data-open] .mc-peek {
+    animation: none;
+    translate: 0 50px;
+  }
 
   .meroai-launcher {
-    --meroai-size: 4.25rem;
     /* On the brand's indigo the MeroAI mark is drawn in white ink: the same monochrome mark,
        inverted so it reads. */
     --meroai-ink: #ffffff;
-    /* The character's colours: a sky-blue polo, a light ledge, coral cheeks and light thought dots
-       on the theme's brand colours; skin, hair and eyes are the character's own. */
+    /* The character's colours: a sky-blue polo, coral cheeks and light thought dots from the theme's
+       brand colours; skin, hair and eyes are the character's own. */
     --mc-skin-hi: #ffe6d4;
     --mc-skin: #f4c4a0;
     --mc-skin-lo: #d6926b;
@@ -1031,9 +1076,6 @@
     --mc-shirt-hi: color-mix(in srgb, var(--chart-2) 40%, #ffffff);
     --mc-shirt: var(--chart-2);
     --mc-shirt-lo: var(--chart-3);
-    --mc-ledge-hi: #ffffff;
-    --mc-ledge: color-mix(in srgb, var(--chart-2) 45%, #ffffff);
-    --mc-ledge-lo: var(--chart-2);
     --mc-cheek: var(--chart-5);
     --mc-dot-1: var(--chart-2);
     --mc-dot-2: color-mix(in srgb, var(--chart-2) 40%, #ffffff);
@@ -1049,14 +1091,10 @@
     cursor: pointer;
     outline: none;
     -webkit-tap-highlight-color: transparent;
+    transition: scale 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
     /* Backwards fill only: a finished opacity animation that stays in effect makes this a backdrop
        root, and the glass below would stop blurring the page behind it. */
     animation: meroai-launcher-in 760ms cubic-bezier(0.34, 1.56, 0.64, 1) 350ms backwards;
-  }
-  @media (min-width: 640px) {
-    .meroai-launcher {
-      --meroai-size: 4.75rem;
-    }
   }
 
   /* Glass in the brand's colours: periwinkle to indigo, frosted and lit from the top left, with no
@@ -1106,16 +1144,19 @@
     );
     pointer-events: none;
   }
+  .meroai-launcher:hover,
+  .meroai-launcher:focus-visible {
+    scale: 1.06;
+  }
   .meroai-launcher:hover .meroai-glass,
   .meroai-launcher:focus-visible .meroai-glass {
-    scale: 1.06;
     box-shadow:
       inset 0 1px 1px rgb(255 255 255 / 0.4),
       inset 0 -6px 14px -6px color-mix(in srgb, var(--primary) 70%, #0d0b26),
       0 5px 12px -4px color-mix(in srgb, var(--primary) 50%, transparent),
       0 22px 40px -16px color-mix(in srgb, var(--primary) 80%, transparent);
   }
-  .meroai-launcher:active .meroai-glass {
+  .meroai-launcher:active {
     scale: 0.94;
   }
   /* Keyboard focus only: an outline outside the glass, never a border on it. */
@@ -1124,21 +1165,35 @@
     outline-offset: 4px;
   }
 
-  .meroai-figure {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0;
-    margin-top: -0.25rem;
-  }
-  .meroai-figure .mc {
-    width: calc(var(--meroai-size) * 0.7);
+  /* The character stands in the circle, gripping its rim (the rim is at y = 43 in the drawing,
+     51 units below the top of its box, which is 66 units tall and 64 wide). A mask hides whatever
+     of them is inside the circle, keeping a thin band at the rim so the hands rest on it. */
+  .meroai-launcher > .mc {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--meroai-size) * -0.733);
+    width: calc(var(--meroai-size) * 0.92);
     height: auto;
     overflow: visible;
-    filter: drop-shadow(0 2px 2px rgb(13 11 38 / 0.3));
+    translate: -50% 0;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 2px rgb(13 11 38 / 0.25));
+    -webkit-mask-image: radial-gradient(
+      circle at 50% calc(var(--meroai-size) * 1.233),
+      transparent calc(var(--meroai-size) / 2 - 3px),
+      #000 calc(var(--meroai-size) / 2 - 2.5px)
+    );
+    mask-image: radial-gradient(
+      circle at 50% calc(var(--meroai-size) * 1.233),
+      transparent calc(var(--meroai-size) / 2 - 3px),
+      #000 calc(var(--meroai-size) / 2 - 2.5px)
+    );
+  }
+  .mc-peek {
+    transition: translate 240ms cubic-bezier(0.55, 0, 1, 0.45);
   }
 
-  /* The character's parts, each moving about its own joint. */
+  /* The character's parts, each moving about its own joint. */ /* The character's parts, each moving about its own joint. */
   .mc-breathe {
     animation: mc-breathe 1.7s ease-in-out infinite alternate;
   }
@@ -1214,6 +1269,8 @@
     transform-origin: 43.4px 35.6px;
   }
   /* The routine: every part on the same 16-second clock. */
+  .mc-peek,
+  .mc-eyes,
   .mc-arm,
   .mc-wave-arm,
   .mc-gaze,
@@ -1228,6 +1285,12 @@
     animation-delay: 1.2s;
     animation-iteration-count: infinite;
     animation-timing-function: ease-in-out;
+  }
+  .mc-peek {
+    animation-name: mc-life-peek;
+  }
+  .mc-eyes {
+    animation-name: mc-life-pop-eyes;
   }
   .mc-arm {
     animation-name: mc-life-lower;
@@ -1263,7 +1326,13 @@
   /* Hover: they peek up, brows raised, grin, blush and wave; the curl bounces. */
   .meroai-launcher:hover .mc-rise,
   .meroai-launcher:focus-visible .mc-rise {
-    translate: 0 -3px;
+    translate: 0 -5px;
+  }
+  /* Busy, hovered, near or asleep: no peekaboo. */
+  .meroai-launcher:is(:hover, :focus-visible) :is(.mc-peek, .mc-eyes),
+  .meroai-dock:is([data-mood='thinking'], [data-asleep], [data-near]) :is(.mc-peek, .mc-eyes),
+  .meroai-launcher[data-attention] :is(.mc-peek, .mc-eyes) {
+    animation: none;
   }
   .meroai-launcher:is(:hover, :focus-visible) :is(.mc-grin, .mc-smile, .mc-brows, .mc-cheeks) {
     animation: none;
@@ -1366,6 +1435,9 @@
   .meroai-dock[data-near]:not([data-mood='thinking']) .mc-cheeks {
     opacity: 0.85;
   }
+  .meroai-dock[data-near] .mc-rise {
+    translate: 0 -2px;
+  }
 
   /* Nobody there for a while: eyes shut, head nodding, mouth a little open, z's drifting up. */
   .meroai-dock[data-asleep]
@@ -1389,6 +1461,9 @@
   }
   .meroai-dock[data-asleep] .mc-head {
     animation: mc-doze 3.6s ease-in-out infinite;
+  }
+  .meroai-dock[data-asleep] .mc-rise {
+    translate: 0 7px;
   }
   .meroai-dock[data-asleep] :is(.mc-smile, .mc-grin, .mc-wave-arm) {
     opacity: 0;
@@ -1421,11 +1496,11 @@
     translate: 0 -1.4px;
   }
 
-  /* What they say on hover, in a small bubble above the launcher. */
+  /* What they say on hover, in a small bubble beside their face. */
   .meroai-say {
     position: absolute;
-    right: 0;
-    bottom: calc(100% + 0.6rem);
+    right: calc(50% + var(--meroai-size) * 0.3);
+    bottom: calc(100% + var(--meroai-size) * 0.1);
     padding: 0.45rem 0.75rem;
     border-radius: 0.9rem 0.9rem 0.25rem 0.9rem;
     background: var(--primary);
@@ -1442,8 +1517,8 @@
 
   .meroai-launcher-dot {
     position: absolute;
-    top: 6%;
-    right: 6%;
+    top: 18%;
+    right: -4%;
     width: 0.8rem;
     height: 0.8rem;
     border-radius: 9999px;
@@ -1530,6 +1605,7 @@
     font-size: 0.8125rem;
     line-height: 1.4;
     box-shadow: 0 18px 40px -20px color-mix(in srgb, var(--primary) 45%, transparent);
+    margin-bottom: calc(var(--meroai-size) * 0.55);
     transform-origin: bottom right;
     animation: meroai-greeting-in 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
@@ -1610,9 +1686,9 @@
       animation: none !important;
       transition: none !important;
     }
-    .meroai-launcher:hover .meroai-glass,
-    .meroai-launcher:active .meroai-glass,
-    .meroai-launcher:focus-visible .meroai-glass,
+    .meroai-launcher:hover,
+    .meroai-launcher:active,
+    .meroai-launcher:focus-visible,
     .meroai-launcher:hover .mc-rise,
     .meroai-launcher:focus-visible .mc-rise {
       scale: none;
