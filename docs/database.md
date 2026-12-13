@@ -628,14 +628,16 @@ for a colleague) but not as already read or emailed; only `read_at` is updatable
 
 ### activities
 Built in `0007` without `opportunity_item_id`, `outcome` values free text; the system types used so far are
-`stage_changed | owner_changed | created | task_completed | imported`.
+`stage_changed | owner_changed | created | task_completed | imported | document` (`document`,
+migration `0104`: a checklist file uploaded, or a requirement verified, rejected, waived or reopened;
+the subject names the document type, never the file).
 Immutable-ish history (edit allowed to author within 24h; always audited).
 ```sql
 id, tenant_id,
 type             activity_type not null
   -- interactions: call | email | meeting | message | note
-  -- system:       stage_changed | owner_changed | created | document_uploaded |
-  --               document_verified | task_completed | imported | merged
+  -- system:       stage_changed | owner_changed | created | document |
+  --               task_completed | imported | merged
 channel          text          -- for type=message: 'whatsapp' | 'viber' | 'messenger' | 'sms' …
 direction        activity_direction   -- inbound | outbound; null for notes/system
 subject          text
@@ -686,42 +688,62 @@ Overdue is computed (`status = 'open' and due_at < now()`), never stored.
 
 ---
 
-## 6. Documents 🟢
+## 6. Documents 🟢 (milestone 10, migrations `0103`–`0109`, ADR-106)
+
+Files are kept in the private `documents` bucket under
+`{tenant_id}/contacts/{contact_id}/{uuid}.{ext}`, a path the server chooses. Every table below has
+the `tenant_isolation` policy and the restrictive `feature_switch` policy for `crm`.
 
 ### document_types
 ```sql
-id, tenant_id, name text not null, description text,
+id, tenant_id, name text not null,         -- 1..120 characters
+description  text                           -- ≤ 500
 level        document_level not null default 'contact'
-             -- contact:     once per person, reused by every application (passport, transcripts, English test)
-             -- opportunity: once per case (service agreement, GS statement, financial documents)
-             -- item:        once per application (offer letter, CoE, acceptance form)
-pipeline_id  uuid          -- null = applies to all pipelines
-is_required  boolean not null default false   -- auto-added to checklist on new opportunity
-is_sensitive boolean not null default true    -- download requires documents.download
+             -- contact:     collected once per person and reused by every opportunity
+             -- opportunity: once per opportunity (a signed agreement)
+             -- item:        once per item (an order confirmation)
+pipeline_id  uuid          -- an opportunity pipeline; null = every pipeline
+is_required  boolean not null default false   -- added to the checklist automatically
+is_sensitive boolean not null default true    -- download needs documents.download
 position int, is_active boolean default true,
 created_at, updated_at
 unique (tenant_id, name)
 ```
+Read: anyone in the business. Insert/update: `settings.manage`, on the listed columns only. A
+type's level cannot change once a checklist uses it (`CONFLICT`); names are unique ignoring case.
 
 ### document_requirements (the checklist)
 ```sql
 id, tenant_id, document_type_id,
 contact_id          uuid not null
 opportunity_id      uuid          -- set for opportunity- and item-level types
-opportunity_item_id uuid          -- set for item-level types
+opportunity_item_id uuid          -- set for item-level types (check: needs opportunity_id)
 status       document_status not null default 'pending'  -- pending | received | verified | rejected | waived
-expires_on   date                 -- passports, English tests, visas expire
+expires_on   date
 due_date     date
-notes        text
-verified_by  uuid, verified_at timestamptz
+notes        text                 -- ≤ 2000
+rejection_reason text             -- set exactly when status = 'rejected' (check)
+verified_by  uuid, verified_at timestamptz   -- who decided (verified, rejected or waived) and when
+created_by, updated_by uuid,
 created_at, updated_at
 unique (tenant_id, document_type_id, contact_id, opportunity_id, opportunity_item_id) nulls not distinct
+index (tenant_id, contact_id) ; index (tenant_id, opportunity_id) ; index (tenant_id, expires_on)
 ```
-The checklist shown on an application = its item-level requirements + its case's
-opportunity-level requirements + the student's contact-level requirements. A passport verified
-once is verified for every application.
-Upload linked to a requirement moves it `pending → received`. `verified`/`rejected` need
-`documents.verify`.
+The checklist on an opportunity is its contact's contact-level requirements, plus its own
+opportunity-level ones, plus those of its live items. A contact-level document verified once
+counts on every opportunity of that contact.
+
+Trigger `app.document_requirements_guard()` (before insert or update):
+- the level of the row must match its type, and an item must belong to its opportunity;
+- a signed-in person moving the status to or from `verified`, `rejected` or `waived` needs
+  `documents.verify` (so inserting a decided row is refused too);
+- `verified` needs a live file;
+- it clears `rejection_reason` unless the status is `rejected`, and stamps `verified_by` /
+  `verified_at` on a decision (clearing them when the row returns to pending or received).
+
+Read: `documents.view`. Insert: `documents.upload`. Update: `documents.upload` or
+`documents.verify`, on `status`, `expires_on`, `due_date`, `notes`, `rejection_reason`,
+`updated_by` only.
 
 ### documents (files)
 ```sql
@@ -731,15 +753,99 @@ opportunity_id  uuid
 opportunity_item_id uuid
 requirement_id  uuid
 document_type_id uuid
-file_name       text not null     -- original name, display only
-storage_path    text not null unique   -- '{tenant_id}/contacts/{contact_id}/{uuid}' — server-generated
-mime_type       text not null
-size_bytes      bigint not null
+file_name       text not null     -- original name, display only, ≤ 255
+storage_path    text not null unique   -- server-generated, see above
+mime_type       text not null     -- pdf, jpeg, png, webp, heic, docx (check)
+size_bytes      bigint not null   -- 1 .. 15 MB (check)
 sha256          text
-uploaded_by     uuid not null
-created_at, deleted_at
+uploaded_by     uuid              -- null only for a customer's upload through a link (`0107`)
+document_request_id uuid          -- fk (tenant_id, document_request_id) -> document_requests
+created_at, deleted_at, deleted_by   -- both set or both null
+check (uploaded_by is not null or document_request_id is not null)
 index (tenant_id, contact_id) ; index (tenant_id, opportunity_id) ; index (requirement_id)
 ```
+Trigger `app.documents_guard()`: a file linked to a requirement must belong to the same contact
+and type; a removed file cannot be brought back, and `deleted_by` is stamped by the database.
+Read: `documents.view`. Insert: `documents.upload`, `uploaded_by = auth.uid()`, not deleted, and a
+path under the contact's own folder; a restrictive policy keeps `document_request_id` null, so only
+the link's own code (`documents/public.ts`, privileged connection) writes a customer's file.
+Update (removing): `documents.delete`, on `deleted_at` and `deleted_by` only.
+
+### document_requests and document_request_items (customer upload links) 🟢 (migrations `0107`–`0109`)
+```sql
+document_requests:
+id, tenant_id,
+contact_id      uuid not null     -- fk (tenant_id, contact_id) -> contacts
+opportunity_id  uuid              -- the opportunity it was sent from, if any
+token_hash      text not null unique   -- sha256 of the link's secret; never granted to sessions
+expires_at      timestamptz not null   -- 7, 14 or 30 days after sending
+message         text              -- shown to the customer; cleared on erasure
+emailed         boolean not null default false  -- set only by app.mark_document_request_emailed
+last_upload_at, revoked_at, revoked_by
+created_by      uuid not null, created_at
+index (tenant_id, contact_id)
+
+document_request_items:
+id, tenant_id,
+request_id      uuid not null     -- fk (tenant_id, request_id) -> document_requests
+requirement_id  uuid not null     -- fk (tenant_id, requirement_id) -> document_requirements
+unique (tenant_id, request_id, requirement_id) ; index (tenant_id, requirement_id)
+```
+A link a customer uses to upload requested documents without an account (ADR-106 §16). It is live
+while not revoked or expired, the business is open with `crm` on, the person is not removed or
+erased, and the opportunity it came from (if any) is open and not removed. Read: `documents.view`.
+Insert: `documents.upload`, in the sender's own name, unrevoked and unused, created now; the whole
+row is granted because Drizzle writes `default` into columns it is not given (`0108`). Update:
+`revoked_at`, `revoked_by` only, by `documents.upload`, in their own name. Sessions are granted
+every column of `document_requests` for reading except `token_hash`. A request is saved with
+`emailed` false and committed before the email goes out; `app.mark_document_request_emailed`
+(security definer, `documents.upload`, `0109`) then sets it, only on the caller's own unrevoked
+request. Items: read with `documents.view`; insert with `documents.upload`, only into the
+inserter's own unrevoked request and only for a requirement of that request's person (`0109`); no
+updates or deletes. Both have the
+`feature_switch` policy for `crm`. Merging people moves items onto the surviving requirement and
+the requests onto the kept person; erasing a person closes their links and clears the messages.
+
+### pipeline_stage_documents (stage gates) 🟢 (migration `0106`)
+```sql
+id, tenant_id,
+stage_id          uuid not null   -- fk (tenant_id, stage_id) -> pipeline_stages, on delete cascade
+document_type_id  uuid not null   -- fk (tenant_id, document_type_id) -> document_types
+created_at
+unique (tenant_id, stage_id, document_type_id) ; index (tenant_id, document_type_id)
+```
+The documents an opportunity must have verified or waived before it enters the stage, checked
+with the stage's required fields on every forward move and when an opportunity is opened in a
+later stage. Contact-level types are looked for on the opportunity's person (so one verified on
+another opportunity counts), opportunity-level ones on the opportunity, item-level ones on each
+live item that is not lost. Only on opportunity stages, never a lost stage or a pipeline's first
+stage (records start there), and the type must be active and meant for that pipeline or every
+pipeline (`crm-config/service.ts saveStageRules`). A gated type counts as needed on that
+pipeline's checklists. Read: anyone in the business. Insert and delete: `settings.manage`; no
+updates. `tenant_isolation`-style read policy plus the `feature_switch` policy for `crm`.
+
+### Functions
+- `app.ensure_document_checklist(opportunity)` (security definer): adds the active types that
+  match the opportunity's pipeline and are required or gate one of its stages, at all three
+  levels, skipping any already there.
+  Called when an opportunity or an item is created, so people without `documents.upload` can
+  still open them.
+- Checklists across records (`/checklists`): `documents/worklist-queries.ts` reads
+  `document_requirements` with the record scope described in ADR-106 §14, by the
+  `(tenant_id, expires_on)` index and the contact and opportunity indexes; keyset by a text sort
+  key and the id.
+- `app.stage_documents_missing(opportunity, stage)` (security definer, `0106`): the gated types
+  not yet verified or waived for that opportunity, with the item title for item-level ones and the
+  current status. Definer so someone who may move an opportunity but not see documents learns what
+  blocks the move (names and statuses only). Called only by server code after its scope check;
+  the `app` schema is not exposed over the API.
+- `app.merge_contact_documents(keep, drop)` (`contacts.merge`): when both contacts have the same
+  contact-level type, the better decision survives (verified, then waived, received, rejected,
+  pending), the other row's files move to it, and the other row goes; then every requirement and
+  file moves to the kept contact.
+- `app.erase_contact_documents(contact)` (`contacts.anonymize`): clears notes and rejection
+  reasons, deletes the files' rows and returns their storage paths, which are removed from the
+  bucket after the erasure commits.
 
 ---
 
@@ -2382,12 +2488,14 @@ to `audit.view`). The viewer is `/audit` (`src/modules/audit`).
 | Rule | Where |
 |---|---|
 | Stage change: close current `stage_history` row, open a new one, set `stage_entered_at`, sync `status`/`closed_at`, log `stage_changed` activity, audit. Moving to `lost` requires a lost reason. Moving out of won/lost reopens. | `opportunities/service.ts moveStage()` |
+| Document gate (ADR-106): moving forward into a stage, or opening an opportunity in a stage other than its pipeline's first, needs that stage's documents verified or waived; the error names each one and its status. Moving back is never gated. | `opportunities/service.ts performMove()` / `openOpportunity()`, `documents/service.ts assertStageDocuments()` |
 | Stage must belong to the opportunity's pipeline. Changing pipeline requires choosing a stage in the new pipeline. | same |
 | Item stage change: same history/activity/audit pattern, the activity on the parent's timeline. Item stages carry no gates of their own. If the new stage has `advances_parent_to_stage_id` and the parent is `open` in an earlier stage of that pipeline, the parent moves there in the same transaction, through the parent stage's own gates (required fields, checklist, approval), recorded as the person who moved the item. A gate that is not met leaves the parent where it is and says why; a stage needing approval becomes a request. Never moves the parent backwards (ADR-058). | `opportunities/item-service.ts moveItemStage()`, `service.ts advanceFromItem()` |
 | `expected_revenue`: what was entered, else `base_amount × revenue_rate / 100`, rounded half up to the cent in integer arithmetic. | `opportunities/item-revenue.ts` |
 | An opportunity that has items can be marked **won** only once one of them is won; one with no items is unaffected. (Not built: offering to withdraw open items when the opportunity is lost.) | `moveStage()` / `performMove()` |
 | Source of type `partner` ⇒ `partner_id` required. | opportunity/contact Zod + service |
-| New opportunity: create opportunity-level `document_requirements` from required types; ensure contact-level ones exist (don't duplicate). New item: create item-level ones. | `create()` / `createItem()` |
+| New opportunity or item: add the required types' `document_requirements` at every level, never duplicating (`app.ensure_document_checklist`). Late-required types are added from the checklist's "Add them". | `openOpportunity()` / `createItem()`, `documents/service.ts` |
+| Upload: ticket for a server-chosen path, then the finish step checks the path, size and leading bytes, deletes refused objects, and moves the requirement to `received`. Verifying needs a live file; rejecting needs a reason; removing the last file of a verified requirement needs `documents.verify` and returns it to pending. Every download writes an audit row; sensitive types need `documents.download`. | `documents/service.ts` |
 | Owner change: audit + `owner_changed` activity + notification to new owner. | `assignOwner()` |
 | Duplicate check: `email_normalized` or `phone_e164` exact match ⇒ strong duplicate; `similarity(full_name) > 0.6` and same DOB ⇒ possible. Returns match + owner **name only** (via the `security definer` function `app.find_contact_duplicates`) so a consultant learns "already owned by Sarah" without seeing the record; the record id is added only when the viewer's `contacts.view` scope covers it. Create returns `DUPLICATE` until the user confirms ("create anyway"), which is noted in the audit context. | `contacts/duplicates.ts` |
 | Interaction activity ⇒ bump `last_activity_at` on contact + opportunity. | `activities/service.ts` |
@@ -2518,7 +2626,8 @@ Defined in custom migrations; each calls a SQL function that inserts `notificati
 | `notify_tasks_due` | every 15 min | tasks with `remind_at` or `due_at` in the next 30 min → `task_due_soon` |
 | `notify_tasks_overdue` | hourly | open tasks past due → `task_overdue` (once per task per day) |
 | `notify_stale_opportunities` | hourly; acts for tenants where local time is 08:00 | open opps with `last_activity_at` older than stage/tenant threshold → owner |
-| `notify_expiring_documents` | hourly; tenants at local 08:00 | requirements with `expires_on` within 60 days (passports, English tests, visas) → owner |
+| `app.sweep_document_alerts` 🟢 (migration `0105`) | daily with the lead alerts (`/api/cron/lead-alerts`), and at most every 15 minutes while the business's people use the app | received or verified documents 60 days before expiry (`document_expiring`) and on expiry, within 30 days of the date (`document_expired`); pending or rejected ones past their due date, within 7 days (`document_overdue`). To the record's owner (the contact, else the item's or the opportunity's owner) when they hold `documents.view`, otherwise to everyone who verifies documents business-wide. One notice per requirement and date (dedupe key); emailed without names. Closed opportunities, lost items (`0109`; won items are still chased, as on the Checklists page), deleted and erased contacts are skipped |
+| `removeAbandonedUploads` 🟢 (ADR-106) | daily, `/api/cron/document-uploads` (vercel.json) | removes objects in the `documents` bucket shaped like checklist uploads (`{tenant}/contacts/{contact}/{uuid}.{ext}`) that are older than 24 hours and named by no `documents` row, removed rows included: an upload whose finish step never ran. Reads `storage.objects` through the privileged connection (`documents/upload-sweep.ts`) |
 | `purge_soft_deleted` 🟡 | weekly | hard-delete rows soft-deleted > 90 days (and their files) |
 | `sla_sweep` 🟢 | every 5 min | `app.sla_sweep()` (ADR-069): sets `*_breached_at` on running targets past due, and notifies (`sla_at_risk`, `sla_breached`, dedupe key per ticket and target) the assignee, the policy's escalation person on a breach, or everyone with `tickets.manage` when nobody else applies. Scheduled by migration `0078` where `pg_cron` is available |
 

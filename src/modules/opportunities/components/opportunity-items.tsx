@@ -200,7 +200,7 @@ function ItemForm({
       <Field
         name="item-reference"
         label="Their reference"
-        hint="Their own number for it, e.g. an application or student ID."
+        hint="Their own number for it, e.g. an order, case or application number."
         error={errors.externalReference?.message}
       >
         <Input

@@ -1,4 +1,5 @@
 import {
+  FileCheck2,
   ArrowRightLeft,
   BookOpen,
   CheckCircle2,
@@ -46,6 +47,7 @@ const ICONS: Record<string, LucideIcon> = {
   merged: GitMerge,
   approval: ShieldCheck,
   enquiry: Inbox,
+  document: FileCheck2,
   field_changed: Pencil,
   conversation: MessagesSquare,
   kb_viewed: BookOpen,

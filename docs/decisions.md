@@ -3409,3 +3409,122 @@ compensation payments.
 **Not done.** Industry classifications and multiple rates within one state; lodging with insurers;
 confirmed definitions for Victoria, Queensland, Western Australia, South Australia, Tasmania, the ACT
 and the NT, to be added as data once read from the schemes.
+
+## ADR-106 — Record documents: checklists on contacts, opportunities and items
+
+**Context.** Milestone 10. A business collects documents from the people it serves: some once per
+person (an identity document), some once per opportunity (a signed agreement), some once per item
+(an order confirmation). Staff need to see what is missing, decide whether what arrived is
+acceptable, and know when something expires, without asking the same person twice for the same
+document. These are personal files, so who may see, download and judge them matters. The shared
+document library (ADR-030) is a different thing: company files, not a person's records.
+
+**Decision.**
+1. *Three tables* (`document_types`, `document_requirements`, `documents`, migration `0103`). A type
+   has a level (contact, opportunity, item), an optional pipeline, and flags for required and
+   sensitive. A requirement is one line of a checklist, unique per type and record (`nulls not
+   distinct`). A file belongs to a contact always, and to a requirement when it was uploaded for one.
+2. *Verified once, counted everywhere.* Contact-level requirements hang off the contact, so every
+   opportunity of that contact shows the same row with the same decision. An opportunity's
+   checklist is the union of its contact's rows, its own, and its live items'.
+3. *Checklists fill themselves.* `app.ensure_document_checklist` (security definer) runs when an
+   opportunity or item is created and adds the required, active types that match the pipeline,
+   never duplicating. A type made required later is offered on each checklist ("Add them") rather
+   than written into every record at once.
+4. *Who sees what.* Row access needs `documents.view`, uploads `documents.upload`, decisions
+   `documents.verify`, removing `documents.delete`, all also behind the `crm` feature switch.
+   Record scope follows the record the person reached the checklist through: a contact-level
+   document is reachable through any opportunity of that contact the person can see
+   (`viaOpportunityId`, checked to belong to the same contact), or through the contact itself.
+   Outside scope the answer is `NOT_FOUND`. As elsewhere, RLS enforces the permission and the
+   service enforces own/team scope.
+5. *Decisions are guarded in the database too.* A trigger refuses a signed-in person a change to
+   or from verified, rejected or waived without `documents.verify`, refuses verifying a requirement
+   without a live file, requires a reason exactly when rejected, and stamps who decided and when.
+   Column grants keep sessions to the status, dates, notes and reason.
+6. *Uploads* follow the library's pattern: a one-time ticket for a server-chosen path under the
+   contact's folder, the browser sends the file to storage, and the finish step checks the path, the
+   size (≤ 15 MB) and the leading bytes for pdf, jpeg, png, webp, heic or docx, records a SHA-256,
+   and deletes anything refused or any object whose database write failed. An upload moves its
+   requirement to received.
+7. *Downloads* are 60-second signed links, each one audited. Types are sensitive by default;
+   downloading a sensitive type's file, or a file with no type, needs `documents.download`.
+8. *Expiry* is a date on the requirement, not the file, because that is what a person checks
+   against; the checklist warns 60 days ahead and marks expired rows.
+9. *Merging and erasing a contact* carry documents through definer functions: on merge the better
+   decision of two duplicate contact-level rows survives and its files are kept; on erasure the
+   rows go and the stored files are removed after the transaction commits.
+10. *Timeline.* Uploads and decisions are `document` activities naming the type, never the file.
+11. *Reminders* (migration `0105`). `app.sweep_document_alerts` runs beside the lead alerts, from the
+    daily scheduled job and while people use the app. A document received or verified is flagged once
+    60 days before it expires and once when it expires; a pending or rejected one once when its due
+    date passes. Only recent dates count (30 days after expiry, 7 after the due date), so switching
+    it on never floods anyone with old dates. The notice goes to the record's owner when they may
+    see documents; with nobody to tell, to everyone who verifies documents across the business. A
+    new date is a new dedupe key, so the next document is reminded about in its turn. Emails say
+    only that a document needs attention.
+12. *Documents as a stage gate* (migration `0106`). A stage can name document types to verify or
+    waive before an opportunity enters it, in a link table with composite keys rather than an array
+    on the stage, so a gate can only point at this business's stages and types. The check sits with
+    the stage's required fields: on every forward move, and when an opportunity is opened in a
+    later stage, where a person's documents verified on another opportunity already count. Moving
+    back is never gated. Not on a pipeline's first stage (records start there before anything is
+    collected), a lost stage (losing needs only a reason) or item stages (items carry no gates of
+    their own, ADR-058); an item-level type on an opportunity stage is checked on each live item
+    that is not lost. A gated type is needed on that pipeline's checklists, so it is there from the
+    start, and each one says which stage needs it. The check is a definer function, so a person who
+    may move the opportunity but not see documents still learns what blocks it, by name and status
+    only. Saving stage rules without the gate field leaves the gate as it was.
+13. *Uploads never finished.* A browser can send a file with its ticket and never call the finish
+    step, or the finish step can fail to delete a refused file. Such an object is unreachable but
+    still personal data, so a daily scheduled job removes objects shaped like checklist uploads
+    that are a day old and named by no document row (rows of removed files keep their objects). It
+    reads storage's own table through the privileged connection, as deleting a business does, and
+    is the only documents code that uses it.
+14. *Checklists across records* (`/checklists`, `documents/worklist-queries.ts`). A worklist, not a
+    chart, so it lives beside the records and needs `documents.view`, not `reports.view`. Five lists:
+    overdue, to collect (pending or rejected), to verify (received), expiring within 60 days and
+    expired, with counts and a document type filter, 50 a page by keyset. A person's own documents
+    show when the person is in the viewer's contact scope or has an opportunity in their
+    opportunity scope, the same rule as the checklist; the others follow their opportunity. Closed
+    opportunities, lost items and removed or erased people are left out, as in the reminders. No
+    export yet: a list of people's documents leaving the system would need its own permission and
+    audit.
+15. *Several files at once* (`documents/bulk-match.ts`, `components/bulk-upload.tsx`). Up to 20
+    files are chosen together and each is matched to a checklist item from its file name: most of
+    the document type's words must appear in the name, with filler such as "scan" or "copy"
+    ignored, and the item's title, then an item still waiting for its file, breaking a tie. Two
+    equal fits, or none, leave the file under other files. The match is only a suggestion the
+    person checks and can change before anything is sent; nothing new on the server, as every
+    file goes through the one-file ticket, content check and audit, three at a time. A file that
+    fails stays listed with the reason.
+
+16. *Asking the customer* (`documents/request-service.ts`, `documents/public.ts`, `/upload/<link>`).
+    Staff with `documents.upload` choose open checklist items (pending or rejected) on a record
+    they can see and send a link, by email when the person has an address and email is set up,
+    otherwise shown once to copy. The link's secret is 32 random bytes; only its sha256 is stored,
+    never granted to sessions. The link only takes files: its page lists the items asked for with
+    a plain state (needed, send again, received, accepted) and never shows a file, file name,
+    note, rejection reason or the person's name. So, unlike a signing link, it has no emailed code:
+    a leaked link can at worst add files that staff still verify, and staff, who can already
+    upload, gain nothing by seeing it, which is why it may be shown to them to pass on by message.
+    Customer files go through the same path shape, size and content checks, guards and abandoned
+    upload sweep as staff ones; they are written by `documents/public.ts` through the privileged
+    connection (the link is the credential), with `uploaded_by` null, the request's id, a
+    `customer_link` audit row and an activity. The sender is notified, by email for the first file
+    only. Limits: 60 files per link and 60 per sender address an hour; a honeypot field. A link
+    closes when withdrawn, after 7, 14 or 30 days, when its opportunity closes, when the CRM is
+    switched off or the business closes, and when the person is erased. Merging people keeps it
+    working. The request is committed before its email is sent, never inside the transaction:
+    sending can take seconds, and a timeout after delivery would roll the request back and leave
+    the customer a dead link. If sending fails the link is shown to the sender with that reason,
+    and the row is marked emailed only after a send succeeds (`0109`).
+17. *Review fixes* (migration `0109`). The reminders now skip lost items only, not won ones, as the
+    Checklists page and the stage gates do (closed opportunities are still skipped). A request's
+    progress counts only received and verified documents and leaves out waived ones. A session
+    may add items only to its own unrevoked request, for that request's person. Uploads that lose
+    their connection end with a reason instead of staying "Uploading…", and the customer is told
+    when more than 10 files were chosen at once.
+
+**Not done.** Reminding the customer automatically when a link is about to expire; a customer
+portal that shows their documents back to them (it would need its own sign-in).

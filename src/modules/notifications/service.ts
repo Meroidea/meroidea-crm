@@ -32,6 +32,10 @@ export const NOTIFICATION_EMAIL: Record<string, string> = {
   conversation_assigned: 'A customer conversation has been assigned to you',
   sla_at_risk: 'A ticket is close to missing its response target',
   sla_breached: 'A ticket has missed its response target',
+  document_expiring: 'A document is due to expire soon',
+  document_expired: 'A document has expired',
+  document_overdue: 'A requested document is overdue',
+  document_uploaded: 'A customer uploaded a document',
 };
 
 export type NoticeInput = {

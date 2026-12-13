@@ -18,7 +18,7 @@ import type { ReactNode } from 'react';
 import { Avatar } from '@/components/data/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { daysBetween } from '@/lib/dates';
+import { daysBetween, zonedToday } from '@/lib/dates';
 import { AppError } from '@/lib/errors';
 import { formatCalendarDate, formatDate, formatMoney } from '@/lib/format';
 import { canAccess } from '@/lib/permissions/scope';
@@ -36,6 +36,9 @@ import { OpportunityItems } from '@/modules/opportunities/components/opportunity
 import { listItemsForOpportunity } from '@/modules/opportunities/item-queries';
 import { formatDateTime } from '@/lib/format';
 import { getCustomFields } from '@/modules/custom-fields/queries';
+import { DocumentChecklist } from '@/modules/documents/components/document-checklist';
+import { checklistPermissions } from '@/modules/documents/permissions';
+import { getOpportunityChecklist } from '@/modules/documents/queries';
 import { displayCustomValue } from '@/modules/custom-fields/validation';
 import { readCrmSettings } from '@/modules/leads/settings';
 import {
@@ -82,17 +85,28 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
       notFound();
     throw error;
   });
-  const [pipeline, timeline, tasks, members, customFields, items, itemPipeline, itemFields] =
-    await Promise.all([
-      getPipelineConfig(ctx, opportunity.pipelineId),
-      getTimeline(ctx, { opportunityId: id }),
-      listTasksFor(ctx, { opportunityId: id }),
-      listActiveMembers(ctx),
-      getCustomFields(ctx, 'opportunity'),
-      listItemsForOpportunity(ctx, id),
-      getItemPipelineFor(ctx, opportunity.pipelineId),
-      getCustomFields(ctx, 'opportunity_item'),
-    ]);
+  const canSeeDocuments = hasPermission(ctx, 'documents.view');
+  const [
+    pipeline,
+    timeline,
+    tasks,
+    members,
+    customFields,
+    items,
+    itemPipeline,
+    itemFields,
+    checklist,
+  ] = await Promise.all([
+    getPipelineConfig(ctx, opportunity.pipelineId),
+    getTimeline(ctx, { opportunityId: id }),
+    listTasksFor(ctx, { opportunityId: id }),
+    listActiveMembers(ctx),
+    getCustomFields(ctx, 'opportunity'),
+    listItemsForOpportunity(ctx, id),
+    getItemPipelineFor(ctx, opportunity.pipelineId),
+    getCustomFields(ctx, 'opportunity_item'),
+    canSeeDocuments ? getOpportunityChecklist(ctx, id) : null,
+  ]);
 
   const labels = ctx.tenant.labels;
   const canEdit =
@@ -263,6 +277,27 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
                   canAssign={canEdit && itemOwners.length > 1}
                   canViewRevenue={opportunity.canViewRevenue}
                   canConfigure={hasPermission(ctx, 'settings.manage')}
+                />
+              </CardContent>
+            </Card>
+          )}
+          {checklist && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Documents</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <DocumentChecklist
+                  checklist={checklist}
+                  record={{ opportunityId: opportunity.id }}
+                  names={{
+                    contact: labels.contact.singular,
+                    opportunity: labels.opportunity.singular,
+                    item: labels.opportunityItem.singular,
+                  }}
+                  can={checklistPermissions(ctx)}
+                  today={zonedToday(ctx.tenant.timezone)}
+                  timezone={ctx.tenant.timezone}
                 />
               </CardContent>
             </Card>

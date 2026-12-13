@@ -10,6 +10,10 @@
     {
       "path": "/api/cron/email-bin",
       "schedule": "10 17 * * *"
+    },
+    {
+      "path": "/api/cron/document-uploads",
+      "schedule": "25 16 * * *"
     }
   ]
 }

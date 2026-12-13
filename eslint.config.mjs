@@ -46,6 +46,9 @@ const eslintConfig = defineConfig([
       // A signer's link for a signature request: no session; the link's hash (plus an emailed code
       // when asked for) is the credential, and only that signer and request are touched (ADR-094).
       'src/modules/esign/public.ts',
+      // A customer's upload link for requested documents: no session; the link's hash is the
+      // credential, and it only takes files for that request's own checklist items (ADR-106).
+      'src/modules/documents/public.ts',
       // Their login, created right after that link's acceptance is committed (ADR-048).
       'src/modules/access/hire-login.ts',
       // A job's public apply page: no session, the job's unguessable address is the credential.
@@ -76,6 +79,9 @@ const eslintConfig = defineConfig([
       'src/modules/social/webhooks.ts',
       // The daily Bin sweep, run only by the scheduler's route (ADR-093).
       'src/modules/social/bin-sweep.ts',
+      // The daily removal of checklist uploads never finished, run only by the scheduler's
+      // route; it reads storage's own table and touches only unreferenced objects (ADR-106).
+      'src/modules/documents/upload-sweep.ts',
       // Re-sealing account tokens onto a new key with the payroll numbers (ADR-040, ADR-064).
       'src/modules/social/key-rotation.ts',
       // The public help portal: no session; starts from the business's slug, reads published

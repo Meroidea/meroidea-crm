@@ -44,7 +44,7 @@ const TEXT_CONDITIONS = [
   ['industries', 'Industries', 'Hospitality, Retail'],
   ['companySizes', 'Company sizes', '1–10, 11–50'],
   ['languages', 'Languages', 'English, Nepali'],
-  ['interests', 'Interested in', 'Visa, Study'],
+  ['interests', 'Interested in', 'Delivery, Consultation'],
 ] as const;
 
 const split = (value: string) =>

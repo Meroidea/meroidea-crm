@@ -547,7 +547,7 @@ export function WebFormBuilder({
                     <Input
                       id="wf-q-label"
                       maxLength={60}
-                      placeholder="Which visa are you interested in?"
+                      placeholder="Which service are you interested in?"
                       value={question.label}
                       onChange={(e) => setQuestion((q) => ({ ...q, label: e.target.value }))}
                     />
@@ -576,9 +576,7 @@ export function WebFormBuilder({
                       <Textarea
                         id="wf-q-choices"
                         rows={4}
-                        placeholder={
-                          'Student visa (500)\nGraduate visa (485)\nSkilled visa (189/190/491)'
-                        }
+                        placeholder={'Consultation\nDelivery\nOngoing service'}
                         value={question.choices}
                         onChange={(e) => setQuestion((q) => ({ ...q, choices: e.target.value }))}
                       />

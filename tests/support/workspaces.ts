@@ -140,6 +140,14 @@ export async function destroyWorkspace(tenantId: string, userIds: string[]): Pro
     'sign_requests',
     'library_document_versions',
     'library_documents',
+    // Record documents point at contacts, opportunities, items and memberships (milestone 10);
+    // stage gates at stages and document types (ADR-106).
+    'pipeline_stage_documents',
+    'documents',
+    'document_request_items',
+    'document_requests',
+    'document_requirements',
+    'document_types',
     'payslips',
     'invoice_lines',
     'invoices',

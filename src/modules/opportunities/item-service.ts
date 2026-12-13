@@ -9,6 +9,7 @@ import { assertCanAccess, canAccess } from '@/lib/permissions/scope';
 import { recordSystemActivity } from '@/modules/activities/service';
 import { loadCustomFields } from '@/modules/custom-fields/queries';
 import { cleanCustomFields } from '@/modules/custom-fields/validation';
+import { ensureChecklist } from '@/modules/documents/service';
 import { deliverEmails, type PendingEmail } from '@/modules/notifications/service';
 import { loadItemPipelineFor, loadPipelineConfig, type Stage } from '@/modules/pipelines/queries';
 import { audit } from '@/server/audit';
@@ -224,6 +225,7 @@ export async function createItem(ctx: TenantContext, input: CreateItemInput): Pr
       entityId: created.id,
       context: { opportunityId: parent.id },
     });
+    await ensureChecklist(tx, parent.id);
     const followed = await followStage(tx, ctx, parent.id, stage);
     return { id: created.id, ...followed };
   });

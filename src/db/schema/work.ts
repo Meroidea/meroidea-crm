@@ -37,6 +37,8 @@ export const activityType = pgEnum('activity_type', [
   'merged',
   'approval',
   'enquiry',
+  /** A document uploaded, verified, rejected or waived on the checklist (ADR-106). */
+  'document',
 ]);
 export const activityDirection = pgEnum('activity_direction', ['inbound', 'outbound']);
 export const taskType = pgEnum('task_type', [

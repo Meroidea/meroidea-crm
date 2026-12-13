@@ -10,8 +10,9 @@ import { consumeRateLimit } from '@/server/rate-limit';
 import { sendNoticeEmails } from './service';
 
 /**
- * Lead and follow-up alerts (docs/leads.md §6.4). The checks themselves are one SQL function,
- * app.sweep_lead_alerts, which writes in-app notices with dedupe keys; this file runs it and
+ * Lead and follow-up alerts (docs/leads.md §6.4) and document reminders (ADR-106). The checks
+ * themselves are SQL functions, app.sweep_lead_alerts and app.sweep_document_alerts, which write
+ * in-app notices with dedupe keys; this file runs it and
  * emails the notices that ask for an email. It works across businesses for the scheduler, so it
  * uses the privileged client and never takes a business id from a request: the scheduler covers
  * every business, and the app passes the signed-in person's own.
@@ -23,9 +24,10 @@ const IN_APP_EVERY_SECONDS = 15 * 60;
 const EMAIL_WITHIN_HOURS = 48;
 const EMAIL_BATCH = 200;
 
+/** Lead and follow-up alerts, then document reminders (ADR-106), for one business. */
 export async function sweepTenant(tenantId: string): Promise<number> {
   const rows = (await adminDb().execute(
-    sql`select app.sweep_lead_alerts(${tenantId}::uuid) as added`,
+    sql`select app.sweep_lead_alerts(${tenantId}::uuid) + app.sweep_document_alerts(${tenantId}::uuid) as added`,
   )) as unknown as { added: number }[];
   return rows[0]?.added ?? 0;
 }

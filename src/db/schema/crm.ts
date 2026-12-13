@@ -438,7 +438,7 @@ export const contacts = pgTable(
   ],
 );
 
-/** People who belong together: parent and student, a couple buying a home (B2C). */
+/** People who belong together: family members, a couple buying a home (B2C). */
 export const contactLinks = pgTable(
   'contact_links',
   {
