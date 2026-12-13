@@ -517,7 +517,7 @@
 }
 
 /* The 16-second routine, one clock for every part: a wave and a grin (0-20%), a look left and
-   right with raised brows (28-53%), a wink (57-67%), then fingers drumming on the ledge (72-92%). */
+   right with raised brows (28-53%), a wink (57-67%), then arms open wide in welcome (72-91%). */
 /* The wave: the resting hand lowers out of sight as the raised arm swings up, waves and drops. */
 @keyframes mc-life-raise {
   0%,
@@ -568,11 +568,11 @@
   }
   31%,
   38% {
-    translate: -1.3px 0.2px;
+    translate: -0.9px 0.15px;
   }
   42%,
   49% {
-    translate: 1.3px -0.3px;
+    translate: 0.9px -0.2px;
   }
 }
 
@@ -582,11 +582,15 @@
   19%,
   40%,
   52%,
+  72%,
+  90%,
   100% {
     translate: 0 0;
   }
   5%,
-  17% {
+  17%,
+  75%,
+  87% {
     translate: 0 -0.9px;
   }
   43%,
@@ -614,13 +618,17 @@
   18%,
   57%,
   67%,
+  72%,
+  90%,
   100% {
     opacity: 0;
   }
   6%,
   16%,
   59%,
-  65% {
+  65%,
+  75%,
+  87% {
     opacity: 1;
   }
 }
@@ -631,13 +639,17 @@
   18%,
   57%,
   67%,
+  72%,
+  90%,
   100% {
     opacity: 1;
   }
   6%,
   16%,
   59%,
-  65% {
+  65%,
+  75%,
+  87% {
     opacity: 0;
   }
 }
@@ -648,50 +660,53 @@
   18%,
   57%,
   67%,
+  72%,
+  90%,
   100% {
     opacity: 0.45;
   }
   6%,
   16%,
   59%,
-  65% {
+  65%,
+  75%,
+  87% {
     opacity: 0.85;
   }
 }
 
-@keyframes mc-life-tap-l {
+/* The welcome: both arms open wide, palms up, with a little bounce, then rest on the ledge. */
+@keyframes mc-life-open-l {
   0%,
   72%,
-  76%,
-  80%,
-  84%,
-  88%,
+  91%,
   100% {
-    translate: 0 0;
+    rotate: 0deg;
   }
-  74%,
-  78%,
-  82%,
-  86% {
-    translate: 0 -1.5px;
+  76%,
+  84%,
+  87% {
+    rotate: 72deg;
+  }
+  80% {
+    rotate: 64deg;
   }
 }
 
-@keyframes mc-life-tap-r {
+@keyframes mc-life-open-r {
   0%,
-  74%,
-  78%,
-  82%,
-  86%,
-  90%,
+  72%,
+  91%,
   100% {
-    translate: 0 0;
+    rotate: 0deg;
   }
   76%,
-  80%,
   84%,
-  88% {
-    translate: 0 -1.5px;
+  87% {
+    rotate: -72deg;
+  }
+  80% {
+    rotate: -64deg;
   }
 }
 
@@ -960,24 +975,28 @@
 
   .meroai-launcher {
     --meroai-size: 5rem;
-    /* The character's colours: the brand's indigo, periwinkle, sky and coral from the theme, and a
-       warm skin tone. */
-    --mc-skin-hi: #ffe5d3;
-    --mc-skin: #f2bf9c;
-    --mc-skin-lo: #d28e68;
-    --mc-hair: color-mix(in srgb, var(--primary) 42%, #0d0b26);
-    --mc-hair-hi: color-mix(in srgb, var(--primary) 72%, #0d0b26);
-    --mc-hair-shine: var(--chart-2);
-    --mc-suit-hi: var(--chart-4);
-    --mc-suit: var(--primary);
-    --mc-suit-lo: color-mix(in srgb, var(--primary) 70%, #0d0b26);
-    --mc-trim: var(--chart-2);
-    --mc-ledge-hi: color-mix(in srgb, var(--chart-2) 50%, #ffffff);
-    --mc-ledge: var(--chart-3);
-    --mc-ledge-lo: var(--chart-4);
+    /* The character's colours: a sky-blue polo, a periwinkle and indigo ledge, coral cheeks and
+       thought dots from the theme's brand colours; skin, hair and eyes are the character's own. */
+    --mc-skin-hi: #ffe6d4;
+    --mc-skin: #f4c4a0;
+    --mc-skin-lo: #d6926b;
+    --mc-hair-hi: #a86c43;
+    --mc-hair: #74452a;
+    --mc-hair-lo: #4b2a17;
+    --mc-iris-hi: #cdb862;
+    --mc-iris: #77621f;
+    --mc-shirt-hi: color-mix(in srgb, var(--chart-2) 40%, #ffffff);
+    --mc-shirt: var(--chart-2);
+    --mc-shirt-lo: var(--chart-3);
+    --mc-ledge-hi: color-mix(in srgb, var(--chart-4) 45%, #ffffff);
+    --mc-ledge: var(--chart-4);
+    --mc-ledge-lo: var(--primary);
     --mc-cheek: var(--chart-5);
+    --mc-dot-1: var(--chart-2);
+    --mc-dot-2: var(--chart-4);
+    --mc-dot-3: var(--primary);
     --mc-feature: #1f2937;
-    --mc-mouth: #3b1a2e;
+    --mc-mouth: #6b2433;
     --mc-light: #ffffff;
     position: relative;
     display: inline-flex;
@@ -1078,12 +1097,12 @@
   }
   .mc-head {
     transform-box: view-box;
-    transform-origin: 32px 31px;
+    transform-origin: 32px 32px;
     animation: mc-sway 8s ease-in-out infinite;
   }
   .mc-curl {
     transform-box: view-box;
-    transform-origin: 32.6px 6px;
+    transform-origin: 33px 6.6px;
     animation: mc-curl 4s ease-in-out infinite;
   }
   .mc-face {
@@ -1093,7 +1112,10 @@
   .mc-eyes {
     transform-box: fill-box;
     transform-origin: center;
-    translate: var(--mc-look-x, 0px) var(--mc-look-y, 0px);
+  }
+  /* The irises follow the pointer inside the whites of the eyes. */
+  .mc-look {
+    translate: calc(var(--mc-look-x, 0px) * 0.6) calc(var(--mc-look-y, 0px) * 0.6);
     transition: translate 120ms ease-out;
   }
   .mc-eye,
@@ -1127,7 +1149,17 @@
   .mc-wave-arm {
     opacity: 0;
     transform-box: view-box;
-    transform-origin: 45.2px 38px;
+    transform-origin: 45.6px 36px;
+  }
+  .mc-hand-l,
+  .mc-hand-r {
+    transform-box: view-box;
+  }
+  .mc-hand-l {
+    transform-origin: 20.6px 35.6px;
+  }
+  .mc-hand-r {
+    transform-origin: 43.4px 35.6px;
   }
   /* The routine: every part on the same 16-second clock. */
   .mc-arm,
@@ -1170,10 +1202,10 @@
     animation-name: mc-life-cheeks;
   }
   .mc-hand-l {
-    animation-name: mc-life-tap-l;
+    animation-name: mc-life-open-l;
   }
   .mc-hand-r {
-    animation-name: mc-life-tap-r;
+    animation-name: mc-life-open-r;
   }
 
   /* Hover: they peek up, brows raised, grin, blush and wave; the curl bounces. */
@@ -1219,7 +1251,7 @@
     animation: none;
   }
   .meroai-dock[data-mood='thinking'] .mc-gaze {
-    translate: 1px -1.4px;
+    translate: 0.8px -1px;
   }
   .meroai-dock[data-mood='thinking'] .mc-brow-r {
     translate: 0 -1.3px;

@@ -3543,7 +3543,10 @@ user menu, and easy to miss. The owner asked for a launcher in a corner of every
 asked for the bottom right, then, from a sketch, chose the bottom left: a little character resting
 its arms on a ledge, with the word MeroAI under it, on a borderless glass circle, and a small
 pointer that taps it so people know it can be pressed. They then asked for the character to be a
-human cartoon rather than a robot, with lively movements, in the brand's colours.
+human cartoon rather than a robot, with lively movements, in the brand's colours. Finally they
+pointed to a soft 3D cartoon boy in a light-blue polo as the look to follow. That picture is a
+watermarked stock image, so it is not used. The character is an original drawing in the same
+style.
 
 **Decision.**
 1. *Where.* `MeroAiLauncher` (`src/modules/ai/components/meroai-launcher.tsx`) is the drawer's
@@ -3554,19 +3557,20 @@ human cartoon rather than a robot, with lively movements, in the brand's colours
    is the same slide-over from the right, with the same conversation rules.
 2. *Look.* A frosted glass circle (backdrop blur, white gradients, a specular shine, a faint sky
    tint and soft indigo shadows) with **no border**. Inside it is the character over the MeroAI
-   mark at a small size. The character is a cartoon person in shaded SVG. They have side-swept hair
-   with a curl on top, eyebrows, eyes with catchlights, a nose, coral cheeks and an expressive mouth.
-   They wear an indigo hoodie with sky-blue drawstrings and rest their hands on a periwinkle ledge.
-   The colours are CSS variables (`--mc-*`) set from the theme (`--primary`, `--chart-2`…`5`), plus
-   a warm skin tone. Keyboard focus draws an outline outside the glass in `--ring`, never a border
-   on it.
+   mark at a small size. The character is an original cartoon person in shaded SVG, drawn in a
+   soft 3D style. They have a swept brown quiff, thick brows, big eyes with whites and hazel irises,
+   a button nose, coral cheeks and an open, toothy smile. They wear a sky-blue polo with a collar
+   and rest their hands on a periwinkle and indigo ledge. The shirt, ledge, cheeks and thought dots
+   are CSS variables (`--mc-*`) set from the theme's brand colours (`--primary`, `--chart-2`…`5`).
+   Skin, hair and eyes are the character's own. Keyboard focus draws an outline outside the glass in
+   `--ring`, never a border on it.
 3. *Motion*, all stopped under `prefers-reduced-motion`:
    - it arrives with a spring;
-   - the character breathes, sways their head, blinks, and the curl on top springs;
-   - their eyes follow the mouse a little, anywhere on the page;
+   - the character breathes, sways their head and blinks, and the quiff bounces;
+   - their irises follow the mouse inside the whites of their eyes, anywhere on the page;
    - a 16-second routine runs on one clock: they raise an arm beside their head and wave with a
      grin (the resting hand hides meanwhile), look left and right with raised
-     brows, wink and blush, then drum their fingers on the ledge;
+     brows, wink and blush, then open both arms wide, palms up, in welcome;
    - on hover they peek up, raise their brows, grin, blush and wave, and the glass grows;
    - a press sends a ripple from where it was pressed;
    - while MeroAI works they tilt their head, look up with one brow raised and lips pursed, drum
