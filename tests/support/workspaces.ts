@@ -138,6 +138,7 @@ export async function destroyWorkspace(tenantId: string, userIds: string[]): Pro
     'sign_request_fields',
     'sign_request_signers',
     'sign_requests',
+    'library_document_editors',
     'library_document_versions',
     'library_documents',
     // Record documents point at contacts, opportunities, items and memberships (milestone 10);

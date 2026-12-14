@@ -54,7 +54,9 @@ Playwright.
 TanStack Table and Recharts are approved but not installed yet: add them when a screen first
 needs them, not before.
 
-One separate service is approved: OnlyOffice Document Server, for editing documents (ADR-030).
+One separate site is approved: the in-browser document editor (`ranuts/document`, AGPL-3.0, pinned
+and served unmodified as a static site from `editor-host/` on its own origin), for editing documents.
+It replaced the OnlyOffice Document Server (owner's approval, ADR-108).
 
 One AI provider is approved: Google Gemini, through the official `@google/genai` SDK only, called
 from `src/server/ai.ts` with `GEMINI_API_KEY` on the server (owner's request, ADR-074). Every AI

@@ -1,39 +1,25 @@
 import { sql } from 'drizzle-orm';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-// Hoisted above the imports: the server environment is read once, when the first module loads.
-vi.hoisted(() => {
-  process.env.ONLYOFFICE_URL = 'http://editor.test:8080';
-  process.env.ONLYOFFICE_JWT_SECRET = 'test-secret-test-secret-test-secret-0123';
-  process.env.APP_INTERNAL_URL = 'http://app.test:3000';
-  delete process.env.ONLYOFFICE_INTERNAL_URL;
-});
-
-import { GET as contentRoute } from '@/app/api/documents/[id]/content/route';
-import { POST as callbackRoute } from '@/app/api/documents/callback/route';
 import { AppError } from '@/lib/errors';
-import {
-  buildEditorConfig,
-  callbackSignature,
-  contentUrl,
-  editorSettings,
-  sessionKey,
-} from '@/modules/files/editor';
-import { saveEditedVersion } from '@/modules/files/editor-save';
 import { formatBytes, matchesFormat, splitFileName } from '@/modules/files/formats';
 import { getDocument, listDocuments, listFolders } from '@/modules/files/queries';
+import { blankFile } from '@/modules/files/blank-files';
 import {
+  createBlankDocument,
   deleteDocument,
+  finishSave,
   finishUpload,
   getDownloadUrl,
-  recordEditorOpen,
+  markEditing,
+  openForEditing,
   renameDocument,
+  startSave,
   startUpload,
 } from '@/modules/files/service';
 import type { TenantContext } from '@/server/context';
 import { adminDb } from '@/server/db/admin';
 import { withRls } from '@/server/db/with-rls';
-import { signJwt, verifyJwt } from '@/server/jwt';
 import { readObject, removeObject, writeObject } from '@/server/storage';
 
 import { addMember, contextFor, createWorkspace, destroyWorkspace } from '../support/workspaces';
@@ -44,7 +30,6 @@ const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 // Office files are zip archives; a PDF starts with its own marker.
 const office = (text: string) =>
   Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from(text)]);
-const SECRET = process.env.ONLYOFFICE_JWT_SECRET ?? '';
 
 let alphaTenant: string;
 let betaTenant: string;
@@ -95,8 +80,6 @@ beforeAll(async () => {
   documentId = (await upload(owner, 'Staff Handbook.docx', office('version one'), 'Policies')).id;
 }, 120_000);
 
-afterEach(() => vi.unstubAllGlobals());
-
 afterAll(async () => {
   const rows = (await withRls(owner, (tx) =>
     tx.execute(
@@ -139,9 +122,12 @@ describe('the document library', () => {
   });
 
   it('is refused by the database itself when a member writes past the service', async () => {
-    await withRls(member, (tx) =>
-      tx.execute(sql`update library_documents set name = 'Hacked' where id = ${documentId}`),
-    );
+    // Members may save versions (files.edit), so the row is theirs to update, but not to rename.
+    await expect(
+      withRls(member, (tx) =>
+        tx.execute(sql`update library_documents set name = 'Hacked' where id = ${documentId}`),
+      ),
+    ).rejects.toThrow();
     expect((await getDocument(owner, documentId))?.name).toBe('Staff Handbook');
   });
 
@@ -203,206 +189,261 @@ describe('the document library', () => {
   });
 });
 
-describe('saving from the editor', () => {
-  it('stores an edit as the next version and keeps the earlier one', async () => {
-    const outcome = await saveEditedVersion({
-      documentId,
+/** Saves from the editor as the page does: a ticket, the bytes at that path, then the check. */
+async function save(
+  ctx: TenantContext,
+  bytes: Buffer,
+  options: { fromVersion: number; session: string; force?: boolean; id?: string },
+) {
+  const id = options.id ?? documentId;
+  const ticket = await startSave(ctx, { id, sizeBytes: bytes.length });
+  await writeObject(ticket.path, bytes, DOCX);
+  stored.push(ticket.path);
+  return {
+    path: ticket.path,
+    run: () =>
+      finishSave(ctx, {
+        id,
+        path: ticket.path,
+        fromVersion: options.fromVersion,
+        session: options.session,
+        force: options.force,
+      }),
+  };
+}
+
+const text = async (version: number) => {
+  const document = await getDocument(owner, documentId);
+  const path = (await withRls(owner, (tx) =>
+    tx.execute(sql`select storage_path from library_document_versions
+                   where document_id = ${documentId} and version = ${version}`),
+  )) as unknown as { storage_path: string }[];
+  expect(document).not.toBeNull();
+  return (await readObject(path[0]?.storage_path ?? ''))?.toString() ?? null;
+};
+
+const sessionA = crypto.randomUUID();
+const sessionB = crypto.randomUUID();
+
+describe('the browser editor', () => {
+  it('opens the current version through a short link, audited as a download', async () => {
+    const opened = await openForEditing(member, documentId);
+    expect(opened).toMatchObject({ version: 1, fileName: 'Staff Handbook.docx' });
+    expect(opened.url).toContain('/storage/v1/object/sign/documents/');
+    const rows = (await withRls(owner, (tx) =>
+      tx.execute(sql`select action, context from audit_logs
+        where tenant_id = ${alphaTenant} and entity_id = ${documentId} and context ->> 'via' = 'editor'`),
+    )) as unknown as { action: string; context: Record<string, unknown> }[];
+    expect(rows).toEqual([{ action: 'download', context: { version: 1, via: 'editor' } }]);
+  });
+
+  it('saves a member’s edit as one new version per editing session', async () => {
+    const first = await save(member, office('version two, draft'), {
       fromVersion: 1,
-      bytes: office('version two, edited'),
-      userId: member.userId,
+      session: sessionA,
     });
-    expect(outcome).toBe('saved');
+    expect(await first.run()).toEqual({ version: 2, replaced: false });
+    // The editor saves again a little later: same session, so the same version, new file.
+    const second = await save(member, office('version two, final'), {
+      fromVersion: 2,
+      session: sessionA,
+    });
+    expect(await second.run()).toEqual({ version: 2, replaced: true });
+    expect(await readObject(first.path)).toBeNull();
+    expect(await text(2)).toContain('version two, final');
+    expect(await text(1)).toContain('version one');
     const document = await getDocument(owner, documentId);
     expect(document).toMatchObject({ version: 2, updatedByName: 'Max Member' });
     expect(document?.versions.map((version) => version.version)).toEqual([2, 1]);
-    // Each version is its own stored object, so the earlier one has its own link.
-    const earlier = (await getDownloadUrl(owner, { id: documentId, version: 1 })).url;
-    const latest = (await getDownloadUrl(owner, { id: documentId })).url;
-    expect(earlier.split('?')[0]).toContain(stored[0]);
-    expect(latest.split('?')[0]).not.toBe(earlier.split('?')[0]);
-    await expectCode(() => getDownloadUrl(owner, { id: documentId, version: 9 }), 'NOT_FOUND');
   });
 
-  it('ignores a repeated save for a version already saved, and rejects a file of the wrong kind', async () => {
-    expect(
-      await saveEditedVersion({ documentId, fromVersion: 1, bytes: office('again'), userId: null }),
-    ).toBe('stale');
-    expect(
-      await saveEditedVersion({
-        documentId,
-        fromVersion: 2,
-        bytes: Buffer.from('not a document'),
-        userId: null,
-      }),
-    ).toBe('rejected');
-    expect((await getDocument(owner, documentId))?.version).toBe(2);
-  });
-
-  it('does not credit someone outside the business with an edit', async () => {
-    await saveEditedVersion({
-      documentId,
+  it('refuses to overwrite a newer version, unless the person saves theirs as the newest', async () => {
+    const theirs = await save(owner, office('version three, owner'), {
       fromVersion: 2,
-      bytes: office('v3'),
-      userId: outsider.userId,
+      session: sessionB,
     });
-    expect((await getDocument(owner, documentId))?.updatedByName).toBeNull();
+    expect(await theirs.run()).toEqual({ version: 3, replaced: false });
+
+    const late = await save(member, office('member, late'), { fromVersion: 2, session: sessionA });
+    await expectCode(late.run, 'CONFLICT');
+    // The refused file does not linger in storage.
+    expect(await readObject(late.path)).toBeNull();
+    expect((await getDocument(owner, documentId))?.version).toBe(3);
+
+    const forced = await save(member, office('member, as newest'), {
+      fromVersion: 2,
+      session: sessionA,
+      force: true,
+    });
+    expect(await forced.run()).toEqual({ version: 4, replaced: false });
+    expect(await text(3)).toContain('version three, owner');
+    expect(await text(4)).toContain('member, as newest');
   });
-});
 
-describe('the link to the editing server', () => {
-  const settings = () => {
-    const value = editorSettings();
-    if (!value) throw new Error('editor settings missing');
-    return value;
-  };
+  it('never replaces another person’s version, or a version from another session', async () => {
+    const otherSession = await save(member, office('new session'), {
+      fromVersion: 4,
+      session: crypto.randomUUID(),
+    });
+    expect(await otherSession.run()).toEqual({ version: 5, replaced: false });
+    // The owner holds version 5 with the member's session id: still a version of its own.
+    const ownerSave = await save(owner, office('owner after'), {
+      fromVersion: 5,
+      session: sessionA,
+    });
+    expect(await ownerSave.run()).toEqual({ version: 6, replaced: false });
+  });
 
-  it('signs the editor configuration, with edit rights only for those who hold them', async () => {
-    const document = await getDocument(owner, documentId);
-    if (!document) throw new Error('no document');
-    const { scriptUrl, config } = buildEditorConfig(owner, document, 'Olive Owner', settings());
-    expect(scriptUrl).toBe('http://editor.test:8080/web-apps/apps/api/documents/api.js');
-    const claims = verifyJwt(String(config.token), SECRET) as Record<
-      string,
-      Record<string, unknown>
-    >;
-    expect(claims.document?.key).toBe(sessionKey(documentId, 3));
-    expect(claims.editorConfig?.mode).toBe('edit');
-    expect(String(claims.editorConfig?.callbackUrl)).toContain(
-      'http://app.test:3000/api/documents/callback',
+  it('adds a version instead of replacing a file an e-signature request has pinned', async () => {
+    const pinned = await save(member, office('to be signed'), {
+      fromVersion: 6,
+      session: sessionA,
+    });
+    expect(await pinned.run()).toEqual({ version: 7, replaced: false });
+    await adminDb().execute(sql`
+      insert into sign_requests (tenant_id, document_id, document_version, original_storage_path, title)
+      values (${alphaTenant}, ${documentId}, 7, ${pinned.path}, 'Pinned copy')`);
+    const next = await save(member, office('edited after the request'), {
+      fromVersion: 7,
+      session: sessionA,
+    });
+    expect(await next.run()).toEqual({ version: 8, replaced: false });
+    expect(await readObject(pinned.path)).not.toBeNull();
+    expect(await text(7)).toContain('to be signed');
+  });
+
+  it('rejects a save that is not the document’s kind of file, or a path the server did not give', async () => {
+    const wrong = await save(member, Buffer.from('MZ not a document'), {
+      fromVersion: 8,
+      session: sessionA,
+    });
+    await expectCode(wrong.run, 'VALIDATION');
+    expect(await readObject(wrong.path)).toBeNull();
+    await expectCode(
+      () =>
+        finishSave(member, {
+          id: documentId,
+          path: `${betaTenant}/library/${crypto.randomUUID()}.docx`,
+          fromVersion: 8,
+          session: sessionA,
+        }),
+      'VALIDATION',
     );
+    expect((await getDocument(owner, documentId))?.version).toBe(8);
+  });
 
+  it('lets only people with edit rights save', async () => {
     const viewer = {
-      ...owner,
-      grants: new Map([...owner.grants].filter(([key]) => key !== 'files.edit')),
+      ...member,
+      grants: new Map([...member.grants].filter(([key]) => key !== 'files.edit')),
     };
-    const readOnly = buildEditorConfig(viewer, document, 'Vera Viewer', settings()).config;
-    expect((readOnly.editorConfig as { mode: string }).mode).toBe('view');
-    // Downloads go through the audited button, never the editor's own menu.
-    expect(claims.document?.permissions).toMatchObject({ download: false, print: false });
+    await expectCode(() => startSave(viewer, { id: documentId, sizeBytes: 10 }), 'FORBIDDEN');
+    await expectCode(() => markEditing(viewer, { id: documentId, open: true }), 'FORBIDDEN');
+    // Viewing is still allowed: the page opens the document read-only.
+    expect((await openForEditing(viewer, documentId)).version).toBe(8);
   });
 
-  it('audits opening a document in the editor as a download of that version', async () => {
-    await recordEditorOpen(member, { id: documentId, version: 3 });
-    const rows = (await withRls(owner, (tx) =>
-      tx.execute(sql`select action, context from audit_logs
-        where tenant_id = ${owner.tenantId} and entity_id = ${documentId}
-          and context ->> 'via' = 'editor'`),
-    )) as unknown as { action: string; context: Record<string, unknown> }[];
-    expect(rows).toEqual([{ action: 'download', context: { version: 3, via: 'editor' } }]);
-  });
-
-  it('serves the file only for a correctly signed, unexpired link', async () => {
-    const good = await contentRoute(new Request(contentUrl(settings(), documentId, 3)), {
-      params: Promise.resolve({ id: documentId }),
-    });
-    expect(good.status).toBe(200);
-    expect(Buffer.from(await good.arrayBuffer()).toString()).toContain('v3');
-
-    const tampered = contentUrl(settings(), documentId, 3).replace('v=3', 'v=1');
-    const bad = await contentRoute(new Request(tampered), {
-      params: Promise.resolve({ id: documentId }),
-    });
-    expect(bad.status).toBe(404);
-    const unsigned = await contentRoute(
-      new Request(`http://app.test:3000/api/documents/${documentId}/content?v=3`),
-      {
-        params: Promise.resolve({ id: documentId }),
-      },
+  it('never opens or saves another business’s document', async () => {
+    await expectCode(() => openForEditing(outsider, documentId), 'NOT_FOUND');
+    await expectCode(() => startSave(outsider, { id: documentId, sizeBytes: 10 }), 'NOT_FOUND');
+    await expectCode(() => markEditing(outsider, { id: documentId, open: true }), 'NOT_FOUND');
+    // Even with a real alpha path, the check starts from the outsider's own business.
+    const ticket = await startSave(owner, { id: documentId, sizeBytes: 10 });
+    stored.push(ticket.path);
+    await expectCode(
+      () =>
+        finishSave(outsider, {
+          id: documentId,
+          path: ticket.path,
+          fromVersion: 8,
+          session: sessionA,
+        }),
+      'VALIDATION',
     );
-    expect(unsigned.status).toBe(404);
   });
 
-  const callback = (
-    body: Record<string, unknown>,
-    options: { sig?: string; token?: string | null } = {},
-  ) =>
-    callbackRoute(
-      new Request(
-        `http://app.test:3000/api/documents/callback?id=${documentId}&sig=${options.sig ?? callbackSignature(settings(), documentId)}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(options.token === null
-              ? {}
-              : { Authorization: `Bearer ${options.token ?? signJwt({ payload: body }, SECRET)}` }),
-          },
-          body: JSON.stringify(body),
-        },
+  it('is held to the same rules by the database when a member writes past the service', async () => {
+    const before = await getDocument(owner, documentId);
+    const attempts = [
+      sql`update library_documents set version = 99 where id = ${documentId}`,
+      sql`update library_documents set folder = 'Moved', updated_by = ${member.userId} where id = ${documentId}`,
+      sql`update library_documents set storage_path = ${`${betaTenant}/library/x.docx`}, updated_by = ${member.userId} where id = ${documentId}`,
+      sql`update library_documents set extension = 'pdf', updated_by = ${member.userId} where id = ${documentId}`,
+      // A version the owner saved is not the member's to replace.
+      sql`update library_document_versions set storage_path = ${`${alphaTenant}/library/x.docx`}
+          where document_id = ${documentId} and version = 3`,
+    ];
+    for (const attempt of attempts) {
+      await withRls(member, (tx) => tx.execute(attempt)).catch(() => undefined);
+    }
+    const after = await getDocument(owner, documentId);
+    expect(after).toMatchObject({
+      version: before?.version,
+      folder: before?.folder,
+      extension: 'docx',
+    });
+    expect(await text(3)).toContain('version three, owner');
+    // Pointing the document at a file no version names fails when the transaction commits.
+    await expect(
+      withRls(owner, (tx) =>
+        tx.execute(sql`update library_documents set storage_path = ${`${alphaTenant}/library/${crypto.randomUUID()}.docx`}
+                       where id = ${documentId}`),
       ),
+    ).rejects.toThrow();
+  });
+
+  it('says who else has the document open, and only each person can change their own notice', async () => {
+    expect(await markEditing(member, { id: documentId, open: true })).toEqual({ others: [] });
+    expect(await markEditing(owner, { id: documentId, open: true })).toEqual({
+      others: ['Max Member'],
+    });
+    await withRls(member, (tx) =>
+      tx.execute(sql`delete from library_document_editors where user_id = ${owner.userId}`),
     );
-
-  it('refuses a save-back with a wrong link signature, no token, or a token signed by someone else', async () => {
-    const body = {
-      status: 2,
-      key: sessionKey(documentId, 3),
-      url: 'http://editor.test:8080/cache/out.docx',
-    };
-    expect((await callback(body, { sig: 'wrong' })).status).toBe(404);
-    expect((await callback(body, { token: null })).status).toBe(403);
+    await withRls(member, (tx) =>
+      tx.execute(sql`update library_document_editors set until = now() - interval '1 hour'
+                     where user_id = ${owner.userId}`),
+    );
+    expect(await markEditing(member, { id: documentId, open: true })).toEqual({
+      others: ['Files Alpha Owner'],
+    });
     expect(
-      (
-        await callback(body, {
-          token: signJwt({ payload: body }, 'another-secret-entirely-000000000000'),
-        })
-      ).status,
-    ).toBe(403);
-    expect((await getDocument(owner, documentId))?.version).toBe(3);
+      await withRls(outsider, (tx) =>
+        tx.execute(sql`select 1 from library_document_editors where document_id = ${documentId}`),
+      ),
+    ).toHaveLength(0);
+    await expect(
+      withRls(outsider, (tx) =>
+        tx.execute(sql`insert into library_document_editors (tenant_id, document_id, user_id, until)
+                       values (${alphaTenant}, ${documentId}, ${outsider.userId}, now() + interval '1 hour')`),
+      ),
+    ).rejects.toThrow();
+    await markEditing(member, { id: documentId, open: false });
+    expect(await markEditing(owner, { id: documentId, open: true })).toEqual({ others: [] });
   });
 
-  it('will not fetch the edited file from anywhere but the editing server', async () => {
-    const fetched = vi.fn();
-    vi.stubGlobal('fetch', fetched);
-    const response = await callback({
-      status: 2,
-      key: sessionKey(documentId, 3),
-      url: 'http://169.254.169.254/latest/meta-data',
+  it('creates blank Word, Excel and PowerPoint files for those who manage the library', async () => {
+    for (const kind of ['docx', 'xlsx', 'pptx'] as const) {
+      expect(matchesFormat(kind, blankFile(kind))).toBe(true);
+    }
+    const { id } = await createBlankDocument(owner, {
+      kind: 'xlsx',
+      name: 'Rota',
+      folder: 'Policies',
     });
-    expect(await response.json()).toEqual({ error: 1 });
-    expect(fetched).not.toHaveBeenCalled();
-  });
-
-  it('acknowledges "still editing" without saving, then saves when the document is closed', async () => {
-    expect(await (await callback({ status: 1, key: sessionKey(documentId, 3) })).json()).toEqual({
-      error: 0,
-    });
-    expect((await getDocument(owner, documentId))?.version).toBe(3);
-
-    // Only the editing server is faked; storage still needs the real network.
-    const realFetch = globalThis.fetch;
-    const editorCalls: string[] = [];
-    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input instanceof Request ? input.url : input);
-      if (!url.startsWith('http://editor.test:8080/')) return realFetch(input, init);
-      editorCalls.push(url);
-      return new Response(new Uint8Array(office('version four from the editor')));
-    });
-    const response = await callback({
-      status: 2,
-      key: sessionKey(documentId, 3),
-      url: 'http://editor.test:8080/cache/out.docx?md5=abc',
-      users: [owner.userId],
-    });
-    expect(await response.json()).toEqual({ error: 0 });
-    expect(editorCalls).toEqual(['http://editor.test:8080/cache/out.docx?md5=abc']);
-    const document = await getDocument(owner, documentId);
-    expect(document?.version).toBe(4);
-    expect(document?.versions[0]?.createdByName).toBe('Files Alpha Owner');
+    const created = await getDocument(owner, id);
+    expect(created).toMatchObject({ name: 'Rota', extension: 'xlsx', version: 1 });
+    const opened = await openForEditing(owner, id);
+    expect(opened.fileName).toBe('Rota.xlsx');
+    await expectCode(
+      () => createBlankDocument(member, { kind: 'docx', name: 'Mine', folder: null }),
+      'FORBIDDEN',
+    );
+    await deleteDocument(owner, id);
   });
 });
 
 describe('small helpers', () => {
-  it('checks tokens: tampered, unsigned-algorithm and expired ones are refused', () => {
-    const token = signJwt({ hello: 'world' }, SECRET);
-    expect(verifyJwt(token, SECRET)).toEqual({ hello: 'world' });
-    expect(verifyJwt(`${token.slice(0, -2)}xx`, SECRET)).toBeNull();
-    const none = `${Buffer.from('{"alg":"none"}').toString('base64url')}.${token.split('.')[1]}.`;
-    expect(verifyJwt(none, SECRET)).toBeNull();
-    expect(
-      verifyJwt(signJwt({ exp: Math.floor(Date.now() / 1000) - 5 }, SECRET), SECRET),
-    ).toBeNull();
-  });
-
   it('reads file names and recognises file contents', () => {
     expect(splitFileName('  Q3 Report.final.PPTX ')).toEqual({
       name: 'Q3 Report.final',

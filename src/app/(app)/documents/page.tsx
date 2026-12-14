@@ -17,8 +17,12 @@ import { PageHeader } from '@/components/data/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatDate } from '@/lib/format';
-import { DownloadButton, UploadButton } from '@/modules/files/components/files-tools';
-import { editorSettings } from '@/modules/files/editor';
+import {
+  DownloadButton,
+  NewDocumentButton,
+  UploadButton,
+} from '@/modules/files/components/files-tools';
+import { documentEditorOrigin } from '@/modules/files/editor-site';
 import { DOCUMENT_FORMATS, formatBytes, type DocumentExtension } from '@/modules/files/formats';
 import { listDocuments, listFolders } from '@/modules/files/queries';
 import { documentFiltersSchema } from '@/modules/files/schemas';
@@ -43,8 +47,8 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
     listFolders(ctx),
   ]);
   const canManage = hasPermission(ctx, 'files.manage');
-  // The editing service is optional (ADR-030); without it a document opens on its own page.
-  const canEdit = editorSettings() !== null;
+  // The editor site is optional (ADR-108); without it a document opens on its own page.
+  const canEdit = documentEditorOrigin() !== null;
   const filtering = Boolean(filters.q || filters.type || filters.folder);
 
   const groups = new Map<string, DocumentRow[]>();
@@ -61,7 +65,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
         title="Documents"
         description={
           canEdit
-            ? 'Your business’s shared files. Open one to edit it here, together, without downloading.'
+            ? 'Your business’s shared files. Open one to edit it here, without downloading.'
             : 'Your business’s shared files, with every version kept.'
         }
         actions={
@@ -73,6 +77,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
                 </Link>
               </Button>
             )}
+            {canManage && canEdit && <NewDocumentButton folders={folders} />}
             {canManage && <UploadButton folders={folders} />}
           </div>
         }

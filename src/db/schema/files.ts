@@ -5,6 +5,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -65,6 +66,11 @@ export const libraryDocumentVersions = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /** Who uploaded or saved this version, when known. */
     createdBy: uuid(),
+    /**
+     * The browser editing session that saved this version (ADR-108). While that session keeps
+     * saving, it replaces this version's file instead of adding a version per autosave.
+     */
+    editSession: uuid(),
   },
   (table) => [
     unique('library_document_versions_key').on(table.tenantId, table.documentId, table.version),
@@ -72,6 +78,31 @@ export const libraryDocumentVersions = pgTable(
       columns: [table.tenantId, table.documentId],
       foreignColumns: [libraryDocuments.tenantId, libraryDocuments.id],
       name: 'library_document_versions_tenant_document_fk',
+    }),
+  ],
+);
+
+/**
+ * Who has a document open in the browser editor right now (ADR-108), so others see that someone
+ * else is editing it. Each open editor renews its own row every minute; a row past `until` is
+ * stale and ignored.
+ */
+export const libraryDocumentEditors = pgTable(
+  'library_document_editors',
+  {
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    documentId: uuid().notNull(),
+    userId: uuid().notNull(),
+    until: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.documentId, table.userId] }),
+    foreignKey({
+      columns: [table.tenantId, table.documentId],
+      foreignColumns: [libraryDocuments.tenantId, libraryDocuments.id],
+      name: 'library_document_editors_tenant_document_fk',
     }),
   ],
 );

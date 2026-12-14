@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/format';
 import { RequestSignaturesButton } from '@/modules/esign/components/request-actions';
 import { DownloadButton, ManageDocument } from '@/modules/files/components/files-tools';
-import { editorSettings } from '@/modules/files/editor';
+import { documentEditorOrigin } from '@/modules/files/editor-site';
 import { DOCUMENT_FORMATS, formatBytes } from '@/modules/files/formats';
 import { getDocument, listFolders } from '@/modules/files/queries';
 import { documentIdSchema } from '@/modules/files/schemas';
@@ -55,7 +55,7 @@ export default async function DocumentPage({ params }: PageProps<'/documents/[id
             )}
             {canRequestSignatures && <RequestSignaturesButton documentId={document.id} />}
             <DownloadButton id={document.id} />
-            {editorSettings() && (
+            {documentEditorOrigin() && (
               <Button asChild>
                 <Link href={`/documents/${document.id}/edit`}>
                   <PenLine aria-hidden /> Open
@@ -83,7 +83,7 @@ export default async function DocumentPage({ params }: PageProps<'/documents/[id
                 )}
               </span>
               <span className="min-w-0 flex-1 text-muted-foreground">
-                {version.version === 1 ? 'Uploaded' : 'Edited'}{' '}
+                {version.version === 1 ? 'Added' : 'Edited'}{' '}
                 {formatDateTime(ctx, version.createdAt)}
                 {version.createdByName ? ` by ${version.createdByName}` : ''} ·{' '}
                 {formatBytes(version.sizeBytes)}
@@ -94,7 +94,7 @@ export default async function DocumentPage({ params }: PageProps<'/documents/[id
         </ul>
       </section>
       <p className="text-xs text-muted-foreground">
-        A new version is saved a few seconds after the last person editing closes the document.
+        Each time someone opens and edits the document, their changes become one new version.
       </p>
     </div>
   );

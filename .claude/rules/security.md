@@ -73,9 +73,15 @@ change as touching sensitive personal data.
   the request log.
 - The document library (`src/modules/files`) accepts docx, xlsx, pptx and pdf only, and checks
   the file's leading bytes match its extension after upload; a mismatch is deleted from storage.
-- The two editing-service endpoints under `src/app/api/documents/` have no session. Never relax
-  their signature checks, and never fetch a callback's file from an address other than the
-  editing service's own (ADR-030).
+- The browser editor (ADR-108) is a static site on its own origin, never the CRM's:
+  - Keep its `connect-src 'self'` and `frame-ancestors` (`editor-host/build.mjs`), and the
+    frame's sandbox without `allow-downloads`.
+  - Post only to the editor's origin, and accept messages only from that origin and that frame.
+  - Saves go only through `startSave`/`finishSave`: a server-chosen path, re-checked prefix,
+    size and leading bytes, and the refused file deleted. Never accept a path the browser made up.
+  - A version an e-signature request pinned is never replaced.
+  - Opening a document in the editor is audited as a download.
+  - Never send the editor a document by URL: the page fetches the one-minute link itself.
 
 ## Public endpoints (webhooks, web forms)
 

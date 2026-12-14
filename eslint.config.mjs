@@ -100,6 +100,9 @@ const eslintConfig = defineConfig([
     'drizzle/**',
     'playwright-report/**',
     'test-results/**',
+    // The built document editor site and its download (ADR-108): upstream code, not ours.
+    'editor-host/.vercel/**',
+    'editor-host/.work/**',
   ]),
 ]);
 

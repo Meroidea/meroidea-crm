@@ -10,16 +10,14 @@ const serverEnvSchema = z.object({
   /** Comma-separated emails of the platform owners who may open /platform (ADR-029). */
   PLATFORM_ADMIN_EMAILS: z.string().optional(),
   /**
-   * OnlyOffice Document Server (ADR-030). ONLYOFFICE_URL is where people's browsers load the
-   * editor from; the secret signs everything exchanged with it. Without both, documents can be
-   * stored and downloaded but not edited in the browser.
+   * The document editor site (ADR-108): the address of the static in-browser editor that the
+   * Documents pages show in a frame, e.g. https://editor.meroidea.com. Without it, documents can
+   * be stored and downloaded but not edited or created in the browser.
    */
-  ONLYOFFICE_URL: z.url().optional(),
-  ONLYOFFICE_JWT_SECRET: z.string().min(32).optional(),
-  /** How the document server reaches this app, when that differs from APP_URL (Docker). */
-  APP_INTERNAL_URL: z.url().optional(),
-  /** How this app reaches the document server, when that differs from ONLYOFFICE_URL. */
-  ONLYOFFICE_INTERNAL_URL: z.url().optional(),
+  DOCUMENT_EDITOR_URL: z
+    .url({ protocol: /^https?$/ })
+    .transform((url) => new URL(url).origin)
+    .optional(),
   /** Transactional email (ADR-023). Without these, contract links are shown to copy instead. */
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).optional(),

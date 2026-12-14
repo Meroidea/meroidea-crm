@@ -3,10 +3,14 @@
 import { authedAction } from '@/server/action';
 
 import {
+  createDocumentSchema,
   documentIdSchema,
   downloadSchema,
+  finishSaveSchema,
   finishUploadSchema,
+  markEditingSchema,
   renameDocumentSchema,
+  startSaveSchema,
   startUploadSchema,
 } from './schemas';
 import * as filesService from './service';
@@ -33,4 +37,24 @@ export const deleteDocumentAction = authedAction(
 export const getDownloadUrlAction = authedAction(
   { permission: 'files.view', input: downloadSchema },
   (ctx, input) => filesService.getDownloadUrl(ctx, input),
+);
+export const createDocumentAction = authedAction(
+  { ...manage, input: createDocumentSchema },
+  (ctx, input) => filesService.createBlankDocument(ctx, input),
+);
+export const openForEditingAction = authedAction(
+  { permission: 'files.view', input: documentIdSchema },
+  (ctx, input) => filesService.openForEditing(ctx, input.id),
+);
+export const startSaveAction = authedAction(
+  { permission: 'files.edit', input: startSaveSchema },
+  (ctx, input) => filesService.startSave(ctx, input),
+);
+export const finishSaveAction = authedAction(
+  { permission: 'files.edit', input: finishSaveSchema, revalidate: PATHS },
+  (ctx, input) => filesService.finishSave(ctx, input),
+);
+export const markEditingAction = authedAction(
+  { permission: 'files.edit', input: markEditingSchema },
+  (ctx, input) => filesService.markEditing(ctx, input),
 );

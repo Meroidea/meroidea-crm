@@ -261,6 +261,8 @@ site's "Start free", trial and pricing copy no longer match the model and need r
 admin receives a temporary password; password change and reset (milestone 4) are still to build.
 
 ### ADR-030 · Office documents are edited through a self-hosted OnlyOffice Document Server
+**Status:** Editing approach superseded by ADR-108 (2026-12-14). Storage, versions and audited
+downloads still stand.
 **Decision:** Documents (docx, xlsx, pptx, pdf) are stored in Supabase Storage and edited in the
 browser by OnlyOffice Document Server (Community Edition), run as a separate container beside
 the app (`docker-compose.onlyoffice.yml`). The app signs the editor configuration, serves the
@@ -3621,3 +3623,96 @@ and the character climbs out of it.
   fills backwards only.
 - A page with its own control in the bottom-right corner must leave room for the launcher, or
   hide it as the document editor does.
+
+## ADR-108 — Documents are edited in the browser, with no editing server
+
+**Status.** Accepted (2026-12-14). Supersedes ADR-030's editing approach (the OnlyOffice Document
+Server, its file feed and its save-back callback). The library, versions and audited downloads
+stay as ADR-030 set them. Approved by the owner, who does not want to host a server.
+
+**Decision.**
+1. *The editor.* Word, Excel, PowerPoint and PDF files are edited by an unmodified build of
+   `ranuts/document` (AGPL-3.0), a version of the ONLYOFFICE editors that runs entirely in the
+   browser. It converts files with WebAssembly and needs no server of its own. The build is pinned to
+   one upstream revision. `editor-host/build.mjs` downloads one layer of the upstream image and
+   refuses it unless its SHA-256 and size match. It then keeps only what editing needs.
+2. *Its own site.* The editor is a static site on its own origin, a separate Vercel project with
+   Root Directory `editor-host/`. It has to be: it uses root paths (`/sdkjs`, `/web-apps`) and
+   registers a service worker for its whole origin, so it must never share the CRM's origin.
+   The CRM learns its address from `DOCUMENT_EDITOR_URL`, a server setting passed to the page.
+   Without it, documents can be stored and downloaded but not edited or created.
+3. *Locked down.* The site sends a strict security policy:
+   - `connect-src 'self'`, so the editor cannot send a document or anything else to another
+     service, which also switches off its optional AI;
+   - `frame-ancestors` limited to the CRM, from `EDITOR_ALLOWED_PARENTS`;
+   - `form-action 'none'`, `object-src 'none'`, no referrer, `noindex`.
+
+   The editors need `'unsafe-eval'` and `'wasm-unsafe-eval'`; that is confined to the editor's
+   origin, which holds no session and no data of its own.
+4. *How a document travels.* The page gets a one-minute signed link (`openForEditing`, audited as
+   a download of that version) and fetches the file. It then hands the bytes to the frame by
+   `postMessage`, addressed to the editor's origin only. Messages are accepted only from that
+   origin and that frame. A save comes back the same way, as bytes, and goes through the same
+   path as an upload:
+   - a ticket for a server-chosen path (`startSave`);
+   - the browser's upload;
+   - `finishSave`, which re-checks the path prefix, the size and the leading bytes, and deletes
+     what it refuses.
+5. *The frame cannot save on its own.* It is sandboxed without `allow-downloads`, so the editor's
+   own Save and Ctrl+S cannot drop copies on the computer. The page saves instead: about 30
+   seconds after changes start and while they continue, on the Save button, and with a warning
+   before leaving with unsaved changes.
+6. *Versions.* Each editing session (a random id made when the page opens the document) keeps
+   one version. Its first save adds a version; later saves by the same person in the same session
+   replace that version's file, within 12 hours. The superseded file is removed after the commit.
+   A version an e-signature request pinned (ADR-094) is never replaced: the database refuses with
+   SQLSTATE 55006 and the save becomes a new version.
+7. *Two people at once.* There is no live co-editing. Every save names the version it started
+   from. If someone saved after it, the save is refused (`CONFLICT`) and the person chooses:
+   - save theirs as the newest version, keeping the other person's in the history;
+   - or open the newer version and leave their changes.
+
+   While the document is open, each editor renews a two-minute notice every minute
+   (`library_document_editors`), and the page shows who else has it open.
+8. *Rights.* `files.view` opens read-only; `files.edit` saves; `files.manage` also creates blank
+   Word, Excel and PowerPoint files (`createBlankDocument`, from templates in `blank-files.ts`).
+   The database holds `files.edit` to saving versions (`app.library_documents_guard`):
+   - it cannot rename, move or delete, or touch a deleted document;
+   - the version only goes up by one;
+   - a new path must be in the business's own library folder;
+   - `updated_by` must be the person saving.
+
+   A deferred constraint trigger checks at commit that the document points at a version row
+   with the same number and file.
+9. *Phones.* The editor needs a tablet or computer. On a narrow screen the page offers the
+   download instead of loading the editor.
+
+**Why.** The OnlyOffice Document Server needs a server running all the time, which the owner
+does not want. Other options were rejected:
+- the hosted OnlyOffice cloud is a paid service after its trial;
+- Univer's Office import and export are paid features;
+- converting to simpler formats loses formatting, which ADR-030 already ruled out.
+
+The browser build keeps faithful Office editing at no running cost. The file never leaves the
+person's browser and our own storage.
+
+**Consequences.**
+- *Cost and load.* Hosting is a static site. The first open downloads about 15–25 MB, compressed,
+  and the editor's service worker caches it. Later documents open in about one to two seconds.
+- *Service worker.* It caches `/`, `/index.html` and what that page links to when it installs.
+  The build therefore writes its own plain `index.html`. It checks that every file the worker and
+  `editor.html` name is present, because a worker that fails to install makes every document wait
+  out a 15-second font timeout.
+- *Nothing left behind.* Embedded, the editor keeps no document in the browser. Checked after an
+  open, edit and save: its history and recovery stores (IndexedDB) stayed empty, its caches held only
+  its own files, and local storage held only interface preferences such as zoom and theme. Recheck
+  this when upgrading.
+- *Licence.* The editor is AGPL-3.0, and we serve it unmodified. The site publishes `/LICENSE`,
+  `/NOTICE`, `/source.txt` (naming the upstream revision) and `/build.mjs.txt` (the script that
+  trims it). Changing the editor's own code would oblige us to publish that changed source.
+- *Upgrades.* Upgrading means changing the four pinned values in `build.mjs` and re-running the
+  browser checks. The project depends on one community maintainer; the pin means nothing changes
+  under us.
+- *Removed.* The old routes `/api/documents/[id]/content` and `/api/documents/callback`, the
+  signing helper `src/server/jwt.ts`, the `ONLYOFFICE_*` and `APP_INTERNAL_URL` settings, and
+  `docker-compose.onlyoffice.yml`.
