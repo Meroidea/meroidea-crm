@@ -78,3 +78,10 @@ export const documentFiltersSchema = z.object({
 });
 
 export type DocumentFilters = z.output<typeof documentFiltersSchema>;
+
+export const binFiltersSchema = z.object({
+  view: z.enum(['bin', 'removed']).catch('bin'),
+  cursor: z.string().max(500).optional().catch(undefined),
+});
+
+export type BinFilters = z.output<typeof binFiltersSchema>;

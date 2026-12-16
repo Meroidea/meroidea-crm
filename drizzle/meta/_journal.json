@@ -778,6 +778,20 @@
       "when": 1797217717609,
       "tag": "0110_library_editor_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1797386371263,
+      "tag": "0111_library_document_bin",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1797387917922,
+      "tag": "0112_library_document_bin_rules",
+      "breakpoints": true
     }
   ]
 }

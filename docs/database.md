@@ -1306,14 +1306,27 @@ plus the `invoices` feature switch.
 ## 7f. Document library 🟢
 
 Files live in the private `documents` storage bucket (no storage policies; server access only)
-at `{tenant_id}/library/{uuid}.{ext}`. Reads are open to the tenant (the service requires
-`files.view`). Adding, renaming, moving and deleting need `files.manage`. Saving a version from
+at `{tenant_id}/library/{uuid}.{ext}`. Reads of live documents are open to the tenant (the service
+requires `files.view`); documents in the Bin are readable only with `files.manage` (ADR-110). Adding, renaming, moving and deleting need `files.manage`. Saving a version from
 the browser editor needs `files.edit` (ADR-108). The trigger `app.library_documents_guard` limits
 what `files.edit` alone may change:
 - the version, by one, and only on a live document;
 - the stored path, within the business's library;
 - the size;
 - `updated_by`, which must be the person saving.
+
+The same trigger runs the Bin (ADR-110, migration `0112`):
+- moving a document to the Bin needs `files.manage`; the trigger itself sets `deleted_at = now()`
+  and `deleted_by = auth.uid()`, whatever the request sent, and nothing else may change in that step;
+- restoring (clearing `deleted_at`) needs `files.manage` and `deleted_at` within the last 30 days,
+  and clears `deleted_by`;
+- a document in the Bin cannot otherwise change, and `deleted_by` cannot be set by hand;
+- `purged_at` is never written by a session, and a purged document never changes again.
+
+`app.library_bin_purge(tenant, document)` (security definer, not granted to anyone) is the daily
+sweep's step: for a document binned at least 30 days ago by the database's clock, it sets
+`purged_at`, drops editor rows, and returns the version paths to remove from storage, except any
+path a `sign_requests.original_storage_path` names (ADR-094 keeps a pinned original).
 
 Tenant, extension, MIME type and creator never change. The deferred constraint trigger
 `library_documents_version_check` requires, at commit, a versions row with the document's version
@@ -1329,8 +1342,12 @@ size_bytes   bigint not null           -- check > 0
 folder       text                      -- free-text folder name; null = top level
 storage_path text not null             -- the current version's object
 version      integer not null default 1
-created_at, updated_at, created_by, updated_by, deleted_at
+created_at, updated_at, created_by, updated_by,
+deleted_at   timestamptz               -- in the Bin since (set by the guard trigger)
+deleted_by   uuid                      -- who moved it there (set by the guard trigger)
+purged_at    timestamptz               -- its files removed for good; the row stays as the record
 unique (tenant_id, id)
+index library_documents_bin_idx (tenant_id, deleted_at desc, id) where deleted_at is not null
 ```
 
 ### library_document_versions
@@ -2659,6 +2676,7 @@ Defined in custom migrations; each calls a SQL function that inserts `notificati
 | `notify_tasks_overdue` | hourly | open tasks past due → `task_overdue` (once per task per day) |
 | `notify_stale_opportunities` | hourly; acts for tenants where local time is 08:00 | open opps with `last_activity_at` older than stage/tenant threshold → owner |
 | `app.sweep_document_alerts` 🟢 (migration `0105`) | daily with the lead alerts (`/api/cron/lead-alerts`), and at most every 15 minutes while the business's people use the app | received or verified documents 60 days before expiry (`document_expiring`) and on expiry, within 30 days of the date (`document_expired`); pending or rejected ones past their due date, within 7 days (`document_overdue`). To the record's owner (the contact, else the item's or the opportunity's owner) when they hold `documents.view`, otherwise to everyone who verifies documents business-wide. One notice per requirement and date (dedupe key); emailed without names. Closed opportunities, lost items (`0109`; won items are still chased, as on the Checklists page), deleted and erased contacts are skipped |
+| `purgeExpiredDocumentBin` 🟢 (ADR-110) | daily, `/api/cron/document-bin` (vercel.json, 15:40 UTC) | for every business, documents in the Bin for 30 days or more: `app.library_bin_purge` marks each removed for good and returns its version paths (minus any a signature request pinned); a system `delete` audit row (`permanent: true, bin: 'expired'`) in the same transaction; the objects are removed after the commit. The row stays as the record of what was deleted, by whom and when (`files/bin-sweep.ts`) |
 | `removeAbandonedUploads` 🟢 (ADR-106) | daily, `/api/cron/document-uploads` (vercel.json) | removes objects in the `documents` bucket shaped like checklist uploads (`{tenant}/contacts/{contact}/{uuid}.{ext}`) that are older than 24 hours and named by no `documents` row, removed rows included: an upload whose finish step never ran. Reads `storage.objects` through the privileged connection (`documents/upload-sweep.ts`) |
 | `purge_soft_deleted` 🟡 | weekly | hard-delete rows soft-deleted > 90 days (and their files) |
 | `sla_sweep` 🟢 | every 5 min | `app.sla_sweep()` (ADR-069): sets `*_breached_at` on running targets past due, and notifies (`sla_at_risk`, `sla_breached`, dedupe key per ticket and target) the assignee, the policy's escalation person on a breach, or everyone with `tickets.manage` when nobody else applies. Scheduled by migration `0078` where `pg_cron` is available |

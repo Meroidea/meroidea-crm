@@ -41,13 +41,27 @@ export const libraryDocuments = pgTable(
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     createdBy: uuid(),
     updatedBy: uuid(),
+    /**
+     * When the document went to the Bin (ADR-110). Stamped by the database, so the 30 days
+     * before it is removed for good cannot be shortened or stretched from a request.
+     */
     deletedAt: timestamp({ withTimezone: true }),
+    /** Who moved it to the Bin; stamped by the database from the signed-in person. */
+    deletedBy: uuid(),
+    /**
+     * When its files were removed for good, 30 days after it went to the Bin. The row stays as
+     * the record of what was deleted, by whom and when; its files are gone.
+     */
+    purgedAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     unique('library_documents_tenant_id_id_key').on(table.tenantId, table.id),
     index('library_documents_list_idx')
       .on(table.tenantId, table.folder, table.name)
       .where(sql`${table.deletedAt} is null`),
+    index('library_documents_bin_idx')
+      .on(table.tenantId, table.deletedAt.desc(), table.id)
+      .where(sql`${table.deletedAt} is not null`),
   ],
 );
 

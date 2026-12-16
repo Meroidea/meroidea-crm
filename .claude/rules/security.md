@@ -94,6 +94,13 @@ change as touching sensitive personal data.
   - The editor's look comes only from our own files added by `build.mjs` (`meroidea-theme.js`,
     `meroidea-theme.css`, `meroidea-office.css`); never edit upstream files. A "Save as PDF" copy
     goes through `startUpload`/`finishUpload` as a new document, scanned like any upload.
+- The document Bin (ADR-110): keep `app.library_documents_guard` stamping `deleted_at` and
+  `deleted_by` itself, refusing restores after 30 days and any change to a binned or purged
+  document, and the read policy that shows binned documents only to `files.manage`. Removing for
+  good runs only through `app.library_bin_purge` (ungranted) from `files/bin-sweep.ts`, the only
+  files code that may use `adminDb`, called only by `/api/cron/document-bin` with `CRON_SECRET`.
+  Files are removed after the commit and never one a signature request pinned. Never offer a
+  way to open, download or preview a document in the Bin.
 
 ## Public endpoints (webhooks, web forms)
 

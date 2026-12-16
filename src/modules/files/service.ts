@@ -2,7 +2,7 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 
-import { and, eq, gt, isNull, ne, sql } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 
 import {
   libraryDocumentEditors,
@@ -23,6 +23,7 @@ import {
 } from '@/server/storage';
 import { refuseUnsafeUpload } from '@/server/upload-scan';
 
+import { BIN_DAYS } from './bin';
 import { blankFile } from './blank-files';
 import {
   DOCUMENT_FORMATS,
@@ -216,6 +217,10 @@ export async function renameDocument(
 }
 
 /** Takes a document out of the library. Its stored versions are kept, so it can be recovered. */
+/**
+ * Moves a document to the Bin (ADR-110). The database stamps when and by whom, so the 30 days and
+ * the record cannot be bent from here. Nobody can open, download or edit it while it is there.
+ */
 export async function deleteDocument(ctx: TenantContext, id: string): Promise<{ id: string }> {
   requirePermission(ctx, 'files.manage');
   return withRls(ctx, async (tx) => {
@@ -231,8 +236,41 @@ export async function deleteDocument(ctx: TenantContext, id: string): Promise<{ 
       )
       .returning({ id: libraryDocuments.id });
     if (!removed) throw new AppError('NOT_FOUND', 'That document was not found.');
-    await audit(tx, ctx, { action: 'delete', entityType: 'library_document', entityId: id });
+    await audit(tx, ctx, {
+      action: 'delete',
+      entityType: 'library_document',
+      entityId: id,
+      context: { bin: 'moved' },
+    });
     return removed;
+  });
+}
+
+/** Brings a document back from the Bin, as it was, while its 30 days last (ADR-110). */
+export async function restoreDocument(ctx: TenantContext, id: string): Promise<{ id: string }> {
+  requirePermission(ctx, 'files.manage');
+  return withRls(ctx, async (tx) => {
+    const [restored] = await tx
+      .update(libraryDocuments)
+      .set({ deletedAt: null, updatedBy: ctx.userId })
+      .where(
+        and(
+          eq(libraryDocuments.tenantId, ctx.tenantId),
+          eq(libraryDocuments.id, id),
+          isNotNull(libraryDocuments.deletedAt),
+          isNull(libraryDocuments.purgedAt),
+          sql`${libraryDocuments.deletedAt} > now() - make_interval(days => ${BIN_DAYS})`,
+        ),
+      )
+      .returning({ id: libraryDocuments.id });
+    if (!restored) {
+      throw new AppError(
+        'NOT_FOUND',
+        'That document is no longer in the Bin. After 30 days a deleted document is removed for good.',
+      );
+    }
+    await audit(tx, ctx, { action: 'restore', entityType: 'library_document', entityId: id });
+    return restored;
   });
 }
 

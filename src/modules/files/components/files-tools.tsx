@@ -1,12 +1,22 @@
 'use client';
 
 import { createBrowserClient } from '@supabase/ssr';
-import { Download, FilePlus, Pencil, Trash2, Upload } from 'lucide-react';
+import { Download, FilePlus, Pencil, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 
 import { FileTypeIcon } from '@/components/data/file-type-icon';
 import { uploadScan } from '@/components/upload/upload-scan';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -33,6 +43,7 @@ import {
   finishUploadAction,
   getDownloadUrlAction,
   renameDocumentAction,
+  restoreDocumentAction,
   startUploadAction,
 } from '@/modules/files/actions';
 import { DOCUMENT_FORMATS, MAX_DOCUMENT_BYTES, splitFileName } from '@/modules/files/formats';
@@ -205,8 +216,9 @@ export function ManageDocument({
       router.refresh();
     });
 
+  const [confirming, setConfirming] = useState(false);
   const remove = () => {
-    if (!window.confirm(`Delete “${name}”? It leaves the library for everyone.`)) return;
+    setConfirming(false);
     startTransition(async () => {
       const result = await deleteDocumentAction({ id });
       if (!result.ok) return setError(result.error.message);
@@ -224,10 +236,28 @@ export function ManageDocument({
         variant="outline"
         className="text-destructive-text"
         disabled={isPending}
-        onClick={remove}
+        onClick={() => setConfirming(true)}
       >
         <Trash2 aria-hidden /> Delete
       </Button>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Move “{name}” to the Bin?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It leaves the library for everyone, and nobody can open it while it is in the Bin.
+              Someone who manages documents can restore it for 30 days. After that it is removed for
+              good.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={remove}>
+              Move to Bin
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="w-full gap-0 sm:max-w-md">
           <SheetHeader>
@@ -416,5 +446,37 @@ export function NewDocumentButton({ folders }: { folders: string[] }) {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/** Brings a document back from the Bin (ADR-110). */
+export function RestoreDocumentButton({ id, name }: { id: string; name: string }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={isPending}
+        aria-label={`Restore ${name}`}
+        onClick={() =>
+          startTransition(async () => {
+            setError(null);
+            const result = await restoreDocumentAction({ id });
+            if (!result.ok) return setError(result.error.message);
+            router.refresh();
+          })
+        }
+      >
+        <RotateCcw aria-hidden /> {isPending ? 'Restoring…' : 'Restore'}
+      </Button>
+      {error && (
+        <p role="alert" className="max-w-56 text-right text-xs text-destructive-text">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

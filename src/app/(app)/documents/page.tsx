@@ -1,4 +1,4 @@
-import { FileSignature, Files } from 'lucide-react';
+import { FileSignature, Files, Trash2 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -17,7 +17,7 @@ import {
 } from '@/modules/files/components/files-tools';
 import { documentEditorOrigin } from '@/modules/files/editor-site';
 import { DOCUMENT_FORMATS, formatBytes } from '@/modules/files/formats';
-import { listDocuments, listFolders } from '@/modules/files/queries';
+import { countBin, listDocuments, listFolders } from '@/modules/files/queries';
 import { documentFiltersSchema } from '@/modules/files/schemas';
 import type { DocumentRow } from '@/modules/files/types';
 import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
@@ -28,11 +28,12 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
   const ctx = await requireTenantContext();
   requirePermission(ctx, 'files.view');
   const filters = documentFiltersSchema.parse(await searchParams);
-  const [{ items: documents, nextCursor }, folders] = await Promise.all([
+  const canManage = hasPermission(ctx, 'files.manage');
+  const [{ items: documents, nextCursor }, folders, inBin] = await Promise.all([
     listDocuments(ctx, filters),
     listFolders(ctx),
+    canManage ? countBin(ctx) : Promise.resolve(0),
   ]);
-  const canManage = hasPermission(ctx, 'files.manage');
   // The editor site is optional (ADR-108); without it a document opens on its own page.
   const canEdit = documentEditorOrigin() !== null;
   const filtering = Boolean(filters.q || filters.type || filters.folder);
@@ -60,6 +61,18 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
               <Button asChild variant="outline">
                 <Link href="/documents/signatures">
                   <FileSignature aria-hidden /> Signatures
+                </Link>
+              </Button>
+            )}
+            {canManage && (
+              <Button asChild variant="outline">
+                <Link href="/documents/bin">
+                  <Trash2 aria-hidden /> Bin
+                  {inBin > 0 && (
+                    <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
+                      {inBin}
+                    </span>
+                  )}
                 </Link>
               </Button>
             )}

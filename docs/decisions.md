@@ -3822,3 +3822,51 @@ structural check can find without seeing the file elsewhere.
 remove. Adding a new upload path means calling `refuseUnsafeUpload` (or `scanFile`) before the
 file is recorded, and tests cover each area. An external antivirus can be added later behind
 `refuseUnsafeUpload` once the owner approves it.
+
+## ADR-110 — Deleted documents go to a Bin for 30 days, with a record of who deleted what
+
+**Status.** Accepted (2026-12-16). Owner's request: a log of who deleted which document and when,
+nobody able to open a deleted document, and a Bin with a way back for 30 days, after which
+documents are removed for good automatically.
+
+**Context.** Deleting a library document only hid it (`deleted_at`). The audit row named the
+person and the time but not the file, its files stayed in storage indefinitely, and there was no
+way back.
+
+**Decision.**
+1. *Into the Bin.* "Delete" (`files.manage`, after a confirmation that explains the Bin) moves a
+   document to the Bin. The guard trigger stamps `deleted_at = now()` and `deleted_by =
+   auth.uid()` itself, so neither the 30 days nor the record of who did it can be set from a
+   request. An audit row `delete` (`bin: 'moved'`) is written in the same transaction.
+2. *Nobody opens it.* Every read, download, editor and version path already requires a live
+   document, so a document in the Bin cannot be opened, downloaded, edited or renamed, and the
+   database refuses any change to it but a restore. Its name and who deleted it are readable only
+   with `files.manage`, in RLS as well as in the queries.
+3. *The Bin page* (`/documents/bin`, `files.manage`) lists, newest first, each document's name,
+   type, size, folder, who deleted it, when (in the business's time zone), and how many days are
+   left. "Restore" brings it back as it was (`restore` audit row), while the 30 days last; the
+   database checks the window too. A second view, "Removed for good", keeps the record of
+   documents whose files are gone: name, who deleted it, when, and when it was removed.
+4. *Removed for good.* A daily sweep (`/api/cron/document-bin`, 15:40 UTC, `CRON_SECRET`) takes
+   documents binned 30 days or more ago by the database's clock. `app.library_bin_purge` marks each
+   `purged_at` and returns its files; a system audit row is written in the same transaction; the
+   files are removed from storage after the commit, so a failed step never leaves a live record
+   without its files. The row stays, without files, as the deletion record. Nothing can bring it
+   back.
+5. *Signed documents.* A signature request pins the original it sent (ADR-094: "whatever happens
+   to the library document afterwards"). The sweep keeps a file any signature request names, so a
+   signed record and its certificate never lose their basis. That file is not reachable from the
+   library or the Bin.
+6. *Documents deleted before this change* enter the Bin with their real deletion time and no
+   recorded person (shown as "someone (before the Bin kept names)"). At release, production had
+   one such document, deleted within the last 30 days.
+
+**Why the row is kept.** The owner asked for a lasting record of what was deleted. Keeping the
+row (name and metadata only, no content) inside the business's own data, under RLS, gives that
+record without keeping the file. Putting file names into `audit_logs` instead would spread
+possibly personal names into a log read with a different permission.
+
+**Consequences.** One more daily cron. Deleting is no longer the end of a file: storage holds it
+for up to 30 days more. A "Delete forever now" and "Empty Bin" were not requested and are not
+offered, so every deletion can be undone for 30 days. Record documents (contacts' checklists,
+ADR-106) keep their own rules and are not part of this Bin.
