@@ -1,7 +1,16 @@
 'use client';
 
 import { createBrowserClient } from '@supabase/ssr';
-import { Download, Pencil, Trash2, Upload } from 'lucide-react';
+import {
+  Download,
+  FilePlus,
+  FileSpreadsheet,
+  FileText,
+  Pencil,
+  Presentation,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 
@@ -18,6 +27,7 @@ import {
 } from '@/components/ui/sheet';
 import { publicEnv } from '@/lib/env.public';
 import {
+  createDocumentAction,
   deleteDocumentAction,
   finishUploadAction,
   getDownloadUrlAction,
@@ -277,6 +287,118 @@ export function ManageDocument({
               </Button>
               <Button type="submit" disabled={isPending}>
                 Save
+              </Button>
+            </SheetFooter>
+          </form>
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}
+
+const BLANK_KINDS = [
+  { kind: 'docx', label: 'Word document', icon: FileText },
+  { kind: 'xlsx', label: 'Excel workbook', icon: FileSpreadsheet },
+  { kind: 'pptx', label: 'PowerPoint presentation', icon: Presentation },
+] as const;
+
+/** Starts an empty Word, Excel or PowerPoint file in the library and opens it in the editor. */
+export function NewDocumentButton({ folders }: { folders: string[] }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<(typeof BLANK_KINDS)[number]['kind']>('docx');
+  const [name, setName] = useState('');
+  const [folder, setFolder] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const create = () =>
+    startTransition(async () => {
+      setError(null);
+      const result = await createDocumentAction({ kind, name, folder });
+      if (!result.ok) return setError(result.error.fieldErrors?.name?.[0] ?? result.error.message);
+      router.push(`/documents/${result.data.id}/edit`);
+    });
+
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <FilePlus aria-hidden /> New
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent className="w-full gap-0 sm:max-w-md">
+          <SheetHeader>
+            <SheetTitle>New document</SheetTitle>
+            <SheetDescription>Starts an empty file and opens it for editing.</SheetDescription>
+          </SheetHeader>
+          <form
+            className="flex flex-1 flex-col"
+            onSubmit={(event) => {
+              event.preventDefault();
+              create();
+            }}
+          >
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4">
+              <fieldset className="flex flex-col gap-1.5">
+                <legend className="mb-1.5 text-sm font-medium">Type</legend>
+                <div className="grid gap-2">
+                  {BLANK_KINDS.map((option) => (
+                    <label
+                      key={option.kind}
+                      className="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
+                    >
+                      <input
+                        type="radio"
+                        name="document-kind"
+                        value={option.kind}
+                        checked={kind === option.kind}
+                        onChange={() => setKind(option.kind)}
+                        className="sr-only"
+                      />
+                      <option.icon aria-hidden className="size-4 text-muted-foreground" />
+                      {option.label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="new-document-name">Name</Label>
+                <Input
+                  id="new-document-name"
+                  required
+                  maxLength={200}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="new-document-folder">Folder</Label>
+                <Input
+                  id="new-document-folder"
+                  list="document-folders-new"
+                  maxLength={80}
+                  placeholder="None"
+                  value={folder}
+                  onChange={(event) => setFolder(event.target.value)}
+                />
+                <datalist id="document-folders-new">
+                  {folders.map((option) => (
+                    <option key={option} value={option} />
+                  ))}
+                </datalist>
+              </div>
+              {error && (
+                <p role="alert" className="text-sm text-destructive-text">
+                  {error}
+                </p>
+              )}
+            </div>
+            <SheetFooter className="flex-row justify-end">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                Create and open
               </Button>
             </SheetFooter>
           </form>

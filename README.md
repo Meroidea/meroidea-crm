@@ -19,7 +19,7 @@ each business gets only the features switched on for it.
 | **Bookkeeping**         | A double-entry ledger under invoices and payroll: chart of accounts, money in and out with GST, supplier bills, journals, lock date, Profit and Loss, Balance Sheet and Trial Balance (Australia first)                    |
 | **Operations**          | Inventory with a stock ledger, suppliers with spreadsheet price lists, purchase orders                                                                                                                                     |
 | **Work**                | Projects, a task board, task timers and a productivity report                                                                                                                                                              |
-| **Documents**           | A document library with in-browser editing of Word, Excel, PowerPoint and PDF files (through a self-hosted OnlyOffice server)                                                                                              |
+| **Documents**           | A document library with in-browser editing and creation of Word, Excel, PowerPoint and PDF files, with no editing server (ADR-108)                                                                                         |
 | **Platform**            | A console for the platform owner to onboard businesses, switch features per business, suspend them, and enter one with audited support access                                                                              |
 
 How it is built to keep businesses apart:
@@ -66,7 +66,8 @@ Optional pieces, each described in `.env.example`:
   `HR_ENCRYPTION_KEYS_PREVIOUS` while `/platform` re-encrypts.
 - `RESEND_API_KEY` and `EMAIL_FROM` — to send email. Without them nothing is sent, and links
   (contracts, password setup, ticket pages) are shown for you to pass on.
-- OnlyOffice — `docker compose -f docker-compose.onlyoffice.yml up -d` for document editing.
+- Document editor (optional) — `cd editor-host && EDITOR_ALLOWED_PARENTS=http://localhost:3000 npm run build`, serve
+  `editor-host/.vercel/output/static` on its own port and set `DOCUMENT_EDITOR_URL` (ADR-108).
 
 ## Commands
 

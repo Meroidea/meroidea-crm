@@ -1,0 +1,12 @@
+{
+  "name": "meroidea-document-editor",
+  "private": true,
+  "description": "Static host for the in-browser document editor (ADR-108). Built by build.mjs; no dependencies.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}

@@ -100,8 +100,8 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | `organizations.view` / `organizations.manage` | | Organizations |
 | `products.manage` | | Products |
 | `files.view` | | See the document library, open documents read-only, download any version |
-| `files.edit` | | Edit documents in the browser editor |
-| `files.manage` | | Upload, rename, move and delete documents. Enforced again by RLS on `library_documents` |
+| `files.edit` | | Edit documents in the browser editor and save new versions (ADR-108). Enforced again by RLS and `app.library_documents_guard`: no renaming, moving or deleting |
+| `files.manage` | | Upload, create blank Word, Excel and PowerPoint files, rename, move and delete documents. Enforced again by RLS on `library_documents` |
 | `files.request_signatures` | | Send library PDFs for electronic signature, place fields, resend links, void requests and download signed copies (ADR-094). Enforced again by RLS on `sign_requests`, `sign_request_signers`, `sign_request_fields`, `sign_request_events`. Signers need no permission: their link is the credential |
 | `invoices.manage` | | Create, edit, send and void invoices; record and void payments (part payments, one payment across several invoices) and credit notes (ADR-061). Enforced again by RLS on `invoices`, `invoice_lines`, `invoice_payments`, `invoice_payment_allocations`, `invoice_credit_notes` |
 | `timeoff.request` | | Ask for leave, see and withdraw your own requests |

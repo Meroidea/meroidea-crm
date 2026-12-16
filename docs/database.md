@@ -1307,8 +1307,17 @@ plus the `invoices` feature switch.
 
 Files live in the private `documents` storage bucket (no storage policies; server access only)
 at `{tenant_id}/library/{uuid}.{ext}`. Reads are open to the tenant (the service requires
-`files.view`); inserts and updates are limited by RLS to holders of `files.manage`. Saves coming
-back from the editing service are written by the server after verifying its signature (ADR-030).
+`files.view`). Adding, renaming, moving and deleting need `files.manage`. Saving a version from
+the browser editor needs `files.edit` (ADR-108). The trigger `app.library_documents_guard` limits
+what `files.edit` alone may change:
+- the version, by one, and only on a live document;
+- the stored path, within the business's library;
+- the size;
+- `updated_by`, which must be the person saving.
+
+Tenant, extension, MIME type and creator never change. The deferred constraint trigger
+`library_documents_version_check` requires, at commit, a versions row with the document's version
+and path.
 
 ### library_documents
 ```sql
@@ -1319,21 +1328,44 @@ mime_type    text not null
 size_bytes   bigint not null           -- check > 0
 folder       text                      -- free-text folder name; null = top level
 storage_path text not null             -- the current version's object
-version      integer not null default 1    -- also keys the editing session: {id}-{version}
+version      integer not null default 1
 created_at, updated_at, created_by, updated_by, deleted_at
 unique (tenant_id, id)
 ```
 
 ### library_document_versions
-Append-only (`select`, `insert`). One row per upload or saved edit.
+One row per upload or saved edit. Insert needs `files.manage` or `files.edit`, `created_by =
+auth.uid()`, and a live document already pointing at this version and path. Sessions may update
+only `storage_path` and `size_bytes` (column grant), and only:
+- their own row;
+- with an `edit_session`;
+- less than 12 hours old;
+- while it is the document's current version.
+
+This is the editor replacing its own session's file. The trigger
+`app.library_document_versions_guard` keeps the path in the library and refuses with SQLSTATE
+55006 when an e-signature request pinned the old file.
 ```sql
 id, tenant_id,
 document_id  uuid not null             -- fk (tenant_id, document_id) -> library_documents
 version      integer not null          -- unique (tenant_id, document_id, version)
 storage_path text not null
 size_bytes   bigint not null
-created_at, created_by                 -- created_by is null when the editor names no member
+edit_session uuid                      -- the browser editing session that saved it; null for uploads
+created_at, created_by
 ```
+
+### library_document_editors
+Who has a document open in the browser editor, for the "also editing" notice (ADR-108). No `id`:
+primary key `(tenant_id, document_id, user_id)`.
+```sql
+tenant_id    uuid not null             -- fk tenants
+document_id  uuid not null             -- fk (tenant_id, document_id) -> library_documents
+user_id      uuid not null
+until        timestamptz not null      -- renewed every minute while open; stale after two
+```
+RLS: read with `files.view`. Each person inserts, updates and deletes only their own row, and
+inserting or updating also needs `files.edit`. Restrictive `feature_switch` policy for `files`.
 
 ### Signature requests (ADR-094)
 
