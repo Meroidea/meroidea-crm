@@ -62,6 +62,20 @@ Checked against WCAG AA (4.5:1 for normal text on white):
 - **Public website background**: marketing and sign-in pages sit on a fixed 20px dot grid
   (`--dot`), faded towards the screen edges (`src/components/layout/dot-background.tsx`). Not
   used inside the signed-in app, where it would compete with tables and forms.
+- **File type sign**: every list or header that shows a file uses `FileTypeIcon`
+  (`src/components/data/file-type-icon.tsx`): a tinted tile in the format's colour (`--file-word`,
+  `--file-excel`, `--file-powerpoint`, `--file-pdf`, `--file-image`) with an icon, an extension
+  tag on `md`, and a screen-reader label. `xs` is the inline pill for compact rows. The colour is
+  never the only signal: the icon and the tag carry it too.
+- **Create forms open centred**: creating something short (a new document) uses `Dialog`
+  (`src/components/ui/dialog.tsx`), a centred modal card. Side sheets stay for editing an
+  existing record beside its list.
+- **Uploads**: report each file through `uploadScan` (uploading → scanning → clean, or refused);
+  never show an upload's failure as small inline text only. The card sits bottom-centre above
+  dialogs; the refusal is a centred `Dialog`. Respect reduced motion (the beam stops mid-page).
+- **Document editor**: the embedded editor uses the light theme in our palette (ADR-108
+  amendment). Its colours live in `BRAND` in `editor-host/build.mjs`; change them with
+  `globals.css`.
 - Dark mode: not in MVP; tokens make it a later addition.
 
 ## MeroAI (ADR-078, ADR-080, ADR-085, ADR-086)

@@ -16,6 +16,7 @@ vi.mock('@/server/email', () => ({
 }));
 
 import { AppError } from '@/lib/errors';
+import { blankFile } from '@/modules/files/blank-files';
 import {
   declineSigning,
   getSigningView,
@@ -254,11 +255,7 @@ describe('who may send for signature', () => {
 
   it('only PDFs can be sent for signature', async () => {
     const ticket = await startUpload(owner, { fileName: 'Letter.docx', sizeBytes: 10 });
-    await writeObject(
-      ticket.path,
-      Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from('docx')]),
-      'application/octet-stream',
-    );
+    await writeObject(ticket.path, blankFile('docx'), 'application/octet-stream');
     stored.push(ticket.path);
     const { id } = await finishUpload(owner, {
       path: ticket.path,

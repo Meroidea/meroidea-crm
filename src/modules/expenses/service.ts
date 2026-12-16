@@ -11,8 +11,9 @@ import { audit } from '@/server/audit';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 import { createDownloadUrl, createUploadTicket, readObject, removeObject } from '@/server/storage';
+import { refuseUnsafeUpload } from '@/server/upload-scan';
 
-import { matchesReceipt, MAX_RECEIPT_BYTES, receiptExtension } from './receipts';
+import { matchesReceipt, MAX_RECEIPT_BYTES, RECEIPT_REFUSALS, receiptExtension } from './receipts';
 import type { DecideExpenseInput, SubmitExpenseInput } from './schemas';
 
 const receiptPrefix = (ctx: TenantContext) => `${ctx.tenantId}/expenses/${ctx.userId}/`;
@@ -38,16 +39,32 @@ async function verifiedReceipt(ctx: TenantContext, path: string, name: string | 
   const extension = receiptExtension(path);
   // The path came back from the browser, so it is checked rather than trusted.
   if (!extension || !path.startsWith(receiptPrefix(ctx)) || path.includes('..')) {
-    throw new AppError('VALIDATION', 'That receipt could not be matched to an upload.');
+    throw new AppError('VALIDATION', RECEIPT_REFUSALS.unmatched);
   }
   const bytes = await readObject(path);
-  if (!bytes) throw new AppError('NOT_FOUND', 'The receipt did not arrive. Try again.');
+  if (!bytes) throw new AppError('NOT_FOUND', RECEIPT_REFUSALS.missing);
   if (bytes.length === 0 || bytes.length > MAX_RECEIPT_BYTES || !matchesReceipt(extension, bytes)) {
     await removeObject(path);
-    throw new AppError('VALIDATION', 'That file is not a valid photo or PDF.', {
+    throw new AppError('VALIDATION', RECEIPT_REFUSALS.invalid, {
       receiptPath: ['Attach a JPG, PNG, WebP or PDF up to 10 MB'],
     });
   }
+  await refuseUnsafeUpload({
+    bytes,
+    type: extension,
+    path,
+    area: 'expense_receipt',
+    ctx,
+    isRecorded: () =>
+      withRls(ctx, async (tx) => {
+        const [row] = await tx
+          .select({ id: expenseClaims.id })
+          .from(expenseClaims)
+          .where(and(eq(expenseClaims.tenantId, ctx.tenantId), eq(expenseClaims.receiptPath, path)))
+          .limit(1);
+        return Boolean(row);
+      }),
+  });
   return { receiptPath: path, receiptName: name ?? `receipt.${extension}` };
 }
 

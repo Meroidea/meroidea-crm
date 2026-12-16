@@ -15,7 +15,7 @@ import {
 } from './schemas';
 import * as filesService from './service';
 
-const PATHS = ['/documents'];
+const PATHS = ['/documents', '/documents/bin'];
 const manage = { permission: 'files.manage', revalidate: PATHS } as const;
 
 export const startUploadAction = authedAction(
@@ -33,6 +33,10 @@ export const renameDocumentAction = authedAction(
 export const deleteDocumentAction = authedAction(
   { ...manage, input: documentIdSchema },
   (ctx, input) => filesService.deleteDocument(ctx, input.id),
+);
+export const restoreDocumentAction = authedAction(
+  { ...manage, input: documentIdSchema },
+  (ctx, input) => filesService.restoreDocument(ctx, input.id),
 );
 export const getDownloadUrlAction = authedAction(
   { permission: 'files.view', input: downloadSchema },

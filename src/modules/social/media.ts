@@ -6,6 +6,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { after } from 'next/server';
 
 import { socialConversations, socialMessages } from '@/db/schema';
+import { scanFile } from '@/lib/file-scan';
 import type { Tx } from '@/server/db/with-rls';
 import { writeSocialMedia } from '@/server/storage';
 
@@ -139,6 +140,12 @@ export function acceptedType(
   return null;
 }
 
+/** Why a file must not be kept or sent (the upload threat scan, ADR-109), or null when safe. */
+export function unsafeMediaMessage(bytes: Uint8Array, mimeType: string): string | null {
+  const verdict = scanFile(bytes, mimeType);
+  return verdict.safe ? null : verdict.message;
+}
+
 export class MediaRefused extends Error {
   constructor(reason: string) {
     super(reason);
@@ -208,6 +215,8 @@ export async function downloadMedia(
     if (!type || (options.imagesOnly && !type.mimeType.startsWith('image/'))) {
       throw new MediaRefused('type not accepted');
     }
+    // A customer's file is checked for hidden threats before anyone can open it (ADR-109).
+    if (unsafeMediaMessage(bytes, type.mimeType)) throw new MediaRefused('unsafe file');
     return { bytes, ...type };
   }
   throw new MediaRefused('too many redirects');

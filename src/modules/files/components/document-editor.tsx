@@ -1,7 +1,7 @@
 'use client';
 
 import { createBrowserClient } from '@supabase/ssr';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, FileDown, Save } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
@@ -17,10 +17,14 @@ import { Button } from '@/components/ui/button';
 import { publicEnv } from '@/lib/env.public';
 import {
   finishSaveAction,
+  finishUploadAction,
   markEditingAction,
   openForEditingAction,
   startSaveAction,
+  startUploadAction,
 } from '@/modules/files/actions';
+import { FileTypeIcon } from '@/components/data/file-type-icon';
+import { uploadScan } from '@/components/upload/upload-scan';
 import { DownloadButton } from '@/modules/files/components/files-tools';
 import {
   DOCUMENT_FORMATS,
@@ -35,6 +39,8 @@ const AUTOSAVE_MS = 30_000;
 const PRESENCE_MS = 60_000;
 
 type EditorMessage = { id?: string; type?: string; payload?: Record<string, unknown> };
+type CopyState =
+  { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; id: string } | { kind: 'failed' };
 type SaveState =
   | { kind: 'idle' }
   | { kind: 'saving' }
@@ -60,13 +66,17 @@ export function DocumentEditor({
   name,
   extension,
   editorOrigin,
+  folder,
   canEdit,
+  canSaveCopy,
 }: {
   id: string;
   name: string;
   extension: DocumentExtension;
   editorOrigin: string;
+  folder: string | null;
   canEdit: boolean;
+  canSaveCopy: boolean;
 }) {
   const narrow = useSyncExternalStore(
     subscribeNarrow,
@@ -87,6 +97,7 @@ export function DocumentEditor({
   const [unsaved, setUnsavedState] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' });
   const [others, setOthers] = useState<string[]>([]);
+  const [copyState, setCopyState] = useState<CopyState>({ kind: 'idle' });
 
   const setUnsaved = useCallback((value: boolean) => {
     unsavedRef.current = value;
@@ -191,6 +202,53 @@ export function DocumentEditor({
     [canEdit, id, extension, request, setUnsaved],
   );
 
+  /**
+   * "Save as PDF": the editor turns what is on screen into a PDF, which is added to the library
+   * as a new document beside this one, through the same checked upload as any other file. This
+   * document itself stays a Word, Excel or PowerPoint file.
+   */
+  const saveCopyAsPdf = useCallback(async () => {
+    setCopyState({ kind: 'saving' });
+    const fileName = `${name}.pdf`;
+    try {
+      const exported = (await request('document:save', { targetExt: 'PDF' }, LOAD_TIMEOUT_MS)) as {
+        file?: File;
+      };
+      const file = exported.file;
+      if (!(file instanceof Blob)) throw new Error('The editor returned no file.');
+      if (file.size > MAX_DOCUMENT_BYTES) throw new Error('The PDF is over 15 MB.');
+      uploadScan.uploading(fileName);
+      const ticket = await startUploadAction({ fileName, sizeBytes: file.size });
+      if (!ticket.ok) throw new Error(ticket.error.message);
+      const sent = await createBrowserClient(
+        publicEnv.supabaseUrl,
+        publicEnv.supabasePublishableKey,
+      )
+        .storage.from('documents')
+        .uploadToSignedUrl(ticket.data.path, ticket.data.token, file, {
+          contentType: DOCUMENT_FORMATS.pdf.mimeType,
+        });
+      if (sent.error) {
+        throw new Error('The upload did not complete. Check your connection and try again.');
+      }
+      uploadScan.scanning(fileName);
+      const saved = await finishUploadAction({
+        path: ticket.data.path,
+        fileName,
+        folder: folder ?? '',
+      });
+      if (!saved.ok) throw new Error(saved.error.message);
+      await uploadScan.clean(fileName);
+      setCopyState({ kind: 'saved', id: saved.data.id });
+    } catch (error) {
+      setCopyState({ kind: 'failed' });
+      await uploadScan.refused(
+        fileName,
+        error instanceof Error ? error.message : 'The PDF was not saved.',
+      );
+    }
+  }, [request, name, folder]);
+
   // Talks to the frame. Messages count only from the editor's origin and from this frame.
   useEffect(() => {
     if (narrow) return;
@@ -288,6 +346,7 @@ export function DocumentEditor({
         >
           <ArrowLeft aria-hidden className="size-4" /> Back
         </Link>
+        <FileTypeIcon extension={extension} size="sm" />
         <p className="min-w-0 flex-1 truncate text-sm font-medium">
           {name}.{extension}
           {!canEdit && <span className="ml-2 font-normal text-muted-foreground">View only</span>}
@@ -302,6 +361,19 @@ export function DocumentEditor({
               onClick={() => void save()}
             >
               <Save aria-hidden /> Save
+            </Button>
+          </>
+        )}
+        {canSaveCopy && !narrow && (
+          <>
+            <CopyStatus state={copyState} />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={loading || copyState.kind === 'saving'}
+              onClick={() => void saveCopyAsPdf()}
+            >
+              <FileDown aria-hidden /> Save as PDF
             </Button>
           </>
         )}
@@ -367,6 +439,35 @@ export function DocumentEditor({
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+function CopyStatus({ state }: { state: CopyState }) {
+  if (state.kind === 'idle') return null;
+  if (state.kind === 'saving') {
+    return (
+      <span role="status" className="text-xs text-muted-foreground">
+        Making a PDF copy…
+      </span>
+    );
+  }
+  if (state.kind === 'failed') {
+    return (
+      <span role="alert" className="text-xs text-destructive-text">
+        PDF not saved.
+      </span>
+    );
+  }
+  return (
+    <span role="status" className="text-xs text-muted-foreground">
+      PDF copy saved.{' '}
+      <Link
+        href={`/documents/${state.id}`}
+        className="text-primary underline-offset-4 hover:underline"
+      >
+        Open it
+      </Link>
+    </span>
   );
 }
 

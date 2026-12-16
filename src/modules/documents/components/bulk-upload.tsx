@@ -6,6 +6,7 @@ import { useId, useRef, useState } from 'react';
 
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
+import { uploadScan } from '@/components/upload/upload-scan';
 import { formatBytes } from '@/modules/files/formats';
 import { suggestRequirement, type MatchCandidate } from '@/modules/documents/bulk-match';
 import { RECORD_FILE_ACCEPT } from '@/modules/documents/formats';
@@ -113,20 +114,30 @@ export function BulkUpload({
     setSending(true);
     setNote(null);
     let failures = 0;
+    const total = queue.length;
+    const results: { fileName: string; problem: string | null }[] = [];
+    uploadScan.batch(0, total);
     const worker = async () => {
       for (let row = queue.shift(); row; row = queue.shift()) {
         update(row.key, { state: 'sending', message: null });
-        const problem = await sendFile(row.file, {
-          requirementId: row.requirementId || null,
-          contactId: row.requirementId ? null : (record.contactId ?? null),
-          opportunityId: row.requirementId ? null : (record.opportunityId ?? null),
-          viaOpportunityId: via,
-        });
+        const problem = await sendFile(
+          row.file,
+          {
+            requirementId: row.requirementId || null,
+            contactId: row.requirementId ? null : (record.contactId ?? null),
+            opportunityId: row.requirementId ? null : (record.opportunityId ?? null),
+            viaOpportunityId: via,
+          },
+          { batch: true },
+        );
         if (problem) failures += 1;
+        results.push({ fileName: row.file.name, problem });
+        uploadScan.batch(results.length, total);
         update(row.key, problem ? { state: 'failed', message: problem } : { state: 'done' });
       }
     };
     await Promise.all(Array.from({ length: PARALLEL }, worker));
+    await uploadScan.batchDone(results);
     setSending(false);
     router.refresh();
     // Files the browser refused never went, so they are still waiting too.

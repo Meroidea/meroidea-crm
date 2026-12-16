@@ -1,3 +1,5 @@
+import { BLOCKED_PREFIX } from '@/lib/upload-problem';
+
 /** What a receipt may be: a photo or a PDF. Checked by extension, then by the file's first bytes. */
 export const RECEIPT_FORMATS = {
   pdf: { mimeType: 'application/pdf', magic: [[0x25, 0x50, 0x44, 0x46]] },
@@ -23,4 +25,18 @@ export function matchesReceipt(extension: ReceiptExtension, head: Uint8Array): b
   if (extension !== 'webp') return starts;
   // RIFF....WEBP
   return starts && [0x57, 0x45, 0x42, 0x50].every((byte, index) => head[8 + index] === byte);
+}
+
+/** Why the server refused a receipt, so the form can tell a file problem from a form problem. */
+export const RECEIPT_REFUSALS = {
+  unmatched: 'That receipt could not be matched to an upload.',
+  missing: 'The receipt did not arrive. Try again.',
+  invalid: 'That file is not a valid photo or PDF.',
+} as const;
+
+export function isReceiptRefusal(message: string): boolean {
+  return (
+    message.startsWith(BLOCKED_PREFIX) ||
+    (Object.values(RECEIPT_REFUSALS) as string[]).includes(message)
+  );
 }

@@ -18,6 +18,7 @@ export const AUDIT_ACTIONS = [
   'login',
   'ai_assist',
   'ai_approve',
+  'block_upload',
 ] as const;
 
 export type AuditActionKey = (typeof AUDIT_ACTIONS)[number];

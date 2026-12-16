@@ -26,6 +26,7 @@ import { hashLinkToken } from '@/server/crypto';
 import { adminDb } from '@/server/db/admin';
 import { enforceRateLimit } from '@/server/rate-limit';
 import { createUploadTicket, readObject, removeObject } from '@/server/storage';
+import { refuseUnsafeUpload } from '@/server/upload-scan';
 
 import {
   displayFileName,
@@ -298,6 +299,20 @@ export async function finishCustomerUpload(
         : `That file is not a valid ${RECORD_FILE_FORMATS[extension].label}.`,
     );
   }
+  await refuseUnsafeUpload({
+    bytes,
+    type: extension,
+    path: input.path,
+    area: 'customer_upload',
+    isRecorded: async () => {
+      const [row] = await db
+        .select({ id: documents.id })
+        .from(documents)
+        .where(eq(documents.storagePath, input.path))
+        .limit(1);
+      return Boolean(row);
+    },
+  });
 
   let emails: PendingEmail[] = [];
   let businessName = '';

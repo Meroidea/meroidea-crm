@@ -20,7 +20,9 @@ import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNo
 import { ErrorNote } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { uploadScan } from '@/components/upload/upload-scan';
 import { publicEnv } from '@/lib/env.public';
+import { BLOCKED_PREFIX } from '@/lib/upload-problem';
 import type { StoredCompose } from '@/modules/social/email-doc';
 import { cn } from '@/lib/utils';
 import {
@@ -278,6 +280,7 @@ export function ThreadView({
       setFile(null);
       setBody('');
       if (fileInput.current) fileInput.current.value = '';
+      uploadScan.uploading(chosen.name);
       const ticket = await startMediaUploadAction({
         conversationId,
         fileName: chosen.name,
@@ -285,8 +288,9 @@ export function ThreadView({
         size: chosen.size,
       });
       if (!ticket.ok) {
-        setError(ticket.error.message);
+        setError('The file was not sent.');
         setBody(text);
+        await uploadScan.refused(chosen.name, ticket.error.message);
         return router.refresh();
       }
       const storage = createBrowserClient(
@@ -302,10 +306,16 @@ export function ThreadView({
         },
       );
       if (uploaded.error) {
-        setError('The upload did not complete. Try again.');
+        setError('The file was not sent.');
         setBody(text);
+        await uploadScan.refused(
+          chosen.name,
+          'The upload did not complete. Check your connection and try again.',
+        );
         return router.refresh();
       }
+      // Sending checks the file's type and size and scans it before it leaves for the channel.
+      uploadScan.scanning(chosen.name);
       const sent = await mediaReplyAction({
         conversationId,
         path: ticket.data.path,
@@ -313,8 +323,16 @@ export function ThreadView({
         fileName: chosen.name,
         caption: attach?.captions ? text || undefined : undefined,
       });
-      if (!sent.ok) setError(sent.error.message);
-      else if (text && !attach?.captions) {
+      if (!sent.ok && sent.error.message.startsWith(BLOCKED_PREFIX)) {
+        setError('The file was not sent.');
+        await uploadScan.refused(chosen.name, sent.error.message);
+      } else if (!sent.ok) {
+        uploadScan.clear();
+        setError(sent.error.message);
+      } else {
+        void uploadScan.clean(chosen.name);
+      }
+      if (sent.ok && text && !attach?.captions) {
         const words = await replyAction({ conversationId, body: text });
         if (!words.ok) setError(words.error.message);
       }

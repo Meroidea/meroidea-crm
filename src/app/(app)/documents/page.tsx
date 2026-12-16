@@ -1,16 +1,9 @@
-import {
-  FileSignature,
-  FileSpreadsheet,
-  FileText,
-  FileType,
-  Files,
-  Presentation,
-  type LucideIcon,
-} from 'lucide-react';
+import { FileSignature, Files, Trash2 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { EmptyState } from '@/components/data/empty-state';
+import { FileTypeIcon } from '@/components/data/file-type-icon';
 import { FilterBar } from '@/components/data/filter-bar';
 import { ListPagination } from '@/components/data/list-pagination';
 import { PageHeader } from '@/components/data/page-header';
@@ -23,30 +16,24 @@ import {
   UploadButton,
 } from '@/modules/files/components/files-tools';
 import { documentEditorOrigin } from '@/modules/files/editor-site';
-import { DOCUMENT_FORMATS, formatBytes, type DocumentExtension } from '@/modules/files/formats';
-import { listDocuments, listFolders } from '@/modules/files/queries';
+import { DOCUMENT_FORMATS, formatBytes } from '@/modules/files/formats';
+import { countBin, listDocuments, listFolders } from '@/modules/files/queries';
 import { documentFiltersSchema } from '@/modules/files/schemas';
 import type { DocumentRow } from '@/modules/files/types';
 import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Documents' };
 
-const ICONS: Record<DocumentExtension, { icon: LucideIcon; className: string }> = {
-  docx: { icon: FileText, className: 'bg-chart-3/15 text-chart-1' },
-  xlsx: { icon: FileSpreadsheet, className: 'bg-chart-2/25 text-chart-1' },
-  pptx: { icon: Presentation, className: 'bg-chart-5/15 text-destructive-text' },
-  pdf: { icon: FileType, className: 'bg-muted text-foreground' },
-};
-
 export default async function DocumentsPage({ searchParams }: PageProps<'/documents'>) {
   const ctx = await requireTenantContext();
   requirePermission(ctx, 'files.view');
   const filters = documentFiltersSchema.parse(await searchParams);
-  const [{ items: documents, nextCursor }, folders] = await Promise.all([
+  const canManage = hasPermission(ctx, 'files.manage');
+  const [{ items: documents, nextCursor }, folders, inBin] = await Promise.all([
     listDocuments(ctx, filters),
     listFolders(ctx),
+    canManage ? countBin(ctx) : Promise.resolve(0),
   ]);
-  const canManage = hasPermission(ctx, 'files.manage');
   // The editor site is optional (ADR-108); without it a document opens on its own page.
   const canEdit = documentEditorOrigin() !== null;
   const filtering = Boolean(filters.q || filters.type || filters.folder);
@@ -74,6 +61,18 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
               <Button asChild variant="outline">
                 <Link href="/documents/signatures">
                   <FileSignature aria-hidden /> Signatures
+                </Link>
+              </Button>
+            )}
+            {canManage && (
+              <Button asChild variant="outline">
+                <Link href="/documents/bin">
+                  <Trash2 aria-hidden /> Bin
+                  {inBin > 0 && (
+                    <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
+                      {inBin}
+                    </span>
+                  )}
                 </Link>
               </Button>
             )}
@@ -139,7 +138,6 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
             </header>
             <ul className="divide-y">
               {rows.map((document) => {
-                const { icon: Icon, className } = ICONS[document.extension];
                 return (
                   <li
                     key={document.id}
@@ -151,11 +149,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
                       }
                       className="group flex min-w-0 flex-1 basis-56 items-center gap-3 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
-                      <span
-                        className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${className}`}
-                      >
-                        <Icon aria-hidden className="size-5" />
-                      </span>
+                      <FileTypeIcon extension={document.extension} />
                       <span className="min-w-0">
                         <span className="block truncate font-medium underline-offset-4 group-hover:underline">
                           {document.name}

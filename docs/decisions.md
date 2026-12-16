@@ -2118,9 +2118,9 @@ record. The project rules forbid changing the cloud database by hand or from a l
    migration in one transaction with its journal row, so a failure changes nothing.
 
 **Consequences.**
-- Vercel deploys `main` through its Git integration, independently of CI, so a new build can go
-  live minutes before its migration. Until Vercel's Deployment Checks are set to wait for this
-  job, every migration must work with the code already live (expand first; contract in a later
+- Vercel deploys `main` through its Git integration, independently of CI, so a new build could go
+  live minutes before its migration. Since ADR-111 a production build waits for its migration.
+  Every migration must still work with the code already live (expand first; contract in a later
   release), as `rules/database.md` already asks for destructive changes.
 - The first run applies everything production's `drizzle.__drizzle_migrations` does not list. If
   production was ever migrated another way, compare that table with `drizzle/meta/_journal.json`
@@ -3716,3 +3716,187 @@ person's browser and our own storage.
 - *Removed.* The old routes `/api/documents/[id]/content` and `/api/documents/callback`, the
   signing helper `src/server/jwt.ts`, the `ONLYOFFICE_*` and `APP_INTERNAL_URL` settings, and
   `docker-compose.onlyoffice.yml`.
+
+**Amendment (2026-12-16) — Meroidea's look, and a PDF copy.**
+- *Light theme in Meroidea's colours.* Upstream picks its theme from the computer's dark-mode
+  setting, so on a dark-mode computer the editor opened dark. The build now adds three files of its
+  own and links them; it changes no upstream file:
+  - `meroidea-theme.js`, loaded before the editor's theme code, chooses the light theme;
+  - `meroidea-theme.css` sets the editor shell's `--ran-color-*` variables;
+  - `meroidea-office.css`, linked after `app.css` in each `web-apps/apps/*/main/index*.html`,
+    sets the toolbar, tab, button and border variables of the light themes to our palette.
+
+  The values come from `BRAND` in `build.mjs`, which mirrors `src/app/globals.css`. The build
+  fails if any anchor it links after is missing, so an upgrade cannot silently drop the theme.
+  `/source.txt` names these files. Because they are our own files beside the unmodified editor,
+  the AGPL notice is unchanged.
+- *Save as PDF.* The editor page offers "Save as PDF" to people with `files.manage`, for Word, Excel
+  and PowerPoint documents. The editor converts the open document in the browser
+  (`document:save` with `targetExt: 'PDF'`). The PDF becomes a **new** library document in the same
+  folder, through the normal `startUpload` / `finishUpload` path, so it is size- and content-checked
+  and scanned (ADR-109). The original keeps its format and its versions.
+- *New document.* "New document" opens as a centred dialog, not a side sheet. It offers Word,
+  Excel and PowerPoint, which are the formats the editor writes; a PDF is made from one of them.
+
+## ADR-109 — Every uploaded file is scanned for hidden threats
+
+**Status.** Accepted (2026-12-16). Owner's request: "when a user uploads any file into the
+system, the system must automatically always scan it for any kind of threat or hidden attack."
+
+**Context.** Files reach the CRM from staff (document library, record documents, expense
+receipts, the editor's saves), from the public (customer upload links, job applications) and from
+channels (WhatsApp, Facebook, Instagram and email attachments). The existing checks confirm the
+type, size and leading bytes, which stop a renamed program but not a real Word file with a macro or
+a real PDF with a launch action. Those are the usual ways an office document attacks the person
+who opens it.
+
+**Decision.**
+1. *One scanner, no service.* `src/lib/file-scan.ts` (`scanFile(bytes, type)`) is pure TypeScript
+   with no dependency. It runs on the server after the file is in storage (or, where nothing is
+   stored yet, before it is), within the request. It returns `{ safe: true }` or a threat code and
+   a plain message; it never echoes the file name or content.
+2. *Where it runs.* `refuseUnsafeUpload` (`src/server/upload-scan.ts`) wraps it for every staff
+   and public upload: `finishUpload` and `finishSave` (library and editor), `finishDocumentUpload`,
+   `finishCustomerUpload`, expense receipts, and job applications. Channel media are checked in
+   `downloadMedia` and on every outgoing file (`unsafeMediaMessage`), and MeroAI attachments in
+   `readAttachment`. Not scanned: e-signature PNGs (already decoded and size-checked) and signing
+   drafts, which come from the already-scanned library.
+3. *What happens to a blocked file.* The object is deleted, unless a saved record already names
+   that path (a replayed finish step must never destroy a saved file). An audit row
+   `block_upload` records the area and the threat code only, never the file name or content. Public
+   uploads with no signed-in person log the area and code to the server log instead. The person sees
+   "This file was blocked for your safety: {reason}…".
+4. *What it checks.*
+   - *Every file:* a Windows program, whether the file is one or carries one (its DOS stub text).
+   - *Office (docx, xlsx, pptx):* the ZIP must be well formed with its directory at the very end
+     (no appended data) and no ZIP64, encryption or path tricks; limits on entry count, total and
+     per-part size, and compression ratio (ZIP bombs); the content type must match the extension.
+     Blocked: macro projects and macro sheets, ActiveX, embedded programs and OLE objects, links
+     that pull content from outside (anything but an http(s) or mailto hyperlink), DDE links and
+     DDE fields. Embedded Office files are scanned the same way, two levels deep.
+   - *PDF:* launch, import-data, embedded-go-to and rich-media actions are blocked. Compressed
+     streams are inflated (with limits) and object streams read, so hiding a name in a stream or
+     with `#xx` escapes does not help. Script is allowed unless it uses known exploit techniques
+     (heap-spray `unescape`/`%u` shellcode, the vulnerable Acrobat APIs, `app.openDoc`, network
+     and SOAP calls, `eval` with obfuscation), checked after decoding hex and octal strings.
+     Attachments are judged by content: programs, other PDFs and Office files are scanned, and
+     anything binary or HTML is blocked. Data after the last `%%EOF` is checked.
+   - *Images (jpg, png, webp, heic):* no server or browser markup (`<?php`, `<script`, …)
+     anywhere, and no ZIP, PDF, archive, program or web page hidden after the image's own end.
+5. *What people see.* `uploadScan` (`src/components/upload/upload-scan.tsx`), drawn once by
+   `UploadScanHost` in the root layout, shows a small card at the bottom of the screen: the
+   page's lines fill while the file uploads, a beam sweeps it while the server checks and scans
+   it, and a shield marks it "Scanned: no threats found". The scan itself takes milliseconds, so
+   the scanning step stays on screen for at least 1.1 seconds; it is shown only while the finish
+   step (which runs the scan) is actually in progress or has just returned. A refused file, for
+   any reason (a threat, the wrong type, too large, a dropped connection), opens a centred dialog
+   naming the file and the reason, and for a threat what to do about it. A batch lists every
+   refused file in one dialog. Used by the library upload, "Save as PDF", record documents and
+   bulk upload, the customer upload link, expense receipts, job applications (which report the
+   moment the résumé has been sent, so scanning is shown only while the server checks it) and
+   files sent in a conversation. The words come from the scanner through
+   `src/lib/upload-problem.ts`, so the dialog and the server never disagree.
+6. *Calibration.* Real government forms carry form script and XFA attachments, and a first
+   version that blocked all script blocked three of four (an Australian immigration form and two
+   US tax forms). The rule above passes all four, and 1,407 real files (PDFs, Word, Excel,
+   PowerPoint, photos and screenshots, plus files exported by our editor) scanned as safe, none
+   slower than 300 ms.
+
+**Why not an antivirus service.** Signature antivirus needs either a running server (ClamAV,
+which the owner does not want to host) or sending every customer file to a third party, which
+would disclose passports and transcripts to another company and needs the owner's approval and a
+privacy review. Office and PDF attacks against the person opening the file are almost all
+structural (macros, embedded objects, external links, PDF actions and exploit script), which a
+structural check can find without seeing the file elsewhere.
+
+**Limits (say these plainly).**
+- It is not signature antivirus. It does not recognise a known virus by its fingerprint, and a new
+  exploit in a parser (an image or font decoder bug) may not be caught.
+- An encrypted PDF's streams cannot be read without its password, so only its dictionaries are
+  checked. Password-protected Office files are refused outright (they are not ordinary ZIP
+  files, and nothing inside them can be checked).
+- PDF form script is allowed unless it matches the attack patterns, because ordinary forms need it.
+- Images are not re-encoded.
+
+**Consequences.** A file that was accepted before may now be refused; the message says what to
+remove. Adding a new upload path means calling `refuseUnsafeUpload` (or `scanFile`) before the
+file is recorded, and tests cover each area. An external antivirus can be added later behind
+`refuseUnsafeUpload` once the owner approves it.
+
+## ADR-110 — Deleted documents go to a Bin for 30 days, with a record of who deleted what
+
+**Status.** Accepted (2026-12-16). Owner's request: a log of who deleted which document and when,
+nobody able to open a deleted document, and a Bin with a way back for 30 days, after which
+documents are removed for good automatically.
+
+**Context.** Deleting a library document only hid it (`deleted_at`). The audit row named the
+person and the time but not the file, its files stayed in storage indefinitely, and there was no
+way back.
+
+**Decision.**
+1. *Into the Bin.* "Delete" (`files.manage`, after a confirmation that explains the Bin) moves a
+   document to the Bin. The guard trigger stamps `deleted_at = now()` and `deleted_by =
+   auth.uid()` itself, so neither the 30 days nor the record of who did it can be set from a
+   request. An audit row `delete` (`bin: 'moved'`) is written in the same transaction.
+2. *Nobody opens it.* Every read, download, editor and version path already requires a live
+   document, so a document in the Bin cannot be opened, downloaded, edited or renamed, and the
+   database refuses any change to it but a restore. Its name and who deleted it are readable only
+   with `files.manage`, in RLS as well as in the queries.
+3. *The Bin page* (`/documents/bin`, `files.manage`) lists, newest first, each document's name,
+   type, size, folder, who deleted it, when (in the business's time zone), and how many days are
+   left. "Restore" brings it back as it was (`restore` audit row), while the 30 days last; the
+   database checks the window too. A second view, "Removed for good", keeps the record of
+   documents whose files are gone: name, who deleted it, when, and when it was removed.
+4. *Removed for good.* A daily sweep (`/api/cron/document-bin`, 15:40 UTC, `CRON_SECRET`) takes
+   documents binned 30 days or more ago by the database's clock. `app.library_bin_purge` marks each
+   `purged_at` and returns its files; a system audit row is written in the same transaction; the
+   files are removed from storage after the commit, so a failed step never leaves a live record
+   without its files. The row stays, without files, as the deletion record. Nothing can bring it
+   back.
+5. *Signed documents.* A signature request pins the original it sent (ADR-094: "whatever happens
+   to the library document afterwards"). The sweep keeps a file any signature request names, so a
+   signed record and its certificate never lose their basis. That file is not reachable from the
+   library or the Bin.
+6. *Documents deleted before this change* enter the Bin with their real deletion time and no
+   recorded person (shown as "someone (before the Bin kept names)"). At release, production had
+   one such document, deleted within the last 30 days.
+
+**Why the row is kept.** The owner asked for a lasting record of what was deleted. Keeping the
+row (name and metadata only, no content) inside the business's own data, under RLS, gives that
+record without keeping the file. Putting file names into `audit_logs` instead would spread
+possibly personal names into a log read with a different permission.
+
+**Consequences.** One more daily cron. Deleting is no longer the end of a file: storage holds it
+for up to 30 days more. A "Delete forever now" and "Empty Bin" were not requested and are not
+offered, so every deletion can be undone for 30 days. Record documents (contacts' checklists,
+ADR-106) keep their own rules and are not part of this Bin.
+
+## ADR-111 — A production build waits for its migration before it goes live
+
+**Context.** ADR-075 migrates production from CI after every check passes, while Vercel builds
+`main` from its Git integration on its own clock. On 16 December 2026 the release of migration
+`0110` went live about five minutes before CI applied it, and requests failed in between. Every
+release with a migration had the same race; ADR-075 only asked migrations to tolerate it.
+
+**Decision.** The production build command (`vercel.json`) first runs
+`scripts/await-migrations.mjs`. On a build with `VERCEL_ENV=production` it reads the newest entry
+of `drizzle/meta/_journal.json` and checks, read-only and every 20 seconds, whether
+`drizzle.__drizzle_migrations` already holds it (the same test Drizzle uses). It builds once the
+migration is there. After 35 minutes (`MIGRATION_WAIT_MINUTES`) without it, because CI failed or
+is held for approval, the build fails and the version already live keeps serving; a redeploy
+after the migration ships it. Preview and local builds do not wait.
+
+**Why this way.** It needs no new secret, token or service and no change in either dashboard.
+Vercel's Deployment Checks could hold the promotion instead, but they are set up in the dashboard,
+outside the repository's history. Deploying from CI with the Vercel CLI would need a Vercel token
+in GitHub.
+
+**Consequences.**
+- New code no longer meets an older database. Code already live still meets the newer database
+  for the minutes of the build, so migrations keep to expand-then-contract (ADR-075,
+  `rules/database.md`).
+- A release with a migration takes about as long as CI (10–15 minutes) to go live. While a build
+  waits it holds a build slot, so another project's build in the same Vercel team can queue
+  behind it.
+- The build reads `DATABASE_URL` once every 20 seconds while it waits. It prints no connection
+  details.

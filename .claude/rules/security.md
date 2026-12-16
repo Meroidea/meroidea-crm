@@ -73,6 +73,15 @@ change as touching sensitive personal data.
   the request log.
 - The document library (`src/modules/files`) accepts docx, xlsx, pptx and pdf only, and checks
   the file's leading bytes match its extension after upload; a mismatch is deleted from storage.
+- Every uploaded or received file is scanned for hidden threats (ADR-109): `refuseUnsafeUpload`
+  (`src/server/upload-scan.ts`) for staff and public uploads, `unsafeMediaMessage` /
+  `downloadMedia` for channel media, `scanFile` for MeroAI attachments. A new upload path must call
+  one of them before the file is recorded. A blocked file is deleted (never one a record already
+  names) and audited as `block_upload` with the area and threat code only, never the file's name
+  or content. Never send customer files to an outside scanning service without the owner's
+  approval and a privacy review; never weaken a check to let one file through (ask instead).
+  Show refusals with `uploadScan.refused` (the file's name stays in the browser; never send it to
+  logs or audit rows).
 - The browser editor (ADR-108) is a static site on its own origin, never the CRM's:
   - Keep its `connect-src 'self'` and `frame-ancestors` (`editor-host/build.mjs`), and the
     frame's sandbox without `allow-downloads`.
@@ -82,6 +91,16 @@ change as touching sensitive personal data.
   - A version an e-signature request pinned is never replaced.
   - Opening a document in the editor is audited as a download.
   - Never send the editor a document by URL: the page fetches the one-minute link itself.
+  - The editor's look comes only from our own files added by `build.mjs` (`meroidea-theme.js`,
+    `meroidea-theme.css`, `meroidea-office.css`); never edit upstream files. A "Save as PDF" copy
+    goes through `startUpload`/`finishUpload` as a new document, scanned like any upload.
+- The document Bin (ADR-110): keep `app.library_documents_guard` stamping `deleted_at` and
+  `deleted_by` itself, refusing restores after 30 days and any change to a binned or purged
+  document, and the read policy that shows binned documents only to `files.manage`. Removing for
+  good runs only through `app.library_bin_purge` (ungranted) from `files/bin-sweep.ts`, the only
+  files code that may use `adminDb`, called only by `/api/cron/document-bin` with `CRON_SECRET`.
+  Files are removed after the commit and never one a signature request pinned. Never offer a
+  way to open, download or preview a document in the Bin.
 
 ## Public endpoints (webhooks, web forms)
 

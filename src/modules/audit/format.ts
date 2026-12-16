@@ -24,6 +24,7 @@ const ACTION_WORDS: Record<string, string> = {
   login: 'Signed in',
   ai_assist: 'Used the AI assistant',
   ai_approve: 'Approved an AI draft',
+  block_upload: 'Blocked an unsafe file',
 };
 
 export function actionLabel(action: string): string {

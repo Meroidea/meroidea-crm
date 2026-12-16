@@ -184,6 +184,138 @@ function routes() {
   ];
 }
 
+/**
+ * Meroidea's colours (src/app/globals.css). The editor is a separate site, so it cannot read the
+ * CRM's stylesheet: these mirror its tokens and must change with them.
+ */
+const BRAND = {
+  primary: '#4b49ac',
+  primaryHover: '#3d3b94',
+  primaryActive: '#34327f',
+  background: '#f5f7ff',
+  card: '#ffffff',
+  muted: '#eef1fa',
+  accent: '#e8eefc',
+  border: '#e3e7f2',
+  input: '#d5dbea',
+  foreground: '#1f2937',
+  mutedForeground: '#5b6474',
+};
+
+/**
+ * The editor follows the computer's dark mode unless told otherwise, so inside the CRM it could
+ * open black. This adds a light theme in Meroidea's colours, layered over the upstream files
+ * rather than changing them:
+ * - meroidea-theme.js runs first on the editor page and pins the light theme in the editor's own
+ *   storage (this site's origin, which the CRM page cannot write to);
+ * - meroidea-theme.css recolours the editor's frame;
+ * - meroidea-office.css recolours the Word, Excel, PowerPoint and PDF screens, loaded after
+ *   their own stylesheet so it wins.
+ */
+async function applyMeroideaTheme() {
+  const light = 'theme-classic-light';
+  await writeFile(
+    join(site, 'meroidea-theme.js'),
+    [
+      '// Meroidea: always the light theme (see /source.txt).',
+      '(function () {',
+      '  try {',
+      "    localStorage.setItem('ran-theme', 'light');",
+      `    localStorage.setItem('ui-theme-id', '${light}');`,
+      `    localStorage.setItem('ui-theme-site-driven', '${light}');`,
+      "    localStorage.removeItem('ui-theme');",
+      '  } catch (e) {}',
+      '  var root = document.documentElement;',
+      "  root.setAttribute('data-ran-theme', 'light');",
+      "  root.setAttribute('theme', 'light');",
+      "  root.style.colorScheme = 'light';",
+      '})();',
+      '',
+    ].join('\n'),
+  );
+  await writeFile(
+    join(site, 'meroidea-theme.css'),
+    `:root, :root[data-ran-theme] {
+  color-scheme: light;
+  --ran-color-primary: ${BRAND.primary};
+  --ran-color-primary-hover: ${BRAND.primaryHover};
+  --ran-color-primary-active: ${BRAND.primaryActive};
+  --ran-color-primary-text: #ffffff;
+  --ran-color-bg: ${BRAND.card};
+  --ran-color-bg-subtle: ${BRAND.background};
+  --ran-color-bg-elevated: ${BRAND.card};
+  --ran-color-bg-muted: ${BRAND.muted};
+  --ran-color-bg-hover: ${BRAND.accent};
+  --ran-color-text: ${BRAND.foreground};
+  --ran-color-text-secondary: ${BRAND.mutedForeground};
+  --ran-color-border: ${BRAND.border};
+  --ran-color-border-secondary: ${BRAND.border};
+}
+`,
+  );
+  const header = ['document', 'spreadsheet', 'presentation', 'pdf', 'visio'];
+  const office = [
+    ...header.flatMap((kind) => [
+      `--toolbar-header-${kind}: ${BRAND.primary}`,
+      `--text-toolbar-header-on-background-${kind}: ${BRAND.primary}`,
+      `--highlight-toolbar-tab-underline-${kind}: ${BRAND.primary}`,
+    ]),
+    `--background-normal: ${BRAND.card}`,
+    `--background-toolbar: ${BRAND.background}`,
+    `--background-toolbar-additional: ${BRAND.background}`,
+    `--background-accent-button: ${BRAND.primary}`,
+    `--background-primary-dialog-button: ${BRAND.primary}`,
+    `--highlight-primary-dialog-button-hover: ${BRAND.primaryHover}`,
+    `--highlight-button-hover: ${BRAND.accent}`,
+    `--highlight-button-pressed: ${BRAND.primary}`,
+    `--highlight-button-pressed-hover: ${BRAND.primaryHover}`,
+    `--highlight-text-select: ${BRAND.primary}`,
+    `--border-toolbar: ${BRAND.border}`,
+    `--border-divider: ${BRAND.border}`,
+    `--border-regular-control: ${BRAND.input}`,
+    `--border-control-focus: ${BRAND.primary}`,
+    `--border-preview-select: ${BRAND.primary}`,
+    `--text-normal: ${BRAND.foreground}`,
+    `--text-secondary: ${BRAND.mutedForeground}`,
+    `--text-link: ${BRAND.primary}`,
+    `--text-link-hover: ${BRAND.primaryHover}`,
+    `--text-link-active: ${BRAND.primary}`,
+    `--text-link-visited: ${BRAND.primary}`,
+    `--canvas-background: ${BRAND.muted}`,
+  ];
+  await writeFile(
+    join(site, 'meroidea-office.css'),
+    `:root body.theme-classic-light, :root body.theme-light, :root body.theme-white {\n  ${office.join(';\n  ')};\n}\n`,
+  );
+
+  const page = join(site, 'editor.html');
+  let html = await readFile(page, 'utf8');
+  const presentation = '<script src="./theme-presentation.js"></script>';
+  const tokens = '<link rel="stylesheet" href="./app-tokens.css" />';
+  if (!html.includes(presentation) || !html.includes(tokens)) {
+    throw new Error('editor.html changed: review where the Meroidea theme is linked');
+  }
+  html = html
+    .replace(presentation, `<script src="./meroidea-theme.js"></script>\n    ${presentation}`)
+    .replace(tokens, `${tokens}\n    <link rel="stylesheet" href="./meroidea-theme.css" />`);
+  await writeFile(page, html);
+
+  let linked = 0;
+  for (const file of await walk(join(site, 'web-apps/apps'))) {
+    if (!/^[a-z]+\/main\/index[a-z_.]*\.html$/.test(file)) continue;
+    const path = join(site, 'web-apps/apps', file);
+    const source = await readFile(path, 'utf8');
+    const link = /<link[^>]*resources\/css\/app\.css[^>]*>/.exec(source)?.[0];
+    if (!link) continue;
+    await writeFile(
+      path,
+      source.replace(link, `${link}\n<link rel="stylesheet" href="/meroidea-office.css">`),
+    );
+    linked += 1;
+  }
+  if (linked < 4) throw new Error(`the Meroidea theme reached only ${linked} office editor pages`);
+}
+
 async function main() {
   await rm(out, { recursive: true, force: true });
   await mkdir(work, { recursive: true });
@@ -249,16 +381,21 @@ async function main() {
     if (!existsSync(join(site, reference))) throw new Error(`editor.html needs ${reference}`);
   }
 
+  await applyMeroideaTheme();
+
   await writeFile(
     join(site, 'source.txt'),
     [
-      'This editor is an unmodified build of ranuts/document, licensed under AGPL-3.0',
+      'This editor is a build of ranuts/document, licensed under AGPL-3.0',
       '(a modified version of the ONLYOFFICE editors, copyright Ascensio System SIA).',
       `Source: https://github.com/ranuts/document/tree/${UPSTREAM.revision}`,
       'Licence: see /LICENSE and /NOTICE.',
       '',
       'This site keeps only the files the editor needs, serves the x2t converter already',
       'decompressed, and replaces the upstream home page (/index.html) with a plain page.',
+      'It also adds a light colour theme in Meroidea colours: /meroidea-theme.js and',
+      '/meroidea-theme.css, linked from editor.html, and /meroidea-office.css, linked from the',
+      "office editors' pages after their own stylesheet. No upstream file is otherwise changed.",
       'The script that does this, unchanged, is at /build.mjs.txt.',
       '',
     ].join('\n'),

@@ -45,6 +45,7 @@ import {
   acceptedType,
   afterResponse,
   persistMessageMedia,
+  unsafeMediaMessage,
   type MediaAccess,
   type StoredAttachment,
 } from './media';
@@ -725,7 +726,8 @@ async function checkComposeFiles(
     const type = acceptedType(file.mimeType, bytes);
     const refusal = !type
       ? `${file.fileName} is not the kind of file it says it is.`
-      : mediaRefusal('email', type.mimeType, bytes.byteLength);
+      : (mediaRefusal('email', type.mimeType, bytes.byteLength) ??
+        unsafeMediaMessage(bytes, type.mimeType));
     if (refusal) {
       await removeSocialMedia([file.path]);
       throw new AppError('VALIDATION', refusal);
@@ -772,7 +774,9 @@ async function prepareComposedFiles(
     if (!bytes || !type || !type.mimeType.startsWith('image/')) {
       throw new AppError('VALIDATION', 'A picture in the email did not upload. Insert it again.');
     }
-    const refusal = mediaRefusal('email', type.mimeType, bytes.byteLength);
+    const refusal =
+      mediaRefusal('email', type.mimeType, bytes.byteLength) ??
+      unsafeMediaMessage(bytes, type.mimeType);
     if (refusal) throw new AppError('VALIDATION', refusal);
     total += bytes.byteLength;
     images.push({
@@ -1786,7 +1790,8 @@ export async function sendMediaReply(
     const checked = await checkReply(tx, ctx, input.conversationId, input.caption ?? '', now);
     const refusal = !type
       ? 'That file is not the kind it says it is.'
-      : mediaRefusal(checked.platform, type.mimeType, bytes.byteLength);
+      : (mediaRefusal(checked.platform, type.mimeType, bytes.byteLength) ??
+        unsafeMediaMessage(bytes, type.mimeType));
     if (refusal) {
       await removeSocialMedia([input.path]);
       throw new AppError('VALIDATION', refusal);

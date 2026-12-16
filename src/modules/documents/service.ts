@@ -18,6 +18,7 @@ import { audit } from '@/server/audit';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 import { createDownloadUrl, createUploadTicket, readObject, removeObject } from '@/server/storage';
+import { refuseUnsafeUpload } from '@/server/upload-scan';
 
 import {
   assertBelongsVisible,
@@ -528,6 +529,23 @@ export async function finishDocumentUpload(
         : `That file is not a valid ${RECORD_FILE_FORMATS[extension].label}.`,
     );
   }
+  await refuseUnsafeUpload({
+    bytes,
+    type: extension,
+    path: input.path,
+    area: 'document',
+    ctx,
+    // A finish step sent again for a file already saved must never delete that file.
+    isRecorded: () =>
+      withRls(ctx, async (tx) => {
+        const [row] = await tx
+          .select({ id: documents.id })
+          .from(documents)
+          .where(and(eq(documents.tenantId, ctx.tenantId), eq(documents.storagePath, input.path)))
+          .limit(1);
+        return Boolean(row);
+      }),
+  });
 
   try {
     return await withRls(ctx, async (tx) => {

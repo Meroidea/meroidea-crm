@@ -5,6 +5,7 @@ import { CheckCircle2, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 
+import { uploadScan } from '@/components/upload/upload-scan';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -63,6 +64,7 @@ async function sendChecked(
   extension: NonNullable<ReturnType<typeof recordFileExtension>>,
   website: string,
 ): Promise<string | null> {
+  uploadScan.uploading(file.name);
   const ticket = await startCustomerUploadAction({
     token,
     requirementId,
@@ -77,6 +79,8 @@ async function sendChecked(
       contentType: RECORD_FILE_FORMATS[extension].mimeType,
     });
   if (sent.error) return INTERRUPTED;
+  // The finish step checks the file and scans it for threats before keeping it.
+  uploadScan.scanning(file.name);
   const saved = await finishCustomerUploadAction({
     token,
     requirementId,
@@ -154,14 +158,17 @@ function ItemRow({ token, item, honeypot }: { token: string; item: Item; honeypo
                   } were not sent. Choose them again.`,
                 );
               }
+              const results: { fileName: string; problem: string | null }[] = [];
               for (const file of files) {
                 const problem = await sendOne(token, item.requirementId, file, honeypot());
-                if (problem) problems.push(`${file.name}: ${problem}`);
-                else {
+                results.push({ fileName: file.name, problem });
+                if (!problem) {
                   setSent((current) => [...current, file.name]);
                   setSentHere(true);
                 }
               }
+              // Refused files and their reasons are shown together in the upload message.
+              await uploadScan.batchDone(results);
               setBusy(false);
               if (input.current) input.current.value = '';
               setError(problems.length > 0 ? problems.join(' ') : null);

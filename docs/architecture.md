@@ -287,8 +287,10 @@ CSV export streams from the same query functions, is permission-gated, and audit
   database and browser tests have all passed, with the `PRODUCTION_DATABASE_URL_DIRECT` secret of
   the `production` environment (the Supabase **session pooler** URL, port 5432: GitHub's runners
   have no IPv6, which the direct connection needs). Migrations must keep working with the code
-  already live (expand, then contract, in two releases), because Vercel may serve the new build
-  before the migration finishes unless its Deployment Checks wait for the job (ADR-075).
+  already live (expand, then contract, in two releases), because the live code meets the new
+  database while the new build runs (ADR-075). The production build itself waits until the
+  database has every migration it ships (`scripts/await-migrations.mjs`, ADR-111), so new code
+  never runs against an older database.
 - Node: use the current LTS (Node 24). Node 20 reached end-of-life in April 2026.
 
 ### Environment variables (`.env.example`)

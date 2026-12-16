@@ -4,12 +4,33 @@ import { CheckCircle2 } from 'lucide-react';
 import { useState, useTransition } from 'react';
 
 import { Field } from '@/components/forms/field';
+import { uploadScan } from '@/components/upload/upload-scan';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { BLOCKED_PREFIX } from '@/lib/upload-problem';
 import { MAX_RESUME_BYTES, RESUME_ACCEPT } from '@/modules/recruitment/resumes';
 
 type Reply = { ok: boolean; error?: { message: string; fieldErrors?: Record<string, string[]> } };
+
+/**
+ * Posts the form and says when the last byte has gone, so the page can show the résumé being
+ * scanned while the server checks it. fetch() cannot report that; XMLHttpRequest can.
+ */
+function post(url: string, data: FormData, onSent: () => void): Promise<Reply> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', url);
+    request.responseType = 'json';
+    request.upload.onload = onSent;
+    request.onload = () =>
+      request.response && typeof request.response === 'object'
+        ? resolve(request.response as Reply)
+        : reject(new Error('No reply'));
+    request.onerror = () => reject(new Error('Network'));
+    request.send(data);
+  });
+}
 
 /** The public application form. Posts as multipart so a résumé can travel with it. */
 export function ApplyForm({ token }: { token: string }) {
@@ -36,24 +57,44 @@ export function ApplyForm({ token }: { token: string }) {
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        const resume = data.get('resume');
-        if (resume instanceof File && resume.size > MAX_RESUME_BYTES) {
-          return setError('The résumé can be up to 5 MB.');
+        const picked = data.get('resume');
+        // An empty file input still sends a nameless, empty file.
+        const resume = picked instanceof File && picked.size > 0 ? picked : null;
+        if (resume && resume.size > MAX_RESUME_BYTES) {
+          setError('The résumé was not sent.');
+          void uploadScan.refused(resume.name, 'The résumé can be up to 5 MB.');
+          return;
         }
         startTransition(async () => {
           setError(null);
           setFieldErrors({});
+          if (resume) uploadScan.uploading(resume.name);
           try {
-            const response = await fetch(`/api/jobs/${token}/apply`, {
-              method: 'POST',
-              body: data,
+            const reply = await post(`/api/jobs/${token}/apply`, data, () => {
+              // Received: the server now checks and scans the résumé before keeping anything.
+              if (resume) uploadScan.scanning(resume.name);
             });
-            const reply = (await response.json()) as Reply;
-            if (reply.ok) return setDone(true);
+            if (reply.ok) {
+              if (resume) await uploadScan.clean(resume.name);
+              return setDone(true);
+            }
+            const message = reply.error?.message ?? 'Something went wrong. Try again.';
+            const fileProblem = reply.error?.fieldErrors?.resume?.[0];
+            if (resume && (message.startsWith(BLOCKED_PREFIX) || fileProblem)) {
+              setError('Your application was not sent because of the résumé.');
+              setFieldErrors(reply.error?.fieldErrors ?? {});
+              return uploadScan.refused(
+                resume.name,
+                message.startsWith(BLOCKED_PREFIX) ? message : (fileProblem ?? message),
+              );
+            }
+            if (resume) uploadScan.clear();
             setFieldErrors(reply.error?.fieldErrors ?? {});
-            setError(reply.error?.message ?? 'Something went wrong. Try again.');
+            setError(message);
           } catch {
-            setError('Could not send your application. Check your connection and try again.');
+            const message = 'Could not send your application. Check your connection and try again.';
+            if (resume) await uploadScan.refused(resume.name, message);
+            setError(message);
           }
         });
       }}

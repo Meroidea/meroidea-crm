@@ -9,8 +9,8 @@ import { requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
 
 import type { DocumentExtension } from './formats';
-import type { DocumentFilters } from './schemas';
-import type { DocumentDetail, DocumentRow } from './types';
+import type { BinFilters, DocumentFilters } from './schemas';
+import type { BinRow, DocumentDetail, DocumentRow } from './types';
 
 const columns = {
   id: libraryDocuments.id,
@@ -133,4 +133,96 @@ export async function getDocument(ctx: TenantContext, id: string): Promise<Docum
       .orderBy(desc(libraryDocumentVersions.version));
     return { ...typed(row), versions };
   });
+}
+
+export const BIN_PAGE_SIZE = 50;
+
+const binCursorSchema = z.object({ t: z.iso.datetime(), id: z.uuid() });
+
+function decodeBinCursor(raw: string | undefined): z.infer<typeof binCursorSchema> | null {
+  if (!raw) return null;
+  try {
+    const parsed = binCursorSchema.safeParse(JSON.parse(Buffer.from(raw, 'base64url').toString()));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The Bin (ADR-110): documents deleted in the last 30 days, newest first, or ("removed") the
+ * record of those whose files were removed for good. Names and who deleted them are for
+ * files.manage, in RLS as well as here; nothing here opens a file.
+ */
+export async function listBin(
+  ctx: TenantContext,
+  filters: BinFilters,
+): Promise<{ items: BinRow[]; nextCursor: string | null }> {
+  requirePermission(ctx, 'files.manage');
+  const removed = filters.view === 'removed';
+  const at = removed ? libraryDocuments.purgedAt : libraryDocuments.deletedAt;
+  const where: (SQL | undefined)[] = [
+    eq(libraryDocuments.tenantId, ctx.tenantId),
+    isNotNull(libraryDocuments.deletedAt),
+    removed ? isNotNull(libraryDocuments.purgedAt) : isNull(libraryDocuments.purgedAt),
+  ];
+  const cursor = decodeBinCursor(filters.cursor);
+  if (cursor) {
+    where.push(
+      sql`(${at}, ${libraryDocuments.id}) < (${cursor.t}::timestamptz, ${cursor.id}::uuid)`,
+    );
+  }
+  const rows = await withRls(ctx, (tx) =>
+    tx
+      .select({
+        id: libraryDocuments.id,
+        name: libraryDocuments.name,
+        extension: libraryDocuments.extension,
+        sizeBytes: libraryDocuments.sizeBytes,
+        folder: libraryDocuments.folder,
+        deletedAt: libraryDocuments.deletedAt,
+        deletedByName: users.fullName,
+        purgedAt: libraryDocuments.purgedAt,
+        // Microseconds, as stored: a millisecond cursor could skip a row deleted in the same ms.
+        cursorAt: sql<string>`to_char(${at} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+      })
+      .from(libraryDocuments)
+      .leftJoin(users, eq(users.id, libraryDocuments.deletedBy))
+      .where(and(...where))
+      .orderBy(desc(at), desc(libraryDocuments.id))
+      .limit(BIN_PAGE_SIZE + 1),
+  );
+  const page = rows.slice(0, BIN_PAGE_SIZE);
+  const items = page.flatMap(
+    ({ id, name, extension, sizeBytes, folder, deletedAt, deletedByName, purgedAt }) =>
+      deletedAt
+        ? [typed({ id, name, extension, sizeBytes, folder, deletedAt, deletedByName, purgedAt })]
+        : [],
+  );
+  const last = page.at(-1);
+  return {
+    items,
+    nextCursor:
+      rows.length > BIN_PAGE_SIZE && last
+        ? Buffer.from(JSON.stringify({ t: last.cursorAt, id: last.id })).toString('base64url')
+        : null,
+  };
+}
+
+/** How many documents are in the Bin, for the link on the Documents page. */
+export async function countBin(ctx: TenantContext): Promise<number> {
+  requirePermission(ctx, 'files.manage');
+  const [row] = await withRls(ctx, (tx) =>
+    tx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(libraryDocuments)
+      .where(
+        and(
+          eq(libraryDocuments.tenantId, ctx.tenantId),
+          isNotNull(libraryDocuments.deletedAt),
+          isNull(libraryDocuments.purgedAt),
+        ),
+      ),
+  );
+  return row?.count ?? 0;
 }
