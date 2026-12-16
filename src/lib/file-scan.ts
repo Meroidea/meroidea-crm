@@ -21,6 +21,8 @@
  */
 import { inflateRawSync, inflateSync } from 'node:zlib';
 
+import { BLOCKED_ADVICE, BLOCKED_PREFIX } from './upload-problem';
+
 export type ThreatCode =
   | 'macro'
   | 'activex'
@@ -62,7 +64,7 @@ function blocked(threat: ThreatCode): ScanVerdict {
   return {
     safe: false,
     threat,
-    message: `This file was blocked for your safety: ${MESSAGES[threat]}. Remove that and upload it again, or ask the sender for a clean copy.`,
+    message: `${BLOCKED_PREFIX}${MESSAGES[threat]}. ${BLOCKED_ADVICE}`,
   };
 }
 

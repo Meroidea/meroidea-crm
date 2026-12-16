@@ -24,6 +24,7 @@ import {
   startUploadAction,
 } from '@/modules/files/actions';
 import { FileTypeIcon } from '@/components/data/file-type-icon';
+import { uploadScan } from '@/components/upload/upload-scan';
 import { DownloadButton } from '@/modules/files/components/files-tools';
 import {
   DOCUMENT_FORMATS,
@@ -39,10 +40,7 @@ const PRESENCE_MS = 60_000;
 
 type EditorMessage = { id?: string; type?: string; payload?: Record<string, unknown> };
 type CopyState =
-  | { kind: 'idle' }
-  | { kind: 'saving' }
-  | { kind: 'saved'; id: string }
-  | { kind: 'failed'; message: string };
+  { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; id: string } | { kind: 'failed' };
 type SaveState =
   | { kind: 'idle' }
   | { kind: 'saving' }
@@ -211,6 +209,7 @@ export function DocumentEditor({
    */
   const saveCopyAsPdf = useCallback(async () => {
     setCopyState({ kind: 'saving' });
+    const fileName = `${name}.pdf`;
     try {
       const exported = (await request('document:save', { targetExt: 'PDF' }, LOAD_TIMEOUT_MS)) as {
         file?: File;
@@ -218,7 +217,7 @@ export function DocumentEditor({
       const file = exported.file;
       if (!(file instanceof Blob)) throw new Error('The editor returned no file.');
       if (file.size > MAX_DOCUMENT_BYTES) throw new Error('The PDF is over 15 MB.');
-      const fileName = `${name}.pdf`;
+      uploadScan.uploading(fileName);
       const ticket = await startUploadAction({ fileName, sizeBytes: file.size });
       if (!ticket.ok) throw new Error(ticket.error.message);
       const sent = await createBrowserClient(
@@ -229,19 +228,24 @@ export function DocumentEditor({
         .uploadToSignedUrl(ticket.data.path, ticket.data.token, file, {
           contentType: DOCUMENT_FORMATS.pdf.mimeType,
         });
-      if (sent.error) throw new Error('The upload did not complete.');
+      if (sent.error) {
+        throw new Error('The upload did not complete. Check your connection and try again.');
+      }
+      uploadScan.scanning(fileName);
       const saved = await finishUploadAction({
         path: ticket.data.path,
         fileName,
         folder: folder ?? '',
       });
       if (!saved.ok) throw new Error(saved.error.message);
+      await uploadScan.clean(fileName);
       setCopyState({ kind: 'saved', id: saved.data.id });
     } catch (error) {
-      setCopyState({
-        kind: 'failed',
-        message: error instanceof Error ? error.message : 'The PDF was not saved.',
-      });
+      setCopyState({ kind: 'failed' });
+      await uploadScan.refused(
+        fileName,
+        error instanceof Error ? error.message : 'The PDF was not saved.',
+      );
     }
   }, [request, name, folder]);
 
@@ -450,7 +454,7 @@ function CopyStatus({ state }: { state: CopyState }) {
   if (state.kind === 'failed') {
     return (
       <span role="alert" className="text-xs text-destructive-text">
-        PDF not saved: {state.message}
+        PDF not saved.
       </span>
     );
   }

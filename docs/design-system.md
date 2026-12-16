@@ -70,6 +70,9 @@ Checked against WCAG AA (4.5:1 for normal text on white):
 - **Create forms open centred**: creating something short (a new document) uses `Dialog`
   (`src/components/ui/dialog.tsx`), a centred modal card. Side sheets stay for editing an
   existing record beside its list.
+- **Uploads**: report each file through `uploadScan` (uploading → scanning → clean, or refused);
+  never show an upload's failure as small inline text only. The card sits bottom-centre above
+  dialogs; the refusal is a centred `Dialog`. Respect reduced motion (the beam stops mid-page).
 - **Document editor**: the embedded editor uses the light theme in our palette (ADR-108
   amendment). Its colours live in `BRAND` in `editor-host/build.mjs`; change them with
   `globals.css`.

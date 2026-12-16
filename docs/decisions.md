@@ -3783,7 +3783,20 @@ who opens it.
      anything binary or HTML is blocked. Data after the last `%%EOF` is checked.
    - *Images (jpg, png, webp, heic):* no server or browser markup (`<?php`, `<script`, …)
      anywhere, and no ZIP, PDF, archive, program or web page hidden after the image's own end.
-5. *Calibration.* Real government forms carry form script and XFA attachments, and a first
+5. *What people see.* `uploadScan` (`src/components/upload/upload-scan.tsx`), drawn once by
+   `UploadScanHost` in the root layout, shows a small card at the bottom of the screen: the
+   page's lines fill while the file uploads, a beam sweeps it while the server checks and scans
+   it, and a shield marks it "Scanned: no threats found". The scan itself takes milliseconds, so
+   the scanning step stays on screen for at least 1.1 seconds; it is shown only while the finish
+   step (which runs the scan) is actually in progress or has just returned. A refused file, for
+   any reason (a threat, the wrong type, too large, a dropped connection), opens a centred dialog
+   naming the file and the reason, and for a threat what to do about it. A batch lists every
+   refused file in one dialog. Used by the library upload, "Save as PDF", record documents and
+   bulk upload, the customer upload link, expense receipts, job applications (which report the
+   moment the résumé has been sent, so scanning is shown only while the server checks it) and
+   files sent in a conversation. The words come from the scanner through
+   `src/lib/upload-problem.ts`, so the dialog and the server never disagree.
+6. *Calibration.* Real government forms carry form script and XFA attachments, and a first
    version that blocked all script blocked three of four (an Australian immigration form and two
    US tax forms). The rule above passes all four, and 1,407 real files (PDFs, Word, Excel,
    PowerPoint, photos and screenshots, plus files exported by our editor) scanned as safe, none

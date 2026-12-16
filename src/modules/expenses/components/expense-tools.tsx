@@ -8,6 +8,7 @@ import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { Field, fieldA11y } from '@/components/forms/field';
+import { uploadScan } from '@/components/upload/upload-scan';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -29,6 +30,7 @@ import {
   withdrawExpenseAction,
 } from '@/modules/expenses/actions';
 import {
+  isReceiptRefusal,
   MAX_RECEIPT_BYTES,
   RECEIPT_ACCEPT,
   RECEIPT_FORMATS,
@@ -82,13 +84,25 @@ export function NewExpenseButton({ today, currency }: { today: string; currency:
     setFormError(null);
     let attached: { receiptPath?: string; receiptName?: string } = {};
     if (receipt) {
+      uploadScan.uploading(receipt.name);
       const uploaded = await uploadReceipt(receipt);
       if (uploaded.error || !uploaded.path) {
-        return setFormError(uploaded.error ?? 'The receipt did not upload.');
+        setFormError('The receipt was not uploaded, so the claim was not sent.');
+        return uploadScan.refused(receipt.name, uploaded.error ?? 'The receipt did not upload.');
       }
       attached = { receiptPath: uploaded.path, receiptName: receipt.name };
+      // Sending the claim checks the receipt and scans it before anything is saved.
+      uploadScan.scanning(receipt.name);
     }
     const result = await submitExpenseAction({ ...values, ...attached });
+    if (!result.ok && receipt && isReceiptRefusal(result.error.message)) {
+      setFormError('The receipt was not accepted, so the claim was not sent.');
+      return uploadScan.refused(receipt.name, result.error.message);
+    }
+    if (receipt) {
+      if (result.ok) void uploadScan.clean(receipt.name);
+      else uploadScan.clear();
+    }
     if (!result.ok) {
       for (const [field, messages] of Object.entries(result.error.fieldErrors ?? {})) {
         setError(field as keyof SubmitExpenseValues, { message: messages[0] });

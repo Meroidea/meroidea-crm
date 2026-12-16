@@ -89,8 +89,8 @@ function UploadControl({
           const problem = await sendFile(file, target);
           setBusy(false);
           if (input.current) input.current.value = '';
-          if (problem) onError(`${file.name}: ${problem}`);
-          else router.refresh();
+          // A refused file's reason is shown in the shared upload message.
+          if (!problem) router.refresh();
         }}
       />
       <Button asChild size="sm" variant={compact ? 'ghost' : 'outline'} disabled={busy}>

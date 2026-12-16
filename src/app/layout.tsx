@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 
 import { NavigationProgress } from '@/components/motion/navigation-progress';
+import { UploadScanHost } from '@/components/upload/upload-scan';
 
 import './globals.css';
 
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="min-h-full">
         <NavigationProgress />
         {children}
+        <UploadScanHost />
       </body>
     </html>
   );

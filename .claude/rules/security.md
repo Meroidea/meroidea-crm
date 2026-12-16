@@ -80,6 +80,8 @@ change as touching sensitive personal data.
   names) and audited as `block_upload` with the area and threat code only, never the file's name
   or content. Never send customer files to an outside scanning service without the owner's
   approval and a privacy review; never weaken a check to let one file through (ask instead).
+  Show refusals with `uploadScan.refused` (the file's name stays in the browser; never send it to
+  logs or audit rows).
 - The browser editor (ADR-108) is a static site on its own origin, never the CRM's:
   - Keep its `connect-src 'self'` and `frame-ancestors` (`editor-host/build.mjs`), and the
     frame's sandbox without `allow-downloads`.

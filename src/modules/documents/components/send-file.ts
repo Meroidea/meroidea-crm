@@ -1,5 +1,6 @@
 import { createBrowserClient } from '@supabase/ssr';
 
+import { uploadScan } from '@/components/upload/upload-scan';
 import { publicEnv } from '@/lib/env.public';
 import { finishDocumentUploadAction, startDocumentUploadAction } from '@/modules/documents/actions';
 import {
@@ -24,24 +25,37 @@ export const UPLOAD_INTERRUPTED =
 /**
  * Sends one file through the two-step upload: ticket, bytes straight to storage, check. Never
  * throws: a dropped connection or a server action the network refused comes back as a reason,
- * so the caller's busy state always ends.
+ * so the caller's busy state always ends. Shows the upload and the scan as they happen, and a
+ * refused file's reason in the shared upload message.
  */
-export async function sendFile(file: File, target: UploadTarget): Promise<string | null> {
-  const problem = fileProblem(file);
+export async function sendFile(
+  file: File,
+  target: UploadTarget,
+  { batch = false }: { batch?: boolean } = {},
+): Promise<string | null> {
   const extension = recordFileExtension(file.name);
-  if (problem || !extension) return problem;
-  try {
-    return await sendChecked(file, extension, target);
-  } catch {
-    return UPLOAD_INTERRUPTED;
+  let problem = fileProblem(file) ?? (extension ? null : UPLOAD_INTERRUPTED);
+  if (!problem && extension) {
+    try {
+      problem = await sendChecked(file, extension, target, batch);
+    } catch {
+      problem = UPLOAD_INTERRUPTED;
+    }
   }
+  // A batch reports all its files together when it ends.
+  if (batch) return problem;
+  if (problem) await uploadScan.refused(file.name, problem);
+  else await uploadScan.clean(file.name);
+  return problem;
 }
 
 async function sendChecked(
   file: File,
   extension: NonNullable<ReturnType<typeof recordFileExtension>>,
   target: UploadTarget,
+  batch: boolean,
 ): Promise<string | null> {
+  if (!batch) uploadScan.uploading(file.name);
   const ticket = await startDocumentUploadAction({
     ...target,
     fileName: file.name,
@@ -54,6 +68,8 @@ async function sendChecked(
       contentType: RECORD_FILE_FORMATS[extension].mimeType,
     });
   if (sent.error) return UPLOAD_INTERRUPTED;
+  // The finish step checks the type, size and leading bytes and scans the file before saving.
+  if (!batch) uploadScan.scanning(file.name);
   const saved = await finishDocumentUploadAction({
     ...target,
     fileName: file.name,

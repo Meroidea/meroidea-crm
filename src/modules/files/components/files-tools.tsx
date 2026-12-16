@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 
 import { FileTypeIcon } from '@/components/data/file-type-icon';
+import { uploadScan } from '@/components/upload/upload-scan';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -44,56 +45,60 @@ export function UploadButton({ folders }: { folders: string[] }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [folder, setFolder] = useState('');
-  const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const upload = (files: FileList | null) => {
     if (!files?.length) return;
+    const chosen = Array.from(files);
+    if (input.current) input.current.value = '';
     startTransition(async () => {
-      setError(null);
       const storage = createBrowserClient(
         publicEnv.supabaseUrl,
         publicEnv.supabasePublishableKey,
       ).storage.from('documents');
-      let added = 0;
-      for (const file of files) {
-        setStatus(`Uploading ${file.name}…`);
+      for (const file of chosen) {
         const parts = splitFileName(file.name);
         if (!parts) {
-          setError(`${file.name}: only Word, Excel, PowerPoint and PDF files can be added.`);
+          await uploadScan.refused(
+            file.name,
+            'Only Word, Excel, PowerPoint and PDF files can be added to the library.',
+          );
           continue;
         }
         if (file.size > MAX_DOCUMENT_BYTES) {
-          setError(`${file.name}: files can be up to 15 MB.`);
+          await uploadScan.refused(file.name, 'Files can be up to 15 MB.');
           continue;
         }
+        uploadScan.uploading(file.name);
         const ticket = await startUploadAction({ fileName: file.name, sizeBytes: file.size });
         if (!ticket.ok) {
-          setError(`${file.name}: ${ticket.error.message}`);
+          await uploadScan.refused(file.name, ticket.error.message);
           continue;
         }
         const sent = await storage.uploadToSignedUrl(ticket.data.path, ticket.data.token, file, {
           contentType: DOCUMENT_FORMATS[parts.extension].mimeType,
         });
         if (sent.error) {
-          setError(`${file.name}: the upload did not complete. Try again.`);
+          await uploadScan.refused(
+            file.name,
+            'The upload did not complete. Check your connection and try again.',
+          );
           continue;
         }
+        // The finish step checks the file's type and size and scans it before saving it.
+        uploadScan.scanning(file.name);
         const saved = await finishUploadAction({
           path: ticket.data.path,
           fileName: file.name,
           folder,
         });
         if (!saved.ok) {
-          setError(`${file.name}: ${saved.error.message}`);
+          await uploadScan.refused(file.name, saved.error.message);
           continue;
         }
-        added += 1;
+        await uploadScan.clean(file.name);
+        router.refresh();
       }
-      setStatus(added > 0 ? `${added} ${added === 1 ? 'document' : 'documents'} added.` : null);
-      if (input.current) input.current.value = '';
-      router.refresh();
     });
   };
 
@@ -125,20 +130,10 @@ export function UploadButton({ folders }: { folders: string[] }) {
         />
         <Button asChild disabled={isPending}>
           <label htmlFor="document-upload" className="cursor-pointer">
-            <Upload aria-hidden /> Upload
+            <Upload aria-hidden /> {isPending ? 'Uploading…' : 'Upload'}
           </label>
         </Button>
       </div>
-      {status && !error && (
-        <p role="status" className="text-xs text-muted-foreground">
-          {status}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="max-w-sm text-right text-xs text-destructive-text">
-          {error}
-        </p>
-      )}
     </div>
   );
 }
