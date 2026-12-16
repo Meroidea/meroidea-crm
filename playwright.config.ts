@@ -38,7 +38,14 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !isCI,
     timeout: 120_000,
-    // Added to the inherited environment: the test platform owner may open /platform.
-    env: { PLATFORM_ADMIN_EMAILS: PLATFORM_OWNER.email },
+    // Added to the inherited environment: the test platform owner may open /platform, and the
+    // email inbox is set up so its screens can be tested. Placeholders only: without EMAIL_FROM
+    // nothing is emailed, and no test sends from an inbox.
+    env: {
+      PLATFORM_ADMIN_EMAILS: PLATFORM_OWNER.email,
+      RESEND_API_KEY: 're_e2e_placeholder',
+      INBOX_EMAIL_DOMAIN: 'inbox.example.com',
+      RESEND_WEBHOOK_SECRET: 'whsec_ZTJlLXBsYWNlaG9sZGVyLW9ubHk=',
+    },
   },
 });

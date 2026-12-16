@@ -289,8 +289,9 @@ change as touching sensitive personal data.
   Never accept HTML from the browser, never widen the schema with raw styles, classes or
   attributes, and render stored documents only through `EmailDocView` (React elements).
 - Compose files only through `startComposeUpload` (a path under
-  `{tenant}/social/compose/{user}/` the server chose) and `checkComposeFiles` on send, which
-  re-checks the prefix, the leading bytes, the type and the sizes. Never send a path the browser
+  `{tenant}/social/compose/{user}/` the server chose), `checkComposeUpload` as soon as a file is
+  attached and `checkComposeFiles` on send; both re-check the prefix, the leading bytes, the type,
+  the sizes and the threat scan (`checkComposeFile`), and delete what they refuse. Never send a path the browser
   made up.
 - Sessions never write `social_messages.email_meta` or `email_message_id` (restrictive policy
   `social_messages_email_columns`); keep it whenever the insert grant or policies change.

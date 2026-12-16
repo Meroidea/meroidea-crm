@@ -1,6 +1,5 @@
 'use client';
 
-import { createBrowserClient } from '@supabase/ssr';
 import { FileText, ImageIcon, Loader2, Paperclip, Send, Trash2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
@@ -16,7 +15,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { publicEnv } from '@/lib/env.public';
 import { cn } from '@/lib/utils';
 import { MeroAIWriter } from '@/modules/ai/components/meroai-email';
 import {
@@ -24,7 +22,6 @@ import {
   removeComposeUploadAction,
   saveDraftAction,
   sendComposedEmailAction,
-  startComposeUploadAction,
 } from '@/modules/social/actions';
 
 import { emailDocText, type EmailDoc } from '../email-doc';
@@ -35,7 +32,7 @@ import {
   MAX_COMPOSE_FILES,
   MAX_EMAIL_RECIPIENTS,
 } from '../schemas';
-import { uploadComposePicture } from './compose-upload';
+import { refuseComposeFile, uploadComposeFile, uploadComposePicture } from './compose-upload';
 import { EmailEditor, type EmailEditorHandle } from './email-editor';
 import { looksLikeEmail, RecipientInput } from './recipient-input';
 
@@ -46,9 +43,8 @@ type ComposeFile = {
   name: string;
   size: number;
   mimeType: string;
-  state: 'uploading' | 'ready' | 'failed';
+  state: 'uploading' | 'ready';
   path?: string;
-  error?: string;
 };
 
 const MB = 1024 * 1024;
@@ -183,60 +179,43 @@ export function EmailCompose({
       chosen = chosen.slice(0, Math.max(0, room));
     }
     let total = files.reduce((sum, file) => sum + file.size, 0);
-    const storage = createBrowserClient(
-      publicEnv.supabaseUrl,
-      publicEnv.supabasePublishableKey,
-    ).storage.from('social-media');
     for (const file of chosen) {
       const key = `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`;
-      const base = { key, name: file.name, size: file.size, mimeType: file.type };
       const refusal = !(COMPOSE_FILE_TYPES as readonly string[]).includes(file.type)
-        ? 'Images, PDF, Word, Excel and PowerPoint files only'
+        ? 'Only pictures, PDF, Word, Excel and PowerPoint files can be attached.'
         : file.size > MAX_COMPOSE_FILE_BYTES
-          ? `Larger than ${MAX_COMPOSE_FILE_BYTES / MB} MB`
+          ? `Files can be up to ${MAX_COMPOSE_FILE_BYTES / MB} MB.`
           : total + file.size > MAX_COMPOSE_BYTES
-            ? `Files together over ${MAX_COMPOSE_BYTES / MB} MB`
+            ? `Files on one email can be at most ${MAX_COMPOSE_BYTES / MB} MB together.`
             : null;
       if (refusal) {
-        setFiles((list) => [...list, { ...base, state: 'failed', error: refusal }]);
+        await refuseComposeFile(file, refusal);
         continue;
       }
       total += file.size;
-      setFiles((list) => [...list, { ...base, state: 'uploading' }]);
-      const ticket = await startComposeUploadAction({
-        accountId,
-        fileName: file.name,
-        mimeType: file.type,
-        size: file.size,
-      });
-      const uploaded = ticket.ok
-        ? await storage.uploadToSignedUrl(ticket.data.path, ticket.data.token, file, {
-            contentType: file.type,
-          })
-        : null;
+      setFiles((list) => [
+        ...list,
+        { key, name: file.name, size: file.size, mimeType: file.type, state: 'uploading' },
+      ]);
+      // Uploaded, then checked and scanned; a refused file says why in the refusal dialog.
+      const result = await uploadComposeFile(accountId, file);
       setFiles((list) =>
-        list.map((item) =>
-          item.key !== key
-            ? item
-            : !ticket.ok
-              ? { ...item, state: 'failed', error: ticket.error.message }
-              : uploaded?.error
-                ? { ...item, state: 'failed', error: 'The upload did not finish' }
-                : { ...item, state: 'ready', path: ticket.data.path },
-        ),
+        'error' in result
+          ? list.filter((item) => item.key !== key)
+          : list.map((item) =>
+              item.key === key ? { ...item, state: 'ready', path: result.path } : item,
+            ),
       );
+      if ('error' in result) total -= file.size;
     }
   };
 
   /** A picture for the text (ADR-091): uploaded like a file, shown in the text, not listed. */
   const uploadPicture = async (file: File): Promise<string | null> => {
     touch();
+    // A refused picture explains itself in the refusal dialog.
     const result = await uploadComposePicture(accountId, file);
-    if ('error' in result) {
-      setError(result.error);
-      return null;
-    }
-    return result.path;
+    return 'error' in result ? null : result.path;
   };
 
   const removeFile = (file: ComposeFile) => {
@@ -261,9 +240,7 @@ export function EmailCompose({
                 ? 'Write your email first.'
                 : files.some((file) => file.state === 'uploading')
                   ? 'Wait for the files to finish uploading.'
-                  : files.some((file) => file.state === 'failed')
-                    ? 'Remove the files that could not be attached.'
-                    : null;
+                  : null;
     if (problem) {
       setError(problem);
       return;
@@ -485,10 +462,7 @@ export function EmailCompose({
             return (
               <li
                 key={file.key}
-                className={cn(
-                  'flex max-w-xs items-center gap-2 rounded-lg border px-2 py-1.5 text-sm',
-                  file.state === 'failed' && 'border-destructive bg-destructive/10',
-                )}
+                className="flex max-w-xs items-center gap-2 rounded-lg border px-2 py-1.5 text-sm"
               >
                 {file.state === 'uploading' ? (
                   <Loader2 aria-hidden className="size-4 shrink-0 animate-spin" />
@@ -499,17 +473,8 @@ export function EmailCompose({
                   <span className="block truncate" data-sensitive>
                     {file.name}
                   </span>
-                  <span
-                    className={cn(
-                      'block text-xs',
-                      file.state === 'failed' ? 'text-destructive-text' : 'text-muted-foreground',
-                    )}
-                  >
-                    {file.state === 'failed'
-                      ? file.error
-                      : file.state === 'uploading'
-                        ? 'Uploading…'
-                        : sizeLabel(file.size)}
+                  <span className="block text-xs text-muted-foreground">
+                    {file.state === 'uploading' ? 'Uploading and scanning…' : sizeLabel(file.size)}
                   </span>
                 </span>
                 <button
