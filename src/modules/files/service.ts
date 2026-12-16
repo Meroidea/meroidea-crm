@@ -21,6 +21,7 @@ import {
   removeObject,
   writeObject,
 } from '@/server/storage';
+import { refuseUnsafeUpload } from '@/server/upload-scan';
 
 import { blankFile } from './blank-files';
 import {
@@ -83,6 +84,14 @@ export async function finishUpload(
         : `That file is not a valid ${DOCUMENT_FORMATS[parts.extension].label}.`,
     );
   }
+  await refuseUnsafeUpload({
+    bytes,
+    type: parts.extension,
+    path: input.path,
+    area: 'library_document',
+    ctx,
+    isRecorded: () => versionNamesPath(ctx, input.path),
+  });
 
   return withRls(ctx, (tx) =>
     recordNewDocument(tx, ctx, {
@@ -93,6 +102,23 @@ export async function finishUpload(
       sizeBytes: bytes.length,
     }),
   );
+}
+
+/** Whether a saved version already names this path (a finish step sent twice). */
+function versionNamesPath(ctx: TenantContext, path: string): Promise<boolean> {
+  return withRls(ctx, async (tx) => {
+    const [row] = await tx
+      .select({ id: libraryDocumentVersions.id })
+      .from(libraryDocumentVersions)
+      .where(
+        and(
+          eq(libraryDocumentVersions.tenantId, ctx.tenantId),
+          eq(libraryDocumentVersions.storagePath, path),
+        ),
+      )
+      .limit(1);
+    return Boolean(row);
+  });
 }
 
 /** Records a stored file as a new document, at version one. */
@@ -329,6 +355,15 @@ export async function finishSave(
         : `The editor did not return a valid ${DOCUMENT_FORMATS[extension].label}.`,
     );
   }
+  // What the editor saves is checked like any upload: the browser could send anything.
+  await refuseUnsafeUpload({
+    bytes,
+    type: extension,
+    path: input.path,
+    area: 'library_document',
+    ctx,
+    isRecorded: () => versionNamesPath(ctx, input.path),
+  });
 
   let replacedPath: string | null = null;
   let result: SaveResult;

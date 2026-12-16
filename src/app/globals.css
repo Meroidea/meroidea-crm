@@ -42,6 +42,11 @@
   --color-channel-tiktok: var(--channel-tiktok);
   --color-channel-livechat: var(--channel-livechat);
   --color-channel-email: var(--channel-email);
+  --color-file-word: var(--file-word);
+  --color-file-excel: var(--file-excel);
+  --color-file-powerpoint: var(--file-powerpoint);
+  --color-file-pdf: var(--file-pdf);
+  --color-file-image: var(--file-image);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -109,6 +114,12 @@
   --channel-tiktok: #111111;
   --channel-livechat: #7978e9;
   --channel-email: #7da0fa;
+  /* File types (FileTypeIcon): icon and tag on a 12% tint of the same colour, AA at small sizes. */
+  --file-word: #2b579a;
+  --file-excel: #1d6b40;
+  --file-powerpoint: #b03a1b;
+  --file-pdf: #c11f1f;
+  --file-image: #5a59c4;
   --radius: 12px;
   --sidebar: #ffffff;
   --sidebar-foreground: #1f2937;

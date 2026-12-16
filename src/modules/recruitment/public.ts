@@ -10,6 +10,7 @@ import { AppError } from '@/lib/errors';
 import { adminDb } from '@/server/db/admin';
 import { enforceRateLimit } from '@/server/rate-limit';
 import { removeObject, writeObject } from '@/server/storage';
+import { refuseUnsafeUpload } from '@/server/upload-scan';
 
 import { matchesResume, MAX_RESUME_BYTES, RESUME_FORMATS, resumeExtension } from './resumes';
 import type { ApplicantFields } from './schemas';
@@ -150,6 +151,8 @@ export async function submitApplication(
         },
       );
     }
+    // Checked before it is stored, so a refused résumé is never written anywhere.
+    await refuseUnsafeUpload({ bytes: resume.bytes, type: extension, area: 'job_applicant' });
     const path = `${opening.tenantId}/recruitment/${opening.id}/${randomUUID()}.${extension}`;
     await writeObject(path, resume.bytes, RESUME_FORMATS[extension].mimeType);
     stored = { resumePath: path, resumeName: `${fields.fullName} resume.${extension}` };

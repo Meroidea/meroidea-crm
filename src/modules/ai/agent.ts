@@ -3,6 +3,7 @@ import 'server-only';
 import { FunctionCallingConfigMode, type Content, type FunctionCall } from '@google/genai';
 
 import { AppError } from '@/lib/errors';
+import { scanFile } from '@/lib/file-scan';
 import { zonedToday } from '@/lib/dates';
 import { audit } from '@/server/audit';
 import { aiService } from '@/server/ai';
@@ -65,6 +66,9 @@ export async function readAttachment(file: File): Promise<Attachment> {
       },
     );
   }
+  // Checked like every other upload (ADR-109), although it is never stored.
+  const verdict = scanFile(bytes, mimeType);
+  if (!verdict.safe) throw new AppError('VALIDATION', verdict.message);
   // The name is shown back in the card; keep it short and free of paths.
   const name = (file.name.split(/[\\/]/).pop() ?? 'document').slice(0, 120) || 'document';
   return { name, mimeType, bytes };

@@ -11,6 +11,7 @@ import { audit } from '@/server/audit';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 import { createDownloadUrl, createUploadTicket, readObject, removeObject } from '@/server/storage';
+import { refuseUnsafeUpload } from '@/server/upload-scan';
 
 import { matchesReceipt, MAX_RECEIPT_BYTES, receiptExtension } from './receipts';
 import type { DecideExpenseInput, SubmitExpenseInput } from './schemas';
@@ -48,6 +49,22 @@ async function verifiedReceipt(ctx: TenantContext, path: string, name: string | 
       receiptPath: ['Attach a JPG, PNG, WebP or PDF up to 10 MB'],
     });
   }
+  await refuseUnsafeUpload({
+    bytes,
+    type: extension,
+    path,
+    area: 'expense_receipt',
+    ctx,
+    isRecorded: () =>
+      withRls(ctx, async (tx) => {
+        const [row] = await tx
+          .select({ id: expenseClaims.id })
+          .from(expenseClaims)
+          .where(and(eq(expenseClaims.tenantId, ctx.tenantId), eq(expenseClaims.receiptPath, path)))
+          .limit(1);
+        return Boolean(row);
+      }),
+  });
   return { receiptPath: path, receiptName: name ?? `receipt.${extension}` };
 }
 

@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Download,
   Files,
-  FileText,
   ListPlus,
   Pencil,
   RotateCcw,
@@ -15,6 +14,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 
+import { FileTypeIcon } from '@/components/data/file-type-icon';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
@@ -122,7 +122,7 @@ function FileRow({
   const [confirming, setConfirming] = useState(false);
   return (
     <li className="flex items-center gap-2 text-xs">
-      <FileText aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+      <FileTypeIcon extension={file.fileName} size="xs" />
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
         <span className="max-w-full min-w-0 truncate font-medium" data-sensitive>
           {file.fileName}

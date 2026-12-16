@@ -1,16 +1,9 @@
-import {
-  FileSignature,
-  FileSpreadsheet,
-  FileText,
-  FileType,
-  Files,
-  Presentation,
-  type LucideIcon,
-} from 'lucide-react';
+import { FileSignature, Files } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { EmptyState } from '@/components/data/empty-state';
+import { FileTypeIcon } from '@/components/data/file-type-icon';
 import { FilterBar } from '@/components/data/filter-bar';
 import { ListPagination } from '@/components/data/list-pagination';
 import { PageHeader } from '@/components/data/page-header';
@@ -23,20 +16,13 @@ import {
   UploadButton,
 } from '@/modules/files/components/files-tools';
 import { documentEditorOrigin } from '@/modules/files/editor-site';
-import { DOCUMENT_FORMATS, formatBytes, type DocumentExtension } from '@/modules/files/formats';
+import { DOCUMENT_FORMATS, formatBytes } from '@/modules/files/formats';
 import { listDocuments, listFolders } from '@/modules/files/queries';
 import { documentFiltersSchema } from '@/modules/files/schemas';
 import type { DocumentRow } from '@/modules/files/types';
 import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Documents' };
-
-const ICONS: Record<DocumentExtension, { icon: LucideIcon; className: string }> = {
-  docx: { icon: FileText, className: 'bg-chart-3/15 text-chart-1' },
-  xlsx: { icon: FileSpreadsheet, className: 'bg-chart-2/25 text-chart-1' },
-  pptx: { icon: Presentation, className: 'bg-chart-5/15 text-destructive-text' },
-  pdf: { icon: FileType, className: 'bg-muted text-foreground' },
-};
 
 export default async function DocumentsPage({ searchParams }: PageProps<'/documents'>) {
   const ctx = await requireTenantContext();
@@ -139,7 +125,6 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
             </header>
             <ul className="divide-y">
               {rows.map((document) => {
-                const { icon: Icon, className } = ICONS[document.extension];
                 return (
                   <li
                     key={document.id}
@@ -151,11 +136,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
                       }
                       className="group flex min-w-0 flex-1 basis-56 items-center gap-3 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
-                      <span
-                        className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${className}`}
-                      >
-                        <Icon aria-hidden className="size-5" />
-                      </span>
+                      <FileTypeIcon extension={document.extension} />
                       <span className="min-w-0">
                         <span className="block truncate font-medium underline-offset-4 group-hover:underline">
                           {document.name}

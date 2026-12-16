@@ -19,7 +19,9 @@ export type AuditAction =
   /** A request to the AI assistant: which tool and model, never what was asked (ADR-074). */
   | 'ai_assist'
   /** A person approved something the AI assistant drafted, and it was saved. */
-  | 'ai_approve';
+  | 'ai_approve'
+  /** An uploaded file the threat scan refused (ADR-109): which check, never the file or its name. */
+  | 'block_upload';
 
 export type AuditEntry = {
   action: AuditAction;

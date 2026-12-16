@@ -26,7 +26,10 @@ export default async function EditDocumentPage({ params }: PageProps<'/documents
       name={document.name}
       extension={document.extension}
       editorOrigin={editorOrigin}
+      folder={document.folder}
       canEdit={hasPermission(ctx, 'files.edit')}
+      // A PDF copy is a new document in the library, so it needs the right to add one.
+      canSaveCopy={hasPermission(ctx, 'files.manage') && document.extension !== 'pdf'}
     />
   );
 }

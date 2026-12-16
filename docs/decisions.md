@@ -3716,3 +3716,96 @@ person's browser and our own storage.
 - *Removed.* The old routes `/api/documents/[id]/content` and `/api/documents/callback`, the
   signing helper `src/server/jwt.ts`, the `ONLYOFFICE_*` and `APP_INTERNAL_URL` settings, and
   `docker-compose.onlyoffice.yml`.
+
+**Amendment (2026-12-16) — Meroidea's look, and a PDF copy.**
+- *Light theme in Meroidea's colours.* Upstream picks its theme from the computer's dark-mode
+  setting, so on a dark-mode computer the editor opened dark. The build now adds three files of its
+  own and links them; it changes no upstream file:
+  - `meroidea-theme.js`, loaded before the editor's theme code, chooses the light theme;
+  - `meroidea-theme.css` sets the editor shell's `--ran-color-*` variables;
+  - `meroidea-office.css`, linked after `app.css` in each `web-apps/apps/*/main/index*.html`,
+    sets the toolbar, tab, button and border variables of the light themes to our palette.
+
+  The values come from `BRAND` in `build.mjs`, which mirrors `src/app/globals.css`. The build
+  fails if any anchor it links after is missing, so an upgrade cannot silently drop the theme.
+  `/source.txt` names these files. Because they are our own files beside the unmodified editor,
+  the AGPL notice is unchanged.
+- *Save as PDF.* The editor page offers "Save as PDF" to people with `files.manage`, for Word, Excel
+  and PowerPoint documents. The editor converts the open document in the browser
+  (`document:save` with `targetExt: 'PDF'`). The PDF becomes a **new** library document in the same
+  folder, through the normal `startUpload` / `finishUpload` path, so it is size- and content-checked
+  and scanned (ADR-109). The original keeps its format and its versions.
+- *New document.* "New document" opens as a centred dialog, not a side sheet. It offers Word,
+  Excel and PowerPoint, which are the formats the editor writes; a PDF is made from one of them.
+
+## ADR-109 — Every uploaded file is scanned for hidden threats
+
+**Status.** Accepted (2026-12-16). Owner's request: "when a user uploads any file into the
+system, the system must automatically always scan it for any kind of threat or hidden attack."
+
+**Context.** Files reach the CRM from staff (document library, record documents, expense
+receipts, the editor's saves), from the public (customer upload links, job applications) and from
+channels (WhatsApp, Facebook, Instagram and email attachments). The existing checks confirm the
+type, size and leading bytes, which stop a renamed program but not a real Word file with a macro or
+a real PDF with a launch action. Those are the usual ways an office document attacks the person
+who opens it.
+
+**Decision.**
+1. *One scanner, no service.* `src/lib/file-scan.ts` (`scanFile(bytes, type)`) is pure TypeScript
+   with no dependency. It runs on the server after the file is in storage (or, where nothing is
+   stored yet, before it is), within the request. It returns `{ safe: true }` or a threat code and
+   a plain message; it never echoes the file name or content.
+2. *Where it runs.* `refuseUnsafeUpload` (`src/server/upload-scan.ts`) wraps it for every staff
+   and public upload: `finishUpload` and `finishSave` (library and editor), `finishDocumentUpload`,
+   `finishCustomerUpload`, expense receipts, and job applications. Channel media are checked in
+   `downloadMedia` and on every outgoing file (`unsafeMediaMessage`), and MeroAI attachments in
+   `readAttachment`. Not scanned: e-signature PNGs (already decoded and size-checked) and signing
+   drafts, which come from the already-scanned library.
+3. *What happens to a blocked file.* The object is deleted, unless a saved record already names
+   that path (a replayed finish step must never destroy a saved file). An audit row
+   `block_upload` records the area and the threat code only, never the file name or content. Public
+   uploads with no signed-in person log the area and code to the server log instead. The person sees
+   "This file was blocked for your safety: {reason}…".
+4. *What it checks.*
+   - *Every file:* a Windows program, whether the file is one or carries one (its DOS stub text).
+   - *Office (docx, xlsx, pptx):* the ZIP must be well formed with its directory at the very end
+     (no appended data) and no ZIP64, encryption or path tricks; limits on entry count, total and
+     per-part size, and compression ratio (ZIP bombs); the content type must match the extension.
+     Blocked: macro projects and macro sheets, ActiveX, embedded programs and OLE objects, links
+     that pull content from outside (anything but an http(s) or mailto hyperlink), DDE links and
+     DDE fields. Embedded Office files are scanned the same way, two levels deep.
+   - *PDF:* launch, import-data, embedded-go-to and rich-media actions are blocked. Compressed
+     streams are inflated (with limits) and object streams read, so hiding a name in a stream or
+     with `#xx` escapes does not help. Script is allowed unless it uses known exploit techniques
+     (heap-spray `unescape`/`%u` shellcode, the vulnerable Acrobat APIs, `app.openDoc`, network
+     and SOAP calls, `eval` with obfuscation), checked after decoding hex and octal strings.
+     Attachments are judged by content: programs, other PDFs and Office files are scanned, and
+     anything binary or HTML is blocked. Data after the last `%%EOF` is checked.
+   - *Images (jpg, png, webp, heic):* no server or browser markup (`<?php`, `<script`, …)
+     anywhere, and no ZIP, PDF, archive, program or web page hidden after the image's own end.
+5. *Calibration.* Real government forms carry form script and XFA attachments, and a first
+   version that blocked all script blocked three of four (an Australian immigration form and two
+   US tax forms). The rule above passes all four, and 1,407 real files (PDFs, Word, Excel,
+   PowerPoint, photos and screenshots, plus files exported by our editor) scanned as safe, none
+   slower than 300 ms.
+
+**Why not an antivirus service.** Signature antivirus needs either a running server (ClamAV,
+which the owner does not want to host) or sending every customer file to a third party, which
+would disclose passports and transcripts to another company and needs the owner's approval and a
+privacy review. Office and PDF attacks against the person opening the file are almost all
+structural (macros, embedded objects, external links, PDF actions and exploit script), which a
+structural check can find without seeing the file elsewhere.
+
+**Limits (say these plainly).**
+- It is not signature antivirus. It does not recognise a known virus by its fingerprint, and a new
+  exploit in a parser (an image or font decoder bug) may not be caught.
+- An encrypted PDF's streams cannot be read without its password, so only its dictionaries are
+  checked. Password-protected Office files are refused outright (they are not ordinary ZIP
+  files, and nothing inside them can be checked).
+- PDF form script is allowed unless it matches the attack patterns, because ordinary forms need it.
+- Images are not re-encoded.
+
+**Consequences.** A file that was accepted before may now be refused; the message says what to
+remove. Adding a new upload path means calling `refuseUnsafeUpload` (or `scanFile`) before the
+file is recorded, and tests cover each area. An external antivirus can be added later behind
+`refuseUnsafeUpload` once the owner approves it.

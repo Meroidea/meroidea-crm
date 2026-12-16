@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { FileTypeIcon } from '@/components/data/file-type-icon';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/format';
 import { RequestSignaturesButton } from '@/modules/esign/components/request-actions';
@@ -37,12 +38,15 @@ export default async function DocumentPage({ params }: PageProps<'/documents/[id
           {document.name}
         </nav>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="truncate text-2xl font-semibold tracking-tight">{document.name}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {DOCUMENT_FORMATS[document.extension].label} · {formatBytes(document.sizeBytes)} ·
-              version {document.version}
-            </p>
+          <div className="flex min-w-0 items-center gap-3">
+            <FileTypeIcon extension={document.extension} />
+            <div className="min-w-0">
+              <h1 className="truncate text-2xl font-semibold tracking-tight">{document.name}</h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {DOCUMENT_FORMATS[document.extension].label} · {formatBytes(document.sizeBytes)} ·
+                version {document.version}
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             {canManage && (

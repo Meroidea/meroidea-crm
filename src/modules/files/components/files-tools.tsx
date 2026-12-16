@@ -1,20 +1,20 @@
 'use client';
 
 import { createBrowserClient } from '@supabase/ssr';
-import {
-  Download,
-  FilePlus,
-  FileSpreadsheet,
-  FileText,
-  Pencil,
-  Presentation,
-  Trash2,
-  Upload,
-} from 'lucide-react';
+import { Download, FilePlus, Pencil, Trash2, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 
+import { FileTypeIcon } from '@/components/data/file-type-icon';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -297,12 +297,15 @@ export function ManageDocument({
 }
 
 const BLANK_KINDS = [
-  { kind: 'docx', label: 'Word document', icon: FileText },
-  { kind: 'xlsx', label: 'Excel workbook', icon: FileSpreadsheet },
-  { kind: 'pptx', label: 'PowerPoint presentation', icon: Presentation },
+  { kind: 'docx', label: 'Word document', hint: 'Letters, forms, notes' },
+  { kind: 'xlsx', label: 'Excel workbook', hint: 'Lists, budgets, tables' },
+  { kind: 'pptx', label: 'PowerPoint presentation', hint: 'Slides and decks' },
 ] as const;
 
-/** Starts an empty Word, Excel or PowerPoint file in the library and opens it in the editor. */
+/**
+ * Starts an empty Word, Excel or PowerPoint file in the library and opens it in the editor.
+ * A Word file can later be kept as Word and also saved as a PDF copy from the editor.
+ */
 export function NewDocumentButton({ folders }: { folders: string[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -325,47 +328,60 @@ export function NewDocumentButton({ folders }: { folders: string[] }) {
       <Button variant="outline" onClick={() => setOpen(true)}>
         <FilePlus aria-hidden /> New
       </Button>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent className="w-full gap-0 sm:max-w-md">
-          <SheetHeader>
-            <SheetTitle>New document</SheetTitle>
-            <SheetDescription>Starts an empty file and opens it for editing.</SheetDescription>
-          </SheetHeader>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setError(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>New document</DialogTitle>
+            <DialogDescription>
+              Starts an empty file and opens it for editing. A Word document can also be saved as a
+              PDF from the editor.
+            </DialogDescription>
+          </DialogHeader>
           <form
-            className="flex flex-1 flex-col"
+            className="flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
               create();
             }}
           >
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4">
-              <fieldset className="flex flex-col gap-1.5">
-                <legend className="mb-1.5 text-sm font-medium">Type</legend>
-                <div className="grid gap-2">
-                  {BLANK_KINDS.map((option) => (
-                    <label
-                      key={option.kind}
-                      className="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
-                    >
-                      <input
-                        type="radio"
-                        name="document-kind"
-                        value={option.kind}
-                        checked={kind === option.kind}
-                        onChange={() => setKind(option.kind)}
-                        className="sr-only"
-                      />
-                      <option.icon aria-hidden className="size-4 text-muted-foreground" />
-                      {option.label}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+            <fieldset className="flex flex-col gap-1.5">
+              <legend className="mb-1.5 text-sm font-medium">Type</legend>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {BLANK_KINDS.map((option) => (
+                  <label
+                    key={option.kind}
+                    className="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors hover:bg-accent/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 sm:flex-col sm:items-start sm:gap-2"
+                  >
+                    <input
+                      type="radio"
+                      name="document-kind"
+                      value={option.kind}
+                      checked={kind === option.kind}
+                      onChange={() => setKind(option.kind)}
+                      className="sr-only"
+                    />
+                    <FileTypeIcon extension={option.kind} size="sm" />
+                    <span className="flex flex-col">
+                      <span className="font-medium">{option.label}</span>
+                      <span className="text-xs text-muted-foreground">{option.hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="new-document-name">Name</Label>
                 <Input
                   id="new-document-name"
                   required
+                  autoFocus
                   maxLength={200}
                   value={name}
                   onChange={(event) => setName(event.target.value)}
@@ -387,23 +403,23 @@ export function NewDocumentButton({ folders }: { folders: string[] }) {
                   ))}
                 </datalist>
               </div>
-              {error && (
-                <p role="alert" className="text-sm text-destructive-text">
-                  {error}
-                </p>
-              )}
             </div>
-            <SheetFooter className="flex-row justify-end">
+            {error && (
+              <p role="alert" className="text-sm text-destructive-text">
+                {error}
+              </p>
+            )}
+            <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={isPending}>
-                Create and open
+                {isPending ? 'Creating…' : 'Create and open'}
               </Button>
-            </SheetFooter>
+            </DialogFooter>
           </form>
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

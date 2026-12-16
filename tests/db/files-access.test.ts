@@ -27,9 +27,18 @@ import { addMember, contextFor, createWorkspace, destroyWorkspace } from '../sup
 const stamp = Date.now();
 const mail = (name: string) => `${name}-${stamp}@example.com`;
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-// Office files are zip archives; a PDF starts with its own marker.
-const office = (text: string) =>
-  Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from(text)]);
+/**
+ * A real Office file (uploads are scanned, ADR-109) that carries `text` as its archive comment,
+ * so each version can be told apart when it is read back.
+ */
+const office = (text: string, kind: 'docx' | 'xlsx' = 'docx') => {
+  const file = blankFile(kind);
+  const comment = Buffer.from(text);
+  const end = file.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  const head = Buffer.from(file.subarray(0, end + 22));
+  head.writeUInt16LE(comment.length, end + 20);
+  return Buffer.concat([head, comment]);
+};
 
 let alphaTenant: string;
 let betaTenant: string;
@@ -161,6 +170,36 @@ describe('the document library', () => {
     expect(await readObject(ticket.path)).toBeNull();
   });
 
+  it('blocks a document with macros, deletes it and records why, without the file', async () => {
+    const macro = office('macro test');
+    // An otherwise ordinary Word file with a part renamed (same length) to a macro project.
+    const withMacro = Buffer.from(
+      macro.toString('latin1').replaceAll('word/document.xml', 'xx/vbaProject.bin'),
+      'latin1',
+    );
+    const ticket = await startUpload(owner, {
+      fileName: 'Invoice.docx',
+      sizeBytes: withMacro.length,
+    });
+    await writeObject(ticket.path, withMacro, DOCX);
+    const error = await finishUpload(owner, {
+      path: ticket.path,
+      fileName: 'Invoice.docx',
+      folder: null,
+    }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(AppError);
+    expect((error as AppError).message).toMatch(/blocked for your safety/);
+    expect(await readObject(ticket.path)).toBeNull();
+    const rows = (await withRls(owner, (tx) =>
+      tx.execute(sql`select entity_type, entity_id, context from audit_logs
+                     where tenant_id = ${alphaTenant} and action = 'block_upload'`),
+    )) as unknown as { entity_type: string; entity_id: string | null; context: unknown }[];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.entity_type).toBe('library_document');
+    expect(rows[0]?.context).toMatchObject({ threat: 'macro' });
+    expect(JSON.stringify(rows[0]?.context)).not.toContain('Invoice');
+  });
+
   it('audits every download', async () => {
     const rows = (await withRls(owner, (tx) =>
       tx.execute(sql`select count(*)::int as n from audit_logs
@@ -170,7 +209,7 @@ describe('the document library', () => {
   });
 
   it('renames, filters by search, type and folder, and hides a deleted document', async () => {
-    const second = await upload(owner, 'Budget 2031.xlsx', office('numbers'));
+    const second = await upload(owner, 'Budget 2031.xlsx', office('numbers', 'xlsx'));
     await renameDocument(owner, { id: second.id, name: 'Budget', folder: 'Finance' });
     expect((await listDocuments(owner, { type: 'xlsx' })).items.map((row) => row.name)).toEqual([
       'Budget',
