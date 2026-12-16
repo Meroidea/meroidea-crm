@@ -2118,9 +2118,9 @@ record. The project rules forbid changing the cloud database by hand or from a l
    migration in one transaction with its journal row, so a failure changes nothing.
 
 **Consequences.**
-- Vercel deploys `main` through its Git integration, independently of CI, so a new build can go
-  live minutes before its migration. Until Vercel's Deployment Checks are set to wait for this
-  job, every migration must work with the code already live (expand first; contract in a later
+- Vercel deploys `main` through its Git integration, independently of CI, so a new build could go
+  live minutes before its migration. Since ADR-111 a production build waits for its migration.
+  Every migration must still work with the code already live (expand first; contract in a later
   release), as `rules/database.md` already asks for destructive changes.
 - The first run applies everything production's `drizzle.__drizzle_migrations` does not list. If
   production was ever migrated another way, compare that table with `drizzle/meta/_journal.json`
@@ -3870,3 +3870,33 @@ possibly personal names into a log read with a different permission.
 for up to 30 days more. A "Delete forever now" and "Empty Bin" were not requested and are not
 offered, so every deletion can be undone for 30 days. Record documents (contacts' checklists,
 ADR-106) keep their own rules and are not part of this Bin.
+
+## ADR-111 — A production build waits for its migration before it goes live
+
+**Context.** ADR-075 migrates production from CI after every check passes, while Vercel builds
+`main` from its Git integration on its own clock. On 16 December 2026 the release of migration
+`0110` went live about five minutes before CI applied it, and requests failed in between. Every
+release with a migration had the same race; ADR-075 only asked migrations to tolerate it.
+
+**Decision.** The production build command (`vercel.json`) first runs
+`scripts/await-migrations.mjs`. On a build with `VERCEL_ENV=production` it reads the newest entry
+of `drizzle/meta/_journal.json` and checks, read-only and every 20 seconds, whether
+`drizzle.__drizzle_migrations` already holds it (the same test Drizzle uses). It builds once the
+migration is there. After 35 minutes (`MIGRATION_WAIT_MINUTES`) without it, because CI failed or
+is held for approval, the build fails and the version already live keeps serving; a redeploy
+after the migration ships it. Preview and local builds do not wait.
+
+**Why this way.** It needs no new secret, token or service and no change in either dashboard.
+Vercel's Deployment Checks could hold the promotion instead, but they are set up in the dashboard,
+outside the repository's history. Deploying from CI with the Vercel CLI would need a Vercel token
+in GitHub.
+
+**Consequences.**
+- New code no longer meets an older database. Code already live still meets the newer database
+  for the minutes of the build, so migrations keep to expand-then-contract (ADR-075,
+  `rules/database.md`).
+- A release with a migration takes about as long as CI (10–15 minutes) to go live. While a build
+  waits it holds a build slot, so another project's build in the same Vercel team can queue
+  behind it.
+- The build reads `DATABASE_URL` once every 20 seconds while it waits. It prints no connection
+  details.

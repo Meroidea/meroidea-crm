@@ -183,6 +183,8 @@ export async function listBin(
         deletedAt: libraryDocuments.deletedAt,
         deletedByName: users.fullName,
         purgedAt: libraryDocuments.purgedAt,
+        // Microseconds, as stored: a millisecond cursor could skip a row deleted in the same ms.
+        cursorAt: sql<string>`to_char(${at} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
       })
       .from(libraryDocuments)
       .leftJoin(users, eq(users.id, libraryDocuments.deletedBy))
@@ -190,18 +192,19 @@ export async function listBin(
       .orderBy(desc(at), desc(libraryDocuments.id))
       .limit(BIN_PAGE_SIZE + 1),
   );
-  const items = rows
-    .slice(0, BIN_PAGE_SIZE)
-    .flatMap((row) => (row.deletedAt ? [typed({ ...row, deletedAt: row.deletedAt })] : []));
-  const last = items.at(-1);
-  const lastAt = last ? (removed ? last.purgedAt : last.deletedAt) : null;
+  const page = rows.slice(0, BIN_PAGE_SIZE);
+  const items = page.flatMap(
+    ({ id, name, extension, sizeBytes, folder, deletedAt, deletedByName, purgedAt }) =>
+      deletedAt
+        ? [typed({ id, name, extension, sizeBytes, folder, deletedAt, deletedByName, purgedAt })]
+        : [],
+  );
+  const last = page.at(-1);
   return {
     items,
     nextCursor:
-      rows.length > BIN_PAGE_SIZE && last && lastAt
-        ? Buffer.from(JSON.stringify({ t: lastAt.toISOString(), id: last.id })).toString(
-            'base64url',
-          )
+      rows.length > BIN_PAGE_SIZE && last
+        ? Buffer.from(JSON.stringify({ t: last.cursorAt, id: last.id })).toString('base64url')
         : null,
   };
 }

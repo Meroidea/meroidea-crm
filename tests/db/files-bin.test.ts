@@ -176,6 +176,26 @@ describe('the document Bin', () => {
     await expectCode(() => restoreDocument(outsider, id), 'NOT_FOUND');
   });
 
+  it('pages through the Bin without losing documents deleted at the same instant', async () => {
+    // 51 documents in the other business's Bin, all with one time that has microseconds, as one
+    // transaction's now() does: one more than a page.
+    await adminDb().execute(sql`
+      insert into library_documents
+        (tenant_id, name, extension, mime_type, size_bytes, storage_path, deleted_at)
+      select ${betaTenant}::uuid, 'Batch ' || n, 'docx', ${DOCX}, 10,
+             ${betaTenant} || '/library/batch-' || n || '.docx',
+             date_trunc('second', now() - interval '1 day') + interval '0.123456 second'
+        from generate_series(1, 51) as n`);
+    const first = await listBin(outsider, { view: 'bin' });
+    expect(first.items).toHaveLength(50);
+    expect(first.nextCursor).not.toBeNull();
+    const second = await listBin(outsider, { view: 'bin', cursor: first.nextCursor! });
+    expect(second.nextCursor).toBeNull();
+    const ids = [...first.items, ...second.items].map((row) => row.id);
+    expect(ids).toHaveLength(51);
+    expect(new Set(ids).size).toBe(51);
+  });
+
   it('only the database records who deleted a document or when its files were removed', async () => {
     const { id } = await upload(owner, 'Lease.docx');
     await expectRefused(() =>
