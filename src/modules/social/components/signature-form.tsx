@@ -27,16 +27,13 @@ export function SignatureForm({
   const [useOnNew, setUseOnNew] = useState(signature?.useOnNew ?? true);
   const [useOnReplies, setUseOnReplies] = useState(signature?.useOnReplies ?? true);
   const [saved, setSaved] = useState(false);
-  const { run, error, isPending, setError } = useActionRunner();
+  const { run, error, isPending } = useActionRunner();
 
   const uploadPicture = async (file: File): Promise<string | null> => {
     setSaved(false);
+    // A refused picture explains itself in the refusal dialog.
     const result = await uploadComposePicture(accountId, file);
-    if ('error' in result) {
-      setError(result.error);
-      return null;
-    }
-    return result.path;
+    return 'error' in result ? null : result.path;
   };
 
   return (

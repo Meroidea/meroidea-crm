@@ -7,12 +7,11 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { MeroAIWriter } from '@/modules/ai/components/meroai-email';
 import { ArticlePicker } from '@/modules/kb/components/article-picker';
-import { cn } from '@/lib/utils';
 import { emailReplyAction, removeComposeUploadAction } from '@/modules/social/actions';
 
 import { emailDocText, type EmailDoc } from '../email-doc';
 import { COMPOSE_FILE_TYPES, MAX_COMPOSE_FILE_BYTES, MAX_COMPOSE_FILES } from '../schemas';
-import { uploadComposeFile, uploadComposePicture } from './compose-upload';
+import { refuseComposeFile, uploadComposeFile, uploadComposePicture } from './compose-upload';
 import { EmailEditor, type EmailEditorHandle } from './email-editor';
 import { looksLikeEmail, RecipientInput } from './recipient-input';
 
@@ -29,9 +28,8 @@ type ReplyFile = {
   name: string;
   size: number;
   mimeType: string;
-  state: 'uploading' | 'ready' | 'failed';
+  state: 'uploading' | 'ready';
   path?: string;
-  error?: string;
 };
 
 const BLANK: EmailDoc[number] = { type: 'paragraph', content: [] };
@@ -89,26 +87,27 @@ export function EmailReplyBox({
     setError(null);
     for (const file of chosen.slice(0, Math.max(0, MAX_COMPOSE_FILES - files.length))) {
       const key = `${file.name}-${Math.random().toString(36).slice(2)}`;
-      const base = { key, name: file.name, size: file.size, mimeType: file.type };
       const refusal = !(COMPOSE_FILE_TYPES as readonly string[]).includes(file.type)
-        ? 'Images, PDF, Word, Excel and PowerPoint only'
+        ? 'Only pictures, PDF, Word, Excel and PowerPoint files can be attached.'
         : file.size > MAX_COMPOSE_FILE_BYTES
-          ? 'Larger than 10 MB'
+          ? `Files can be up to ${MAX_COMPOSE_FILE_BYTES / 1024 / 1024} MB.`
           : null;
       if (refusal) {
-        setFiles((list) => [...list, { ...base, state: 'failed', error: refusal }]);
+        await refuseComposeFile(file, refusal);
         continue;
       }
-      setFiles((list) => [...list, { ...base, state: 'uploading' }]);
+      setFiles((list) => [
+        ...list,
+        { key, name: file.name, size: file.size, mimeType: file.type, state: 'uploading' },
+      ]);
+      // Uploaded, then checked and scanned; a refused file says why in the refusal dialog.
       const result = await uploadComposeFile(accountId, file);
       setFiles((list) =>
-        list.map((item) =>
-          item.key !== key
-            ? item
-            : 'error' in result
-              ? { ...item, state: 'failed', error: result.error }
-              : { ...item, state: 'ready', path: result.path },
-        ),
+        'error' in result
+          ? list.filter((item) => item.key !== key)
+          : list.map((item) =>
+              item.key === key ? { ...item, state: 'ready', path: result.path } : item,
+            ),
       );
     }
   };
@@ -126,9 +125,7 @@ export function EmailReplyBox({
         ? 'Write your reply first.'
         : files.some((file) => file.state === 'uploading')
           ? 'Wait for the files to finish uploading.'
-          : files.some((file) => file.state === 'failed')
-            ? 'Remove the files that could not be attached.'
-            : null;
+          : null;
     if (problem) {
       setError(problem);
       return;
@@ -207,12 +204,9 @@ export function EmailReplyBox({
         onInput={() => setError(null)}
         onFiles={(chosen) => void addFiles(chosen)}
         onPicture={async (file) => {
+          // A refused picture explains itself in the refusal dialog.
           const result = await uploadComposePicture(accountId, file);
-          if ('error' in result) {
-            setError(result.error);
-            return null;
-          }
-          return result.path;
+          return 'error' in result ? null : result.path;
         }}
       />
       {files.length > 0 && (
@@ -222,10 +216,7 @@ export function EmailReplyBox({
             return (
               <li
                 key={file.key}
-                className={cn(
-                  'flex max-w-xs items-center gap-2 rounded-lg border px-2 py-1 text-sm',
-                  file.state === 'failed' && 'border-destructive bg-destructive/10',
-                )}
+                className="flex max-w-xs items-center gap-2 rounded-lg border px-2 py-1 text-sm"
               >
                 {file.state === 'uploading' ? (
                   <Loader2 aria-hidden className="size-4 animate-spin" />
@@ -234,9 +225,6 @@ export function EmailReplyBox({
                 )}
                 <span className="min-w-0 truncate" data-sensitive>
                   {file.name}
-                  {file.state === 'failed' && (
-                    <span className="block text-xs text-destructive-text">{file.error}</span>
-                  )}
                 </span>
                 <button
                   type="button"

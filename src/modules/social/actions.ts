@@ -28,6 +28,7 @@ import {
   mediaUploadSchema,
   messageIdSchema,
   composeEmailSchema,
+  composeUploadCheckSchema,
   composeUploadPathSchema,
   addressQuerySchema,
   composeUploadSchema,
@@ -139,6 +140,12 @@ export const saveSignatureAction = authedAction(
 export const startComposeUploadAction = authedAction(
   { permission: 'social.reply', input: composeUploadSchema },
   (ctx, input) => social.startComposeUpload(ctx, input),
+);
+
+/** Checks a file just attached to an email being composed, threat scan included (ADR-109). */
+export const checkComposeUploadAction = authedAction(
+  { permission: 'social.reply', input: composeUploadCheckSchema },
+  (ctx, input) => social.checkComposeUpload(ctx, input),
 );
 
 /** Takes a file off an email being composed, before it is sent. */

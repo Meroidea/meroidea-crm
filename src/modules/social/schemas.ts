@@ -123,6 +123,12 @@ export const composeUploadSchema = z.object({
 
 export const composeUploadPathSchema = z.object({ path: z.string().min(1).max(500) });
 
+export const composeUploadCheckSchema = z.object({
+  path: z.string().min(1).max(500),
+  fileName: z.string().trim().min(1).max(200),
+  mimeType: z.string().max(200),
+});
+
 export const messageIdSchema = z.object({ messageId: z.uuid() });
 
 export const linkContactSchema = z.object({

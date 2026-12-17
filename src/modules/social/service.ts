@@ -27,6 +27,7 @@ import {
   removeSocialMedia,
   socialMediaLinkForPlatform,
 } from '@/server/storage';
+import { refuseUnsafeUpload } from '@/server/upload-scan';
 
 import { deleteSentDraft } from './compose-service';
 import { readCredentials, storeCredentials, usableToken, type Credentials } from './credentials';
@@ -704,41 +705,67 @@ export async function removeComposeUpload(ctx: TenantContext, path: string): Pro
   await removeSocialMedia([path]);
 }
 
-/** Every Compose file, re-checked from its bytes: the writer's own, the right type and size. */
+/**
+ * One Compose file, checked from its bytes: the writer's own, an accepted type and size, and the
+ * upload threat scan (ADR-109). What fails is deleted, and a threat is audited as `block_upload`.
+ */
+async function checkComposeFile(
+  ctx: TenantContext,
+  file: { path: string; fileName: string; mimeType: string },
+): Promise<OutboundMedia> {
+  if (!file.path.startsWith(composePrefix(ctx.tenantId, ctx.userId)) || file.path.includes('..')) {
+    throw new AppError('VALIDATION', 'That file does not belong to this email.');
+  }
+  const bytes = await readSocialMedia(file.path);
+  if (!bytes) {
+    throw new AppError('VALIDATION', `${file.fileName} did not finish uploading. Attach it again.`);
+  }
+  const type = acceptedType(file.mimeType, bytes);
+  const refusal = !type
+    ? `${file.fileName} is not the kind of file it says it is.`
+    : mediaRefusal('email', type.mimeType, bytes.byteLength);
+  if (refusal || !type) {
+    await removeSocialMedia([file.path]);
+    throw new AppError('VALIDATION', refusal ?? 'That file could not be attached.');
+  }
+  try {
+    await refuseUnsafeUpload({ bytes, type: type.mimeType, area: 'email_attachment', ctx });
+  } catch (error) {
+    await removeSocialMedia([file.path]);
+    throw error;
+  }
+  return {
+    path: file.path,
+    mimeType: type.mimeType,
+    size: bytes.byteLength,
+    fileName: file.fileName,
+  };
+}
+
+/**
+ * Checks a file as soon as it is attached to an email being composed, so the writer learns at
+ * once, not on Send, that it was refused and why. Sending checks it again.
+ */
+export async function checkComposeUpload(
+  ctx: TenantContext,
+  input: { path: string; fileName: string; mimeType: string },
+): Promise<{ path: string }> {
+  requirePermission(ctx, 'social.reply');
+  await checkComposeFile(ctx, input);
+  return { path: input.path };
+}
+
+/** Every Compose file, re-checked from its bytes, and their sizes together. */
 async function checkComposeFiles(
   ctx: TenantContext,
   files: { path: string; fileName: string; mimeType: string }[],
 ): Promise<OutboundMedia[]> {
-  const prefix = composePrefix(ctx.tenantId, ctx.userId);
   const checked: OutboundMedia[] = [];
   let total = 0;
   for (const file of files) {
-    if (!file.path.startsWith(prefix) || file.path.includes('..')) {
-      throw new AppError('VALIDATION', 'That file does not belong to this email.');
-    }
-    const bytes = await readSocialMedia(file.path);
-    if (!bytes) {
-      throw new AppError(
-        'VALIDATION',
-        `${file.fileName} did not finish uploading. Attach it again.`,
-      );
-    }
-    const type = acceptedType(file.mimeType, bytes);
-    const refusal = !type
-      ? `${file.fileName} is not the kind of file it says it is.`
-      : (mediaRefusal('email', type.mimeType, bytes.byteLength) ??
-        unsafeMediaMessage(bytes, type.mimeType));
-    if (refusal) {
-      await removeSocialMedia([file.path]);
-      throw new AppError('VALIDATION', refusal);
-    }
-    total += bytes.byteLength;
-    checked.push({
-      path: file.path,
-      mimeType: type!.mimeType,
-      size: bytes.byteLength,
-      fileName: file.fileName,
-    });
+    const media = await checkComposeFile(ctx, file);
+    total += media.size;
+    checked.push(media);
   }
   if (total > MAX_COMPOSE_BYTES) {
     throw new AppError(

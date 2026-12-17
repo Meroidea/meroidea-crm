@@ -2688,9 +2688,9 @@ panel.
    shown to colleagues in the thread, as a sender's mail program shows it.
 4. *Files.* Up to 10 images, PDFs or Office files, 10 MB each and 25 MB together, the types email
    replies take. Each uploads as soon as it is chosen, by a ticket for a path the server picks
-   under the writer's own `{tenant}/social/compose/{user}/` folder. On Send every file is read
-   back, its leading bytes matched to its type, and its size checked again; a file from anyone
-   else's folder is refused. Resend fetches each by a ten-minute link.
+   under the writer's own `{tenant}/social/compose/{user}/` folder, and is checked and scanned
+   as soon as it arrives (ADR-109). On Send every file is read back, its leading bytes matched to
+   its type, and its size checked again; a file from anyone else's folder is refused. Resend fetches each by a ten-minute link.
 5. *Limits.* The daily limits now count recipients: 200 a day per person and 500 per inbox,
    so Bcc cannot get round them (`consumeRateLimit` gained a weight). Replies are not limited.
 6. *A refused send* is returned with its thread rather than thrown, so Compose opens the thread,
@@ -3793,8 +3793,10 @@ who opens it.
    naming the file and the reason, and for a threat what to do about it. A batch lists every
    refused file in one dialog. Used by the library upload, "Save as PDF", record documents and
    bulk upload, the customer upload link, expense receipts, job applications (which report the
-   moment the résumé has been sent, so scanning is shown only while the server checks it) and
-   files sent in a conversation. The words come from the scanner through
+   moment the résumé has been sent, so scanning is shown only while the server checks it), files
+   sent in a conversation, and files and pictures attached to an email (new email, reply,
+   signature). An email attachment is checked and scanned as soon as it is attached
+   (`checkComposeUpload`), not only on Send, so the writer learns at once; Send checks it again. The words come from the scanner through
    `src/lib/upload-problem.ts`, so the dialog and the server never disagree.
 6. *Calibration.* Real government forms carry form script and XFA attachments, and a first
    version that blocked all script blocked three of four (an Australian immigration form and two

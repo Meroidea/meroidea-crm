@@ -22,6 +22,7 @@ import {
 import {
   replyToConversation,
   replyWithEmail,
+  checkComposeUpload,
   retryReply,
   startComposeUpload,
   startEmailConversation,
@@ -30,6 +31,7 @@ import { setAccountSettings } from '@/modules/social/team-service';
 import type { TenantContext } from '@/server/context';
 import { adminDb } from '@/server/db/admin';
 import { withRls } from '@/server/db/with-rls';
+import { readSocialMedia } from '@/server/storage';
 import { createSupabaseAdminClient } from '@/server/supabase/admin';
 
 import { addMember, contextFor, createWorkspace, destroyWorkspace } from '../support/workspaces';
@@ -778,6 +780,43 @@ describe('composing with Cc, Bcc, formatting and files (ADR-090)', () => {
         ),
       'VALIDATION',
     );
+  });
+
+  it('checks a file as soon as it is attached: a clean one stays, a dangerous one is deleted and audited', async () => {
+    const clean = await uploaded(manager, 'menu.pdf');
+    await expect(checkComposeUpload(manager, clean)).resolves.toEqual({ path: clean.path });
+    expect(await readSocialMedia(clean.path)).not.toBeNull();
+
+    // A PDF that asks the reader to start a program when it opens (ADR-109).
+    const launch = new TextEncoder().encode(
+      [
+        '%PDF-1.4',
+        '1 0 obj <</Type /Catalog /Pages 2 0 R /OpenAction 3 0 R>> endobj',
+        '2 0 obj <</Type /Pages /Kids [] /Count 0>> endobj',
+        '3 0 obj <</S /Launch /F (calc.exe)>> endobj',
+        'trailer <</Root 1 0 R>>',
+        '%%EOF',
+        '',
+      ].join('\n'),
+    );
+    const bad = await uploaded(manager, 'Invoice launch.pdf', launch);
+    const error = await checkComposeUpload(manager, bad).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(AppError);
+    expect((error as AppError).message).toMatch(/blocked for your safety/);
+    expect(await readSocialMedia(bad.path)).toBeNull();
+    const audits = await rows<{ entity_type: string; context: unknown }>(sql`
+      select entity_type, context from audit_logs
+       where tenant_id = ${tenantId} and action = 'block_upload'
+         and entity_type = 'email_attachment'`);
+    expect(audits.at(-1)?.context).toMatchObject({ threat: 'pdf_action' });
+    // The file's name never reaches the audit log.
+    expect(JSON.stringify(audits)).not.toContain('Invoice');
+
+    // Another person's file, or another business's, is never checked or touched.
+    const theirs = await uploaded(owner, 'theirs.pdf');
+    await expectCode(() => checkComposeUpload(manager, theirs), 'VALIDATION');
+    await expectCode(() => checkComposeUpload(outsider, theirs), 'VALIDATION');
+    expect(await readSocialMedia(theirs.path)).not.toBeNull();
   });
 
   it('a refused send is retried as the same email: recipients, formatting and files', async () => {
