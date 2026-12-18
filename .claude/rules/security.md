@@ -93,8 +93,10 @@ change as touching sensitive personal data.
   - Never send the editor a document by URL: the page fetches the one-minute link itself.
   - The editor's look and MeroAI's access come only from our own files added by `build.mjs`
     (`meroidea-theme.js`, `meroidea-theme.css`, `meroidea-office.css`, `meroidea-bridge.js`);
-    never edit upstream files. A "Save as PDF" copy goes through `startUpload`/`finishUpload` as
-    a new document, scanned like any upload.
+    never edit upstream files. Link them only with their content version (`?v=`), and keep the
+    release clean-up in `meroidea-theme.js` limited to the editor's own caches and our own files.
+    A "Save as PDF" copy goes through `startUpload`/`finishUpload` as a new document, scanned
+    like any upload.
 - The document Bin (ADR-110): keep `app.library_documents_guard` stamping `deleted_at` and
   `deleted_by` itself, refusing restores after 30 days and any change to a binned or purged
   document, and the read policy that shows binned documents only to `files.manage`. Removing for

@@ -3744,6 +3744,29 @@ the embedding page, from an origin in `EDITOR_ALLOWED_PARENTS`, and changes no u
 editor still has `connect-src 'self'`: MeroAI's requests go from the CRM's server, never from the
 editor.
 
+**Amendment (2026-12-18) — the editor picks up new releases by itself.** The editor's service
+worker is upstream's, so it is the same file in every build of ours and never reinstalls. Our own
+files were therefore one open behind after a release (the worker serves them
+stale-while-revalidate). The office pages that link `meroidea-office.css` were worse: the worker
+keeps everything under `web-apps/` cache-first, in a cache named after the upstream files, so a
+copy cached before a change to those pages was never replaced. Measured on a warm browser before
+this change: a new colour showed only on the second open.
+
+Without editing upstream files, `build.mjs` now:
+- names every file of ours by its content (`?v=<hash>`) wherever it links it. `editor.html` is
+  always fetched from the network first, so it names the current files, and a new name is fetched
+  fresh;
+- gives each release an id inside `meroidea-theme.js`, which runs first on the editor page. When a
+  browser has not seen that id, the script deletes from the editor's caches the office pages we
+  changed and any other version of our files, then stores the id in the editor origin's
+  `localStorage`. The editor loads the office pages only once a document has been opened, by which
+  time this has finished.
+
+Checked in a browser with one profile across three releases: a release made the old way showed
+its change one open late; with this change, a new colour and new links showed on the first open
+after each release, and unchanged files stayed cached. No new header, permission or network
+access: the script uses only the page's own caches, and `connect-src 'self'` is unchanged.
+
 ## ADR-109 — Every uploaded file is scanned for hidden threats
 
 **Status.** Accepted (2026-12-16). Owner's request: "when a user uploads any file into the
