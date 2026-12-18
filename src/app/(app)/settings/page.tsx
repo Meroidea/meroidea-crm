@@ -60,6 +60,9 @@ import { TeamTable } from '@/modules/settings/components/team-table';
 import { readBusinessDetails } from '@/modules/settings/business';
 import { ACCOUNT_STATUS_LABELS, PLATFORM_LABELS } from '@/modules/social/format';
 import { listAccounts } from '@/modules/social/queries';
+import { getSeatUsage } from '@/modules/access/seats';
+import { absoluteFrontDoorUrl, getWorkspaceBrand } from '@/modules/settings/branding';
+import { BrandingForm } from '@/modules/settings/components/branding-form';
 import { BusinessForm } from '@/modules/settings/components/business-form';
 import { WorkspaceForm } from '@/modules/settings/components/workspace-form';
 import { TradingHoursForm } from '@/modules/trading-hours/components/trading-hours-editor';
@@ -119,17 +122,29 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
       ? params.entity
       : 'contact';
   const needsPeople = ['routing', 'pipeline'].includes(tab);
-  const [lists, agreement, leadConfig, pipelines, itemPipelines, members, teams, tradingDays] =
-    await Promise.all([
-      getSettingsLists(ctx),
-      getAcceptedAgreement(ctx),
-      crm && ['leads', 'sources', 'routing'].includes(tab) ? getLeadConfig(ctx) : null,
-      crm && (tab === 'pipeline' || tab === 'documents') ? getPipelineSummaries(ctx) : [],
-      crm && tab === 'pipeline' ? getPipelineSummaries(ctx, 'opportunity_item') : [],
-      needsPeople ? listActiveMembers(ctx) : [],
-      needsPeople ? getTeams(ctx) : [],
-      tab === 'general' ? getTradingHours(ctx) : [],
-    ]);
+  const [
+    lists,
+    agreement,
+    leadConfig,
+    pipelines,
+    itemPipelines,
+    members,
+    teams,
+    tradingDays,
+    brand,
+    seats,
+  ] = await Promise.all([
+    getSettingsLists(ctx),
+    getAcceptedAgreement(ctx),
+    crm && ['leads', 'sources', 'routing'].includes(tab) ? getLeadConfig(ctx) : null,
+    crm && (tab === 'pipeline' || tab === 'documents') ? getPipelineSummaries(ctx) : [],
+    crm && tab === 'pipeline' ? getPipelineSummaries(ctx, 'opportunity_item') : [],
+    needsPeople ? listActiveMembers(ctx) : [],
+    needsPeople ? getTeams(ctx) : [],
+    tab === 'general' ? getTradingHours(ctx) : [],
+    tab === 'general' ? getWorkspaceBrand(ctx) : null,
+    tab === 'team' ? getSeatUsage(ctx) : null,
+  ]);
   const selectedPipelineId =
     [...pipelines, ...itemPipelines].find((candidate) => candidate.id === pipelineParam)?.id ??
     pipelines.find((candidate) => candidate.isDefault)?.id ??
@@ -241,6 +256,24 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
                   </p>
                 )}
               </CardContent>
+              <CardHeader id="branding" className="scroll-mt-20 border-t pt-6">
+                <CardTitle>Branding and sign-in page</CardTitle>
+                <CardDescription>
+                  Your logo and colour on your workspace, your team’s sign-in page and the emails
+                  your team receives.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {brand && (
+                  <BrandingForm
+                    name={ctx.tenant.name}
+                    slug={ctx.tenant.slug}
+                    logoVersion={brand.logoVersion}
+                    color={brand.color}
+                    signInUrl={absoluteFrontDoorUrl(ctx.tenant.slug)}
+                  />
+                )}
+              </CardContent>
               <CardHeader className="border-t pt-6">
                 <CardTitle>Workspace</CardTitle>
                 <CardDescription>Timezone and money defaults.</CardDescription>
@@ -254,7 +287,7 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
                   }}
                 />
               </CardContent>
-              <CardHeader className="border-t pt-6">
+              <CardHeader id="trading-hours" className="scroll-mt-20 border-t pt-6">
                 <CardTitle>Trading hours</CardTitle>
                 <CardDescription>
                   When you are open and how many staff you need on. MeroAI builds rosters to cover
@@ -264,7 +297,7 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
               <CardContent>
                 <TradingHoursForm days={tradingDays} />
               </CardContent>
-              <CardHeader className="border-t pt-6">
+              <CardHeader id="contact-details" className="scroll-mt-20 border-t pt-6">
                 <CardTitle>Contact details</CardTitle>
                 <CardDescription>
                   Printed on payslips made from now on. Payslips already made keep what they were
@@ -699,6 +732,14 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
                 <CardDescription>
                   People who can sign in and what their role lets them do. Each person chooses their
                   own password from a one-time link.
+                  {seats && seats.limit !== null && (
+                    <>
+                      {' '}
+                      <span className="font-medium text-foreground">
+                        {seats.used} of {seats.limit} seats used.
+                      </span>
+                    </>
+                  )}
                 </CardDescription>
               </CardHeader>
               <CardContent>

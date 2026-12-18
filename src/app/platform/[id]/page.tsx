@@ -13,6 +13,7 @@ import {
 import {
   BusinessControls,
   BusinessLocation,
+  BusinessSeats,
   DeleteBusiness,
 } from '@/modules/platform/components/platform-tools';
 import {
@@ -88,6 +89,11 @@ export default async function BusinessPage({ params }: PageProps<'/platform/[id]
         tenantId={business.id}
         initialFeatures={business.features}
         status={business.status}
+      />
+      <BusinessSeats
+        tenantId={business.id}
+        seatLimit={business.seatLimit}
+        seatsUsed={business.seatsUsed}
       />
       <BusinessLocation
         tenantId={business.id}

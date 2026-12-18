@@ -7,16 +7,23 @@ import { and, asc, count, eq } from 'drizzle-orm';
 import { roles, teams, tenantMemberships, users } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { linkEmployeeLogin } from '@/modules/hiring/staff-service';
+import {
+  absoluteFrontDoorUrl,
+  absoluteLogoUrl,
+  staffEmailSender,
+} from '@/modules/settings/branding';
+import { frontDoorBrandFor } from '@/modules/settings/public';
 import { audit } from '@/server/audit';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
 import { isEmailConfigured, sendEmail } from '@/server/email';
-import { renderEmail } from '@/server/email-template';
+import { renderEmail, type EmailSender } from '@/server/email-template';
 import { serverEnv } from '@/server/env';
 import { createSupabaseAdminClient } from '@/server/supabase/admin';
 import { isPlatformOwnerEmail } from '@/server/platform';
 
 import type { InviteMemberInput } from './schemas';
+import { assertSeatAvailable, getSeatUsage, isSeatLimitError, seatsFullError } from './seats';
 
 /**
  * A one-time link that signs its owner in and takes them to choose a password. It is issued by
@@ -24,16 +31,21 @@ import type { InviteMemberInput } from './schemas';
  * using the auth server's built-in mailer.
  */
 export async function createPasswordLink(email: string): Promise<string | null> {
+  return (await issuePasswordLink(email))?.link ?? null;
+}
+
+async function issuePasswordLink(email: string): Promise<{ link: string; userId: string } | null> {
   const { data, error } = await createSupabaseAdminClient().auth.admin.generateLink({
     type: 'recovery',
     email,
   });
   const tokenHash = data?.properties?.hashed_token;
-  if (error || !tokenHash) return null;
+  const userId = data?.user?.id;
+  if (error || !tokenHash || !userId) return null;
   const url = new URL('/auth/confirm', serverEnv().APP_URL);
   url.searchParams.set('token_hash', tokenHash);
   url.searchParams.set('type', 'recovery');
-  return url.toString();
+  return { link: url.toString(), userId };
 }
 
 async function emailPasswordLink(input: {
@@ -42,17 +54,29 @@ async function emailPasswordLink(input: {
   heading: string;
   intro: string;
   reason: string;
+  /** The business's look; Meroidea's own when the email is not tied to one business. */
+  sender?: EmailSender;
+  /** The business's own sign-in page, shown so the person knows where to come back to. */
+  signInUrl?: string;
 }): Promise<boolean> {
   const result = await sendEmail({
     to: input.to,
     subject: input.heading,
     ...renderEmail({
-      sender: { kind: 'platform' },
+      sender: input.sender ?? { kind: 'platform' },
       preheader: 'Choose your password with this one-time link.',
       heading: input.heading,
       blocks: [
         { type: 'paragraph', text: input.intro },
         { type: 'button', label: 'Choose your password', url: input.link },
+        ...(input.signInUrl
+          ? [
+              {
+                type: 'details' as const,
+                rows: [{ label: 'After that, sign in at', value: input.signInUrl }],
+              },
+            ]
+          : []),
         {
           type: 'note',
           text: 'This link works once and expires soon. If you were not expecting it, you can ignore this email: nothing changes until the link is used.',
@@ -126,6 +150,8 @@ export async function inviteMember(
     });
   }
 
+  await assertSeatAvailable(ctx);
+
   const supabase = createSupabaseAdminClient();
   const { data, error } = await supabase.auth.admin.createUser({
     email,
@@ -168,6 +194,8 @@ export async function inviteMember(
   } catch (cause) {
     // Don't leave a login behind for someone who was never added.
     await supabase.auth.admin.deleteUser(userId);
+    // Someone else took the last seat between the check above and this insert.
+    if (isSeatLimitError(cause)) throw seatsFullError((await getSeatUsage(ctx)).limit);
     throw cause;
   }
 
@@ -181,8 +209,10 @@ export async function inviteMember(
     to: email,
     link,
     heading: `You have been added to ${ctx.tenant.name}`,
-    intro: `Hi ${input.fullName}, ${ctx.tenant.name} has given you a login to Meroidea, where the team works together. Choose a password to get started.`,
+    intro: `Hi ${input.fullName}, ${ctx.tenant.name} has given you a login to its workspace, where the team works together. Choose a password to get started.`,
     reason: `You received this because an admin of ${ctx.tenant.name} added this email address to its workspace.`,
+    sender: await staffEmailSender(ctx),
+    signInUrl: absoluteFrontDoorUrl(ctx.tenant.slug),
   });
   return { userId, ...delivery(emailed, link) };
 }
@@ -227,6 +257,8 @@ export async function sendPasswordLink(ctx: TenantContext, userId: string): Prom
     heading: `Choose a new password for ${ctx.tenant.name}`,
     intro: `Hi ${member.fullName}, an admin of ${ctx.tenant.name} sent you a link to choose a new password.`,
     reason: `You received this because an admin of ${ctx.tenant.name} asked for it to be sent.`,
+    sender: await staffEmailSender(ctx),
+    signInUrl: absoluteFrontDoorUrl(ctx.tenant.slug),
   });
   await withRls(ctx, (tx) =>
     audit(tx, ctx, {
@@ -250,6 +282,8 @@ export async function setMemberStatus(
   }
   const member = await memberEmail(ctx, input.userId);
   if (member.status === input.status) return { id: member.id };
+
+  if (input.status === 'active') await assertSeatAvailable(ctx);
 
   return withRls(ctx, async (tx) => {
     if (input.status === 'deactivated') {
@@ -278,10 +312,15 @@ export async function setMemberStatus(
         }
       }
     }
-    await tx
-      .update(tenantMemberships)
-      .set({ status: input.status })
-      .where(eq(tenantMemberships.id, member.id));
+    try {
+      await tx
+        .update(tenantMemberships)
+        .set({ status: input.status })
+        .where(eq(tenantMemberships.id, member.id));
+    } catch (cause) {
+      if (isSeatLimitError(cause)) throw seatsFullError(null);
+      throw cause;
+    }
     await audit(tx, ctx, {
       action: 'permission_change',
       entityType: 'membership',
@@ -296,16 +335,29 @@ export async function setMemberStatus(
  * "Forgot my password" from the sign-in page. Says nothing about whether the address has a
  * login: the answer is the same either way, and only the email (if any) differs.
  */
-export async function requestPasswordReset(email: string): Promise<void> {
+export async function requestPasswordReset(email: string, workspace?: string): Promise<void> {
   if (!isEmailConfigured()) return;
-  const link = await createPasswordLink(email.toLowerCase());
-  if (!link) return;
+  const issued = await issuePasswordLink(email.toLowerCase());
+  if (!issued) return;
+  // Asked for at a business's own sign-in page by one of its people: the email looks like that
+  // business and points back to its page. Anyone else gets Meroidea's plain email (ADR-113).
+  const door = workspace ? await frontDoorBrandFor(workspace, issued.userId) : null;
   await emailPasswordLink({
     to: email.toLowerCase(),
-    link,
-    heading: 'Choose a new password',
-    intro:
-      'Someone asked to reset the Meroidea password for this email address. If it was you, choose a new one below.',
+    link: issued.link,
+    heading: door ? `Choose a new password for ${door.name}` : 'Choose a new password',
+    intro: door
+      ? `Someone asked to reset the password you use for ${door.name}. If it was you, choose a new one below.`
+      : 'Someone asked to reset the Meroidea password for this email address. If it was you, choose a new one below.',
     reason: 'You received this because a password reset was requested for this address.',
+    ...(door && {
+      sender: {
+        kind: 'business' as const,
+        name: door.name,
+        color: door.color,
+        logoUrl: absoluteLogoUrl(door.slug, door.logoVersion),
+      },
+      signInUrl: absoluteFrontDoorUrl(door.slug),
+    }),
   });
 }

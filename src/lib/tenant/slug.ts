@@ -1,4 +1,4 @@
-/** Workspace addresses: {slug}.meroidea.app — see docs/onboarding.md §2. */
+/** Workspace addresses: /w/{slug} now, a subdomain later — see docs/onboarding.md §6 and ADR-113. */
 export const RESERVED_SLUGS = new Set([
   'app',
   'www',

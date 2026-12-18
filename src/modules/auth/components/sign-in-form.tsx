@@ -11,7 +11,8 @@ import { signInSchema, type SignInInput } from '@/modules/auth/schemas';
 
 import { AuthField } from './auth-field';
 
-export function SignInForm() {
+/** `workspace` is set on a business's own sign-in page, so signing in opens that business. */
+export function SignInForm({ workspace }: { workspace?: string } = {}) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -22,7 +23,7 @@ export function SignInForm() {
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
-    const result = await signInAction(values);
+    const result = await signInAction({ ...values, workspace });
     if (!result.ok) {
       setFormError(result.error.message);
       return;

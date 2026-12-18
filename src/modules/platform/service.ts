@@ -38,6 +38,7 @@ import type {
   DeleteBusinessInput,
   PublishAgreementInput,
   SetLocationInput,
+  SetSeatLimitInput,
 } from './schemas';
 
 /*
@@ -54,6 +55,9 @@ export type BusinessRow = {
   status: string;
   features: FeatureKey[];
   members: number;
+  /** Logins counted against the seat limit: active or invited, never support (ADR-113). */
+  seatsUsed: number;
+  seatLimit: number | null;
   createdAt: Date;
   locationLatitude: string | null;
   locationLongitude: string | null;
@@ -75,6 +79,9 @@ const columns = {
   features: tenants.features,
   members: sql<number>`(select count(*)::int from tenant_memberships m
     where m.tenant_id = tenants.id and m.status = 'active' and not m.is_support)`,
+  seatsUsed: sql<number>`(select count(*)::int from tenant_memberships m
+    where m.tenant_id = tenants.id and m.status in ('active', 'invited') and not m.is_support)`,
+  seatLimit: tenants.seatLimit,
   createdAt: tenants.createdAt,
   locationLatitude: tenants.locationLatitude,
   locationLongitude: tenants.locationLongitude,
@@ -622,6 +629,33 @@ export async function setBusinessLocation(
       clockLocation: input.latitude ? 'set' : 'cleared',
       radiusMetres: input.radiusMetres,
     },
+  });
+  return updated;
+}
+
+/**
+ * Sets how many people may hold a login in the business. Lowering it below the logins in use
+ * keeps everyone in and only stops new ones; the database enforces it (ADR-113).
+ */
+export async function setBusinessSeatLimit(
+  admin: PlatformAdmin,
+  input: SetSeatLimitInput,
+): Promise<{ id: string }> {
+  const [before] = await adminDb()
+    .select({ seatLimit: tenants.seatLimit })
+    .from(tenants)
+    .where(eq(tenants.id, input.tenantId))
+    .limit(1);
+  if (!before) throw new AppError('NOT_FOUND', 'That business was not found.');
+  const [updated] = await adminDb()
+    .update(tenants)
+    .set({ seatLimit: input.seatLimit })
+    .where(eq(tenants.id, input.tenantId))
+    .returning({ id: tenants.id });
+  if (!updated) throw new AppError('NOT_FOUND', 'That business was not found.');
+  await record(input.tenantId, admin, {
+    action: 'update',
+    context: { seatLimit: [before.seatLimit, input.seatLimit] },
   });
   return updated;
 }

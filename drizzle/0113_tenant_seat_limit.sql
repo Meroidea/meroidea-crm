@@ -1,0 +1,1 @@
+ALTER TABLE "tenants" ADD COLUMN "seat_limit" integer;

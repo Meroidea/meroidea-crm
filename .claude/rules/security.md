@@ -105,6 +105,24 @@ change as touching sensitive personal data.
   Files are removed after the commit and never one a signature request pinned. Never offer a
   way to open, download or preview a document in the Bin.
 
+## Front door, branding and seats (ADR-113)
+
+- `src/modules/settings/public.ts` is the only settings code that may use `adminDb`. It starts
+  from the slug (shape-checked) and serves only an open business. An unknown, suspended or
+  not-yet-accepted business gets the same neutral page and the same logo 404: never let the door
+  say which it is.
+- Signing in from a door only sets the active-business cookie; membership still decides. A
+  branded reset email goes only to an active, non-support member of that business, and the reply
+  on screen never changes.
+- Logos: PNG, JPEG or WebP from the leading bytes, 1 MB, 4096 px a side, threat-scanned, at a
+  server-chosen `{tenant}/logo-{random}` path that `tenants_logo_path_own` also enforces. Never
+  accept SVG or a path from the browser; serve logos only through `/api/brand/[slug]/logo`.
+- A logo in an email is only an https link on the app's own host under `/api/brand/` (`safeLogoUrl`).
+- Brand colours are validated hex in Zod and in the database; never put a colour in CSS unchecked.
+- `seat_limit` is written only by `src/modules/platform/service.ts`; never grant it to sessions.
+  Keep the `tenant_memberships_seats` trigger and its advisory lock: the service check alone
+  races. Support seats never count.
+
 ## Public endpoints (webhooks, web forms)
 
 - Verify signatures (e.g. Meta `X-Hub-Signature-256`) before any DB write.

@@ -5,12 +5,15 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { auditLogs, employees, roles, tenantMemberships, tenants } from '@/db/schema';
+import { logoVersion } from '@/lib/tenant/brand';
+import { absoluteFrontDoorUrl, absoluteLogoUrl } from '@/modules/settings/branding';
 import { adminDb } from '@/server/db/admin';
 import { sendEmail } from '@/server/email';
 import { renderEmail } from '@/server/email-template';
 import { createSupabaseAdminClient } from '@/server/supabase/admin';
 import { isPlatformOwnerEmail } from '@/server/platform';
 
+import { isSeatLimitError } from './seats';
 import { businessTeamId, createPasswordLink } from './service';
 
 /*
@@ -24,7 +27,13 @@ export type HireLoginResult =
   | { created: true; emailed: boolean }
   | {
       created: false;
-      reason: 'not_requested' | 'already_linked' | 'role_unavailable' | 'email_in_use' | 'failed';
+      reason:
+        | 'not_requested'
+        | 'already_linked'
+        | 'role_unavailable'
+        | 'email_in_use'
+        | 'no_seats'
+        | 'failed';
     };
 
 function record(tenantId: string, employeeId: string, context: Record<string, unknown>) {
@@ -123,6 +132,9 @@ export async function createLoginForAcceptedHire(input: {
       userId: employees.userId,
       loginRoleId: employees.loginRoleId,
       businessName: tenants.name,
+      businessSlug: tenants.slug,
+      businessColor: tenants.primaryColor,
+      businessLogoPath: tenants.logoPath,
     })
     .from(employees)
     .innerJoin(tenants, eq(tenants.id, employees.tenantId))
@@ -214,6 +226,11 @@ export async function createLoginForAcceptedHire(input: {
   } catch (cause) {
     // Don't leave a login behind for someone who was never added.
     await supabase.auth.admin.deleteUser(userId);
+    // Every seat is taken (ADR-113): the acceptance stands, and an admin can give a login later.
+    if (isSeatLimitError(cause)) {
+      await record(input.tenantId, input.employeeId, { loginCreated: false, reason: 'no_seats' });
+      return { created: false, reason: 'no_seats' };
+    }
     console.error('[hire-login] failed', {
       name: cause instanceof Error ? cause.name : typeof cause,
     });
@@ -227,7 +244,12 @@ export async function createLoginForAcceptedHire(input: {
     to: email,
     subject: `Your login for ${employee.businessName}`,
     ...renderEmail({
-      sender: { kind: 'business', name: employee.businessName },
+      sender: {
+        kind: 'business',
+        name: employee.businessName,
+        color: employee.businessColor,
+        logoUrl: absoluteLogoUrl(employee.businessSlug, logoVersion(employee.businessLogoPath)),
+      },
       preheader: 'Your login is ready. Choose a password to get started.',
       heading: `Welcome to ${employee.businessName}, ${employee.firstName}`,
       blocks: [
@@ -236,6 +258,15 @@ export async function createLoginForAcceptedHire(input: {
           text: 'You now have a login where you can see your roster, payslips, time and tasks.',
         },
         { type: 'button', label: 'Choose your password', url: link },
+        {
+          type: 'details',
+          rows: [
+            {
+              label: 'After that, sign in at',
+              value: absoluteFrontDoorUrl(employee.businessSlug),
+            },
+          ],
+        },
         {
           type: 'note',
           text: 'This link works once and expires soon. If it has expired, use “Forgot password” on the sign-in page with this email address.',

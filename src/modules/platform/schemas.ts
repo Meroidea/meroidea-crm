@@ -111,6 +111,18 @@ export const setLocationSchema = z
   .refine(bothOrNeither.check, bothOrNeither.issue);
 export type SetLocationInput = z.output<typeof setLocationSchema>;
 
+/** How many logins a business may hold (ADR-113); empty means no limit. */
+export const setSeatLimitSchema = z.object({
+  tenantId: z.uuid(),
+  seatLimit: z
+    .union([
+      z.literal(''),
+      z.coerce.number().int('Use a whole number').min(1, 'At least 1').max(10_000),
+    ])
+    .transform((value) => (value === '' ? null : value)),
+});
+export type SetSeatLimitInput = z.output<typeof setSeatLimitSchema>;
+
 /** A new version of the service agreement. Published versions are never edited. */
 export const publishAgreementSchema = z.object({
   title: z.string().trim().min(3, 'Give the agreement a title').max(120),

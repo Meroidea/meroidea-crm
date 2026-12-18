@@ -85,13 +85,13 @@ Not tenant-owned (it *is* the tenant). Created by self-serve sign-up — see `on
 ```sql
 id               uuid pk
 name             text not null
-slug             text not null unique          -- the workspace address: {slug}.meroidea.app
+slug             text not null unique          -- the workspace address: /w/{slug} (ADR-113)
 status           tenant_status not null default 'trialing'  -- trialing | active | past_due | suspended | cancelled
 industry         text                           -- chosen at sign-up; picks the starting template
 template_code    text                           -- template applied, e.g. 'education_agency@1'
-onboarding       jsonb not null default '{}'    -- setup checklist state
-logo_path        text                           -- storage path in bucket 'branding'
-primary_color    text                           -- '#4B49AC'; validated hex
+onboarding       jsonb not null default '{}'    -- setup checklist state: {checklistHiddenAt?}
+logo_path        text                           -- '{id}/logo-{32 hex}.{png|jpg|webp}' in bucket 'branding'
+primary_color    text                           -- '#0f766e'; lower-case 6-digit hex or null
 timezone         text not null default 'UTC'    -- IANA, e.g. 'Australia/Sydney'
 default_currency char(3) not null default 'USD'
 default_country  char(2)                        -- ISO 3166; phone number parsing default
@@ -121,6 +121,19 @@ not yet accepted the service agreement. Its own people are shut out (as for `sus
 support seat is not. Migration 0048 moved any `settings.business.legalName` / `businessNumber`
 into these columns and removed them from `settings`. `app.my_context` also returns
 `tenant_legal_name` and `tenant_business_number`.
+
+**Added by ADR-113 (0113, 0114):** `seat_limit integer` (null = unlimited, else 1–10000), set
+only by the platform owner (`setBusinessSeatLimit`). Checks: `tenants_seat_limit_range`,
+`tenants_primary_color_hex` (`^#[0-9a-f]{6}$`), `tenants_logo_path_own` (the path must sit in the
+row's own id folder and match the logo name shape) and `tenants_onboarding_object` (a JSON object
+of at most 4 KB). Sessions get `update (logo_path, primary_color, onboarding)`, still under the
+`tenant_settings` policy (`settings.manage`); `seat_limit` is never granted. The private
+`branding` bucket (1 MB, png/jpeg/webp, no storage policies) holds logos, written only by
+`src/modules/settings/branding.ts`. Trigger `tenant_memberships_seats` (before insert, or update
+of `status` / `is_support`) runs `app.tenant_memberships_seats()`: it skips support seats and
+rows that are not `active`/`invited` or already counted, takes
+`pg_advisory_xact_lock(hashtextextended('seats:' || tenant_id, 0))`, and raises
+`seat_limit_reached` (23514) when the other counted memberships already reach the limit.
 
 ### users
 Global application profile, 1:1 with `auth.users`. **Not** tenant-owned (a user can belong
