@@ -91,6 +91,10 @@ const eslintConfig = defineConfig([
       'src/modules/kb/public.ts',
       'src/modules/social/livechat-public.ts',
       'src/modules/social/livechat-widget.ts',
+      // A business's own sign-in page and logo: no session; starts from the slug, serves only an
+      // open business's name, colour and logo, and checks membership before branding an email
+      // (ADR-113).
+      'src/modules/settings/public.ts',
     ],
     rules: { 'no-restricted-imports': 'off' },
   },

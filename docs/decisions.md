@@ -4077,3 +4077,67 @@ on the first draft and was lengthened to 895; "make it at least 1500 words" repl
 without a second copy; a conclusion went after the text; a selected title was replaced alone; a
 summary showed headings, a list and a table in the panel; and one Ctrl+Z undid a whole rewrite.
 The quality of a real model's writing can only be judged with the real model, in production.
+
+## ADR-113 — Each business's own sign-in page, its branding, seat limits and a setup checklist
+
+**Status.** Accepted (2026-12-18). Delivers milestones 4 and 5 (roadmap), building on ADR-029
+(platform owner onboarding), ADR-031 (staff logins) and ADR-047 (business identity).
+
+**Context.** Staff of every business signed in on Meroidea's own `/login` and saw Meroidea's
+colours. A business had no logo, no colour and no address of its own; the platform owner had no
+way to cap how many logins a business has. The owner chose, on 18 December 2026:
+- the address: a path now (`crm.meroidea.com/w/{slug}`, no DNS change), a subdomain later.
+  `meroidea.com` DNS is at GoDaddy and `meroidea.app` is not registered;
+- seats: an optional limit the platform owner sets per business; blank is unlimited.
+
+**Decision.**
+1. *The front door.* `/w/{slug}` shows the business's logo, name and colour, a sign-in form and
+   "Forgot password" (`/w/{slug}/forgot-password`), with "Powered by Meroidea" and `noindex`.
+   `src/modules/settings/public.ts` (allowed `adminDb`) resolves the slug: shape checked, only an
+   open business (`isTenantOpen`). An unknown, suspended or not-yet-accepted business gets the same
+   plain "Sign in" page, and its logo the same 404, so the page reveals nothing.
+2. *Which business opens.* Signing in from a door sets the active-business cookie to that
+   business. `getTenantContext` already honours it only for a member, so the door cannot open a
+   business the person does not belong to. A signed-in member of that business is sent to the
+   dashboard. Signing out returns to the business's door (a support seat returns to `/login`).
+   The reset email from a door is branded only when the address is an active, non-support member
+   of that business (`frontDoorBrandFor`); the reply on screen is the same either way.
+3. *Logo.* Uploaded in Settings → Workspace → "Branding and sign-in page" (`settings.manage`):
+   PNG, JPEG or WebP, detected from the leading bytes, at most 1 MB and 4096 px a side, then the
+   threat scan (ADR-109). SVG is never accepted: it can carry script. It is stored in the private
+   `branding` bucket at a server-chosen `{tenant}/logo-{32 random hex}.{ext}`; a database check
+   (`tenants_logo_path_own`) refuses any other path. The old file is removed after the new one is
+   saved, the new one if saving fails. `/api/brand/{slug}/logo` serves it for an open business
+   only, re-detecting the type, with `nosniff`; a link carrying the current version (`?v=`, from
+   the random name) is cached for a day, anything else for five minutes.
+4. *Colour.* A six-digit hex, checked in Zod and in the database. It becomes the workspace's
+   `--primary`, `--ring` and sidebar accent only when it reaches 4.5:1 against white (WCAG AA for
+   text); a lighter colour still marks the logo initial and emails, and Settings says why it is
+   not used for buttons. Text on the colour is whichever of white and near-black contrasts more.
+5. *Emails.* Staff emails (adding a person, password links, forgot password from a door, the
+   login made at hire) carry the business's colour, its logo when there is one and its sign-in
+   address. The logo URL in an email must be https on the app's own host under
+   `/api/brand/<slug>/logo` (`safeLogoUrl`). Other business emails keep the colour only, for now.
+6. *Seats.* `tenants.seat_limit` (null or 1–10000) is set only in the platform console, audited
+   with before and after. Active and invited memberships count; support seats never do. The
+   service checks before creating a login, reactivating, or making the login chosen at hire
+   (recorded as `no_seats`); the `tenant_memberships_seats` trigger checks again under an advisory
+   lock per business, so two admins adding the last seat at once cannot both succeed. Team shows
+   "X of Y seats used".
+7. *Setup checklist.* The admin (`settings.manage`, not a support seat) sees "Set up {business}"
+   on the dashboard: logo or colour, contact details, trading hours (with the roster feature
+   only) and adding a second person, each linking to its place in Settings. It hides itself when
+   all are done, or when the admin hides it (`onboarding.checklistHiddenAt`). A "your team has
+   signed in" step was left out: nothing records when a member last signed in.
+8. *Database.* Migration 0113 adds `seat_limit`; 0114 adds the checks, grants sessions update
+   on `logo_path`, `primary_color` and `onboarding` only (still under `settings.manage`), creates
+   the bucket and the trigger.
+
+**Not done.** `{slug}.meroidea.com` subdomains (wildcard DNS and certificate, `proxy.ts`
+resolving the host, `/w/{slug}` kept as an alias) and custom domains; the logo on payslips,
+invoices and other business emails; removing "Powered by Meroidea"; a list of pending logins
+with resend and revoke.
+
+**Consequences.** A business looks like itself from the sign-in page onwards, and the platform
+owner can sell a number of seats. The door is public but says nothing about a business that is
+not open. The site-wide security headers in `next.config.ts` also apply to the logo route.

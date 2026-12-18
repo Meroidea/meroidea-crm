@@ -792,6 +792,20 @@
       "when": 1797387917922,
       "tag": "0112_library_document_bin_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1797572114311,
+      "tag": "0113_tenant_seat_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1797572128977,
+      "tag": "0114_front_door_rules",
+      "breakpoints": true
     }
   ]
 }

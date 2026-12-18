@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
+import { frontDoorPath } from '@/lib/tenant/brand';
 import { requestPasswordResetAction, setPasswordAction } from '@/modules/access/actions';
 
 export function SetPasswordForm() {
@@ -69,7 +70,9 @@ export function SetPasswordForm() {
   );
 }
 
-export function ForgotPasswordForm() {
+/** `workspace` is set on a business's own sign-in page, so the email and links stay its own. */
+export function ForgotPasswordForm({ workspace }: { workspace?: string } = {}) {
+  const signInHref = workspace ? frontDoorPath(workspace) : '/login';
   const [email, setEmail] = useState('');
   const [done, setDone] = useState<{ emailAvailable: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +86,7 @@ export function ForgotPasswordForm() {
             ? 'If that address has a login, a link to choose a new password is on its way. It works once and expires soon.'
             : 'Password reset by email is not available yet. Ask your workspace admin to send you a new password link.'}
         </p>
-        <Link href="/login" className="text-primary underline-offset-4 hover:underline">
+        <Link href={signInHref} className="text-primary underline-offset-4 hover:underline">
           Back to sign in
         </Link>
       </div>
@@ -97,7 +100,7 @@ export function ForgotPasswordForm() {
         event.preventDefault();
         startTransition(async () => {
           setError(null);
-          const result = await requestPasswordResetAction({ email });
+          const result = await requestPasswordResetAction({ email, workspace });
           if (!result.ok)
             return setError(result.error.fieldErrors?.email?.[0] ?? result.error.message);
           setDone(result.data);

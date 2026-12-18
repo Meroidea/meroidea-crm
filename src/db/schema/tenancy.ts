@@ -74,6 +74,11 @@ export const tenants = pgTable('tenants', {
   primaryContactName: text(),
   primaryContactEmail: text(),
   primaryContactPhone: text(),
+  /**
+   * How many people may hold a login here, set only by the platform owner (ADR-113). Null means
+   * no limit. Support seats never count. Enforced by the `tenant_memberships_seats` trigger.
+   */
+  seatLimit: integer(),
   ...timestamps,
 });
 

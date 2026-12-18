@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { escapeHtml } from '@/lib/html';
+import { readableTextOn } from '@/lib/tenant/brand';
 import { serverEnv } from '@/server/env';
 
 /*
@@ -49,7 +50,13 @@ export type EmailBlock =
 
 export type EmailSender =
   | { kind: 'platform' }
-  | { kind: 'business'; name: string; color?: string | null }
+  | {
+      kind: 'business';
+      name: string;
+      color?: string | null;
+      /** An absolute https link to the business's logo (ADR-113); its initial otherwise. */
+      logoUrl?: string | null;
+    }
   | { kind: 'personal'; name: string; business: string };
 
 export type EmailContent = {
@@ -67,6 +74,22 @@ export type EmailContent = {
 /** A business's own colour, only when it is a plain hex value; anything else could inject CSS. */
 function safeColor(color: string | null | undefined): string {
   return color && /^#[0-9a-f]{6}$/i.test(color) ? color : BRAND;
+}
+
+/** Only our own https logo route may appear as a picture in an email. */
+function safeLogoUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    const ours = new URL(serverEnv().APP_URL);
+    return parsed.protocol === 'https:' &&
+      parsed.host === ours.host &&
+      /^\/api\/brand\/[a-z0-9-]+\/logo$/.test(parsed.pathname)
+      ? parsed.toString()
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 function siteHost(): string {
@@ -175,9 +198,13 @@ function headerHtml(sender: EmailSender, accent: string): string {
     sender.kind === 'platform'
       ? `<td width="8" valign="top" style="padding:0"><div style="width:8px;height:8px;border-radius:8px;background:#98bdff;margin-left:-6px"></div></td>`
       : '';
+  const logo = sender.kind === 'business' ? safeLogoUrl(sender.logoUrl) : null;
+  const mark = logo
+    ? `<td width="36" height="36" align="center" valign="middle" style="width:36px;height:36px"><img src="${escapeHtml(logo)}" width="36" height="36" alt="" style="display:block;width:36px;height:36px;border-radius:8px;object-fit:contain;border:0"></td>`
+    : `<td width="36" height="36" align="center" valign="middle" bgcolor="${accent}" style="width:36px;height:36px;border-radius:10px;background:${accent};font-size:18px;line-height:36px;font-weight:700;color:${readableTextOn(accent)};font-family:${FONT}">${initial}</td>`;
   return `<tr><td style="padding:28px 32px 0">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-<td width="36" height="36" align="center" valign="middle" bgcolor="${accent}" style="width:36px;height:36px;border-radius:10px;background:${accent};font-size:18px;line-height:36px;font-weight:700;color:#ffffff;font-family:${FONT}">${initial}</td>${dot}
+${mark}${dot}
 <td style="padding-left:12px;font-size:17px;line-height:22px;font-weight:700;color:${INK};font-family:${FONT}">${escapeHtml(name)}</td>
 </tr></table></td></tr>`;
 }

@@ -21,16 +21,19 @@ type TenantUpdate = {
   defaultCountry?: string | null;
   settings?: SQL;
   labels?: Labels;
+  logoPath?: string | null;
+  primaryColor?: string | null;
+  onboarding?: SQL;
 };
 
 /**
  * Writes the caller's own workspace row with its audit entry, under row-level security: the
  * database allows only someone with settings.manage in the active business, and only the
- * settings columns (migration 0067, ADR-059). Who the business is stays with the platform
- * console (ADR-047). Nothing written means the database refused, e.g. a login switched off
- * since the request began.
+ * settings and branding columns (migrations 0067 and 0114, ADR-059, ADR-113). Who the
+ * business is stays with the platform console (ADR-047). Nothing written means the database
+ * refused, e.g. a login switched off since the request began.
  */
-async function updateOwnTenant(
+export async function updateOwnTenant(
   ctx: TenantContext,
   values: TenantUpdate,
   changes: Record<string, [unknown, unknown]>,

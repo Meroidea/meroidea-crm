@@ -20,6 +20,7 @@ import {
   SidebarRail,
   useSidebar,
 } from '@/components/ui/sidebar';
+import { BrandMark } from '@/components/brand/brand-mark';
 import type { Labels } from '@/lib/tenant/labels';
 
 import { NAVIGATION, navFeatureOn, navItemTitle, type NavItem } from './navigation';
@@ -27,6 +28,8 @@ import { NAVIGATION, navFeatureOn, navItemTitle, type NavItem } from './navigati
 type AppSidebarProps = {
   labels: Labels;
   workspaceName: string;
+  /** The business's logo and colour (ADR-113). */
+  brand: { slug: string; logoVersion: string | null; color: string | null };
   permissions: string[];
   features: string[];
 };
@@ -35,7 +38,13 @@ function matches(pathname: string, item: NavItem) {
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
-export function AppSidebar({ labels, workspaceName, permissions, features }: AppSidebarProps) {
+export function AppSidebar({
+  labels,
+  workspaceName,
+  brand,
+  permissions,
+  features,
+}: AppSidebarProps) {
   const pathname = usePathname();
   const { state, isMobile } = useSidebar();
   const granted = new Set(permissions);
@@ -86,9 +95,13 @@ export function AppSidebar({ labels, workspaceName, permissions, features }: App
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <div className="flex h-10 items-center gap-2 px-2">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
-            {workspaceName.charAt(0)}
-          </span>
+          <BrandMark
+            name={workspaceName}
+            slug={brand.slug}
+            logoVersion={brand.logoVersion}
+            color={brand.color}
+            className="size-7 text-sm"
+          />
           <span className="truncate font-semibold group-data-[collapsible=icon]:hidden">
             {workspaceName}
           </span>

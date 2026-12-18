@@ -1,9 +1,12 @@
 'use server';
 
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 
 import { AppError, toActionError, type ActionResult } from '@/lib/errors';
+import { frontDoorPath } from '@/lib/tenant/brand';
+import { frontDoorTenantId } from '@/modules/settings/public';
 import { findWorkspaceForUser, provisionTenant } from '@/modules/tenants/provision';
+import { ACTIVE_TENANT_COOKIE, getTenantContext } from '@/server/context';
 import { consumeRateLimit, enforceRateLimit, rateLimitReached } from '@/server/rate-limit';
 import { clientAddress } from '@/server/request';
 import { createSupabaseServerClient } from '@/server/supabase/server';
@@ -115,14 +118,29 @@ export async function signInAction(raw: unknown): Promise<ActionResult<null>> {
       throw new AppError('UNAUTHENTICATED', 'That email and password do not match.');
     }
 
+    // Signed in at a business's own page: open that business. The choice is only honoured for
+    // one of its members (getTenantContext), so naming another business here grants nothing.
+    const tenantId = input.workspace ? await frontDoorTenantId(input.workspace) : null;
+    if (tenantId) {
+      (await cookies()).set(ACTIVE_TENANT_COOKIE, tenantId, {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production',
+      });
+    }
+
     return { ok: true, data: null };
   } catch (error) {
     return { ok: false, error: toActionError(error) };
   }
 }
 
-export async function signOutAction(): Promise<ActionResult<null>> {
+/** Signs out and says where to go: the business's own sign-in page when there is one. */
+export async function signOutAction(): Promise<ActionResult<{ next: string }>> {
+  const ctx = await getTenantContext().catch(() => null);
+  const next = ctx && !ctx.isSupport ? frontDoorPath(ctx.tenant.slug) : '/login';
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut();
-  return { ok: true, data: null };
+  return { ok: true, data: { next } };
 }

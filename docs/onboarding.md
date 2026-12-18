@@ -117,6 +117,12 @@ Opens on a **setup checklist** with progress, each item deep-linking into settin
 5. Import your contacts → CSV/Excel wizard.
 6. Add billing → only needed before the trial ends.
 
+**As built (ADR-113):** the dashboard shows the admin (`settings.manage`, never a support seat)
+a "Set up {business}" card until every step is done or they hide it: logo or colour, contact
+details, trading hours (only with the roster feature) and adding a second person. Pipeline,
+fields and import are covered by the CRM's own "Get your workspace running" card; billing is
+manual (ADR-057).
+
 Beyond the checklist the admin area holds: people & roles, teams, pipelines & stages, custom
 fields, labels, document types, lead sources, branding, import/export, billing & seats, audit
 log, and workspace settings (timezone, currency, data retention).
@@ -131,6 +137,13 @@ log, and workspace settings (timezone, currency, data retention).
   their colour, "Sarah invited you to join *Company A* on Meroidea"), and links to
   `https://{slug}.meroidea.app/invite/{token}`.
 - Admin can resend (rate-limited) or revoke; the list shows invited / accepted / expired.
+
+**As built (ADR-031, ADR-113):** an admin adds a person with a role; Supabase sends no invite,
+the person gets a one-time link to choose their own password, emailed in the business's colour
+and logo and naming its sign-in page. The seat check runs before the login is created: at the
+limit set by the platform owner the add (and a reactivation, and a login chosen at hire) is
+refused with "Your business is using all N of its seats", and the database trigger refuses it
+too. Support seats never count. There is no `invitations` table or plan upgrade path.
 
 ### Accepting
 
@@ -149,14 +162,20 @@ member of a workspace:
 
 | Stage | Address | Notes |
 |---|---|---|
-| MVP | `{slug}.meroidea.app` | wildcard DNS + TLS; slug resolved in `proxy.ts` |
-| Fallback | `meroidea.app/w/{slug}` | for environments without wildcard support |
+| Now (built, ADR-113) | `crm.meroidea.com/w/{slug}` | no DNS change; the page resolves the slug |
+| Next | `{slug}.meroidea.com` (or a dedicated domain) | wildcard DNS + TLS; slug resolved in `proxy.ts`, `/w/{slug}` kept as an alias |
 | Later | `crm.companya.com` | custom domain via CNAME + verification, higher plan |
 
 The entry page shows the company's logo, name and brand colour, a sign-in form, and password
 reset — plus a discreet "Powered by Meroidea" that white-label plans can remove. Branding is
 read from a small cached lookup (slug → id, name, logo, colour, status), so an unknown or
 suspended slug renders a neutral page and never leaks another tenant's data.
+
+As built: `src/modules/settings/public.ts` serves only an open business. An unknown, suspended
+or not-yet-accepted business gets the same plain "Sign in" page and the same 404 for its logo.
+Signing in there opens that business when the person belongs to it; signing out returns them to
+it; "Forgot password" there sends a branded email. The page is `noindex`. White-label removal of
+"Powered by Meroidea" is not built.
 
 ## 7. Billing
 

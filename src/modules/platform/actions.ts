@@ -16,6 +16,7 @@ import {
   publishAgreementSchema,
   setFeaturesSchema,
   setLocationSchema,
+  setSeatLimitSchema,
   setStatusSchema,
   tenantIdSchema,
 } from './schemas';
@@ -67,6 +68,12 @@ export async function deleteBusinessAction(raw: unknown) {
 export async function setBusinessLocationAction(raw: unknown) {
   return platformAction((admin) =>
     platformService.setBusinessLocation(admin, setLocationSchema.parse(raw)),
+  );
+}
+
+export async function setBusinessSeatLimitAction(raw: unknown) {
+  return platformAction((admin) =>
+    platformService.setBusinessSeatLimit(admin, setSeatLimitSchema.parse(raw)),
   );
 }
 

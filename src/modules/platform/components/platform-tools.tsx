@@ -1,6 +1,17 @@
 'use client';
 
-import { Check, Copy, KeyRound, LifeBuoy, LogOut, MapPin, Pause, Play, Trash2 } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  KeyRound,
+  LifeBuoy,
+  LogOut,
+  MapPin,
+  Pause,
+  Play,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
@@ -21,6 +32,7 @@ import {
   setBusinessStatusAction,
   startSupportAccessAction,
   setBusinessLocationAction,
+  setBusinessSeatLimitAction,
 } from '@/modules/platform/actions';
 import {
   checkTradingWeek,
@@ -740,6 +752,74 @@ export function EncryptionKeyPanel({
           {note}
         </p>
       )}
+    </section>
+  );
+}
+
+/** How many people may hold a login in the business (ADR-113). */
+export function BusinessSeats({
+  tenantId,
+  seatLimit,
+  seatsUsed,
+}: {
+  tenantId: string;
+  seatLimit: number | null;
+  seatsUsed: number;
+}) {
+  const router = useRouter();
+  const [value, setValue] = useState(seatLimit === null ? '' : String(seatLimit));
+  const [note, setNote] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  return (
+    <section className="flex flex-col gap-4 rounded-xl border bg-card p-5">
+      <div>
+        <h2 className="flex items-center gap-2 font-medium">
+          <Users aria-hidden className="size-4" /> Seats
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {seatsUsed} {seatsUsed === 1 ? 'login' : 'logins'} in use
+          {seatLimit !== null ? ` of ${seatLimit}` : ', no limit set'}. The business can’t add
+          people past the limit. Lowering it below what is in use keeps everyone in and only stops
+          new logins. Your support seat never counts. Leave empty for no limit.
+        </p>
+      </div>
+      <form
+        className="flex flex-wrap items-end gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          startTransition(async () => {
+            const result = await setBusinessSeatLimitAction({ tenantId, seatLimit: value.trim() });
+            if (!result.ok) {
+              return setNote(
+                Object.values(result.error.fieldErrors ?? {})[0]?.[0] ?? result.error.message,
+              );
+            }
+            setNote(value.trim() ? 'Seat limit saved.' : 'Seat limit removed.');
+            router.refresh();
+          });
+        }}
+      >
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="seat-limit">Seat limit</Label>
+          <Input
+            id="seat-limit"
+            inputMode="numeric"
+            placeholder="No limit"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            className="w-32"
+          />
+        </div>
+        <Button type="submit" disabled={isPending}>
+          Save
+        </Button>
+        {note && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {note}
+          </p>
+        )}
+      </form>
     </section>
   );
 }

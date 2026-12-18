@@ -17,8 +17,8 @@ export function SignOutButton() {
       disabled={isPending}
       onClick={() =>
         startTransition(async () => {
-          await signOutAction();
-          router.replace('/login');
+          const result = await signOutAction();
+          router.replace(result.ok ? result.data.next : '/login');
           router.refresh();
         })
       }

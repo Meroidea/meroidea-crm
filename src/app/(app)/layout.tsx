@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { after } from 'next/server';
 import type { ReactNode } from 'react';
 
+import { BrandTheme } from '@/components/brand/brand-mark';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { HeaderBackLink } from '@/components/layout/back-link';
 import { DotBackground } from '@/components/layout/dot-background';
@@ -14,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { AssistantDrawer } from '@/modules/ai/components/assistant-drawer';
 import { getMyName } from '@/modules/members/queries';
 import { sweepIfDue } from '@/modules/notifications/alerts';
+import { getWorkspaceBrand } from '@/modules/settings/branding';
 import { countUnread } from '@/modules/notifications/queries';
 import { SupportBanner } from '@/modules/platform/components/platform-tools';
 import { isAiConfigured } from '@/server/ai';
@@ -23,10 +25,11 @@ import { getPlatformAdmin } from '@/server/platform';
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const ctx = await requireTenantContext();
   const showAssistant = hasPermission(ctx, 'ai.use') && isAiConfigured();
-  const [platformAdmin, unread, name] = await Promise.all([
+  const [platformAdmin, unread, name, brand] = await Promise.all([
     getPlatformAdmin(),
     countUnread(ctx),
     getMyName(ctx),
+    getWorkspaceBrand(ctx),
   ]);
   // Keeps SLA alerts current between the scheduler's daily runs; never slows the page.
   if (ctx.tenant.features.includes('crm')) {
@@ -35,10 +38,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <TooltipProvider delayDuration={0}>
+      <BrandTheme color={brand.color} />
       <SidebarProvider>
         <AppSidebar
           labels={ctx.tenant.labels}
           workspaceName={ctx.tenant.name}
+          brand={{ slug: ctx.tenant.slug, logoVersion: brand.logoVersion, color: brand.color }}
           permissions={[...ctx.grants.keys()]}
           features={ctx.tenant.features}
         />

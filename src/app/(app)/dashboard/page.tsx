@@ -31,6 +31,8 @@ import { getMyName, getWorkspaceCounts } from '@/modules/members/queries';
 import { FeatureNotice } from '@/modules/notifications/components/feature-notice';
 import { listUnreadFeatureNotices } from '@/modules/notifications/queries';
 import { BarList, Ring, TrendChart } from '@/modules/reports/components/charts';
+import { SetupChecklist } from '@/modules/settings/components/setup-checklist';
+import { getSetupChecklist } from '@/modules/settings/setup';
 import { getDashboard } from '@/modules/reports/queries';
 import { TaskList } from '@/modules/tasks/components/task-list';
 import { getMyDay } from '@/modules/tasks/queries';
@@ -106,14 +108,20 @@ export default async function DashboardPage() {
   // The dashboard below is about sales. A business without those features gets a plain way in
   // to the areas it does have.
   if (!hasFeature(ctx, 'crm')) {
-    const [name, featureNotices] = await Promise.all([
+    const [name, featureNotices, setup] = await Promise.all([
       getMyName(ctx),
       listUnreadFeatureNotices(ctx),
+      getSetupChecklist(ctx),
     ]);
     const firstName = name.split(' ')[0];
     return (
       <WorkspaceHome
-        notice={<FeatureNotice notices={featureNotices} />}
+        notice={
+          <>
+            {setup && <SetupChecklist steps={setup} businessName={ctx.tenant.name} />}
+            <FeatureNotice notices={featureNotices} />
+          </>
+        }
         greeting={`${greeting(ctx.tenant.timezone)}, ${firstName}`}
         businessName={ctx.tenant.name}
         labels={labels}
@@ -122,13 +130,14 @@ export default async function DashboardPage() {
       />
     );
   }
-  const [name, dashboard, day, activity, counts, featureNotices] = await Promise.all([
+  const [name, dashboard, day, activity, counts, featureNotices, adminSetup] = await Promise.all([
     getMyName(ctx),
     getDashboard(ctx),
     hasPermission(ctx, 'tasks.view') ? getMyDay(ctx) : Promise.resolve(null),
     getRecentActivity(ctx, 8),
     getWorkspaceCounts(ctx),
     listUnreadFeatureNotices(ctx),
+    getSetupChecklist(ctx),
   ]);
   const firstName = name.split(' ')[0];
   const currency = ctx.tenant.currency;
@@ -189,6 +198,8 @@ export default async function DashboardPage() {
           )}
         </div>
       </header>
+
+      {adminSetup && <SetupChecklist steps={adminSetup} businessName={ctx.tenant.name} />}
 
       <FeatureNotice notices={featureNotices} />
 

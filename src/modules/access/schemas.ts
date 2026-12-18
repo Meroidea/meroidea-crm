@@ -19,7 +19,11 @@ export const memberStatusSchema = z.object({
   status: z.enum(['active', 'deactivated']),
 });
 
-export const forgotPasswordSchema = z.object({ email: z.email('Enter a valid email address') });
+/** `workspace` is the slug of the business's sign-in page the request came from (ADR-113). */
+export const forgotPasswordSchema = z.object({
+  email: z.email('Enter a valid email address'),
+  workspace: z.string().max(63).optional(),
+});
 
 export const setPasswordSchema = z
   .object({ password, confirm: z.string() })

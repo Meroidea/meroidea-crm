@@ -1,9 +1,14 @@
 'use server';
 
+import { z } from 'zod';
+
 import { authedAction } from '@/server/action';
 
 import {
   addStageSchema,
+  brandColorSchema,
+  logoUploadSchema,
+  setupChecklistSchema,
   memberRoleSchema,
   moveStagePositionSchema,
   nameSchema,
@@ -14,6 +19,7 @@ import {
 import * as settingsService from './service';
 import { businessDetailsSchema } from './business';
 import { updateBusinessDetails, updateWorkspace } from './workspace';
+import { removeLogo, setBrandColor, setSetupChecklistHidden, uploadLogo } from './branding';
 
 const PATHS = ['/settings', '/pipeline', '/opportunities', '/dashboard'];
 
@@ -24,6 +30,23 @@ export const updateWorkspaceAction = authedAction(
 export const updateBusinessDetailsAction = authedAction(
   { permission: 'settings.manage', input: businessDetailsSchema, revalidate: ['/'] },
   (ctx, input) => updateBusinessDetails(ctx, input),
+);
+// Branding shows on every page, the sign-in page and emails, so everything is refreshed.
+export const uploadLogoAction = authedAction(
+  { permission: 'settings.manage', input: logoUploadSchema, revalidate: ['/'] },
+  (ctx, input) => uploadLogo(ctx, input.file),
+);
+export const removeLogoAction = authedAction(
+  { permission: 'settings.manage', input: z.object({}), revalidate: ['/'] },
+  (ctx) => removeLogo(ctx),
+);
+export const setBrandColorAction = authedAction(
+  { permission: 'settings.manage', input: brandColorSchema, revalidate: ['/'] },
+  (ctx, input) => setBrandColor(ctx, input.color),
+);
+export const setSetupChecklistHiddenAction = authedAction(
+  { permission: 'settings.manage', input: setupChecklistSchema, revalidate: ['/dashboard'] },
+  (ctx, input) => setSetupChecklistHidden(ctx, input.hidden),
 );
 export const updateStageAction = authedAction(
   { permission: 'settings.manage', input: updateStageSchema, revalidate: PATHS },

@@ -39,7 +39,7 @@ export async function requestPasswordResetAction(
   raw: unknown,
 ): Promise<ActionResult<{ emailAvailable: boolean }>> {
   try {
-    const { email } = forgotPasswordSchema.parse(raw);
+    const { email, workspace } = forgotPasswordSchema.parse(raw);
     const address = clientAddress(await headers());
     if (address) {
       await enforceRateLimit(
@@ -55,7 +55,7 @@ export async function requestPasswordResetAction(
       limit: 3,
       windowSeconds: 3600,
     });
-    if (withinLimit) await accessService.requestPasswordReset(email);
+    if (withinLimit) await accessService.requestPasswordReset(email, workspace);
     return { ok: true, data: { emailAvailable: isEmailConfigured() } };
   } catch (error) {
     return { ok: false, error: toActionError(error) };

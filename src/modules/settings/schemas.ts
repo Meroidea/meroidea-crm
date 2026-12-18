@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalizeBrandColor } from '@/lib/tenant/brand';
 
 export const workspaceSchema = z.object({
   timezone: z
@@ -55,3 +56,26 @@ export const toggleSchema = z.object({ id: z.uuid(), isActive: z.boolean() });
 export const nameSchema = z.object({ name: z.string().trim().min(1, 'Enter a name').max(60) });
 export const renameSchema = z.object({ id: z.uuid(), name: z.string().trim().min(1).max(60) });
 export const memberRoleSchema = z.object({ userId: z.uuid(), roleId: z.uuid() });
+
+/** An empty colour goes back to Meroidea's own. */
+export const brandColorSchema = z.object({
+  color: z
+    .string()
+    .trim()
+    .max(7)
+    .transform((value, issue) => {
+      if (value === '') return null;
+      const normalized = normalizeBrandColor(value);
+      if (!normalized) {
+        issue.addIssue({ code: 'custom', message: 'Use a colour like #1d4ed8' });
+        return z.NEVER;
+      }
+      return normalized;
+    }),
+});
+
+export const logoUploadSchema = z.object({
+  file: z.instanceof(File, { message: 'Choose a file' }),
+});
+
+export const setupChecklistSchema = z.object({ hidden: z.boolean() });

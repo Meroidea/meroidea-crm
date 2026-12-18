@@ -19,13 +19,13 @@ test('sign-in page shows the typed password on request and leads back home', asy
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('the account menu holds my details, password and sign out', async ({
+test('the account menu holds my details, password and sign out to the business’s own door', async ({
   page,
   context,
 }, testInfo) => {
   test.slow();
   const stamp = `${Date.now()}-${testInfo.project.name}`;
-  await onboardBusiness(page, context, stamp);
+  const { company, adminEmail } = await onboardBusiness(page, context, stamp);
 
   await page.getByRole('button', { name: /^Account menu for/ }).click();
   await expect(page.getByRole('menuitem', { name: 'Change password' })).toBeVisible();
@@ -41,5 +41,13 @@ test('the account menu holds my details, password and sign out', async ({
 
   await page.getByRole('button', { name: /^Account menu for/ }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL(/\/login$/, { timeout: 30_000 });
+  // Signing out lands on the business's own sign-in page (ADR-113), which signs straight back in.
+  await expect(page).toHaveURL(/\/w\/[a-z0-9-]+$/, { timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: `Sign in to ${company}` })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Work email').fill(adminEmail);
+  await page.getByLabel('Password', { exact: true }).fill('harbour-cafe-password-1');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30_000 });
+  await expect(page.getByText(`Set up ${company}`)).toBeVisible();
 });

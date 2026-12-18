@@ -122,3 +122,28 @@ export async function copySocialMedia(from: string, to: string): Promise<boolean
   const { error } = await socialBucket().copy(from, to);
   return !error;
 }
+
+/*
+ * The private `branding` bucket (ADR-113): one logo per business, under `{tenant_id}/`. Read only
+ * through /api/brand/<slug>/logo, after the business's status has been checked.
+ */
+const brandingBucket = () => createSupabaseAdminClient().storage.from('branding');
+
+export async function writeBrandingObject(
+  path: string,
+  bytes: Uint8Array,
+  contentType: string,
+): Promise<void> {
+  const { error } = await brandingBucket().upload(path, bytes, { contentType, upsert: false });
+  if (error) throw new AppError('INTERNAL', 'Could not store the logo.');
+}
+
+export async function readBrandingObject(path: string): Promise<Uint8Array | null> {
+  const { data, error } = await brandingBucket().download(path);
+  if (error || !data) return null;
+  return new Uint8Array(await data.arrayBuffer());
+}
+
+export async function removeBrandingObjects(paths: string[]): Promise<void> {
+  if (paths.length > 0) await brandingBucket().remove(paths);
+}
