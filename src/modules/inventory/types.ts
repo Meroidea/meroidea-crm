@@ -21,6 +21,10 @@ export type InventoryItemRow = {
 export type InventoryItemDetail = InventoryItemRow & {
   supplierName: string | null;
   notes: string | null;
+  /** How much an automation puts on a draft order when it runs low (ADR-114). */
+  reorderQuantity: string | null;
+  /** The supplier's price-list line it is bought as (ADR-114). */
+  supplierItemId: string | null;
 };
 
 export type InventorySummary = {

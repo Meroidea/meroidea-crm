@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { projects, projectTasks, taskTimeLogs, tenantMemberships } from '@/db/schema';
 import { addDaysToDate, zonedDateTimeToInstant, zonedToday } from '@/lib/dates';
@@ -94,6 +94,84 @@ export async function saveProject(
     if (!created) throw new AppError('INTERNAL', 'The project could not be saved.');
     await audit(tx, ctx, { action: 'create', entityType: 'project', entityId: created.id });
     return created;
+  });
+}
+
+/**
+ * Starts a project for an opportunity, with its tasks, in one transaction (ADR-114). An
+ * opportunity gets one: if a live project already came from it, that one is returned instead.
+ * The caller has already checked the person can see the opportunity.
+ */
+export async function startProjectForOpportunity(
+  ctx: TenantContext,
+  input: {
+    opportunityId: string;
+    name: string;
+    leadUserId: string | null;
+    dueOn: string | null;
+    tasks: string[];
+    automationId: string;
+  },
+): Promise<{ id: string; existed: boolean }> {
+  requirePermission(ctx, 'projects.manage');
+  return withRls(ctx, async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`project-for:${input.opportunityId}`}))`,
+    );
+    const [existing] = await tx
+      .select({ id: projects.id })
+      .from(projects)
+      .where(
+        and(
+          eq(projects.tenantId, ctx.tenantId),
+          eq(projects.opportunityId, input.opportunityId),
+          isNull(projects.deletedAt),
+        ),
+      )
+      .limit(1);
+    if (existing) return { id: existing.id, existed: true };
+
+    const lead = input.leadUserId;
+    if (lead) await assertMember(tx, ctx, lead, 'leadUserId');
+    const [created] = await tx
+      .insert(projects)
+      .values({
+        tenantId: ctx.tenantId,
+        name: input.name,
+        startsOn: zonedToday(ctx.tenant.timezone),
+        dueOn: input.dueOn,
+        leadUserId: lead,
+        opportunityId: input.opportunityId,
+        createdBy: ctx.userId,
+        updatedBy: ctx.userId,
+      })
+      .returning({ id: projects.id });
+    if (!created) throw new AppError('INTERNAL', 'The project could not be saved.');
+    if (input.tasks.length > 0) {
+      // A millisecond apart, so the list keeps the order it was given (tasks sort by creation).
+      const base = Date.now();
+      await tx.insert(projectTasks).values(
+        input.tasks.map((title, index) => ({
+          tenantId: ctx.tenantId,
+          projectId: created.id,
+          title,
+          createdAt: new Date(base + index),
+          createdBy: ctx.userId,
+          updatedBy: ctx.userId,
+        })),
+      );
+    }
+    await audit(tx, ctx, {
+      action: 'create',
+      entityType: 'project',
+      entityId: created.id,
+      context: {
+        opportunityId: input.opportunityId,
+        automationId: input.automationId,
+        tasks: input.tasks.length,
+      },
+    });
+    return { id: created.id, existed: false };
   });
 }
 

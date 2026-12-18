@@ -7,6 +7,7 @@ import {
   importPriceListSchema,
   orderIdSchema,
   placeOrderSchema,
+  sendDraftOrderSchema,
   setSupplierActiveSchema,
   updateSupplierSchema,
 } from './schemas';
@@ -45,4 +46,9 @@ export const resendOrderAction = authedAction({ ...manage, input: orderIdSchema 
 
 export const cancelOrderAction = authedAction({ ...manage, input: orderIdSchema }, (ctx, input) =>
   purchasingService.cancelOrder(ctx, input.id),
+);
+
+export const sendDraftOrderAction = authedAction(
+  { ...manage, input: sendDraftOrderSchema },
+  (ctx, input) => purchasingService.sendDraftOrder(ctx, input),
 );

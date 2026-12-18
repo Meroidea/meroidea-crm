@@ -13,6 +13,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import { supplierItems } from './purchasing';
 import { tenants } from './tenancy';
 
 export const inventoryMovementType = pgEnum('inventory_movement_type', [
@@ -57,6 +58,10 @@ export const inventoryItems = pgTable(
     quantityOnHand: numeric({ precision: 14, scale: 3 }).notNull().default('0'),
     /** At or below this, the item counts as low. Null means it is not watched. */
     reorderLevel: numeric({ precision: 14, scale: 3 }),
+    /** How much to order when it runs low, in the supplier's units (ADR-114). */
+    reorderQuantity: numeric({ precision: 14, scale: 3 }),
+    /** The supplier's price-list line this item is bought as, for drafted orders (ADR-114). */
+    supplierItemId: uuid(),
     unitCost: numeric({ precision: 14, scale: 2 }),
     currency: char({ length: 3 }).notNull(),
     supplierName: text(),
@@ -77,6 +82,11 @@ export const inventoryItems = pgTable(
       columns: [table.tenantId, table.categoryId],
       foreignColumns: [inventoryCategories.tenantId, inventoryCategories.id],
       name: 'inventory_items_tenant_category_fk',
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.supplierItemId],
+      foreignColumns: [supplierItems.tenantId, supplierItems.id],
+      name: 'inventory_items_tenant_supplier_item_fk',
     }),
   ],
 );

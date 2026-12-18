@@ -5,7 +5,9 @@ import { notFound } from 'next/navigation';
 import { formatCalendarDate, formatDateTime, formatMoney } from '@/lib/format';
 import { OrderStatusBadge } from '@/modules/purchasing/components/order-status';
 import { OrderActions } from '@/modules/purchasing/components/order-tools';
-import { getOrder } from '@/modules/purchasing/queries';
+import { getOrder, getSupplier } from '@/modules/purchasing/queries';
+import { nextDeliveryDates } from '@/modules/purchasing/schedule';
+import { instantToZoned } from '@/lib/dates';
 import { orderIdSchema } from '@/modules/purchasing/schemas';
 import { orderNumber } from '@/modules/purchasing/types';
 import { requirePermission, requireTenantContext } from '@/server/context';
@@ -21,6 +23,10 @@ export default async function OrderPage({ params }: PageProps<'/orders/[id]'>) {
   const parsed = orderIdSchema.safeParse(await params);
   const order = parsed.success ? await getOrder(ctx, parsed.data.id) : null;
   if (!order) notFound();
+  const supplier = order.status === 'draft' ? await getSupplier(ctx, order.supplierId) : null;
+  const dates = supplier?.isActive
+    ? nextDeliveryDates(supplier, instantToZoned(ctx.tenant.timezone, new Date()))
+    : [];
 
   return (
     <div className="flex w-full max-w-4xl flex-col gap-5">
@@ -40,6 +46,7 @@ export default async function OrderPage({ params }: PageProps<'/orders/[id]'>) {
             {order.supplierName}
           </Link>{' '}
           · delivery {formatCalendarDate(order.deliveryDate)}
+          {order.status === 'draft' && ' (until you choose)'}
         </p>
       </div>
 
@@ -63,11 +70,17 @@ export default async function OrderPage({ params }: PageProps<'/orders/[id]'>) {
             saved here; send it once email is working, or pass the details on yourself.
           </p>
         )}
+        {order.status === 'draft' && (
+          <p>
+            <span className="font-medium">A draft, not sent.</span> An automation started it when
+            stock ran low. Check the lines, choose a delivery date and send it.
+          </p>
+        )}
         {order.status === 'cancelled' && (
           <p>Cancelled here. The supplier is not told automatically.</p>
         )}
         <div className="mt-3">
-          <OrderActions id={order.id} status={order.status} />
+          <OrderActions id={order.id} status={order.status} dates={dates} />
         </div>
       </div>
 

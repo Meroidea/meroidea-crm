@@ -1137,6 +1137,9 @@ category_id      uuid                  -- fk (tenant_id, category_id) -> invento
 unit             text not null default 'each'   -- the tenant's own word: kg, box, litre
 quantity_on_hand numeric(14,3) not null default 0   -- check >= 0; changed only with a movement row
 reorder_level    numeric(14,3)         -- null = not watched; low when on hand <= this
+reorder_quantity numeric(14,3)         -- what a low-stock automation puts on a draft order (ADR-114)
+supplier_item_id uuid                  -- fk (tenant_id, supplier_item_id) -> supplier_items: what it is
+                                       -- reordered as; set only with purchasing.manage (ADR-114)
 unit_cost        numeric(14,2), currency char(3) not null   -- cost of the latest receipt
 supplier_name    text
 notes            text
@@ -1203,7 +1206,7 @@ id, tenant_id,
 supplier_id   uuid not null            -- fk (tenant_id, supplier_id) -> suppliers
 number        integer not null         -- unique (tenant_id, number); shown as PO-0001
 delivery_date date not null
-status        purchase_order_status not null default 'not_sent'   -- sent | not_sent | cancelled
+status        purchase_order_status not null default 'not_sent'   -- draft | sent | not_sent | cancelled
 notes         text
 total         numeric(14,2) not null, currency char(3) not null   -- sum of line totals, computed in SQL
 channel       text not null            -- the channel it was placed through
@@ -1212,6 +1215,9 @@ external_reference text                -- a supplier system's own reference, whe
 created_at, updated_at, created_by, updated_by
 ```
 The order is committed before it is sent, so a failed send leaves a `not_sent` order to retry.
+A `draft` (ADR-114) is started by a low-stock automation: one per supplier collects the low items,
+with a provisional delivery date. It is never sent until a person chooses the date and sends it
+(`sendDraftOrder`), which moves it to `not_sent` and then sends; resending refuses drafts.
 
 ### purchase_order_lines
 Written once with the order (`select`, `insert` only). Name, code, unit and price are copied
@@ -1574,7 +1580,9 @@ starting from the token of an **open** job in a business that is not suspended (
 
 ```sql
 projects        id, tenant_id, name, description, status (active|on_hold|completed),
-                starts_on, due_on, lead_user_id, timestamps, deleted_at
+                starts_on, due_on, lead_user_id, opportunity_id → opportunities (ADR-114:
+                set when an automation starts it; one live project per opportunity),
+                timestamps, deleted_at
 project_tasks   id, tenant_id, project_id → projects, title, description,
                 status (todo|in_progress|review|done), priority (low|normal|high),
                 assignee_user_id, due_on, estimate_minutes, completed_at, timestamps, deleted_at
@@ -2392,6 +2400,34 @@ index (user_id, tenant_id, read_at, created_at desc)
 unique (tenant_id, user_id, dedupe_key) where dedupe_key is not null
 ```
 
+### automations, automation_actions, automation_events, automation_runs 🟢 (ADR-114)
+```sql
+automations         id, tenant_id, name, trigger text  -- opportunity.stage_changed | opportunity.stale |
+                                                       -- inventory.low_stock (check)
+                    conditions jsonb (object, checked by Zod), is_active,
+                    run_as_user_id uuid not null       -- fk (tenant_id, run_as_user_id) -> tenant_memberships
+                    created_at, updated_at (trigger), created_by, updated_by, deleted_at
+                    index (tenant_id, trigger) where deleted_at is null and is_active
+automation_actions  id, tenant_id, automation_id (cascade), position, type text  -- create_task |
+                    create_project | notify | draft_purchase_order (check), config jsonb (object)
+                    unique (automation_id, position)
+automation_events   id, tenant_id, type, subject_type (opportunity | inventory_item), subject_id,
+                    payload jsonb (ids only), dedupe_key, actor_user_id, occurred_at,
+                    claimed_at, attempts, processed_at
+                    unique (tenant_id, dedupe_key); index (tenant_id, occurred_at) where processed_at is null
+automation_runs     id, tenant_id, automation_id, event_id, status (succeeded|failed|partial|skipped),
+                    steps jsonb (per step: type, status, our own message, record type and id),
+                    started_at, finished_at
+                    unique (automation_id, event_id)       -- the claim: a rule runs once per event
+```
+RLS on all four needs `automations.manage`. Sessions may insert and update `automations`
+only with `run_as_user_id = auth.uid()` (whoever saves or switches a rule on is the one it runs
+as), insert and delete its actions, and only read events and runs. Events are written only by the
+`security definer` triggers `opportunities_automation_stage` (stage changed) and
+`inventory_items_automation_low` (stock crossed its reorder level) through `app.automation_emit`,
+and by `app.automation_emit_stale` (ungranted, called by the runner), and only while the business
+has a live rule for that trigger. Runs and events are kept 90 days.
+
 ### saved_views 🟡
 Per-user saved filters/columns for lists and the board.
 
@@ -2691,6 +2727,7 @@ Defined in custom migrations; each calls a SQL function that inserts `notificati
 | `app.sweep_document_alerts` 🟢 (migration `0105`) | daily with the lead alerts (`/api/cron/lead-alerts`), and at most every 15 minutes while the business's people use the app | received or verified documents 60 days before expiry (`document_expiring`) and on expiry, within 30 days of the date (`document_expired`); pending or rejected ones past their due date, within 7 days (`document_overdue`). To the record's owner (the contact, else the item's or the opportunity's owner) when they hold `documents.view`, otherwise to everyone who verifies documents business-wide. One notice per requirement and date (dedupe key); emailed without names. Closed opportunities, lost items (`0109`; won items are still chased, as on the Checklists page), deleted and erased contacts are skipped |
 | `purgeExpiredDocumentBin` 🟢 (ADR-110) | daily, `/api/cron/document-bin` (vercel.json, 15:40 UTC) | for every business, documents in the Bin for 30 days or more: `app.library_bin_purge` marks each removed for good and returns its version paths (minus any a signature request pinned); a system `delete` audit row (`permanent: true, bin: 'expired'`) in the same transaction; the objects are removed after the commit. The row stays as the record of what was deleted, by whom and when (`files/bin-sweep.ts`) |
 | `removeAbandonedUploads` 🟢 (ADR-106) | daily, `/api/cron/document-uploads` (vercel.json) | removes objects in the `documents` bucket shaped like checklist uploads (`{tenant}/contacts/{contact}/{uuid}.{ext}`) that are older than 24 hours and named by no `documents` row, removed rows included: an upload whose finish step never ran. Reads `storage.objects` through the privileged connection (`documents/upload-sweep.ts`) |
+| `runAllAutomations` 🟢 (ADR-114) | daily with the lead alerts (`/api/cron/lead-alerts`); for one business at most every 15 minutes while its people use the app (`sweepIfDue`); and right after any Server Action that leaves an event waiting (`after()`) | `app.automation_emit_stale` records quiet opportunities for businesses with a stale rule, then waiting events are claimed (`for update skip locked`, 10-minute claim, 5 tries) and each matching rule runs as its `run_as_user_id` through the module services (`automations/runner.ts`, allowed `adminDb` only to read rules and events and write runs). Prunes runs and events older than 90 days |
 | `purge_soft_deleted` 🟡 | weekly | hard-delete rows soft-deleted > 90 days (and their files) |
 | `sla_sweep` 🟢 | every 5 min | `app.sla_sweep()` (ADR-069): sets `*_breached_at` on running targets past due, and notifies (`sla_at_risk`, `sla_breached`, dedupe key per ticket and target) the assignee, the policy's escalation person on a breach, or everyone with `tickets.manage` when nobody else applies. Scheduled by migration `0078` where `pg_cron` is available |
 

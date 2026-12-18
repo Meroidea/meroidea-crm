@@ -26,7 +26,7 @@ export type SupplierItemRow = {
   unitPrice: string;
 };
 
-export type OrderStatus = 'sent' | 'not_sent' | 'cancelled';
+export type OrderStatus = 'sent' | 'not_sent' | 'cancelled' | 'draft';
 
 export type OrderRow = {
   id: string;

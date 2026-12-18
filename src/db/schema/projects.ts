@@ -12,6 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import { opportunities } from './sales';
 import { tenants } from './tenancy';
 
 /** A piece of work with an end: a fit-out, an event, a client engagement. */
@@ -30,6 +31,8 @@ export const projects = pgTable(
     dueOn: date({ mode: 'string' }),
     /** The person responsible for the project. */
     leadUserId: uuid(),
+    /** The opportunity it was started from, when an automation started it (ADR-114). */
+    opportunityId: uuid(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     createdBy: uuid(),
@@ -41,6 +44,14 @@ export const projects = pgTable(
     index('projects_list_idx')
       .on(table.tenantId, table.status)
       .where(sql`${table.deletedAt} is null`),
+    index('projects_opportunity_idx')
+      .on(table.tenantId, table.opportunityId)
+      .where(sql`${table.opportunityId} is not null and ${table.deletedAt} is null`),
+    foreignKey({
+      columns: [table.tenantId, table.opportunityId],
+      foreignColumns: [opportunities.tenantId, opportunities.id],
+      name: 'projects_tenant_opportunity_fk',
+    }),
   ],
 );
 

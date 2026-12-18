@@ -123,6 +123,22 @@ change as touching sensitive personal data.
   Keep the `tenant_memberships_seats` trigger and its advisory lock: the service check alone
   races. Support seats never count.
 
+## Automations (ADR-114)
+
+- Events are written only by the `security definer` triggers and `app.automation_emit_stale`.
+  Never grant sessions insert or update on `automation_events` or `automation_runs`, and never let
+  a request create an event: a rule must only ever act on what really happened.
+- A rule runs as `run_as_user_id`, which RLS keeps equal to the person saving or switching it on.
+  Keep that `with check`. Steps run with that person's context through the module services
+  (permissions, scope, RLS and audit as usual); never write a step's records with `adminDb`.
+- `src/modules/automations/runner.ts` may use `adminDb` only to claim events, read rules and their
+  steps, and write runs. Keep the unique `(automation_id, event_id)` claim and notification dedupe
+  keys so a rule runs once per event.
+- Events carry ids only. A run's messages are our own words (`failureMessage`), never a driver
+  error or a record's content. A notice may name the record, and the editor says so; its email
+  says only that something is waiting.
+- A step must never change what its trigger watches (a stage, stock) without a loop guard.
+
 ## Public endpoints (webhooks, web forms)
 
 - Verify signatures (e.g. Meta `X-Hub-Signature-256`) before any DB write.

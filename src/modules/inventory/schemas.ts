@@ -30,6 +30,13 @@ const itemFields = {
   category: optionalText(60),
   unit: required(20, 'Say what one unit is').default('each'),
   reorderLevel: optionalWith(quantity),
+  /** How much a low-stock automation puts on a draft order (ADR-114). */
+  reorderQuantity: optionalWith(quantity),
+  /**
+   * The supplier's price-list line this item is reordered as. Left out: unchanged; empty: no
+   * link. Only someone who manages purchasing can set it.
+   */
+  supplierItemId: z.union([z.literal(''), z.uuid()]).optional(),
   unitCost: optionalWith(money),
   supplierName: optionalText(120),
   notes: optionalText(500),

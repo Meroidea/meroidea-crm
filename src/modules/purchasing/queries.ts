@@ -56,6 +56,72 @@ export async function getSupplier(ctx: TenantContext, id: string): Promise<Suppl
 }
 
 /** A supplier's current price list, in name order. */
+/**
+ * Every active price-list line of every active supplier, for linking a stock item to what it is
+ * reordered as (ADR-114).
+ */
+export async function listSupplierItemOptions(
+  ctx: TenantContext,
+): Promise<
+  { id: string; supplierName: string; name: string; unit: string | null; unitPrice: string }[]
+> {
+  requirePermission(ctx, 'purchasing.manage');
+  return withRls(ctx, (tx) =>
+    tx
+      .select({
+        id: supplierItems.id,
+        supplierName: suppliers.name,
+        name: supplierItems.name,
+        unit: supplierItems.unit,
+        unitPrice: supplierItems.unitPrice,
+      })
+      .from(supplierItems)
+      .innerJoin(
+        suppliers,
+        and(
+          eq(suppliers.tenantId, supplierItems.tenantId),
+          eq(suppliers.id, supplierItems.supplierId),
+        ),
+      )
+      .where(
+        and(
+          eq(supplierItems.tenantId, ctx.tenantId),
+          eq(supplierItems.isActive, true),
+          eq(suppliers.isActive, true),
+        ),
+      )
+      .orderBy(asc(suppliers.name), asc(supplierItems.name))
+      .limit(5000),
+  );
+}
+
+/** Whether a price-list line can be ordered: active, of an active supplier, in this business. */
+export async function isOrderableSupplierItem(ctx: TenantContext, id: string): Promise<boolean> {
+  requirePermission(ctx, 'purchasing.manage');
+  const [row] = await withRls(ctx, (tx) =>
+    tx
+      .select({ id: supplierItems.id })
+      .from(supplierItems)
+      .innerJoin(
+        suppliers,
+        and(
+          eq(suppliers.tenantId, supplierItems.tenantId),
+          eq(suppliers.id, supplierItems.supplierId),
+        ),
+      )
+      .where(
+        and(
+          eq(supplierItems.tenantId, ctx.tenantId),
+          eq(supplierItems.id, id),
+          eq(supplierItems.isActive, true),
+          eq(suppliers.isActive, true),
+        ),
+      )
+      .limit(1),
+  );
+  return Boolean(row);
+}
+
 export async function listSupplierItems(
   ctx: TenantContext,
   supplierId: string,

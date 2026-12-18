@@ -86,6 +86,7 @@ export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   'reports.view': 'See reports',
   'reports.export': 'Export reports',
   'settings.manage': 'Change settings',
+  'automations.manage': 'Set up automations',
   'users.manage': 'Add and remove people',
   'roles.manage': 'Edit roles',
   'audit.view': 'See the audit log',
@@ -125,7 +126,7 @@ const GROUPS: { title: string; families: string[] }[] = [
   { title: 'Operations and money', families: ['inventory', 'purchasing', 'invoices', 'books'] },
   {
     title: 'Insight and administration',
-    families: ['reports', 'settings', 'users', 'roles', 'audit'],
+    families: ['reports', 'settings', 'automations', 'users', 'roles', 'audit'],
   },
 ];
 

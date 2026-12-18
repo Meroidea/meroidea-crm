@@ -29,3 +29,4 @@ export * from './kb';
 export * from './trading-hours';
 export * from './esign';
 export * from './documents';
+export * from './automations';

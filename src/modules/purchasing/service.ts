@@ -11,7 +11,7 @@ import { withRls, type Tx } from '@/server/db/with-rls';
 
 import { channelFor, type ChannelResult, type OrderDocument } from './channels';
 import { getOrder } from './queries';
-import { canDeliverOn } from './schedule';
+import { canDeliverOn, nextDeliveryDates } from './schedule';
 import type {
   CreateSupplierInput,
   ImportPriceListInput,
@@ -387,11 +387,205 @@ export async function placeOrder(
   return { ...order, ...(await dispatch(ctx, order.id)) };
 }
 
+/**
+ * Puts a reorder on this supplier's draft order, for an automation (ADR-114). Each supplier has
+ * at most one draft; a line already on it is left as it is. Nothing reaches the supplier until a
+ * person sends the draft (sendDraftOrder).
+ */
+export async function draftReorder(
+  ctx: TenantContext,
+  input: {
+    supplierItemId: string;
+    quantity: string;
+    inventoryItemId: string;
+    automationId: string;
+  },
+): Promise<{ id: string; number: number; added: boolean }> {
+  requirePermission(ctx, 'purchasing.manage');
+  return withRls(ctx, async (tx) => {
+    const [item] = await tx
+      .select()
+      .from(supplierItems)
+      .where(
+        and(
+          eq(supplierItems.tenantId, ctx.tenantId),
+          eq(supplierItems.id, input.supplierItemId),
+          eq(supplierItems.isActive, true),
+        ),
+      )
+      .limit(1);
+    if (!item) {
+      throw new AppError('VALIDATION', 'The supplier no longer lists this item. Link it again.');
+    }
+    const supplier = await loadSupplier(tx, ctx, item.supplierId);
+    if (!supplier.isActive) throw new AppError('CONFLICT', 'This supplier is archived.');
+
+    // One draft per supplier, and one order number at a time, even with two runs at once.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`purchase_order:${ctx.tenantId}`}))`,
+    );
+    const [draft] = await tx
+      .select({ id: purchaseOrders.id, number: purchaseOrders.number })
+      .from(purchaseOrders)
+      .where(
+        and(
+          eq(purchaseOrders.tenantId, ctx.tenantId),
+          eq(purchaseOrders.supplierId, supplier.id),
+          eq(purchaseOrders.status, 'draft'),
+        ),
+      )
+      .limit(1);
+
+    let order = draft;
+    if (order) {
+      const [already] = await tx
+        .select({ id: purchaseOrderLines.id })
+        .from(purchaseOrderLines)
+        .where(
+          and(
+            eq(purchaseOrderLines.tenantId, ctx.tenantId),
+            eq(purchaseOrderLines.orderId, order.id),
+            eq(purchaseOrderLines.supplierItemId, item.id),
+          ),
+        )
+        .limit(1);
+      if (already) return { ...order, added: false };
+    } else {
+      const now = instantToZoned(ctx.tenant.timezone, new Date());
+      const delivery = nextDeliveryDates(supplier, now, 1)[0]?.date;
+      if (!delivery) throw new AppError('VALIDATION', 'This supplier has no delivery date soon.');
+      const [next] = await tx
+        .select({ number: sql<number>`coalesce(max(${purchaseOrders.number}), 0) + 1` })
+        .from(purchaseOrders)
+        .where(eq(purchaseOrders.tenantId, ctx.tenantId));
+      const [created] = await tx
+        .insert(purchaseOrders)
+        .values({
+          tenantId: ctx.tenantId,
+          supplierId: supplier.id,
+          number: next?.number ?? 1,
+          deliveryDate: delivery,
+          status: 'draft',
+          currency: ctx.tenant.currency,
+          channel: supplier.orderChannel,
+          createdBy: ctx.userId,
+          updatedBy: ctx.userId,
+        })
+        .returning({ id: purchaseOrders.id, number: purchaseOrders.number });
+      if (!created) throw new AppError('INTERNAL', 'Could not save the order.');
+      order = created;
+    }
+
+    const [position] = await tx
+      .select({ next: sql<number>`coalesce(max(${purchaseOrderLines.position}), -1) + 1` })
+      .from(purchaseOrderLines)
+      .where(
+        and(
+          eq(purchaseOrderLines.tenantId, ctx.tenantId),
+          eq(purchaseOrderLines.orderId, order.id),
+        ),
+      );
+    await tx.insert(purchaseOrderLines).values({
+      tenantId: ctx.tenantId,
+      orderId: order.id,
+      supplierItemId: item.id,
+      name: item.name,
+      code: item.code,
+      unit: item.unit,
+      unitPrice: item.unitPrice,
+      quantity: input.quantity,
+      lineTotal: sql`round(${item.unitPrice}::numeric * ${input.quantity}::numeric, 2)`,
+      position: position?.next ?? 0,
+    });
+    await tx
+      .update(purchaseOrders)
+      .set({
+        total: sql`(select coalesce(sum(line_total), 0) from purchase_order_lines
+                    where tenant_id = ${ctx.tenantId} and order_id = ${order.id})`,
+        updatedBy: ctx.userId,
+      })
+      .where(and(eq(purchaseOrders.tenantId, ctx.tenantId), eq(purchaseOrders.id, order.id)));
+    await audit(tx, ctx, {
+      action: draft ? 'update' : 'create',
+      entityType: 'purchase_order',
+      entityId: order.id,
+      context: {
+        draft: true,
+        inventoryItemId: input.inventoryItemId,
+        automationId: input.automationId,
+      },
+    });
+    return { ...order, added: true };
+  });
+}
+
+/**
+ * A person sends a draft order (ADR-114): they choose a delivery date the supplier can still
+ * make, then it goes exactly as a new order does.
+ */
+export async function sendDraftOrder(
+  ctx: TenantContext,
+  input: { id: string; deliveryDate: string },
+): Promise<SendOutcome> {
+  requirePermission(ctx, 'purchasing.manage');
+  await withRls(ctx, async (tx) => {
+    const [order] = await tx
+      .select({
+        id: purchaseOrders.id,
+        status: purchaseOrders.status,
+        supplierId: purchaseOrders.supplierId,
+      })
+      .from(purchaseOrders)
+      .where(and(eq(purchaseOrders.tenantId, ctx.tenantId), eq(purchaseOrders.id, input.id)))
+      .limit(1);
+    if (!order) throw new AppError('NOT_FOUND', 'That order was not found.');
+    if (order.status !== 'draft') throw new AppError('CONFLICT', 'This order is not a draft.');
+    const supplier = await loadSupplier(tx, ctx, order.supplierId);
+    if (!supplier.isActive) throw new AppError('CONFLICT', 'This supplier is archived.');
+    const missing = channelFor(supplier.orderChannel).missing(supplier);
+    if (missing) throw new AppError('VALIDATION', missing);
+    const now = instantToZoned(ctx.tenant.timezone, new Date());
+    if (!canDeliverOn(supplier, input.deliveryDate, now)) {
+      throw new AppError('VALIDATION', 'This supplier cannot deliver on that date.', {
+        deliveryDate: ['Choose one of the delivery dates offered'],
+      });
+    }
+    // Leaves "draft" now, so a second click or a second person cannot send it twice.
+    const moved = await tx
+      .update(purchaseOrders)
+      .set({
+        status: 'not_sent',
+        deliveryDate: input.deliveryDate,
+        channel: supplier.orderChannel,
+        updatedBy: ctx.userId,
+      })
+      .where(
+        and(
+          eq(purchaseOrders.tenantId, ctx.tenantId),
+          eq(purchaseOrders.id, order.id),
+          eq(purchaseOrders.status, 'draft'),
+        ),
+      )
+      .returning({ id: purchaseOrders.id });
+    if (moved.length === 0) throw new AppError('CONFLICT', 'This order is not a draft.');
+    await audit(tx, ctx, {
+      action: 'update',
+      entityType: 'purchase_order',
+      entityId: order.id,
+      changes: { status: ['draft', 'not_sent'] },
+    });
+  });
+  return dispatch(ctx, input.id);
+}
+
 export async function resendOrder(ctx: TenantContext, id: string): Promise<SendOutcome> {
   requirePermission(ctx, 'purchasing.manage');
   const order = await getOrder(ctx, id);
   if (!order) throw new AppError('NOT_FOUND', 'That order was not found.');
   if (order.status === 'cancelled') throw new AppError('CONFLICT', 'This order was cancelled.');
+  if (order.status === 'draft') {
+    throw new AppError('CONFLICT', 'Choose a delivery date and send this draft first.');
+  }
   return dispatch(ctx, id);
 }
 

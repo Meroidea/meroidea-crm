@@ -14,7 +14,13 @@ import { LevelBadge, LevelGauge } from '@/modules/inventory/components/stock-lev
 import { formatDelta, formatQuantity, MOVEMENT_TYPE_LABELS } from '@/modules/inventory/format';
 import { getItem, listCategories, listMovements } from '@/modules/inventory/queries';
 import { itemIdSchema } from '@/modules/inventory/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { listSupplierItemOptions } from '@/modules/purchasing/queries';
+import {
+  hasFeature,
+  hasPermission,
+  requirePermission,
+  requireTenantContext,
+} from '@/server/context';
 
 export const metadata: Metadata = { title: 'Inventory item' };
 
@@ -25,10 +31,19 @@ export default async function InventoryItemPage({ params }: PageProps<'/inventor
   const item = parsed.success ? await getItem(ctx, parsed.data.id) : null;
   if (!item) notFound();
   const canManage = hasPermission(ctx, 'inventory.manage');
-  const [movements, categories] = await Promise.all([
+  const canLinkSupplier = hasFeature(ctx, 'purchasing') && hasPermission(ctx, 'purchasing.manage');
+  const [movements, categories, supplierItemRows] = await Promise.all([
     listMovements(ctx, item.id),
     listCategories(ctx),
+    canLinkSupplier ? listSupplierItemOptions(ctx) : null,
   ]);
+  const supplierItems =
+    supplierItemRows?.map((row) => ({
+      id: row.id,
+      supplierName: row.supplierName,
+      label: `${row.name}${row.unit ? ` (${row.unit})` : ''} · ${formatMoney(row.unitPrice, ctx.tenant.currency)}`,
+    })) ?? null;
+  const linked = supplierItems?.find((option) => option.id === item.supplierItemId);
 
   const facts: [string, string][] = [
     ['Category', item.categoryName ?? 'Uncategorised'],
@@ -36,6 +51,22 @@ export default async function InventoryItemPage({ params }: PageProps<'/inventor
     ['Cost per unit', item.unitCost ? formatMoney(item.unitCost, item.currency) : '—'],
     ['Value on hand', item.stockValue ? formatMoney(item.stockValue, item.currency) : '—'],
     ['Supplier', item.supplierName ?? '—'],
+    [
+      'Reorder how much',
+      item.reorderQuantity ? `${formatQuantity(item.reorderQuantity)} ${item.unit}` : '—',
+    ],
+    ...(canLinkSupplier
+      ? ([
+          [
+            'Reorder from',
+            linked
+              ? `${linked.supplierName}: ${linked.label}`
+              : item.supplierItemId
+                ? 'A line no longer on an active price list'
+                : 'Not linked',
+          ],
+        ] as [string, string][])
+      : []),
   ];
 
   return (
@@ -59,6 +90,7 @@ export default async function InventoryItemPage({ params }: PageProps<'/inventor
               <EditItemButton
                 item={item}
                 categories={categories.map((category) => category.name)}
+                supplierItems={supplierItems}
               />
               {item.isActive && <UpdateStockButton item={item} />}
             </div>

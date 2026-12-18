@@ -109,6 +109,11 @@ export const PERMISSIONS = {
   'reports.view': { scoped: true },
   'reports.export': { scoped: false },
   'settings.manage': { scoped: false },
+  /**
+   * Set up automations (ADR-114). A rule runs with the permissions of the person who last saved
+   * it, so each of its steps also needs that person's permission for what it creates.
+   */
+  'automations.manage': { scoped: false },
   'users.manage': { scoped: false },
   'roles.manage': { scoped: false },
   'audit.view': { scoped: false },
@@ -203,6 +208,7 @@ export const DEFAULT_ROLES: RoleDefinition[] = [
       'tickets.manage': true,
       'kb.manage': true,
       'ai.use': true,
+      'automations.manage': true,
       'projects.view': true,
       'projects.manage': true,
       'productivity.view': true,

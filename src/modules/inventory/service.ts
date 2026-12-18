@@ -5,7 +5,8 @@ import { and, eq, isNull, ne, sql } from 'drizzle-orm';
 import { inventoryCategories, inventoryItems, inventoryMovements } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { audit } from '@/server/audit';
-import { requirePermission, type TenantContext } from '@/server/context';
+import { hasFeature, hasPermission, requirePermission, type TenantContext } from '@/server/context';
+import { isOrderableSupplierItem } from '@/modules/purchasing/queries';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
 import { formatQuantity } from './format';
@@ -148,11 +149,33 @@ async function move(
   return { id: movement.id, quantityAfter: updated.quantityAfter };
 }
 
+/**
+ * The supplier link to write, or undefined to leave it as it is. Linking reads the supplier's
+ * price list, so it needs purchasing (ADR-114).
+ */
+async function supplierLink(
+  ctx: TenantContext,
+  value: string | undefined,
+): Promise<{ supplierItemId: string | null } | Record<string, never>> {
+  if (value === undefined) return {};
+  if (!hasFeature(ctx, 'purchasing') || !hasPermission(ctx, 'purchasing.manage')) {
+    throw new AppError('FORBIDDEN', 'You do not have access to that.');
+  }
+  if (value === '') return { supplierItemId: null };
+  if (!(await isOrderableSupplierItem(ctx, value))) {
+    throw new AppError('VALIDATION', 'Choose a line from an active supplier’s price list.', {
+      supplierItemId: ['Choose a line from an active supplier’s price list'],
+    });
+  }
+  return { supplierItemId: value };
+}
+
 export async function createItem(
   ctx: TenantContext,
   input: CreateItemInput,
 ): Promise<{ id: string }> {
   requirePermission(ctx, 'inventory.manage');
+  const link = await supplierLink(ctx, input.supplierItemId);
   return withRls(ctx, async (tx) => {
     await assertSkuFree(tx, ctx, input.sku);
     const [created] = await tx
@@ -164,6 +187,8 @@ export async function createItem(
         categoryId: await categoryIdFor(tx, ctx, input.category),
         unit: input.unit,
         reorderLevel: input.reorderLevel,
+        reorderQuantity: input.reorderQuantity,
+        ...link,
         unitCost: input.unitCost,
         currency: ctx.tenant.currency,
         supplierName: input.supplierName,
@@ -192,6 +217,7 @@ export async function updateItem(
   input: UpdateItemInput,
 ): Promise<{ id: string }> {
   requirePermission(ctx, 'inventory.manage');
+  const link = await supplierLink(ctx, input.supplierItemId);
   return withRls(ctx, async (tx) => {
     await assertSkuFree(tx, ctx, input.sku, input.id);
     const [updated] = await tx
@@ -202,6 +228,8 @@ export async function updateItem(
         categoryId: await categoryIdFor(tx, ctx, input.category),
         unit: input.unit,
         reorderLevel: input.reorderLevel,
+        reorderQuantity: input.reorderQuantity,
+        ...link,
         unitCost: input.unitCost,
         supplierName: input.supplierName,
         notes: input.notes,
