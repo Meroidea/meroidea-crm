@@ -19,6 +19,8 @@ type ActionOptions<S extends z.ZodType> = {
   permission: PermissionKey | null;
   input: S;
   revalidate?: string[];
+  /** Only reads (a search as someone types): nothing can have started an automation. */
+  readOnly?: boolean;
 };
 
 /**
@@ -44,8 +46,10 @@ export function authedAction<S extends z.ZodType, T>(
       const data = await handler(ctx, input);
       for (const path of options.revalidate ?? []) revalidatePath(path, 'layout');
       // A change may have started automations (ADR-114): run them once the answer is sent.
-      const tenantId = ctx.tenantId;
-      after(() => runPendingAutomations(tenantId).catch(() => undefined));
+      if (!options.readOnly) {
+        const tenantId = ctx.tenantId;
+        after(() => runPendingAutomations(tenantId).catch(() => undefined));
+      }
       return { ok: true, data };
     } catch (error) {
       // Driver errors echo query parameters (personal data): log only the kind of failure.

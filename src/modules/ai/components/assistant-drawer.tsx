@@ -16,6 +16,8 @@ import {
 } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 
+import { MEROAI_ASK_EVENT } from '@/modules/search/components/command-bar';
+
 import { askAssistantAction } from '../actions';
 import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES } from '../attachments';
 import { MAX_HISTORY, MAX_PROMPT_LENGTH } from '../schemas';
@@ -53,6 +55,10 @@ export type AssistantAbilities = {
   contacts: boolean;
   nextActions: boolean;
   saveNotes: boolean;
+  /** tasks.manage: new tasks from MeroAI, and Done in its task lists. */
+  tasks: boolean;
+  /** tasks.view: "what is overdue?". */
+  reviewTasks: boolean;
 };
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
@@ -79,9 +85,11 @@ function pageContext(pathname: string): { contactId?: string; opportunityId?: st
 export function AssistantDrawer({
   abilities,
   contactLabel,
+  currentUserId,
 }: {
   abilities: AssistantAbilities;
   contactLabel: string;
+  currentUserId: string;
 }) {
   const pathname = usePathname();
   const context = pageContext(pathname);
@@ -119,6 +127,21 @@ export function AssistantDrawer({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, [hidden]);
+
+  // A question typed into the command bar (ADR-115) opens the panel and is asked here, where
+  // the answer and any preview card appear as if it had been typed in the box.
+  const sendRef = useRef<(text: string) => void>(() => undefined);
+  useEffect(() => {
+    if (hidden) return;
+    const onAsk = (event: Event) => {
+      const prompt = (event as CustomEvent<{ prompt?: unknown }>).detail?.prompt;
+      if (typeof prompt !== 'string' || !prompt.trim()) return;
+      setOpen(true);
+      sendRef.current(prompt.slice(0, MAX_PROMPT_LENGTH));
+    };
+    window.addEventListener(MEROAI_ASK_EVENT, onAsk);
+    return () => window.removeEventListener(MEROAI_ASK_EVENT, onAsk);
   }, [hidden]);
 
   const send = (text: string, attachment: File | null = file) => {
@@ -175,6 +198,10 @@ export function AssistantDrawer({
     });
   };
 
+  useEffect(() => {
+    sendRef.current = (text: string) => send(text, null);
+  });
+
   const prefill = (text: string) => {
     setPrompt(text);
     requestAnimationFrame(() => {
@@ -206,9 +233,11 @@ export function AssistantDrawer({
   };
 
   const onContact = Boolean(context.contactId);
-  type Chip = 'follow_up' | 'invoice' | 'roster' | 'document' | 'next';
+  type Chip = 'follow_up' | 'task' | 'overdue' | 'invoice' | 'roster' | 'document' | 'next';
   const chips: { key: Chip; label: string }[] = [
     ...(abilities.contacts ? [{ key: 'follow_up' as const, label: 'Draft follow-up' }] : []),
+    ...(abilities.tasks ? [{ key: 'task' as const, label: 'New task' }] : []),
+    ...(abilities.reviewTasks ? [{ key: 'overdue' as const, label: 'Overdue tasks' }] : []),
     ...(abilities.invoices ? [{ key: 'invoice' as const, label: 'Create invoice' }] : []),
     ...(abilities.rosters ? [{ key: 'roster' as const, label: 'Build roster' }] : []),
     { key: 'document', label: 'Summarise document' },
@@ -219,6 +248,14 @@ export function AssistantDrawer({
       if (onContact)
         send(`Draft a friendly follow-up email to this ${contactLabel.toLowerCase()}.`);
       else prefill('Draft a friendly follow-up email to ');
+    } else if (key === 'task') {
+      prefill(
+        context.contactId || context.opportunityId
+          ? 'Create a task for this record to '
+          : 'Create a task to ',
+      );
+    } else if (key === 'overdue') {
+      send('Summarise my overdue tasks.');
     } else if (key === 'invoice') {
       prefill(onContact ? 'Create an invoice for this contact for ' : 'Create an invoice for ');
     } else if (key === 'roster') {
@@ -301,7 +338,12 @@ export function AssistantDrawer({
                   {message.text}
                 </p>
                 {message.artifact && (
-                  <ArtifactCard artifact={message.artifact} canSaveNotes={abilities.saveNotes} />
+                  <ArtifactCard
+                    artifact={message.artifact}
+                    canSaveNotes={abilities.saveNotes}
+                    canCompleteTasks={abilities.tasks}
+                    currentUserId={currentUserId}
+                  />
                 )}
               </div>
             ),

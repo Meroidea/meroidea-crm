@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils';
 import { noteAction } from '@/modules/social/actions';
 import type { EmailEditorHandle } from '@/modules/social/components/email-editor';
 import { emailDocText, type EmailDoc } from '@/modules/social/email-doc';
-import { createTaskAction } from '@/modules/tasks/actions';
+import { TaskDraftForm } from '@/modules/tasks/components/task-draft-form';
 
 import {
   askEmailInboxAction,
@@ -35,7 +35,7 @@ import {
   summariseEmailThreadAction,
   writeEmailWithMeroAIAction,
 } from '../actions';
-import type { EmailSummary, InboxAnswer } from '../meroai-email';
+import type { EmailSummary, InboxAnswer, ThreadSummary } from '../meroai-email';
 import { splitAtSignature } from '../email-signature';
 import { EMAIL_REWRITES, EMAIL_TONES, REPLY_INTENTS } from '../schemas';
 
@@ -480,52 +480,65 @@ function summaryAsNote(summary: EmailSummary): string {
   return lines.join('\n').slice(0, 4000);
 }
 
+/**
+ * One follow-up from a summary. Opening it shows the task filled in (title, due date, type,
+ * priority, assignee) for the person to check; nothing is created until they press the button,
+ * and then through the tasks module's own action (ADR-115).
+ */
 function FollowUp({
   item,
   contactId,
+  assignees,
+  currentUserId,
 }: {
   item: EmailSummary['followUps'][number];
   contactId: string | null;
+  assignees: { value: string; label: string }[];
+  currentUserId: string;
 }) {
-  const [state, setState] = useState<'idle' | 'done' | string>('idle');
-  const [pending, startTransition] = useTransition();
+  const [state, setState] = useState<'closed' | 'open' | 'done'>('closed');
+  if (state === 'done') {
+    return (
+      <li className="flex items-center gap-1 text-xs text-muted-foreground">
+        <Check aria-hidden className="size-3" /> Task created
+      </li>
+    );
+  }
   return (
-    <li className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="min-w-0 flex-1">
-        {item.title}
-        {item.dueDate && <span className="text-muted-foreground"> · due {item.dueDate}</span>}
-      </span>
-      {state === 'done' ? (
-        <span className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Check aria-hidden className="size-3" /> Task created
+    <li className="flex flex-col gap-2 rounded-lg border bg-card p-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="min-w-0 flex-1">
+          {item.title}
+          {item.dueDate && <span className="text-muted-foreground"> · due {item.dueDate}</span>}
+          {item.priority === 'high' && <span className="text-destructive-text"> · high</span>}
         </span>
-      ) : (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-7 text-xs"
-          disabled={pending}
-          onClick={() =>
-            startTransition(async () => {
-              const result = await createTaskAction({
-                title: item.title,
-                type: 'follow_up',
-                priority: 'normal',
-                dueDate: item.dueDate ?? '',
-                ...(contactId ? { contactId } : {}),
-              });
-              setState(result.ok ? 'done' : messageOf(result));
-            })
-          }
-        >
-          <ListTodo aria-hidden /> Create task
-        </Button>
-      )}
-      {state !== 'idle' && state !== 'done' && (
-        <span role="alert" className="w-full text-xs text-destructive-text">
-          {state}
-        </span>
+        {state === 'closed' && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs"
+            onClick={() => setState('open')}
+          >
+            <ListTodo aria-hidden /> Create task…
+          </Button>
+        )}
+      </div>
+      {state === 'open' && (
+        <TaskDraftForm
+          draft={{
+            title: item.title,
+            dueDate: item.dueDate,
+            type: item.type,
+            priority: item.priority,
+          }}
+          contactId={contactId}
+          assignees={assignees}
+          currentUserId={currentUserId}
+          onSaved={() => setState('done')}
+          onCancel={() => setState('closed')}
+          autoFocus
+        />
       )}
     </li>
   );
@@ -539,9 +552,10 @@ const THREAD_QUESTIONS = [
 ];
 
 /**
- * MeroAI on an email thread: a summary (what it is about, what the customer asks, dates, the
- * next step) and questions answered only from the thread's emails. A summary can become a
- * private note, its follow-ups tasks, and its next step a drafted reply: each by a click.
+ * MeroAI on a thread: a summary (what it is about, what the customer asks, dates, the next step)
+ * and questions answered only from the thread's messages. A summary can become a private note,
+ * its follow-ups tasks, and (in Email) its next step a drafted reply: each by a click. Email
+ * threads (ADR-092) and chat or social conversations (ADR-115) alike.
  */
 export function MeroAIThreadPanel({
   conversationId,
@@ -549,16 +563,21 @@ export function MeroAIThreadPanel({
   canNote,
   canTask,
   canReply,
+  currentUserId,
+  channel = 'email',
 }: {
   conversationId: string;
   contactId: string | null;
   canNote: boolean;
   canTask: boolean;
-  /** The reply box (with MeroAI) is on the page. */
+  /** The email reply box (with MeroAI) is on the page. */
   canReply: boolean;
+  currentUserId: string;
+  channel?: 'email' | 'chat';
 }) {
+  const email = channel === 'email';
   const [tab, setTab] = useState<'summary' | 'ask'>('summary');
-  const [summary, setSummary] = useState<EmailSummary | null>(null);
+  const [summary, setSummary] = useState<ThreadSummary | null>(null);
   const [noted, setNoted] = useState(false);
   const [question, setQuestion] = useState('');
   const [answers, setAnswers] = useState<{ question: string; answer: string; found: boolean }[]>(
@@ -610,9 +629,12 @@ export function MeroAIThreadPanel({
     <details className="group meroai-edge meroai-surface shrink-0 rounded-xl">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2">
         <MeroAIHeading thinking={pending}>
-          Ask <span className="meroai-text">MeroAI</span> about this email
+          Ask <span className="meroai-text">MeroAI</span> about this{' '}
+          {email ? 'email' : 'conversation'}
         </MeroAIHeading>
-        <span className="ml-auto text-xs text-muted-foreground">Summarise, or ask a question</span>
+        <span className="ml-auto text-xs text-muted-foreground">
+          {email ? 'Summarise, or ask a question' : 'Summarise & extract tasks, or ask a question'}
+        </span>
       </summary>
       <div className="flex max-h-[45dvh] flex-col gap-3 overflow-y-auto border-t p-3">
         <div role="tablist" aria-label="MeroAI" className="flex gap-1.5">
@@ -653,7 +675,11 @@ export function MeroAIThreadPanel({
                 ) : (
                   <Sparkles aria-hidden />
                 )}
-                {pending ? 'Reading the thread…' : 'Summarise this thread'}
+                {pending
+                  ? 'Reading the thread…'
+                  : email
+                    ? 'Summarise this thread'
+                    : 'Summarise & extract tasks'}
               </Button>
               <span className="text-xs text-muted-foreground">
                 Private notes are never sent to MeroAI.
@@ -710,7 +736,7 @@ export function MeroAIThreadPanel({
                   <p className="mt-0.5" data-sensitive>
                     {summary.nextStep}
                   </p>
-                  {canReply && (
+                  {canReply && email && (
                     <Button
                       type="button"
                       size="sm"
@@ -734,7 +760,13 @@ export function MeroAIThreadPanel({
                   <h3 className="text-xs font-semibold text-muted-foreground">Follow-ups</h3>
                   <ul className="mt-1 flex flex-col gap-1.5" data-sensitive>
                     {summary.followUps.map((item) => (
-                      <FollowUp key={item.title} item={item} contactId={contactId} />
+                      <FollowUp
+                        key={item.title}
+                        item={item}
+                        contactId={contactId}
+                        assignees={summary.assignees}
+                        currentUserId={currentUserId}
+                      />
                     ))}
                   </ul>
                 </section>
@@ -768,7 +800,8 @@ export function MeroAIThreadPanel({
                   Summarise again
                 </Button>
                 <span className="text-xs text-muted-foreground">
-                  Written by MeroAI from the emails; check anything important.
+                  Written by MeroAI from the {email ? 'emails' : 'messages'}; check anything
+                  important.
                 </span>
               </div>
             </div>

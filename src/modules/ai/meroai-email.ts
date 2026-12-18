@@ -4,8 +4,11 @@ import { z } from 'zod';
 
 import { AppError } from '@/lib/errors';
 import { getMyName } from '@/modules/members/queries';
+import { listTaskAssignees } from '@/modules/tasks/queries';
+import { TASK_PRIORITIES, TASK_TYPES } from '@/modules/tasks/schemas';
 import { suggestAddresses } from '@/modules/social/compose-service';
 import { emailDocDraftSchema, type EmailDoc } from '@/modules/social/email-doc';
+import { PLATFORM_LABELS } from '@/modules/social/format';
 import {
   getConversation,
   listEmailThreadsForAssistant,
@@ -142,17 +145,27 @@ export const withoutAddresses = (text: string | null) =>
 const MAX_THREAD_CHARS = 14_000;
 
 /**
- * An email thread for the model: the customer's and the business's emails in order, the newest
- * kept when it is long. Names and dates only: no email addresses, and never a private note.
+ * A thread for the model: the customer's and the business's messages in order, the newest kept
+ * when it is long. Names and dates only: no email addresses, and never a private note. Email
+ * threads by default; summaries and questions also read chat and social threads (ADR-115).
  */
-async function threadForModel(ctx: TenantContext, conversationId: string, take = 20) {
+async function threadForModel(
+  ctx: TenantContext,
+  conversationId: string,
+  take = 20,
+  { anyChannel = false }: { anyChannel?: boolean } = {},
+) {
   const thread = await getConversation(ctx, conversationId);
-  if (!thread || thread.platform !== 'email') {
-    throw new AppError('NOT_FOUND', 'That email was not found.');
+  if (!thread || (!anyChannel && thread.platform !== 'email')) {
+    throw new AppError(
+      'NOT_FOUND',
+      anyChannel ? 'That conversation was not found.' : 'That email was not found.',
+    );
   }
+  const email = thread.platform === 'email';
   const customer =
     withoutAddresses(thread.contactName ?? thread.conversation.participantName) ?? 'The customer';
-  const emails = thread.messages
+  const messages = thread.messages
     .filter((message: ThreadMessage) => message.direction !== 'note')
     .slice(-take)
     .map((message: ThreadMessage) => ({
@@ -164,18 +177,32 @@ async function threadForModel(ctx: TenantContext, conversationId: string, take =
       text: withoutAddresses(truncate(message.body, 4000)) ?? '(no text)',
       files: message.attachments.filter((file) => !file.inline).length,
     }));
-  // The newest emails matter most: drop the oldest until the thread fits.
-  while (emails.length > 1 && JSON.stringify(emails).length > MAX_THREAD_CHARS) emails.shift();
+  // The newest messages matter most: drop the oldest until the thread fits.
+  while (messages.length > 1 && JSON.stringify(messages).length > MAX_THREAD_CHARS) {
+    messages.shift();
+  }
   return {
     thread,
     customer,
-    block: dataBlock('email_thread', {
-      subject: withoutAddresses(thread.conversation.subject),
-      customer,
-      business: thread.accountName,
-      emails,
-    }),
-    count: emails.length,
+    email,
+    /** How the instructions name the thread and its messages. */
+    words: email
+      ? { thread: 'email thread', messages: 'emails' }
+      : { thread: `${PLATFORM_LABELS[thread.platform]} conversation`, messages: 'messages' },
+    block: email
+      ? dataBlock('email_thread', {
+          subject: withoutAddresses(thread.conversation.subject),
+          customer,
+          business: thread.accountName,
+          emails: messages,
+        })
+      : dataBlock('conversation', {
+          channel: PLATFORM_LABELS[thread.platform],
+          customer,
+          business: thread.accountName,
+          messages,
+        }),
+    count: messages.length,
   };
 }
 
@@ -368,28 +395,38 @@ const summarySchema = z.object({
       z.object({
         title: z.string().trim().min(1).max(150),
         dueDate: z.iso.date().nullable(),
+        type: z.enum(TASK_TYPES).catch('follow_up'),
+        priority: z.enum(TASK_PRIORITIES).catch('normal'),
       }),
     )
     .max(4),
 });
 export type EmailSummary = z.output<typeof summarySchema>;
 
-/** What a thread is about, what the customer wants, and what to do next. */
+/** A summary, with who its follow-ups may be given to (empty: only the person themselves). */
+export type ThreadSummary = EmailSummary & { assignees: { value: string; label: string }[] };
+
+/**
+ * What a thread is about, what the customer wants, and what to do next, with follow-up tasks the
+ * person can check and create (ADR-092, ADR-115). Email, chat and social threads alike.
+ */
 export async function summariseThreadWithMeroAI(
   ctx: TenantContext,
   conversationId: string,
-): Promise<EmailSummary> {
+): Promise<ThreadSummary> {
   assertReady(ctx, false);
   await enforceLimits(ctx);
-  const { block, count } = await threadForModel(ctx, conversationId);
+  const { block, count, email, words } = await threadForModel(ctx, conversationId, 20, {
+    anyChannel: true,
+  });
   const summary = await aiService.generateJson('reasoning', {
     systemInstruction: [
-      `You summarise email threads for staff at ${ctx.tenant.name}. Today is ${today(ctx)}.`,
-      'Be accurate and brief. Use only what the emails say; never guess. Write in English.',
+      `You summarise ${words.thread}s for staff at ${ctx.tenant.name}. Today is ${today(ctx)}.`,
+      `Be accurate and brief. Use only what the ${words.messages} say; never guess. Write in English.`,
       'summary: two or three sentences on what the thread is about and where it stands now.',
       'keyPoints: the important facts. customerAsks: what the customer is asking the business to do, each one specific. dates: dates, times and deadlines mentioned, with what they are for.',
       'sentiment: urgent when the customer needs something soon or is escalating; negative when they are unhappy; otherwise positive or neutral.',
-      'nextStep: the single most useful thing staff should do now, or null when nothing is needed. followUps: up to four tasks staff could create, with a due date (YYYY-MM-DD) only when the emails give one.',
+      `nextStep: the single most useful thing staff should do now, or null when nothing is needed. followUps: up to four tasks staff could create, each a short instruction, with a due date (YYYY-MM-DD) only when the ${words.messages} give one or imply one from today ("tomorrow", "by Friday"); type is call, email, meeting, document, follow_up or other; priority is high only when the customer is waiting on something urgent.`,
       DATA_RULE,
     ].join('\n'),
     contents: [{ role: 'user', parts: [{ text: block }] }],
@@ -413,8 +450,13 @@ export async function summariseThreadWithMeroAI(
           type: 'array',
           items: {
             type: 'object',
-            properties: { title: { type: 'string' }, dueDate: { type: ['string', 'null'] } },
-            required: ['title', 'dueDate'],
+            properties: {
+              title: { type: 'string' },
+              dueDate: { type: ['string', 'null'] },
+              type: { type: 'string', enum: [...TASK_TYPES] },
+              priority: { type: 'string', enum: [...TASK_PRIORITIES] },
+            },
+            required: ['title', 'dueDate', 'type', 'priority'],
           },
         },
       },
@@ -431,8 +473,18 @@ export async function summariseThreadWithMeroAI(
     schema: summarySchema,
     thinking: 'low',
   });
-  await record(ctx, 'summarise', { conversationId, emails: count }, 'reasoning');
-  return summary;
+  await record(
+    ctx,
+    'summarise',
+    {
+      conversationId,
+      ...(email ? { emails: count } : { surface: 'inbox', messages: count }),
+      followUps: summary.followUps.length,
+    },
+    'reasoning',
+  );
+  const assignees = hasPermission(ctx, 'tasks.manage') ? await listTaskAssignees(ctx) : [];
+  return { ...summary, assignees };
 }
 
 const answerSchema = z.object({
@@ -447,12 +499,14 @@ export async function askThreadWithMeroAI(
 ): Promise<{ answer: string; found: boolean }> {
   assertReady(ctx, false);
   await enforceLimits(ctx);
-  const { block, count } = await threadForModel(ctx, input.conversationId);
+  const { block, count, email, words } = await threadForModel(ctx, input.conversationId, 20, {
+    anyChannel: true,
+  });
   const result = await aiService.generateJson('reasoning', {
     systemInstruction: [
-      `You answer questions from staff at ${ctx.tenant.name} about one email thread. Today is ${today(ctx)}.`,
-      'Answer only from the emails in the thread. If they do not contain the answer, say so plainly and set found to false; never guess or use outside knowledge about the customer.',
-      'Be brief and specific; quote a short phrase from an email when it helps. Answer in the language of the question.',
+      `You answer questions from staff at ${ctx.tenant.name} about one ${words.thread}. Today is ${today(ctx)}.`,
+      `Answer only from the ${words.messages} in it. If they do not contain the answer, say so plainly and set found to false; never guess or use outside knowledge about the customer.`,
+      'Be brief and specific; quote a short phrase from a message when it helps. Answer in the language of the question.',
       DATA_RULE,
     ].join('\n'),
     contents: [
@@ -482,7 +536,11 @@ export async function askThreadWithMeroAI(
   await record(
     ctx,
     'ask_thread',
-    { conversationId: input.conversationId, emails: count, found: result.found },
+    {
+      conversationId: input.conversationId,
+      ...(email ? { emails: count } : { surface: 'inbox', messages: count }),
+      found: result.found,
+    },
     'reasoning',
   );
   return result;

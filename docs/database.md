@@ -404,6 +404,7 @@ index (tenant_id, source_id, created_at)
 index (tenant_id, status, last_activity_at)                         -- stale detection
 index (tenant_id, contact_id)
 index using gin (custom_fields jsonb_path_ops)
+index using gin (name gin_trgm_ops) where deleted_at is null      -- command bar (ADR-115, 0117)
 ```
 Board ordering: by `last_activity_at desc` within a stage (no manual card ordering in MVP).
 
@@ -696,6 +697,7 @@ created_at, updated_at, created_by, updated_by, deleted_at
 index (tenant_id, assigned_to, status, due_at) where deleted_at is null   -- My Day
 index (tenant_id, opportunity_id) where status = 'open'
 index (status, remind_at) where status = 'open' and remind_at is not null  -- cron
+index using gin (title gin_trgm_ops) where deleted_at is null     -- command bar (ADR-115, 0117)
 ```
 Overdue is computed (`status = 'open' and due_at < now()`), never stored.
 
@@ -1590,6 +1592,8 @@ task_time_logs  id, tenant_id, project_task_id → project_tasks (cascade), user
                 started_at, ended_at (null = timer running), minutes (1–1440), note, created_at
                 unique (tenant_id, user_id) where ended_at is null     -- one running timer
 ```
+The command bar (ADR-115) searches `projects.name` and `project_tasks.title` through trigram GIN
+indexes (`… using gin (… gin_trgm_ops) where deleted_at is null`, migration 0117).
 These are separate from CRM follow-ups (`tasks`). RLS: projects and tasks are readable with
 `projects.view` and written with `projects.manage`, except that a person may update a task
 assigned to them. A time log is readable by its person, `projects.manage` and

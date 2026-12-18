@@ -249,6 +249,89 @@ describe('MeroAI understanding emails', () => {
   });
 });
 
+describe('MeroAI on chat and social conversations (ADR-115)', () => {
+  let chatId: string;
+  const CHAT_NOTE = `PRIVATE-CHAT-NOTE-${stamp}`;
+
+  beforeAll(async () => {
+    const [account] = await rows<{ id: string }>(sql`
+      insert into social_accounts (tenant_id, platform, external_id, name)
+      values (${tenantId}, 'whatsapp', ${`5${stamp}`}, 'Harbour WhatsApp') returning id`);
+    const [chat] = await rows<{ id: string }>(sql`
+      insert into social_conversations (tenant_id, account_id, participant_id, participant_name,
+        participant_phone, last_message_at, last_inbound_at)
+      values (${tenantId}, ${account!.id}, ${`615${stamp}`.slice(0, 15)}, 'Sam Example',
+        '61400000001', now(), now()) returning id`);
+    chatId = chat!.id;
+    await adminDb().execute(sql`
+      insert into social_messages (tenant_id, conversation_id, account_id, direction, body, sent_at, status, sent_by_user_id)
+      values
+        (${tenantId}, ${chatId}, ${account!.id}, 'inbound',
+          ${`Can you call me tomorrow about a booking for 8? Write to ${CUSTOMER} too.`},
+          now() - interval '1 hour', 'received', null),
+        (${tenantId}, ${chatId}, ${account!.id}, 'note', ${CHAT_NOTE}, now(), 'sent', ${owner.userId})`);
+  });
+
+  it('summarises a chat into follow-up tasks without private notes or addresses, saving nothing', async () => {
+    const before = await rows<{ n: number }>(
+      sql`select count(*)::int as n from tasks where tenant_id = ${tenantId}`,
+    );
+    model.queue.push({
+      summary: 'Sam wants a call about a booking for 8.',
+      keyPoints: ['Booking for 8'],
+      customerAsks: ['Call tomorrow'],
+      dates: [],
+      sentiment: 'neutral',
+      nextStep: 'Call Sam',
+      followUps: [
+        {
+          title: 'Call Sam about the booking',
+          dueDate: '2031-01-02',
+          type: 'call',
+          priority: 'high',
+        },
+        { title: 'Hold a table', dueDate: null, type: 'not-a-type', priority: 'urgent' },
+      ],
+    });
+    const summary = await summariseThreadWithMeroAI(owner, chatId);
+    expect(summary.followUps[0]).toMatchObject({ type: 'call', priority: 'high' });
+    // A value the model made up falls back to the default, never into the task.
+    expect(summary.followUps[1]).toMatchObject({ type: 'follow_up', priority: 'normal' });
+    expect(summary.assignees.map((option) => option.value)).toContain(owner.userId);
+
+    const what = sent();
+    expect(what).toContain('WhatsApp conversation');
+    expect(what).toContain('booking for 8');
+    expect(what).not.toContain(CHAT_NOTE);
+    expect(what).not.toContain(CUSTOMER);
+    expect(what).not.toContain('61400000001');
+
+    const after = await rows<{ n: number }>(
+      sql`select count(*)::int as n from tasks where tenant_id = ${tenantId}`,
+    );
+    expect(after[0]?.n).toBe(before[0]?.n);
+    const [audit] = await rows<{ surface: string; text: string }>(sql`
+      select context->>'surface' as surface, context::text as text from audit_logs
+      where tenant_id = ${tenantId} and action = 'ai_assist'
+        and context->>'conversationId' = ${chatId} order by created_at desc limit 1`);
+    expect(audit?.surface).toBe('inbox');
+    expect(audit?.text).not.toContain('booking');
+  });
+
+  it('still drafts replies only for email threads, and another business cannot read the chat', async () => {
+    await expectCode(
+      () =>
+        draftReplyWithMeroAI(
+          owner,
+          meroAIDraftReplySchema.parse({ conversationId: chatId, intent: 'accept' }),
+        ),
+      'NOT_FOUND',
+    );
+    await expectCode(() => summariseThreadWithMeroAI(outsider, chatId), 'NOT_FOUND');
+    expect(model.calls).toHaveLength(0);
+  });
+});
+
 describe('who may use MeroAI in Email', () => {
   it('a person without the inbox or MeroAI permission is refused before the model is called', async () => {
     await expectCode(() => summariseThreadWithMeroAI(member, threadId), 'FORBIDDEN');

@@ -506,7 +506,8 @@ describe('every business gets the same assistant, and only its own data', () => 
     model.queue.push(say('Hello.'));
     await runAssistant(betaOwner, ask('Hello'));
     expect(declarations()).toEqual(alphaTools);
-    expect(alphaTools).toHaveLength(6); // all but document review, which needs a file
+    // All but document review, which needs a file: six from ADR-074, three from ADR-115.
+    expect(alphaTools).toHaveLength(9);
   });
 
   it('tells the model only about the business asking', async () => {

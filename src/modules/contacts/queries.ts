@@ -386,7 +386,7 @@ export async function getContact(ctx: TenantContext, id: string): Promise<Contac
  */
 export async function searchContactOptions(
   ctx: TenantContext,
-  input: { q?: string; ids?: string[] },
+  input: { q?: string; ids?: string[]; limit?: number },
 ): Promise<{ value: string; label: string; hint: string | null }[]> {
   requirePermission(ctx, 'contacts.view');
   const q = input.q?.trim() ?? '';
@@ -401,7 +401,7 @@ export async function searchContactOptions(
       .from(contacts)
       .where(and(...conditions))
       .orderBy(asc(contacts.fullName), asc(contacts.id))
-      .limit(PICKER_LIMIT),
+      .limit(Math.min(input.limit ?? PICKER_LIMIT, PICKER_LIMIT)),
   );
   return rows.map((row) => ({ value: row.id, label: row.name ?? '', hint: row.email }));
 }

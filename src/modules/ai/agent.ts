@@ -103,6 +103,9 @@ function systemInstruction(
     tool.attachment
       ? `The user attached a file, "${tool.attachment.name}" (${tool.attachment.mimeType}). Use analyse_document to review it.`
       : '',
+    toolNames.includes('create_task') || toolNames.includes('move_opportunity_stage')
+      ? `For a task about the ${contact.singular.toLowerCase()} or ${opportunity.singular.toLowerCase()} on screen, pass its id to create_task. For "move X to Y", "mark X won" or "X is lost", call move_opportunity_stage with the name the user gave and the stage. Both only prepare a card the user confirms.`
+      : '',
     'Reply in short, plain sentences without markdown tables.',
     DATA_RULE,
   ]

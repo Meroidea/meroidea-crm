@@ -366,7 +366,20 @@ change as touching sensitive personal data.
 - MeroAI never sends, saves a note or creates a task. Those stay the person's clicks, through
   the modules' own actions and permissions.
 - Thread refs (T1..Tn) are mapped to links in code; drop any ref the model was not given.
-- Audit rows say `surface: 'email'`, the action and counts or ids only.
+- Audit rows say `surface: 'email'` (`'inbox'` for chat threads), the action and counts or ids only.
+
+## Command bar and MeroAI actions (ADR-115)
+
+- The command bar searches only through each module's own scoped queries (`searchEverything`).
+  Never add a search that reads tables directly, skips `scopeFilter`, or uses `adminDb`. Show names
+  only: never a contact's email or phone, and never a record's words in a link (ids only).
+- MeroAI's `create_task` and `move_opportunity_stage` only prepare cards. Writes happen only from
+  the person's click, through `approveTaskDraftAction` / `approveStageMoveAction`, which call the
+  tasks and opportunities services and write `ai_approve`. Never let a tool write, and never skip
+  a stage's gates, approval or lost reason.
+- A record outside the person's scope gets the same answer as one that does not exist.
+- Chat and social threads reach the model under the same rules as email (fences, no notes, no
+  addresses). Drafting replies with MeroAI stays email-only; nothing is sent from a summary.
 
 ## MeroAI in Documents (ADR-112)
 

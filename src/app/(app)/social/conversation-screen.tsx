@@ -338,6 +338,7 @@ export async function ConversationScreen({
               canNote={canReply}
               canTask={hasPermission(ctx, 'tasks.manage')}
               canReply={canReply && emailInboxConfigured()}
+              currentUserId={ctx.userId}
             />
           )}
 
@@ -477,6 +478,18 @@ export async function ConversationScreen({
               />
             )}
           </header>
+
+          {area.meroAI && (
+            <MeroAIThreadPanel
+              conversationId={conversation.id}
+              contactId={conversation.contactId}
+              canNote={canReply}
+              canTask={hasPermission(ctx, 'tasks.manage')}
+              canReply={false}
+              currentUserId={ctx.userId}
+              channel="chat"
+            />
+          )}
 
           <ThreadView
             conversationId={conversation.id}

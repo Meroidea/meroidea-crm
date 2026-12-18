@@ -5,6 +5,9 @@ import type { z } from 'zod';
 import { AppError } from '@/lib/errors';
 import { getContact, searchContactOptions } from '@/modules/contacts/queries';
 import type { ContactDetail } from '@/modules/contacts/types';
+import type { MemberOption } from '@/modules/members/queries';
+import { getOpportunity, searchOpportunityOptions } from '@/modules/opportunities/queries';
+import type { OpportunityDetail } from '@/modules/opportunities/types';
 import { hasPermission, type TenantContext } from '@/server/context';
 
 import type { AttachmentType } from '../attachments';
@@ -113,4 +116,82 @@ export function contactAddress(contact: ContactDetail): string | null {
 export function truncate(text: string | null | undefined, max: number): string | null {
   if (!text) return null;
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+export type OpportunityMatch =
+  | { kind: 'found'; opportunity: OpportunityDetail }
+  | { kind: 'ambiguous'; options: { id: string; name: string; contact: string | null }[] }
+  | { kind: 'none' };
+
+/**
+ * Finds an opportunity the person may see, by id or by name, through the opportunities module's
+ * own scoped queries. As with contacts, several matches are never guessed between.
+ */
+export async function resolveOpportunity(
+  ctx: TenantContext,
+  target: { opportunityId?: string | undefined; opportunityName?: string | undefined },
+): Promise<OpportunityMatch> {
+  if (!hasPermission(ctx, 'opportunities.view')) return { kind: 'none' };
+  const open = async (id: string): Promise<OpportunityMatch> => {
+    try {
+      return { kind: 'found', opportunity: await getOpportunity(ctx, id) };
+    } catch (error) {
+      if (error instanceof AppError && (error.code === 'NOT_FOUND' || error.code === 'FORBIDDEN')) {
+        return { kind: 'none' };
+      }
+      throw error;
+    }
+  };
+  if (target.opportunityId) return open(target.opportunityId);
+  const name = target.opportunityName?.trim();
+  if (!name) return { kind: 'none' };
+
+  const options = await searchOpportunityOptions(ctx, { q: name, limit: 10 });
+  const lower = name.toLowerCase();
+  const exact = options.filter((option) => option.label.toLowerCase() === lower);
+  // Open ones first: "move the Acme deal" means the live one, not last year's closed one.
+  const exactOpen = exact.filter((option) => option.status === 'open');
+  const pick =
+    exactOpen.length === 1
+      ? exactOpen[0]
+      : exact.length === 1
+        ? exact[0]
+        : options.length === 1
+          ? options[0]
+          : undefined;
+  if (pick) return open(pick.value);
+  if (options.length === 0) return { kind: 'none' };
+  return {
+    kind: 'ambiguous',
+    options: options
+      .slice(0, 8)
+      .map((option) => ({ id: option.value, name: option.label, contact: option.contactName })),
+  };
+}
+
+/**
+ * A colleague by name: the full name, else a unique first name, else a unique partial match.
+ * Several matches come back for the model to ask about.
+ */
+export function matchMember(
+  members: MemberOption[],
+  name: string,
+):
+  | { kind: 'found'; member: MemberOption }
+  | { kind: 'ambiguous'; names: string[] }
+  | { kind: 'none'; names: string[] } {
+  const wanted = name.trim().toLowerCase();
+  if (!wanted) return { kind: 'none', names: [] };
+  const tiers = [
+    members.filter((member) => member.fullName.toLowerCase() === wanted),
+    members.filter((member) => member.fullName.toLowerCase().split(/\s+/)[0] === wanted),
+    members.filter((member) => member.fullName.toLowerCase().includes(wanted)),
+  ];
+  for (const tier of tiers) {
+    if (tier.length === 1) return { kind: 'found', member: tier[0]! };
+    if (tier.length > 1) {
+      return { kind: 'ambiguous', names: tier.slice(0, 8).map((member) => member.fullName) };
+    }
+  }
+  return { kind: 'none', names: [] };
 }

@@ -1,6 +1,8 @@
 import 'server-only';
 
 import { createDraftInvoiceTool } from './invoice';
+import { moveOpportunityStageTool } from './stage';
+import { createTaskTool, reviewTasksTool } from './tasks';
 import { draftCommunicationTool } from './communication';
 import { analyseDocumentTool } from './document';
 import { suggestNextActionsTool } from './next-actions';
@@ -19,6 +21,9 @@ export const TOOLS: AnyTool[] = [
   draftCommunicationTool,
   analyseDocumentTool,
   suggestNextActionsTool,
+  createTaskTool,
+  moveOpportunityStageTool,
+  reviewTasksTool,
 ];
 
 /**
