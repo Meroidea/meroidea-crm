@@ -109,6 +109,11 @@ export type GenerateOptions = {
   /** Our deadline for one attempt, in milliseconds. */
   timeoutMs?: number;
   /**
+   * The deadline when the fast model answers instead. Defaults to the fast model's own short
+   * deadline; long writing needs as long from either model.
+   */
+  fallbackTimeoutMs?: number;
+  /**
    * Answer with this model and no other. A conversation with function calls stays on the model
    * that started it: its turns carry signatures only that model accepts.
    */
@@ -156,7 +161,7 @@ async function generate(
     logFailure(error, primary);
     if (options.model || primary === fallback || !shouldFallBack(error)) throw toAppError(error);
     try {
-      const response = await call(fallback, DEFAULT_TIMEOUT_MS.fast);
+      const response = await call(fallback, options.fallbackTimeoutMs ?? DEFAULT_TIMEOUT_MS.fast);
       return { response, model: fallback, fellBack: true };
     } catch (second) {
       logFailure(second, fallback);
@@ -179,24 +184,37 @@ export function responseText(response: GenerateContentResponse): string {
  * A reply in a fixed JSON shape. `jsonSchema` tells the model the shape (Gemini's structured
  * output); `schema` then checks what came back, because the model's output is never trusted.
  */
-async function generateJson<T>(
+type JsonRequest<T> = {
+  contents: Content[];
+  systemInstruction: string;
+  jsonSchema: Record<string, unknown>;
+  schema: z.ZodType<T>;
+  maxOutputTokens?: number;
+} & Pick<GenerateOptions, 'thinking' | 'timeoutMs' | 'fallbackTimeoutMs'>;
+
+async function generateJson<T>(tier: ModelTier, request: JsonRequest<T>): Promise<T> {
+  return (await generateJsonResult(tier, request)).data;
+}
+
+/** As `generateJson`, also saying which model answered (the fast one, if it stood in). */
+async function generateJsonResult<T>(
   tier: ModelTier,
-  request: {
-    contents: Content[];
-    systemInstruction: string;
-    jsonSchema: Record<string, unknown>;
-    schema: z.ZodType<T>;
-  } & Pick<GenerateOptions, 'thinking' | 'timeoutMs'>,
-): Promise<T> {
-  const { response } = await generate(
+  request: JsonRequest<T>,
+): Promise<{ data: T; model: string }> {
+  const { response, model } = await generate(
     tier,
     request.contents,
     {
       systemInstruction: request.systemInstruction,
       responseMimeType: 'application/json',
       responseJsonSchema: request.jsonSchema,
+      ...(request.maxOutputTokens ? { maxOutputTokens: request.maxOutputTokens } : {}),
     },
-    { thinking: request.thinking, timeoutMs: request.timeoutMs },
+    {
+      thinking: request.thinking,
+      timeoutMs: request.timeoutMs,
+      fallbackTimeoutMs: request.fallbackTimeoutMs,
+    },
   );
   let parsed: unknown;
   try {
@@ -211,7 +229,7 @@ async function generateJson<T>(
   if (!result.success) {
     throw new AppError('INTERNAL', 'The AI assistant gave an incomplete answer. Please try again.');
   }
-  return result.data;
+  return { data: result.data, model };
 }
 
 export const aiService = {
@@ -219,5 +237,6 @@ export const aiService = {
   isConfigured: isAiConfigured,
   generate,
   generateJson,
+  generateJsonResult,
   responseText,
 };

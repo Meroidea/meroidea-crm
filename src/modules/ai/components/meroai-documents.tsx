@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, FilePlus2, Loader2, Send, Sparkles, X } from 'lucide-react';
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 
 import { MeroOrb } from '@/components/motion/mero-orb';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import type { DocumentExtension } from '@/modules/files/formats';
 
 import { askDocumentWithMeroAIAction } from '../actions';
+import { markdownToBlocks } from '../markdown-blocks';
 import type { MeroAIDocumentInput } from '../schemas';
 import type { DocumentWrite } from '../types';
 
@@ -29,6 +30,8 @@ type Message =
       role: 'meroai';
       text: string;
       write: DocumentWrite | null;
+      /** What the writing is, counted by the server, e.g. "replaces the whole document · 2,140 words". */
+      written: string | null;
       status: 'none' | 'adding' | 'added' | 'failed';
       error?: string;
     };
@@ -93,50 +96,105 @@ function Inline({ text }: { text: string }) {
   );
 }
 
-/** A reply as paragraphs, with lines starting "- " or "* " as a list. */
+/**
+ * A reply in MeroAI's plain Markdown, shown as headings, paragraphs, lists and tables built as
+ * React elements from plain words: never the model's markup.
+ */
 function ReplyText({ text }: { text: string }) {
-  const blocks: ReactNode[] = [];
-  let list: string[] = [];
-  const flush = () => {
-    if (list.length === 0) return;
-    blocks.push(
-      <ul key={`l${blocks.length}`} className="list-disc pl-5">
-        {list.map((item, index) => (
-          <li key={index}>
-            <Inline text={item} />
-          </li>
-        ))}
-      </ul>,
-    );
-    list = [];
-  };
-  for (const line of text.split('\n')) {
-    const item = /^\s*[-*•]\s+(.*)$/.exec(line)?.[1];
-    if (item !== undefined) {
-      list.push(item);
-      continue;
-    }
-    flush();
-    if (line.trim()) {
-      blocks.push(
-        <p key={`p${blocks.length}`}>
-          <Inline text={line} />
-        </p>,
-      );
-    }
-  }
-  flush();
-  return <div className="flex flex-col gap-1.5">{blocks}</div>;
+  const blocks = markdownToBlocks(text);
+  return (
+    <div className="flex flex-col gap-2 leading-relaxed">
+      {blocks.map((block, index) => {
+        switch (block.kind) {
+          case 'heading1':
+          case 'heading2':
+            return (
+              <h3 key={index} className="pt-1 text-sm font-semibold">
+                {block.text}
+              </h3>
+            );
+          case 'heading3':
+            return (
+              <h4 key={index} className="text-sm font-medium">
+                {block.text}
+              </h4>
+            );
+          case 'paragraph':
+            return (
+              <p key={index} className="whitespace-pre-line">
+                <Inline text={block.text} />
+              </p>
+            );
+          case 'bullets':
+          case 'numbered': {
+            const List = block.kind === 'bullets' ? 'ul' : 'ol';
+            return (
+              <List
+                key={index}
+                className={cn(
+                  'flex flex-col gap-1 pl-5',
+                  block.kind === 'bullets' ? 'list-disc' : 'list-decimal',
+                )}
+              >
+                {block.items.map((item, itemIndex) => (
+                  <li key={itemIndex}>
+                    <Inline text={item} />
+                  </li>
+                ))}
+              </List>
+            );
+          }
+          case 'table': {
+            const [head, ...rows] = block.rows;
+            return (
+              <div key={index} className="overflow-x-auto rounded-md border">
+                <table className="w-full text-xs">
+                  {head && (
+                    <thead className="bg-muted">
+                      <tr>
+                        {head.map((cell, cellIndex) => (
+                          <th key={cellIndex} className="px-2 py-1 text-left font-medium">
+                            <Inline text={cell} />
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                  )}
+                  <tbody>
+                    {rows.map((row, rowIndex) => (
+                      <tr key={rowIndex} className="border-t">
+                        {row.map((cell, cellIndex) => (
+                          <td key={cellIndex} className="px-2 py-1 align-top">
+                            <Inline text={cell} />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+          }
+        }
+      })}
+    </div>
+  );
 }
 
-function writeSummary(write: DocumentWrite): string {
-  if (write.format === 'docx') {
-    return `${write.blocks.length} ${write.blocks.length === 1 ? 'part' : 'parts'} of writing`;
-  }
-  if (write.format === 'xlsx') {
-    return `${write.rows.length} ${write.rows.length === 1 ? 'row' : 'rows'} from cell ${write.startCell}`;
-  }
-  return `${write.slides.length} new ${write.slides.length === 1 ? 'slide' : 'slides'}`;
+/** While MeroAI works: long writing takes a while, so say so rather than look stuck. */
+function Working() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <span>
+      {slow
+        ? 'MeroAI is still working: long writing can take a minute or two…'
+        : 'MeroAI is reading the document…'}
+    </span>
+  );
 }
 
 export function MeroAIDocumentPanel({
@@ -226,9 +284,13 @@ export function MeroAIDocumentPanel({
     setError(null);
     counter.current += 1;
     const personId = counter.current;
+    // What MeroAI put into the document is part of the conversation: "make it longer" refers to it.
     const history = messages.slice(-8).map((item) => ({
       role: item.role,
-      text: item.text.slice(0, 4000),
+      text: (item.role === 'meroai' && item.written && item.status === 'added'
+        ? `${item.text}\n[Put into the document: ${item.written}]`
+        : item.text
+      ).slice(0, 4000),
     }));
     setMessages((all) => [...all, { id: personId, role: 'person', text: message }]);
     setDraft('');
@@ -256,6 +318,7 @@ export function MeroAIDocumentPanel({
           role: 'meroai',
           text: result.data.reply,
           write: result.data.write,
+          written: result.data.written,
           status: result.data.write ? 'adding' : 'none',
         },
       ]);
@@ -302,7 +365,7 @@ export function MeroAIDocumentPanel({
                 ? 'Ask anything about this document: MeroAI reads it and answers from it.'
                 : blank
                   ? 'Tell MeroAI what to write, and it goes straight onto the page. It uses your business details, and your name and role, where they belong.'
-                  : 'Ask about this document, or tell MeroAI what to add. Writing goes in where your cursor is.'}
+                  : 'Ask about this document, or tell MeroAI what to write: a new section, a rewrite of the whole document, or a change to the text you select.'}
             </p>
             {suggestions.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
@@ -356,9 +419,8 @@ export function MeroAIDocumentPanel({
                       )}
                       {message.status === 'added' && (
                         <span role="status" className="flex items-center gap-1.5">
-                          <Check aria-hidden className="size-3.5 text-primary" /> Added to your
-                          document ({writeSummary(message.write)}). Press Ctrl+Z in the document to
-                          undo it.
+                          <Check aria-hidden className="size-3.5 shrink-0 text-primary" /> In your
+                          document: {message.written}. Press Ctrl+Z in the document to undo it.
                         </span>
                       )}
                       {message.status === 'failed' && (
@@ -384,7 +446,7 @@ export function MeroAIDocumentPanel({
             )}
             {busy && messages.at(-1)?.role === 'person' && (
               <li role="status" className="flex items-center gap-2 text-muted-foreground">
-                <Sparkles aria-hidden className="size-4" /> MeroAI is reading the document…
+                <Sparkles aria-hidden className="size-4 shrink-0" /> <Working />
               </li>
             )}
           </ol>

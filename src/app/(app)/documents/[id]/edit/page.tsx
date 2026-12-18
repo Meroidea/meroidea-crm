@@ -10,6 +10,9 @@ import { hasPermission, requirePermission, requireTenantContext } from '@/server
 
 export const metadata: Metadata = { title: 'Edit document' };
 
+// MeroAI's long writing (ADR-112) runs in this page's server action and can take a few minutes.
+export const maxDuration = 300;
+
 export default async function EditDocumentPage({ params }: PageProps<'/documents/[id]/edit'>) {
   const ctx = await requireTenantContext();
   requirePermission(ctx, 'files.view');

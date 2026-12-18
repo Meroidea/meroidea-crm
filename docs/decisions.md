@@ -4032,3 +4032,48 @@ ADR-108 (the browser editor).
 - Upgrading the editor means re-running the bridge's browser checks (Word, Excel and PowerPoint
   read and write, the formula rules, the view-only refusal and Undo), as ADR-108 asks for its
   other checks.
+
+**Amendment (2026-12-18) — answers worth reading, and writing that does what was asked.** The
+owner tested it and found the answers generic and short, the summaries thin, and one false claim:
+asked to make an essay "at least 2000 words", MeroAI said it had expanded it while nothing changed.
+The production audit rows confirmed it: the request was recorded as an `ask` that wrote 0 blocks,
+and the essay before it was 4 blocks (about 230 words). The causes:
+- there was no way to replace the whole document, only to insert at the cursor or over a
+  selection, so a request to lengthen or rewrite had nowhere to go;
+- the reply was the model's own words, so it could describe a change that never happened;
+- long writing was squeezed into JSON fields (an array of blocks), where models write short;
+  nothing checked a requested length;
+- the instructions asked for "plain sentences" and one short sentence about writing, with light
+  thinking, and the panel showed only paragraphs and bullets.
+
+What changed:
+1. *Two steps.* A short structured call decides what is wanted: `answer` or `write`; for Word, the
+   `placement` (`cursor`, `selection`, `document` to replace everything, or `end` to add after the
+   existing text); the length asked for (`minWords`); and a self-contained restatement of the task.
+   A PDF, or a person who may only view, skips it and only gets answers. Then the answer, or the
+   Word writing, is written as plain Markdown text, thinking at `medium`; spreadsheet rows and
+   slides stay structured.
+2. *Length is checked.* Word writing shorter than `minWords` is sent back with its own draft and
+   its word count to be developed, at most twice, within the time left. A pass that fails keeps
+   the draft. If it is still short, the person is told by how much.
+3. *What was written is counted, not claimed.* The panel's line ("replaces the whole document ·
+   2,140 words") and the reply for writing are built from the checked blocks. If no usable writing
+   came back, the person is told nothing changed (audited as `write_failed`). An answer that says
+   it changed the document gets a note that it did not.
+4. *Markdown to blocks.* `src/modules/ai/markdown-blocks.ts` turns Markdown into the same plain
+   blocks as before (headings, paragraphs with line breaks, lists, tables, `**bold**` only); links
+   become their words, and pictures and HTML disappear. The panel shows answers through it as
+   React elements, never as HTML.
+5. *The bridge.* `meroidea-bridge.js` takes `placement`: `document` selects everything first, so
+   the paste replaces it as one Undo step; `end` moves to the end on a new line. A document read
+   only in part is never rewritten whole.
+6. *Time.* The edit page allows its server action 300 seconds (`maxDuration`); each model call is
+   given only what is left of 270, and the fast model standing in gets the same, not 15 seconds.
+   The audit row names the model that actually answered, the placement, the words, `minWords` and
+   the passes.
+
+Checked in the real editor with a stand-in model: an essay asked for at 800 words came back short
+on the first draft and was lengthened to 895; "make it at least 1500 words" replaced the essay
+without a second copy; a conclusion went after the text; a selected title was replaced alone; a
+summary showed headings, a list and a table in the panel; and one Ctrl+Z undid a whole rewrite.
+The quality of a real model's writing can only be judged with the real model, in production.

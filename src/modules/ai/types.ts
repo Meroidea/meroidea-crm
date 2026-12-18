@@ -263,14 +263,28 @@ export type DocumentWordBlock =
   | { kind: 'bullets' | 'numbered'; items: string[] }
   | { kind: 'table'; rows: string[][] };
 
+/**
+ * Where writing goes in a Word document: at the cursor, in place of the selected text, in place
+ * of the whole document (a rewrite), or after everything already there.
+ */
+export type WordPlacement = 'cursor' | 'selection' | 'document' | 'end';
+
 /** What MeroAI writes into the open document; the editor page puts it in, at the person's ask. */
 export type DocumentWrite =
-  | { format: 'docx'; blocks: DocumentWordBlock[]; replaceSelection: boolean }
+  | { format: 'docx'; blocks: DocumentWordBlock[]; placement: WordPlacement }
   | { format: 'xlsx'; rows: string[][]; startCell: string }
   | { format: 'pptx'; slides: { title: string; body: string }[] };
 
 export type DocumentAnswer = {
-  /** What MeroAI says in the panel: paragraphs, and lines starting "- " as a list. */
+  /**
+   * What MeroAI says in the panel, in plain Markdown (headings, **bold**, lists, tables), shown
+   * by the panel as text: never as HTML.
+   */
   reply: string;
   write: DocumentWrite | null;
+  /**
+   * What the writing is, counted here rather than taken from the model: shown once it is in the
+   * document, e.g. "replaces the whole document · 2,140 words".
+   */
+  written: string | null;
 };
