@@ -146,6 +146,7 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | `rosters.manage` | | Create, edit, publish and delete rosters and shifts, including unpublished ones; manage teams, pay loadings, break rules and public holidays; email staff their roster. Enforced again by RLS on every roster table. Shift cost is shown only to someone who also holds `employees.manage`, because it is worked out from contract pay rates |
 | `reports.view` | ✓ | Dashboards and reports, limited to scope |
 | `reports.export` | | Download report tables as CSV (audited) |
+| `automations.manage` | | Automations (ADR-114): create, change, switch on or off and delete rules, and read their log. A rule runs as whoever last saved or switched it on, with their permissions at run time |
 | `settings.manage` | | Pipelines, stages, sources, lost reasons, document types, custom fields, labels, branding, and the business's trading hours (ADR-076; everyone in the business can read them) |
 | `users.manage` | | Invite, deactivate, change role/team |
 | `roles.manage` | | Edit roles and their permissions |
@@ -230,6 +231,7 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | reports.view | all | team | own | |
 | reports.export | ✓ | ✓ | | |
 | settings.manage | ✓ | | | |
+| automations.manage | ✓ | ✓ | | |
 | users.manage | ✓ | | | |
 | roles.manage | ✓ | | | |
 | audit.view | ✓ | | | |

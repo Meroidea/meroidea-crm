@@ -14,6 +14,7 @@ import {
   cancelOrderAction,
   placeOrderAction,
   resendOrderAction,
+  sendDraftOrderAction,
 } from '@/modules/purchasing/actions';
 import type { OrderStatus, SupplierItemRow } from '@/modules/purchasing/types';
 
@@ -248,16 +249,30 @@ export function OrderBuilder({
   );
 }
 
-export function OrderActions({ id, status }: { id: string; status: OrderStatus }) {
+export function OrderActions({
+  id,
+  status,
+  dates = [],
+}: {
+  id: string;
+  status: OrderStatus;
+  /** For a draft: the delivery dates the supplier's schedule allows. */
+  dates?: { date: string; orderBy: string }[];
+}) {
   const router = useRouter();
   const [note, setNote] = useState<string | null>(null);
+  const [deliveryDate, setDeliveryDate] = useState(dates[0]?.date ?? '');
   const [isPending, startTransition] = useTransition();
   if (status === 'cancelled') return null;
+  const draft = status === 'draft';
+  const chosen = dates.find((option) => option.date === deliveryDate);
 
   const resend = () =>
     startTransition(async () => {
       setNote(null);
-      const result = await resendOrderAction({ id });
+      const result = draft
+        ? await sendDraftOrderAction({ id, deliveryDate })
+        : await resendOrderAction({ id });
       if (!result.ok) return setNote(result.error.message);
       setNote(result.data.sent ? 'Sent.' : result.data.reason);
       router.refresh();
@@ -265,7 +280,9 @@ export function OrderActions({ id, status }: { id: string; status: OrderStatus }
   const cancel = () => {
     if (
       !window.confirm(
-        'Cancel this order here? This does not tell the supplier — contact them yourself.',
+        draft
+          ? 'Discard this draft? Nothing was sent to the supplier.'
+          : 'Cancel this order here? This does not tell the supplier — contact them yourself.',
       )
     )
       return;
@@ -278,13 +295,40 @@ export function OrderActions({ id, status }: { id: string; status: OrderStatus }
 
   return (
     <div className="flex flex-col gap-2">
+      {draft && (
+        <div className="flex max-w-xs flex-col gap-1.5">
+          <Label htmlFor="draft-delivery">Delivery date</Label>
+          <NativeSelect
+            id="draft-delivery"
+            value={deliveryDate}
+            disabled={dates.length === 0}
+            onChange={(event) => setDeliveryDate(event.target.value)}
+          >
+            {dates.length === 0 && <option value="">No delivery dates available</option>}
+            {dates.map((option) => (
+              <option key={option.date} value={option.date}>
+                {new Intl.DateTimeFormat('en-AU', { weekday: 'long', timeZone: 'UTC' }).format(
+                  new Date(`${option.date}T00:00:00Z`),
+                )}{' '}
+                {formatCalendarDate(option.date)}
+              </option>
+            ))}
+          </NativeSelect>
+          {chosen && (
+            <p className="text-xs text-muted-foreground">
+              Order by {formatCalendarDate(chosen.orderBy)} for this delivery.
+            </p>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button
           variant={status === 'sent' ? 'outline' : 'default'}
-          disabled={isPending}
+          disabled={isPending || (draft && !deliveryDate)}
           onClick={resend}
         >
-          <RotateCw aria-hidden /> {status === 'sent' ? 'Send again' : 'Send now'}
+          {draft ? <Send aria-hidden /> : <RotateCw aria-hidden />}{' '}
+          {status === 'sent' ? 'Send again' : draft ? 'Send to supplier' : 'Send now'}
         </Button>
         <Button
           variant="outline"
@@ -292,7 +336,7 @@ export function OrderActions({ id, status }: { id: string; status: OrderStatus }
           disabled={isPending}
           onClick={cancel}
         >
-          <Ban aria-hidden /> Cancel order
+          <Ban aria-hidden /> {draft ? 'Discard draft' : 'Cancel order'}
         </Button>
       </div>
       {note && (

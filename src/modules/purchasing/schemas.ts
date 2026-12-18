@@ -77,6 +77,12 @@ export const placeOrderSchema = z.object({
 
 export const orderIdSchema = z.object({ id: z.uuid() });
 
+/** Sending a draft an automation started (ADR-114): the person picks the delivery date. */
+export const sendDraftOrderSchema = z.object({
+  id: z.uuid(),
+  deliveryDate: z.iso.date('Choose a delivery date'),
+});
+
 export type SupplierFormValues = z.input<typeof createSupplierSchema>;
 export type CreateSupplierInput = z.output<typeof createSupplierSchema>;
 export type UpdateSupplierInput = z.output<typeof updateSupplierSchema>;

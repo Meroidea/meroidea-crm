@@ -806,6 +806,20 @@
       "when": 1797572128977,
       "tag": "0114_front_door_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1797577496884,
+      "tag": "0115_automations",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1797577519647,
+      "tag": "0116_automation_rules",
+      "breakpoints": true
     }
   ]
 }

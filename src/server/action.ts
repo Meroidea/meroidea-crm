@@ -1,10 +1,12 @@
 import 'server-only';
 
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import type { z } from 'zod';
 
 import { AppError, toActionError, type ActionResult } from '@/lib/errors';
 import type { PermissionKey } from '@/lib/permissions/catalog';
+import { runPendingAutomations } from '@/modules/automations/runner';
 import {
   getTenantContext,
   requirePermission,
@@ -41,6 +43,9 @@ export function authedAction<S extends z.ZodType, T>(
       const input = options.input.parse(raw);
       const data = await handler(ctx, input);
       for (const path of options.revalidate ?? []) revalidatePath(path, 'layout');
+      // A change may have started automations (ADR-114): run them once the answer is sent.
+      const tenantId = ctx.tenantId;
+      after(() => runPendingAutomations(tenantId).catch(() => undefined));
       return { ok: true, data };
     } catch (error) {
       // Driver errors echo query parameters (personal data): log only the kind of failure.

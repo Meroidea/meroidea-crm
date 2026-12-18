@@ -7,6 +7,7 @@ import { useState, useTransition, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { Field, fieldA11y } from '@/components/forms/field';
+import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -62,15 +63,29 @@ function Panel({
   );
 }
 
+/** A supplier's price-list line a stock item can be reordered as (ADR-114). */
+export type SupplierItemOption = { id: string; supplierName: string; label: string };
+
+function bySupplier(options: SupplierItemOption[]): [string, SupplierItemOption[]][] {
+  const groups = new Map<string, SupplierItemOption[]>();
+  for (const option of options) {
+    groups.set(option.supplierName, [...(groups.get(option.supplierName) ?? []), option]);
+  }
+  return [...groups.entries()];
+}
+
 function ItemForm({
   item,
   categories,
   currency,
+  supplierItems,
   onDone,
 }: {
   item?: InventoryItemDetail;
   categories: string[];
   currency: string;
+  /** Null when the person cannot manage purchasing: the link is then left as it is. */
+  supplierItems?: SupplierItemOption[] | null;
   onDone: () => void;
 }) {
   const router = useRouter();
@@ -89,6 +104,8 @@ function ItemForm({
       category: item?.categoryName ?? '',
       unit: item?.unit ?? 'each',
       reorderLevel: item?.reorderLevel ? formatQuantity(item.reorderLevel) : '',
+      reorderQuantity: item?.reorderQuantity ? formatQuantity(item.reorderQuantity) : '',
+      ...(supplierItems ? { supplierItemId: item?.supplierItemId ?? '' } : {}),
       unitCost: item?.unitCost ?? '',
       supplierName: item?.supplierName ?? '',
       notes: item?.notes ?? '',
@@ -184,6 +201,14 @@ function ItemForm({
           <Input inputMode="decimal" autoComplete="off" {...input('reorderLevel')} />
         </Field>
         <Field
+          name="reorderQuantity"
+          label="Reorder how much"
+          hint="Put on a draft order when it runs low"
+          error={errors.reorderQuantity?.message}
+        >
+          <Input inputMode="decimal" autoComplete="off" {...input('reorderQuantity')} />
+        </Field>
+        <Field
           name="unitCost"
           label={`Cost per unit (${currency})`}
           error={errors.unitCost?.message}
@@ -198,6 +223,28 @@ function ItemForm({
         >
           <Input autoComplete="off" {...input('supplierName')} />
         </Field>
+        {supplierItems && (
+          <Field
+            name="supplierItemId"
+            label="Reorder from"
+            hint="The supplier’s price-list line a low-stock automation puts on a draft order."
+            error={errors.supplierItemId?.message}
+            className="col-span-2"
+          >
+            <NativeSelect {...input('supplierItemId')}>
+              <option value="">Not linked</option>
+              {bySupplier(supplierItems).map(([supplier, options]) => (
+                <optgroup key={supplier} label={supplier}>
+                  {options.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </NativeSelect>
+          </Field>
+        )}
         <Field name="notes" label="Notes" error={errors.notes?.message} className="col-span-2">
           <Textarea rows={2} {...input('notes')} />
         </Field>
@@ -249,9 +296,11 @@ export function AddItemButton({
 export function EditItemButton({
   item,
   categories,
+  supplierItems = null,
 }: {
   item: InventoryItemDetail;
   categories: string[];
+  supplierItems?: SupplierItemOption[] | null;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -270,6 +319,7 @@ export function EditItemButton({
             item={item}
             categories={categories}
             currency={item.currency}
+            supplierItems={supplierItems}
             onDone={() => setOpen(false)}
           />
         )}

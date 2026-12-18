@@ -38,6 +38,7 @@ import {
   Settings,
   Receipt,
   ScrollText,
+  Zap,
   Send,
   ReceiptText,
   Target,
@@ -401,6 +402,13 @@ export const NAVIGATION: NavGroup[] = [
         icon: Settings,
         label: { title: 'Settings' },
         permission: 'settings.manage',
+        available: true,
+      },
+      {
+        href: '/settings/automations',
+        icon: Zap,
+        label: { title: 'Automations' },
+        permission: 'automations.manage',
         available: true,
       },
       {

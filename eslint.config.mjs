@@ -95,6 +95,10 @@ const eslintConfig = defineConfig([
       // open business's name, colour and logo, and checks membership before branding an email
       // (ADR-113).
       'src/modules/settings/public.ts',
+      // Automations: claims events, reads rules and writes the run log across one business (or
+      // every business for the scheduler). Each step runs through a module's service under RLS
+      // as the person the rule runs as, never through this client (ADR-114).
+      'src/modules/automations/runner.ts',
     ],
     rules: { 'no-restricted-imports': 'off' },
   },

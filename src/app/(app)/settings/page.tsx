@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Users,
   XCircle,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -86,6 +87,9 @@ const TABS: {
   roles?: true;
   /** Messaging channels: the social inbox's connected accounts (ADR-067). */
   social?: true;
+  /** A page of its own, for people who manage it without the rest of Settings (ADR-114). */
+  href?: string;
+  automations?: true;
 }[] = [
   { key: 'general', label: 'Workspace', icon: Building },
   { key: 'leads', label: 'Leads', icon: Inbox, crm: true },
@@ -100,6 +104,13 @@ const TABS: {
   { key: 'channels', label: 'Channels', icon: MessagesSquare, social: true },
   { key: 'team', label: 'Team', icon: Users },
   { key: 'roles', label: 'Roles', icon: ShieldCheck, roles: true },
+  {
+    key: 'automations',
+    label: 'Automations',
+    icon: Zap,
+    href: '/settings/automations',
+    automations: true,
+  },
 ];
 
 export default async function SettingsPage({ searchParams }: PageProps<'/settings'>) {
@@ -111,9 +122,11 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
     (candidate) =>
       (crm || !candidate.crm) &&
       (!candidate.roles || hasPermission(ctx, 'roles.manage')) &&
+      (!candidate.automations || hasPermission(ctx, 'automations.manage')) &&
       (!candidate.social || (hasFeature(ctx, 'social') && hasPermission(ctx, 'social.manage'))),
   );
-  const tab = tabs.find((candidate) => candidate.key === params.tab)?.key ?? 'general';
+  const tab =
+    tabs.find((candidate) => candidate.key === params.tab && !candidate.href)?.key ?? 'general';
   const pipelineParam = typeof params.pipeline === 'string' ? params.pipeline : null;
   const entityParam =
     params.entity === 'organization' ||
@@ -204,10 +217,10 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
           aria-label="Settings sections"
           className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-col md:px-0"
         >
-          {tabs.map(({ key, label, icon: Icon }) => (
+          {tabs.map(({ key, label, icon: Icon, href }) => (
             <Link
               key={key}
-              href={`/settings?tab=${key}`}
+              href={href ?? `/settings?tab=${key}`}
               aria-current={tab === key ? 'page' : undefined}
               className={cn(
                 'flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors',

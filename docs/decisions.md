@@ -4141,3 +4141,76 @@ with resend and revoke.
 **Consequences.** A business looks like itself from the sign-in page onwards, and the platform
 owner can sell a number of seats. The door is public but says nothing about a business that is
 not open. The site-wide security headers in `next.config.ts` also apply to the logo route.
+
+## ADR-114 — Automations: when something happens, do the follow-up
+
+**Status.** Accepted (2026-12-18). Phase 1 of the owner's four-phase expansion (workflow
+automation). Builds on ADR-038 (feature switches), ADR-058 (stale opportunity notices) and the
+purchasing module.
+
+**Context.** The owner asked for cross-module rules: when an opportunity is won, start a project
+with its tasks and tell people; when stock runs low, draft a purchase order for its supplier; when
+an opportunity goes quiet, give its owner a follow-up task. The rules had to be free to run (no
+Zapier, no paid scheduler), keep businesses apart, respect roles and be audited. The stack forbids
+queues and Redis (CLAUDE.md), and Vercel Hobby runs crons at most once a day.
+
+**Decision.**
+1. *Tables.* `automations` (one rule: its trigger, its conditions as JSON checked by Zod, on/off,
+   `run_as_user_id`), `automation_actions` (its ordered steps), `automation_events` (what happened,
+   an outbox) and `automation_runs` (the log: one row per rule per event, each step's result in our
+   own words). A rule has exactly one trigger, so there is no separate triggers table. All four have
+   RLS that needs `automations.manage`; sessions can read events and runs, never write them.
+2. *Triggers.* `opportunity.stage_changed` (pipeline, the stage entered, or any open/won/lost stage),
+   `opportunity.stale` (pipeline and stage; "quiet" is the stage's own `stale_after_days`, as the
+   ADR-058 notice) and `inventory.low_stock` (category). A rule is offered only while its feature
+   (`crm`, `inventory`) is on.
+3. *Events cannot be forged.* They are written only by `security definer` database triggers
+   (`opportunities_automation_stage`, `inventory_items_automation_low`) and by
+   `app.automation_emit_stale`, ungranted and called only by the runner. Every path that changes a
+   stage or stock (a move, an approval, an item, a movement) is caught, whoever made it. An event is
+   recorded only when the business has a live rule for that trigger, carries ids only, and has a
+   dedupe key: stage moves by stage and entry time, low stock once per crossing of the reorder level
+   (not on every movement while it stays low), quiet opportunities once per quiet spell.
+4. *Steps.* `create_task` (to the record's owner, the run-as person or someone chosen),
+   `create_project` (one live project per opportunity, linked by the new `projects.opportunity_id`;
+   its tasks are the entered stage's checklist when asked, then the rule's own list, at most 30),
+   `notify` (the owner, chosen people or everyone in a role; optional email that only says
+   something is waiting) and `draft_purchase_order`. `{name}` and `{stage}` are filled from the
+   record. People who get a task or notice see the record's name, and the editor says so.
+5. *Run as a person, through the services.* Saving or switching on a rule makes the person doing it
+   `run_as_user_id`; RLS's `with check` requires it to be `auth.uid()`, so nobody can make a rule
+   act as someone else. At run time the runner builds that person's context with
+   `loadTenantContext` and calls the module services (`createTask`, `startProjectForOpportunity`,
+   `sendNotices`, `draftReorder`), which check permissions, scope, RLS and write the audit rows as
+   usual. A step the person may not do (or a feature that is off, or a deactivated person) fails
+   or is skipped and is logged, and nothing is written for it.
+6. *No queue.* Events are processed (a) right after any Server Action that succeeded, with
+   `after()` from `next/server`, when that business has something waiting; (b) at most every 15
+   minutes per business while it is in use (`sweepIfDue`, which also emits quiet events); and (c)
+   by the daily cron `/api/cron/lead-alerts`, which emits quiet events for every business with such
+   a rule. Events are claimed with `for update skip locked` and a 10-minute claim, tried at most 5
+   times; the unique `(automation_id, event_id)` run row is the claim for each rule, so a rule runs
+   once per event however many runners overlap, and notices carry dedupe keys. Phase-1 steps never
+   change a stage or stock, so a rule cannot set off itself. Runs and events are kept 90 days.
+7. *Low stock and draft orders.* Stock items gain `reorder_quantity` and `supplier_item_id` (a
+   composite foreign key to a price-list line; only someone with `purchasing.manage` can set it).
+   `draft_purchase_order` adds the item at its reorder quantity to the supplier's one open draft
+   (the new `draft` status), skipping a line already on it; nothing is sent. A person sends a draft
+   from its order page with a delivery date the supplier's schedule allows (`sendDraftOrder`), or
+   discards it. Resending refuses drafts.
+8. *Permission.* New `automations.manage` (not scoped, family `automations` mapped to no feature),
+   granted to Admin and Manager. Managers lack `settings.manage`, so the editor is its own page,
+   `/settings/automations`, linked from Settings and the Admin menu.
+9. *Database.* Migration 0115 (generated) adds the tables, columns and the `draft` enum value; 0116
+   adds RLS, grants, triggers, functions and the grants to existing Admin and Manager roles. It
+   never uses the `'draft'` literal, because a new enum value cannot be used in the transaction
+   that adds it.
+
+**Not done.** Steps that change records (stage moves, field updates), delays ("three days after"),
+webhooks out, more triggers (new lead, invoice overdue, ticket SLA), and a test run on a chosen
+record. More triggers and steps fit the same tables.
+
+**Consequences.** Businesses get follow-up done for them at no running cost. Work still happens
+under a real person's permissions and in the audit log; a rule only ever acts on what really
+happened. Processing can lag by up to 15 minutes when nobody is using the app, and by up to a day
+for quiet opportunities when nobody signs in.

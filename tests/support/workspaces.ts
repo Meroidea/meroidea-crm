@@ -65,6 +65,11 @@ export async function contextFor(userId: string, tenantId: string): Promise<Tena
 export async function destroyWorkspace(tenantId: string, userIds: string[]): Promise<void> {
   const db = adminDb();
   for (const table of [
+    // Automations (ADR-114) point at memberships; their runs at events.
+    'automation_runs',
+    'automation_events',
+    'automation_actions',
+    'automations',
     // Help article links point at tickets, conversations and contacts.
     'kb_article_views',
     'kb_article_links',
@@ -152,13 +157,14 @@ export async function destroyWorkspace(tenantId: string, userIds: string[]): Pro
     'payslips',
     'invoice_lines',
     'invoices',
+    // Stock items point at a supplier's price-list line (ADR-114), so they go first.
+    'inventory_movements',
+    'inventory_items',
+    'inventory_categories',
     'purchase_order_lines',
     'purchase_orders',
     'supplier_items',
     'suppliers',
-    'inventory_movements',
-    'inventory_items',
-    'inventory_categories',
     'employee_payroll_details',
     'employment_contracts',
     'employees',

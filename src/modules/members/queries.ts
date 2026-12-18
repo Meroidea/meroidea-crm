@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 
 import { rolePermissions, tenantMemberships, users } from '@/db/schema';
 import type { PermissionKey } from '@/lib/permissions/catalog';
@@ -68,6 +68,46 @@ export async function listMemberIdsWithPermission(
       .where(
         and(
           eq(tenantMemberships.tenantId, ctx.tenantId),
+          eq(tenantMemberships.status, 'active'),
+          eq(tenantMemberships.isSupport, false),
+        ),
+      ),
+  );
+  return rows.map((row) => row.userId);
+}
+
+/** Active colleagues in one role (not support seats), e.g. everyone who is a Manager. */
+export async function listMemberIdsInRole(ctx: TenantContext, roleId: string): Promise<string[]> {
+  const rows = await withRls(ctx, (tx) =>
+    tx
+      .select({ userId: tenantMemberships.userId })
+      .from(tenantMemberships)
+      .where(
+        and(
+          eq(tenantMemberships.tenantId, ctx.tenantId),
+          eq(tenantMemberships.roleId, roleId),
+          eq(tenantMemberships.status, 'active'),
+          eq(tenantMemberships.isSupport, false),
+        ),
+      ),
+  );
+  return rows.map((row) => row.userId);
+}
+
+/** Which of these people are active, non-support members, so work is never given to anyone else. */
+export async function filterActiveMemberIds(
+  ctx: TenantContext,
+  userIds: string[],
+): Promise<string[]> {
+  if (userIds.length === 0) return [];
+  const rows = await withRls(ctx, (tx) =>
+    tx
+      .select({ userId: tenantMemberships.userId })
+      .from(tenantMemberships)
+      .where(
+        and(
+          eq(tenantMemberships.tenantId, ctx.tenantId),
+          inArray(tenantMemberships.userId, userIds),
           eq(tenantMemberships.status, 'active'),
           eq(tenantMemberships.isSupport, false),
         ),

@@ -36,6 +36,7 @@ export const NOTIFICATION_EMAIL: Record<string, string> = {
   document_expired: 'A document has expired',
   document_overdue: 'A requested document is overdue',
   document_uploaded: 'A customer uploaded a document',
+  automation: 'An automation has something for you',
 };
 
 export type NoticeInput = {
@@ -87,6 +88,20 @@ export async function notify(
   return wanted
     .filter((notice) => notice.email)
     .map((notice) => ({ userId: notice.userId, type: notice.type, url: notice.url }));
+}
+
+/**
+ * Records notices in their own transaction and emails those that ask for it, for work that is not
+ * part of another change: an automation step (ADR-114). Unlike notify() inside a person's own
+ * action, the person it runs as is told too, because they did not do it by hand.
+ */
+export async function sendNotices(ctx: TenantContext, notices: NoticeInput[]): Promise<number> {
+  if (notices.length === 0) return 0;
+  const pending = await withRls(ctx, (tx) =>
+    notify(tx, { tenantId: ctx.tenantId, userId: null }, notices),
+  );
+  await deliverEmails(ctx, pending);
+  return notices.length;
 }
 
 /** Sends the emails notify() returned. Best effort: a failed email never undoes the change. */

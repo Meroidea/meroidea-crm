@@ -163,6 +163,8 @@ export async function getItem(ctx: TenantContext, id: string): Promise<Inventory
         ...columns,
         supplierName: inventoryItems.supplierName,
         notes: inventoryItems.notes,
+        reorderQuantity: inventoryItems.reorderQuantity,
+        supplierItemId: inventoryItems.supplierItemId,
       })
       .from(inventoryItems)
       .leftJoin(inventoryCategories, categoryJoin)

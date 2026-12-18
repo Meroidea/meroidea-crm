@@ -21,6 +21,8 @@ export const purchaseOrderStatus = pgEnum('purchase_order_status', [
   'sent',
   'not_sent',
   'cancelled',
+  /** Prepared by an automation (ADR-114); nothing reaches the supplier until a person sends it. */
+  'draft',
 ]);
 
 /** A business the workspace buys from, with how and when it takes orders. */
