@@ -91,9 +91,10 @@ change as touching sensitive personal data.
   - A version an e-signature request pinned is never replaced.
   - Opening a document in the editor is audited as a download.
   - Never send the editor a document by URL: the page fetches the one-minute link itself.
-  - The editor's look comes only from our own files added by `build.mjs` (`meroidea-theme.js`,
-    `meroidea-theme.css`, `meroidea-office.css`); never edit upstream files. A "Save as PDF" copy
-    goes through `startUpload`/`finishUpload` as a new document, scanned like any upload.
+  - The editor's look and MeroAI's access come only from our own files added by `build.mjs`
+    (`meroidea-theme.js`, `meroidea-theme.css`, `meroidea-office.css`, `meroidea-bridge.js`);
+    never edit upstream files. A "Save as PDF" copy goes through `startUpload`/`finishUpload` as
+    a new document, scanned like any upload.
 - The document Bin (ADR-110): keep `app.library_documents_guard` stamping `deleted_at` and
   `deleted_by` itself, refusing restores after 30 days and any change to a binned or purged
   document, and the read policy that shows binned documents only to `files.manage`. Removing for
@@ -330,6 +331,24 @@ change as touching sensitive personal data.
   the modules' own actions and permissions.
 - Thread refs (T1..Tn) are mapped to links in code; drop any ref the model was not given.
 - Audit rows say `surface: 'email'`, the action and counts or ids only.
+
+## MeroAI in Documents (ADR-112)
+
+- `askDocumentWithMeroAI` needs `ai.use` and `files.view`, keeps `enforceLimits`, and reads the
+  document as the person under RLS (another business's document, or one in the Bin, is not found).
+  A PDF's bytes are read only through `readDocumentForMeroAI` (12 MB cap, audited as a download
+  `via: 'meroai'`).
+- Document text and business details reach the model only inside `dataBlock` fences with
+  `DATA_RULE`. Never send it a file by URL, or let the editor call Gemini: keep the editor's
+  `connect-src 'self'`.
+- A model answer is written into a document only after `checkedWrite`: never into a PDF, never
+  without `files.edit`, never for another kind of document, and only as plain blocks, rows or
+  slides. Never let a write carry HTML, links, pictures or styles.
+- `meroidea-bridge.js` answers only `window.parent` from an origin in `EDITOR_ALLOWED_PARENTS`,
+  refuses view-only documents, and builds Word HTML itself with every character escaped. Keep its
+  formula allow-list: any other value starting with `=` is written as text.
+- Audit rows say `surface: 'documents'`, the action, the format and counts only; never the
+  document, the message or the answer.
 
 ## Knowledge base (ADR-071)
 

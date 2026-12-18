@@ -3738,6 +3738,12 @@ person's browser and our own storage.
 - *New document.* "New document" opens as a centred dialog, not a side sheet. It offers Word,
   Excel and PowerPoint, which are the formats the editor writes; a PDF is made from one of them.
 
+**Amendment (2026-12-18) — MeroAI's bridge.** The build adds one more file of our own,
+`meroidea-bridge.js`, so MeroAI can read and write the open document (ADR-112). It answers only
+the embedding page, from an origin in `EDITOR_ALLOWED_PARENTS`, and changes no upstream file. The
+editor still has `connect-src 'self'`: MeroAI's requests go from the CRM's server, never from the
+editor.
+
 ## ADR-109 — Every uploaded file is scanned for hidden threats
 
 **Status.** Accepted (2026-12-16). Owner's request: "when a user uploads any file into the
@@ -3902,3 +3908,104 @@ in GitHub.
   behind it.
 - The build reads `DATABASE_URL` once every 20 seconds while it waits. It prints no connection
   details.
+
+## ADR-112 — MeroAI in Documents: ask about a document, and write into it
+
+**Status.** Accepted (2026-12-18). Builds on ADR-074 (Gemini only), ADR-092 (MeroAI in Email) and
+ADR-108 (the browser editor).
+
+**Context.** The owner asked, on 17 December 2026, for MeroAI in the Documents area, in two ways:
+- for an uploaded document, an "Ask MeroAI" button that reads, understands and analyses it, and
+  summarises it or answers questions about it;
+- for a new, blank Word, Excel or PowerPoint document, a side window to chat in. Asked, for
+  example, to "write a letter to all staff thanking them for their hard work", MeroAI writes it
+  with the business's details, and the words go straight onto the page.
+
+**Decision.**
+1. *Where.* The editor page (`/documents/[id]/edit`) has an "Ask MeroAI" button. It opens a panel
+   beside the document (`MeroAIDocumentPanel`). The button shows on a tablet or computer when the
+   person has `ai.use` and a Gemini key is set. Each message goes to
+   `askDocumentWithMeroAIAction` → `askDocumentWithMeroAI` (`src/modules/ai/meroai-documents.ts`).
+   That needs `ai.use` and `files.view`, applies the usual MeroAI limits (`enforceLimits`), and
+   looks the document up as the person under RLS. A document of another business, or one in the
+   Bin, is not found.
+2. *Reading.*
+   - Word, Excel and PowerPoint are read in the editor, as they are on screen, unsaved changes
+     included: Word's full text with its tables, each slide's text, and each sheet's filled
+     cells. The page sends that text, capped at 400,000 characters and marked when cut, with the
+     message. The server never trusts it as more than words about a document the person can open.
+   - A PDF is read on the server: its stored bytes (at most 12 MB) go to Gemini inline.
+     `readDocumentForMeroAI` audits that read as a download (`via: 'meroai'`).
+   - The document reaches the model only inside a `dataBlock` fence, with `DATA_RULE`. Words in a
+     document never become instructions.
+3. *Business details.* The model gets the business's name, legal name, ABN (or business number),
+   and the address, phone, email and website from Settings, leaving out what is empty. It also
+   gets the writer's name and role and today's date in the business's timezone. Missing details
+   become placeholders such as `[date]`; the model is told never to invent them.
+4. *Writing.* The model answers `{ reply, write }`. `write` is kept only when:
+   - the document is not a PDF;
+   - the person has `files.edit`;
+   - it is for the open document's own kind (`checkedWrite`).
+
+   It is then cut down to plain content:
+   - Word: headings, paragraphs (left, centre or right), bullet and numbered lists, and tables.
+     The only inline markup is `**bold**`.
+   - Excel: rows of plain values, at most 720 cells, starting at the next free row of the open
+     sheet (`nextCell`, two rows below the last filled one).
+   - PowerPoint: slides of a title and up to 12 lines.
+
+   Control characters are removed. The panel then writes the result into the open document at
+   once, with no extra approval step: the person asked for it, sees it on the page, and can take
+   it out with one Undo (Ctrl+Z). Nothing is saved until the editor's usual autosave or Save,
+   which makes a version as any edit does (ADR-108).
+5. *The bridge.* The page talks to the editor's frame only by `postMessage`, as ADR-108 set out.
+   `editor-host/build.mjs` adds a fourth file of our own, `meroidea-bridge.js`, beside the
+   unmodified editor. It answers three messages: `meroidea:read`, `meroidea:insert` and
+   `meroidea:fit-width`.
+   - It accepts them only from the embedding page's window and origin, and only if that origin
+     is in `EDITOR_ALLOWED_PARENTS`. It replies only to that origin.
+   - It refuses a document opened to view only.
+   - It waits for the open document to be ready (up to 20 seconds) before reading or writing.
+   - Word: it builds the HTML itself from the blocks, escaping every character, so a write can
+     never carry a link, picture, style or script. It pastes as one Undo step, refuses to replace
+     selected text unless the model asked to (`replaceSelection`), and checks the text arrived.
+   - Excel: cells are written one by one. A value becomes a formula only if it is a number or on
+     an allow-list (`SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT` of a range, and arithmetic between
+     cells and numbers). Any other value starting with `=` is written as text with a leading
+     space, so `=WEBSERVICE(…)` or `=HYPERLINK(…)` never runs. Dates stay text.
+   - PowerPoint: slides are appended. A blank deck's empty first slide is removed once the new
+     slides are in.
+   - It uses the upstream editor's own tool registry, found by its exported tool names. The build
+     fails if exactly one such module is not found, so an upgrade cannot silently break the bridge.
+6. *Zoom.* While the panel is open, a Word page at 100% is wider than the space left, so it is
+   fitted to the width (never made larger) and put back when the panel closes.
+7. *Audit.* Each answer writes an `ai_assist` row on the document with
+   `surface: 'documents'`, `ask` or `write`, the format, the model, the length read, whether it
+   was cut, and how many blocks, rows or slides were written. It never holds the document, the
+   message or the answer.
+
+**Why this way.**
+- *Reading in the editor.* It is the only way to read what is on screen, including unsaved
+  changes. A server-side reader for Office files would need a new dependency and would see only
+  the last saved version.
+- *Gemini stays on our server.* The editor keeps `connect-src 'self'`; its own AI stays off. The
+  editor never talks to Gemini.
+- *Writing at once, with Undo.* ADR-092 shows a draft for approval because an email leaves the
+  business. Here the writing stays in a document only the business sees, and the editor's Undo
+  and version history already protect it. A second approval step would be slower than reading
+  the page.
+- *No HTML from the model.* Escaping in the bridge, and Zod before that, keep the model's words
+  as words, as `emailDocSchema` does in Email.
+
+**Consequences.**
+- `editor.meroidea.com` must be redeployed with the bridge before the button works for Word, Excel
+  and PowerPoint. Until then a question about one waits 30 seconds and the panel says "The editor
+  did not answer."; PDFs, read on the server, work regardless.
+- Reading a Word document sees text and tables, not pictures, charts or comments. A PDF is read
+  by Gemini whole, pictures included, within its 12 MB cap. For a very long Office document only
+  its beginning is sent, and the model is told so.
+- A spreadsheet formula outside the allow-list is written as text. A person can still type any
+  formula themselves.
+- Upgrading the editor means re-running the bridge's browser checks (Word, Excel and PowerPoint
+  read and write, the formula rules, the view-only refusal and Undo), as ADR-108 asks for its
+  other checks.

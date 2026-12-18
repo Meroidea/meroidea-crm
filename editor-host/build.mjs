@@ -111,7 +111,8 @@ async function walk(dir, base = '') {
   return files;
 }
 
-function securityPolicy() {
+/** The CRM origins allowed to show the editor in a frame, and the only ones the bridge answers. */
+function allowedParents() {
   const parents = (process.env.EDITOR_ALLOWED_PARENTS ?? '').trim().split(/\s+/).filter(Boolean);
   for (const parent of parents) {
     if (
@@ -122,6 +123,11 @@ function securityPolicy() {
     }
   }
   if (parents.length === 0) throw new Error('Set EDITOR_ALLOWED_PARENTS to the CRM origin');
+  return parents;
+}
+
+function securityPolicy() {
+  const parents = allowedParents();
   // The editor never needs the network beyond its own files: documents arrive from the CRM page
   // through postMessage and go back the same way. connect-src 'self' keeps it that way, which
   // also stops its optional AI assistant from sending anything to an outside service.
@@ -316,6 +322,55 @@ async function applyMeroideaTheme() {
   if (linked < 4) throw new Error(`the Meroidea theme reached only ${linked} office editor pages`);
 }
 
+/**
+ * MeroAI in documents (ADR-112): our own module, meroidea-bridge.js, loaded by editor.html. It
+ * answers only the CRM page that framed the editor, reads the open document through the editor's
+ * own document tools, and writes MeroAI's words in. The tools live in a hashed upstream chunk;
+ * the build finds it by the tools it must hold, so an upgrade that moves them fails here.
+ */
+async function addMeroAIBridge() {
+  const assets = join(site, 'assets');
+  const needed = [
+    'get_document_text',
+    'get_presentation_text',
+    'get_selection',
+    'create_slide',
+    'set_cell',
+  ];
+  const candidates = [];
+  for (const file of await readdir(assets)) {
+    if (!file.endsWith('.js')) continue;
+    const source = await readFile(join(assets, file), 'utf8');
+    if (
+      needed.every((name) => source.includes(`name:\`${name}\``)) &&
+      /export\{[^}]+\}\s*;?\s*$/.test(source)
+    ) {
+      candidates.push(file);
+    }
+  }
+  if (candidates.length !== 1) {
+    throw new Error(
+      `expected one editor tools module, found ${candidates.length}: review the bridge`,
+    );
+  }
+  const bridge = (await readFile(join(here, 'meroidea-bridge.js'), 'utf8'))
+    .replace('__ALLOWED_PARENTS__', JSON.stringify(allowedParents()))
+    .replace('__TOOLS_MODULE__', JSON.stringify(`./assets/${candidates[0]}`));
+  if (bridge.includes('__ALLOWED_PARENTS__') || bridge.includes('__TOOLS_MODULE__')) {
+    throw new Error('meroidea-bridge.js placeholders were not filled');
+  }
+  await writeFile(join(site, 'meroidea-bridge.js'), bridge);
+
+  const page = join(site, 'editor.html');
+  const html = await readFile(page, 'utf8');
+  const theme = '<script src="./meroidea-theme.js"></script>';
+  if (!html.includes(theme)) throw new Error('editor.html: the theme script is missing');
+  await writeFile(
+    page,
+    html.replace(theme, `${theme}\n    <script type="module" src="./meroidea-bridge.js"></script>`),
+  );
+}
+
 async function main() {
   await rm(out, { recursive: true, force: true });
   await mkdir(work, { recursive: true });
@@ -382,6 +437,7 @@ async function main() {
   }
 
   await applyMeroideaTheme();
+  await addMeroAIBridge();
 
   await writeFile(
     join(site, 'source.txt'),
@@ -395,7 +451,9 @@ async function main() {
       'decompressed, and replaces the upstream home page (/index.html) with a plain page.',
       'It also adds a light colour theme in Meroidea colours: /meroidea-theme.js and',
       '/meroidea-theme.css, linked from editor.html, and /meroidea-office.css, linked from the',
-      "office editors' pages after their own stylesheet. No upstream file is otherwise changed.",
+      "office editors' pages after their own stylesheet, and /meroidea-bridge.js, linked from",
+      'editor.html, which lets the CRM page read the open document and add text to it through',
+      "the editor's own document tools. No upstream file is otherwise changed.",
       'The script that does this, unchanged, is at /build.mjs.txt.',
       '',
     ].join('\n'),

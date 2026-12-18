@@ -660,3 +660,61 @@ export async function getDownloadUrl(
   });
   return { url: await createDownloadUrl(file.path, file.fileName) };
 }
+
+/** The largest PDF MeroAI reads whole: it is sent to the model inside the request. */
+export const MEROAI_MAX_PDF_BYTES = 12 * 1024 * 1024;
+
+/**
+ * A document for MeroAI (ADR-112): its name and format, and for a PDF its current bytes, which
+ * the model reads itself (scanned pages and tables included). Reading the bytes is audited as a
+ * download. Word, Excel and PowerPoint documents are read in the editor instead, as they stand
+ * on screen, unsaved changes included, so their bytes are never fetched here.
+ */
+export async function readDocumentForMeroAI(
+  ctx: TenantContext,
+  id: string,
+): Promise<{ name: string; extension: DocumentExtension; bytes: Buffer | null }> {
+  requirePermission(ctx, 'files.view');
+  const document = await withRls(ctx, async (tx) => {
+    const [row] = await tx
+      .select({
+        name: libraryDocuments.name,
+        extension: libraryDocuments.extension,
+        version: libraryDocuments.version,
+        sizeBytes: libraryDocuments.sizeBytes,
+        storagePath: libraryDocuments.storagePath,
+      })
+      .from(libraryDocuments)
+      .where(
+        and(
+          eq(libraryDocuments.tenantId, ctx.tenantId),
+          eq(libraryDocuments.id, id),
+          isNull(libraryDocuments.deletedAt),
+        ),
+      )
+      .limit(1);
+    if (!row) throw new AppError('NOT_FOUND', 'That document was not found.');
+    const extension = row.extension as DocumentExtension;
+    if (extension === 'pdf') {
+      if (row.sizeBytes > MEROAI_MAX_PDF_BYTES) {
+        throw new AppError(
+          'VALIDATION',
+          'This PDF is over 12 MB, which is more than MeroAI can read at once.',
+        );
+      }
+      await audit(tx, ctx, {
+        action: 'download',
+        entityType: 'library_document',
+        entityId: id,
+        context: { version: row.version, via: 'meroai' },
+      });
+    }
+    return { ...row, extension };
+  });
+  if (document.extension !== 'pdf') {
+    return { name: document.name, extension: document.extension, bytes: null };
+  }
+  const bytes = await readObject(document.storagePath);
+  if (!bytes) throw new AppError('NOT_FOUND', 'That document’s file could not be read.');
+  return { name: document.name, extension: document.extension, bytes };
+}
