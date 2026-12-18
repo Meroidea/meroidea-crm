@@ -260,18 +260,50 @@ const plain = (blocks) =>
     .replace(/\*\*/g, '')
     .replace(/\s+/g, '');
 
+const PLACEMENTS = new Set(['cursor', 'selection', 'document', 'end']);
+
+/**
+ * Where the writing goes: at the cursor; over the selected text; in place of the whole document
+ * (a rewrite: everything is selected first, so the paste replaces it as one Undo step); or after
+ * everything already there.
+ */
+async function placeWordCursor(registry, api, placement) {
+  const logic = api.WordControl?.m_oLogicDocument;
+  if (placement === 'document') {
+    if (typeof api.asc_EditSelectAll !== 'function') {
+      throw new Error('This editor cannot replace the whole document.');
+    }
+    api.asc_EditSelectAll();
+    return;
+  }
+  if (placement === 'end') {
+    if (typeof logic?.MoveCursorToEndPos !== 'function') {
+      throw new Error('This editor cannot move to the end of the document.');
+    }
+    logic.RemoveSelection?.();
+    logic.MoveCursorToEndPos(false);
+    // Starting on a new line keeps the first new paragraph out of the last existing one.
+    if (wordText(api).trim() !== '') return '<p></p>';
+    return;
+  }
+  if (placement === 'cursor') {
+    const selection = await registry.get_selection.execute({});
+    if (String(selection.text ?? '').trim() !== '') {
+      throw new Error(
+        'Some text is selected in the document. Click where MeroAI’s writing should go, then choose Add to document.',
+      );
+    }
+  }
+}
+
 async function writeWord(registry, payload) {
   const blocks = Array.isArray(payload.blocks) ? payload.blocks : [];
-  const html = blocksToHtml(blocks);
+  const placement = PLACEMENTS.has(payload.placement) ? payload.placement : 'cursor';
+  let html = blocksToHtml(blocks);
   const api = editorApi();
   assertEditable(api);
-  const selection = await registry.get_selection.execute({});
-  if (String(selection.text ?? '').trim() !== '' && payload.replaceSelection !== true) {
-    throw new Error(
-      'Some text is selected in the document. Click where MeroAI’s writing should go, then choose Add to document.',
-    );
-  }
   const before = wordText(api);
+  html = ((await placeWordCursor(registry, api, placement)) ?? '') + html;
   api.pluginMethod_PasteHtml(html);
   // The paste finishes on its own schedule: wait until the document holds the new words.
   const expected = plain(blocks).slice(0, 60);

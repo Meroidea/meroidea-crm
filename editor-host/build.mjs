@@ -306,7 +306,7 @@ async function applyMeroideaTheme() {
     .replace(tokens, `${tokens}\n    <link rel="stylesheet" href="./meroidea-theme.css" />`);
   await writeFile(page, html);
 
-  let linked = 0;
+  const linked = [];
   for (const file of await walk(join(site, 'web-apps/apps'))) {
     if (!/^[a-z]+\/main\/index[a-z_.]*\.html$/.test(file)) continue;
     const path = join(site, 'web-apps/apps', file);
@@ -317,9 +317,12 @@ async function applyMeroideaTheme() {
       path,
       source.replace(link, `${link}\n<link rel="stylesheet" href="/meroidea-office.css">`),
     );
-    linked += 1;
+    linked.push(`/web-apps/apps/${file}`);
   }
-  if (linked < 4) throw new Error(`the Meroidea theme reached only ${linked} office editor pages`);
+  if (linked.length < 4) {
+    throw new Error(`the Meroidea theme reached only ${linked.length} office editor pages`);
+  }
+  return linked;
 }
 
 /**
@@ -369,6 +372,109 @@ async function addMeroAIBridge() {
     page,
     html.replace(theme, `${theme}\n    <script type="module" src="./meroidea-bridge.js"></script>`),
   );
+}
+
+/**
+ * Lets an open editor pick up a new release of our own files without a hard refresh. The
+ * editor's service worker is upstream's and identical in every build of ours, so it never
+ * reinstalls, and it keeps:
+ * - root files such as meroidea-bridge.js stale-while-revalidate, which would show a change one
+ *   open late;
+ * - everything under web-apps/ cache-first in a cache named after the upstream files. Upstream
+ *   renames that cache whenever those files change, but the office pages we link
+ *   meroidea-office.css from are not upstream's bytes, so a cached copy would never be replaced.
+ *
+ * So every link we add names its file by content (`?v=<hash>`): editor.html is always fetched
+ * from the network first, so it names the current files, and a new name is a new cache entry.
+ * meroidea-theme.js, which runs first on the editor page, also carries an id of this release.
+ * When a browser has not seen that id, it deletes from the editor's caches the office pages we
+ * changed and any other copy of our files, then remembers the id. The editor fetches the office
+ * pages only once a document is open, well after this has finished.
+ */
+async function keepMeroideaFilesCurrent(changedVendorPages) {
+  const version = (bytes) => createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+  const current = {};
+  for (const name of ['meroidea-bridge.js', 'meroidea-theme.css', 'meroidea-office.css']) {
+    current[`/${name}`] = `?v=${version(await readFile(join(site, name)))}`;
+  }
+
+  const officeLink = '<link rel="stylesheet" href="/meroidea-office.css">';
+  const release = createHash('sha256');
+  for (const page of changedVendorPages) {
+    const path = join(site, page);
+    const source = await readFile(path, 'utf8');
+    if (source.split(officeLink).length !== 2) throw new Error(`${page}: review the theme link`);
+    const versioned = source.replace(
+      officeLink,
+      `<link rel="stylesheet" href="/meroidea-office.css${current['/meroidea-office.css']}">`,
+    );
+    await writeFile(path, versioned);
+    release.update(page).update(versioned);
+  }
+  const theme = join(site, 'meroidea-theme.js');
+  const themeSource = await readFile(theme, 'utf8');
+  release.update(themeSource).update(JSON.stringify(current));
+
+  await writeFile(
+    theme,
+    `${themeSource}
+// Meroidea: drop copies of our files that an earlier release left in the editor's caches.
+(function () {
+  var RELEASE = ${JSON.stringify(release.digest('hex').slice(0, 16))};
+  var PAGES = ${JSON.stringify(changedVendorPages)};
+  var CURRENT = ${JSON.stringify(current)};
+  var KEY = 'meroidea-release';
+  try {
+    if (!window.caches || localStorage.getItem(KEY) === RELEASE) return;
+  } catch (e) {
+    return;
+  }
+  var self = document.currentScript && new URL(document.currentScript.src);
+  if (self) CURRENT[self.pathname] = self.search;
+  function stale(request) {
+    var url = new URL(request.url);
+    if (url.origin !== location.origin) return false;
+    if (PAGES.indexOf(url.pathname) !== -1) return true;
+    return Object.prototype.hasOwnProperty.call(CURRENT, url.pathname) && url.search !== CURRENT[url.pathname];
+  }
+  caches
+    .keys()
+    .then(function (names) {
+      return Promise.all(
+        names
+          .filter(function (name) { return name.indexOf('document-editor-') === 0; })
+          .map(function (name) {
+            return caches.open(name).then(function (cache) {
+              return cache.keys().then(function (requests) {
+                return Promise.all(requests.filter(stale).map(function (r) { return cache.delete(r); }));
+              });
+            });
+          }),
+      );
+    })
+    .then(function () {
+      try {
+        localStorage.setItem(KEY, RELEASE);
+      } catch (e) {}
+    })
+    .catch(function () {});
+})();
+`,
+  );
+  const themeVersion = `?v=${version(await readFile(theme))}`;
+
+  const page = join(site, 'editor.html');
+  let html = await readFile(page, 'utf8');
+  const links = [
+    ['src="./meroidea-theme.js"', `src="./meroidea-theme.js${themeVersion}"`],
+    ['href="./meroidea-theme.css"', `href="./meroidea-theme.css${current['/meroidea-theme.css']}"`],
+    ['src="./meroidea-bridge.js"', `src="./meroidea-bridge.js${current['/meroidea-bridge.js']}"`],
+  ];
+  for (const [from, to] of links) {
+    if (html.split(from).length !== 2) throw new Error(`editor.html: expected one ${from}`);
+    html = html.replace(from, to);
+  }
+  await writeFile(page, html);
 }
 
 async function main() {
@@ -436,8 +542,9 @@ async function main() {
     if (!existsSync(join(site, reference))) throw new Error(`editor.html needs ${reference}`);
   }
 
-  await applyMeroideaTheme();
+  const changedVendorPages = await applyMeroideaTheme();
   await addMeroAIBridge();
+  await keepMeroideaFilesCurrent(changedVendorPages);
 
   await writeFile(
     join(site, 'source.txt'),
@@ -453,7 +560,9 @@ async function main() {
       '/meroidea-theme.css, linked from editor.html, and /meroidea-office.css, linked from the',
       "office editors' pages after their own stylesheet, and /meroidea-bridge.js, linked from",
       'editor.html, which lets the CRM page read the open document and add text to it through',
-      "the editor's own document tools. No upstream file is otherwise changed.",
+      "the editor's own document tools. These links name each file by its content (?v=), and",
+      "/meroidea-theme.js clears earlier copies of these files from the editor's caches once per",
+      'release, so an open editor picks up a new release. No upstream file is otherwise changed.',
       'The script that does this, unchanged, is at /build.mjs.txt.',
       '',
     ].join('\n'),
