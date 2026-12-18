@@ -15,6 +15,7 @@ import {
   writeEmailWithMeroAI,
 } from './meroai-email';
 import { readBillWithMeroAI, reviewBasWithMeroAI } from './meroai-books';
+import { askDocumentWithMeroAI } from './meroai-documents';
 import { chaseOverdueInvoices, draftInvoiceWithMeroAI } from './meroai-invoices';
 import { buildRosterWithMeroAI } from './meroai-roster';
 import { authoriseRosterTimesheets, runPayrollWithMeroAI } from './meroai-payroll';
@@ -33,6 +34,7 @@ import {
   assistantRequestSchema,
   meroAIAskInboxSchema,
   meroAIBasReviewSchema,
+  meroAIDocumentSchema,
   meroAIReadBillSchema,
   meroAIAskThreadSchema,
   meroAIDraftReplySchema,
@@ -210,4 +212,10 @@ export const reviewBasWithMeroAIAction = authedAction(
 export const readBillWithMeroAIAction = authedAction(
   { permission: 'ai.use', input: meroAIReadBillSchema },
   (ctx, input) => readBillWithMeroAI(ctx, input),
+);
+
+/** MeroAI in documents (ADR-112): answers about the open document, and writing for it. */
+export const askDocumentWithMeroAIAction = authedAction(
+  { permission: 'ai.use', input: meroAIDocumentSchema },
+  (ctx, input) => askDocumentWithMeroAI(ctx, input),
 );

@@ -33,7 +33,7 @@ test('a new Word document is edited in the browser and saved as one version', as
   await page.goto('/documents');
   await page.getByRole('button', { name: 'New', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByText('Word document').click();
+  await dialog.getByText('Word document', { exact: true }).click();
   await dialog.getByLabel('Name').fill('Opening hours');
   await dialog.getByRole('button', { name: 'Create and open' }).click();
   await expect(page).toHaveURL(/\/documents\/[0-9a-f-]{36}\/edit$/, { timeout: 30_000 });

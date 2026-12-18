@@ -5,6 +5,7 @@ import { DocumentEditor } from '@/modules/files/components/document-editor';
 import { documentEditorOrigin } from '@/modules/files/editor-site';
 import { getDocument } from '@/modules/files/queries';
 import { documentIdSchema } from '@/modules/files/schemas';
+import { isAiConfigured } from '@/server/ai';
 import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Edit document' };
@@ -30,6 +31,8 @@ export default async function EditDocumentPage({ params }: PageProps<'/documents
       canEdit={hasPermission(ctx, 'files.edit')}
       // A PDF copy is a new document in the library, so it needs the right to add one.
       canSaveCopy={hasPermission(ctx, 'files.manage') && document.extension !== 'pdf'}
+      // ai.use counts as granted only when the business has MeroAI switched on (ADR-038).
+      canUseAi={hasPermission(ctx, 'ai.use') && isAiConfigured()}
     />
   );
 }

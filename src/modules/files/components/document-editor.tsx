@@ -14,7 +14,13 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { MeroOrb } from '@/components/motion/mero-orb';
 import { publicEnv } from '@/lib/env.public';
+import {
+  MeroAIDocumentPanel,
+  type DocumentContent,
+} from '@/modules/ai/components/meroai-documents';
+import type { DocumentWrite } from '@/modules/ai/types';
 import {
   finishSaveAction,
   finishUploadAction,
@@ -69,6 +75,7 @@ export function DocumentEditor({
   folder,
   canEdit,
   canSaveCopy,
+  canUseAi,
 }: {
   id: string;
   name: string;
@@ -77,6 +84,8 @@ export function DocumentEditor({
   folder: string | null;
   canEdit: boolean;
   canSaveCopy: boolean;
+  /** MeroAI is switched on for the business, set up, and the person may use it (ADR-112). */
+  canUseAi: boolean;
 }) {
   const narrow = useSyncExternalStore(
     subscribeNarrow,
@@ -98,6 +107,7 @@ export function DocumentEditor({
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' });
   const [others, setOthers] = useState<string[]>([]);
   const [copyState, setCopyState] = useState<CopyState>({ kind: 'idle' });
+  const [aiOpen, setAiOpen] = useState(false);
 
   const setUnsaved = useCallback((value: boolean) => {
     unsavedRef.current = value;
@@ -201,6 +211,38 @@ export function DocumentEditor({
     },
     [canEdit, id, extension, request, setUnsaved],
   );
+
+  /** MeroAI reads the document as the editor shows it; a PDF is read on the server instead. */
+  const readForMeroAI = useCallback(async (): Promise<DocumentContent | null> => {
+    if (extension === 'pdf') return null;
+    // The bridge waits up to 20 seconds for a document still opening, then reads at once.
+    return (await request('meroidea:read', { format: extension }, 30_000)) as DocumentContent;
+  }, [extension, request]);
+
+  /** MeroAI's writing goes into the open document like typing: Undo takes it out again. */
+  const insertFromMeroAI = useCallback(
+    async (write: DocumentWrite) => {
+      await request('meroidea:insert', write);
+      setUnsaved(true);
+    },
+    [request, setUnsaved],
+  );
+
+  const panelShown = aiOpen && canUseAi && !narrow && !loading && !loadError;
+
+  // A Word page at 100% is wider than the space beside the panel: the editor fits it to the
+  // width while the panel is open and puts the zoom back when it closes (meroidea-bridge.js).
+  const panelWasShown = useRef(false);
+  useEffect(() => {
+    if (extension !== 'docx' || panelShown === panelWasShown.current) return;
+    // Give the frame a moment to take its new width before the page is fitted to it. Recorded
+    // only when sent: an effect cleaned up before then must send it again.
+    const timer = setTimeout(() => {
+      panelWasShown.current = panelShown;
+      request('meroidea:fit-width', { on: panelShown }, 30_000).catch(() => undefined);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [panelShown, extension, request]);
 
   /**
    * "Save as PDF": the editor turns what is on screen into a PDF, which is added to the library
@@ -378,46 +420,69 @@ export function DocumentEditor({
           </>
         )}
         <DownloadButton id={id} compact />
+        {canUseAi && !narrow && (
+          <Button
+            size="sm"
+            variant={aiOpen ? 'secondary' : 'outline'}
+            disabled={loading || Boolean(loadError)}
+            aria-expanded={aiOpen}
+            onClick={() => setAiOpen((open) => !open)}
+          >
+            <MeroOrb size={16} state="idle" /> Ask MeroAI
+          </Button>
+        )}
       </div>
-      <div className="relative min-h-0 flex-1">
-        {narrow ? (
-          <div className="flex h-full items-center justify-center p-6 text-center">
-            <div className="max-w-sm">
-              <p className="font-medium">Open this document on a larger screen</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Editing needs a tablet or computer. You can download the document from here.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <>
-            <iframe
-              ref={frame}
-              title={`${name}.${extension}`}
-              // No allow-downloads: the editor's own save would otherwise download a copy.
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
-              allow="clipboard-read; clipboard-write"
-              referrerPolicy="no-referrer"
-              className="size-full border-0"
-            />
-            {(loading || loadError) && (
-              <div className="absolute inset-0 flex items-center justify-center bg-background p-6 text-center">
-                {loadError ? (
-                  <div className="max-w-md" role="alert">
-                    <p className="font-medium">The document could not be opened</p>
-                    <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
-                    <Button className="mt-4" variant="outline" onClick={reopenLatest}>
-                      Try again
-                    </Button>
-                  </div>
-                ) : (
-                  <p role="status" className="text-sm text-muted-foreground">
-                    Opening the editor… The first time can take a little while.
-                  </p>
-                )}
+      <div className="flex min-h-0 flex-1">
+        <div className="relative min-h-0 flex-1">
+          {narrow ? (
+            <div className="flex h-full items-center justify-center p-6 text-center">
+              <div className="max-w-sm">
+                <p className="font-medium">Open this document on a larger screen</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Editing needs a tablet or computer. You can download the document from here.
+                </p>
               </div>
-            )}
-          </>
+            </div>
+          ) : (
+            <>
+              <iframe
+                ref={frame}
+                title={`${name}.${extension}`}
+                // No allow-downloads: the editor's own save would otherwise download a copy.
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
+                allow="clipboard-read; clipboard-write"
+                referrerPolicy="no-referrer"
+                className="size-full border-0"
+              />
+              {(loading || loadError) && (
+                <div className="absolute inset-0 flex items-center justify-center bg-background p-6 text-center">
+                  {loadError ? (
+                    <div className="max-w-md" role="alert">
+                      <p className="font-medium">The document could not be opened</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
+                      <Button className="mt-4" variant="outline" onClick={reopenLatest}>
+                        Try again
+                      </Button>
+                    </div>
+                  ) : (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      Opening the editor… The first time can take a little while.
+                    </p>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        {panelShown && (
+          <MeroAIDocumentPanel
+            documentId={id}
+            extension={extension}
+            canWrite={canEdit}
+            read={readForMeroAI}
+            insert={insertFromMeroAI}
+            onClose={() => setAiOpen(false)}
+          />
         )}
       </div>
       <AlertDialog open={saveState.kind === 'conflict'}>

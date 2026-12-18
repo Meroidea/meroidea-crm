@@ -253,3 +253,24 @@ export type RosterApprovalResult = {
   /** Where to open the roster afterwards. */
   firstDate: string | null;
 };
+
+/* MeroAI in documents (ADR-112). */
+
+/** One block of writing for a Word document. Text is plain; `**words**` are bold. */
+export type DocumentWordBlock =
+  | { kind: 'heading1' | 'heading2' | 'heading3'; text: string }
+  | { kind: 'paragraph'; text: string; align: 'left' | 'center' | 'right' | null }
+  | { kind: 'bullets' | 'numbered'; items: string[] }
+  | { kind: 'table'; rows: string[][] };
+
+/** What MeroAI writes into the open document; the editor page puts it in, at the person's ask. */
+export type DocumentWrite =
+  | { format: 'docx'; blocks: DocumentWordBlock[]; replaceSelection: boolean }
+  | { format: 'xlsx'; rows: string[][]; startCell: string }
+  | { format: 'pptx'; slides: { title: string; body: string }[] };
+
+export type DocumentAnswer = {
+  /** What MeroAI says in the panel: paragraphs, and lines starting "- " as a list. */
+  reply: string;
+  write: DocumentWrite | null;
+};

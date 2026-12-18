@@ -286,3 +286,34 @@ export const meroAIReadBillSchema = z.object({
   file: optionalFile,
 });
 export type MeroAIReadBillInput = z.output<typeof meroAIReadBillSchema>;
+
+/** MeroAI in documents (ADR-112): the most text read from an open document. */
+export const MEROAI_DOCUMENT_MAX_TEXT = 400_000;
+
+/**
+ * A message to MeroAI about the document open in the editor. `content` is what the editor shows
+ * (null for a PDF, which the server reads itself). It comes from the person's own browser, so it
+ * is only ever what they can already see; the document itself is checked on the server.
+ */
+export const meroAIDocumentSchema = z.object({
+  documentId: z.uuid(),
+  message: z.string().trim().min(2, 'Ask MeroAI something').max(2000),
+  history: z
+    .array(z.object({ role: z.enum(['person', 'meroai']), text: z.string().max(4000) }))
+    .max(8)
+    .default([]),
+  content: z
+    .object({
+      text: z.string().max(MEROAI_DOCUMENT_MAX_TEXT),
+      truncated: z.boolean(),
+      blank: z.boolean(),
+      selection: z.string().max(20_000).nullish(),
+      nextCell: z
+        .string()
+        .regex(/^[A-Z]{1,3}[1-9]\d{0,6}$/)
+        .nullish(),
+      slides: z.number().int().min(0).max(10_000).nullish(),
+    })
+    .nullable(),
+});
+export type MeroAIDocumentInput = z.output<typeof meroAIDocumentSchema>;
