@@ -827,6 +827,27 @@
       "when": 1797588858890,
       "tag": "0117_search_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1797657343495,
+      "tag": "0118_quotes_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1797657384843,
+      "tag": "0119_quotes_portal_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1797657914970,
+      "tag": "0120_quote_activity_types",
+      "breakpoints": true
     }
   ]
 }

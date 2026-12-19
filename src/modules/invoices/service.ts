@@ -50,7 +50,21 @@ export async function saveInvoice(
   input: SaveInvoiceInput,
 ): Promise<{ id: string; number: number }> {
   requirePermission(ctx, 'invoices.manage');
-  return withRls(ctx, async (tx) => {
+  return withRls(ctx, (tx) => writeInvoice(tx, ctx, input));
+}
+
+/**
+ * saveInvoice inside a caller's transaction, for a module that raises an invoice as part of its
+ * own change (an accepted quote, ADR-116). The caller has checked `invoices.manage`.
+ */
+export async function writeInvoice(
+  tx: Tx,
+  ctx: TenantContext,
+  input: SaveInvoiceInput,
+  context?: Record<string, unknown>,
+): Promise<{ id: string; number: number }> {
+  requirePermission(ctx, 'invoices.manage');
+  {
     const fields = {
       customerName: input.customerName,
       customerEmail: input.customerEmail,
@@ -124,9 +138,10 @@ export async function saveInvoice(
       action: input.id ? 'update' : 'create',
       entityType: 'invoice',
       entityId: invoiceId,
+      ...(context ? { context } : {}),
     });
     return saved;
-  });
+  }
 }
 
 /** The invoice as an email the customer can read without opening anything. */

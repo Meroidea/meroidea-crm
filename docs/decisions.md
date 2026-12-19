@@ -4278,3 +4278,95 @@ Postgres full-text ranking (`tsvector`) across kinds; trigram `ILIKE` is enough 
 **Consequences.** Search costs nothing beyond the database and cannot reach past a person's scope.
 MeroAI can now change tasks and stages, but only by the person's own click on a card, through the
 same services as the screens. Chat threads get the same summaries as email.
+
+## ADR-116 — Quotes, the client portal and the staff kiosk
+
+**Status.** Accepted (2026-12-19). Phase 3 of the owner's four-phase expansion. Builds on ADR-061
+(invoices), ADR-106 §16 (customer upload links), ADR-033 (clock-in location) and ADR-038 (feature
+switches).
+
+**Context.** The owner asked for a private link that lets a customer follow their opportunity or
+project, review and approve quotes and upload requested documents without an account, at no cost;
+and for a mobile view where frontline staff clock in and out, see their next shifts, ask for time
+off and find their training. Meroidea had no quotes, so the owner chose to build them now: in the
+invoices area, linked to a contact and an opportunity, accepted or declined by the customer in the
+portal, and turned into an invoice by staff in one click. The staff view is each person's own
+phone, signed in as themselves (not a shared tablet).
+
+**Decision.**
+1. *Quotes* (`src/modules/quotes`, tables `quotes` and `quote_lines`, migrations 0118–0120).
+   Numbered Q-0001 per business under an advisory lock, lines and totals computed in SQL exactly as
+   invoices are (`line-preview.ts` is shared by both editors). A quote belongs to a contact and
+   optionally one of that contact's opportunities (another person's opportunity is refused). It is
+   `draft → sent → accepted | declined`, or `sent → withdrawn`; only a draft can be edited or have
+   lines; only a draft, declined or withdrawn quote can be removed. `quotes.view` and
+   `quotes.manage` are scoped (own, team, all) through the owner and `scopeFilter`; a quote
+   outside the person's scope is "not found". Quotes belong to the `invoices` feature.
+2. *Only the customer decides.* No signed-in person can mark a quote accepted or declined: the
+   decision columns are not granted to sessions, and `app.quotes_guard` refuses any status change
+   other than draft→sent and sent→withdrawn, any edit of a sent quote, an invoice link on anything
+   but an accepted quote, and removing a sent or accepted quote. A business without the client
+   portal can still email a quote or mark it sent, but has to record the customer's answer outside
+   Meroidea (for example as a note) and cannot turn it into an invoice. This is deliberate: an
+   "accepted" in the database always means the customer clicked it.
+3. *Turning a quote into an invoice* needs `quotes.manage` and `invoices.manage`. It calls the
+   invoices service's `writeInvoice` in the same transaction (so the invoice is numbered,
+   totalled, posted and audited as any other), copies the lines, sets a due date from the
+   default payment days, and links the quote to it once.
+4. *Portal links are random tokens, not signed JWTs.* `createLinkToken` makes 256 random bits; only
+   their SHA-256 is stored (`portal_links.token_hash`, never granted to sessions). Reasons: a link
+   can be closed at once (`revoked_at`), there is no signing key to leak or rotate, and the same
+   pattern already protects upload, signing, review and agreement links. A link names a contact
+   and optionally one opportunity, lasts 1–90 days (the policy allows at most 91), and is created
+   with `portal.share`, in the sender's own name, emailed (saved and committed first, then
+   `app.mark_portal_link_emailed`) or shown once to copy. Sending a quote by email with
+   `portal.share` makes a link that lasts until seven days after the quote's valid-until date, and
+   closes it again if the email fails.
+5. *The portal page* (`/portal/[token]`, `src/modules/portal/public.ts`, the only portal code that
+   may use `adminDb`) starts from the token's hash and never takes a business, contact, quote or
+   request id from the visitor without checking it against that link. It serves a link only while
+   it is not revoked or expired, the business is open with `crm` and `client_portal` on, the person
+   is not removed or erased, and the opportunity it names is not removed. It shows the business's
+   name and branding, the customer's first name, their open or won opportunities as "step n of m"
+   among active open stages (never amounts, notes, owners or lost ones), projects (when the feature
+   is on) as tasks done of total (never task titles), quotes that were sent, accepted or declined,
+   with their lines (when `invoices` is on), and live document requests. A link for one
+   opportunity shows only that opportunity, its projects, and quotes for it or for no opportunity. The page sends no referrer,
+   is `noindex`, and `/portal/*` stays out of the request log.
+6. *Answering a quote* (`decideQuote`): honeypot, at most 20 answers a link and 30 a sender an hour
+   (`enforceRateLimit`), the link re-checked and the quote locked in one transaction; a draft or
+   withdrawn quote is "not found", an answered or expired one a conflict. It records the typed
+   name, the time and an optional reason for declining, writes an activity, an audit row with
+   `actor_type = 'customer_portal'` (the link and contact ids, never the name or reason), and a
+   `quote_decided` notice to the quote's owner (email says only that a customer answered).
+7. *Uploads in the portal* reuse the upload link's checks (ADR-106 §16): only into a live document
+   request of that same person, the item checked against the request's own items, path, size,
+   leading bytes and threat scan, audited as `customer_portal`.
+8. *Merging and erasure.* `app.merge_contact_portal` moves quotes and links to the kept person;
+   `app.erase_contact_portal` closes their links, replaces their name with "Erased", clears the
+   address, decision name and reason, and withdraws an open quote. Amounts stay: they are the
+   business's own record of what it offered.
+9. *The staff kiosk* (`/kiosk`, "My shift"): one mobile-first page for the signed-in person, with
+   clock in and out (the existing timesheets service and its location rule, ADR-033), the next
+   published shifts (`listMyUpcomingShifts`), leave balances and requests, and assigned training
+   still to finish. Each section needs its own permission (`timesheets.clock`, `rosters.view`,
+   `timeoff.request`, `training.learn`) and feature; with none of them the page is "not found".
+   It adds no table and no new permission: it only gathers existing self-service screens.
+10. *Frontline staff land on it.* `isFrontlineOnly` is true when every permission a person holds
+   (after feature filtering) is self-service (the four above plus `expenses.submit`,
+   `concerns.raise`, `ai.use`, `portal.share`) and at least one kiosk permission is among them;
+   such a person is sent from `/dashboard` to `/kiosk`. The default Admin, Manager and Staff roles
+   are never redirected; a business that wants it gives frontline people a narrower role.
+11. *Feature and permissions.* New feature `client_portal` (off by default; the platform owner
+   switches it on). `quotes.*` map to `invoices`, `portal.*` to `client_portal`, in
+   `src/lib/features.ts` and `app.permission_feature`; each table has its restrictive
+   `feature_switch` policy. Existing businesses get Admin all, Manager team and Staff own on
+   quotes, and `portal.share` for all three.
+
+**Not done.** Customers signing a quote with the e-signature flow (ADR-094), deposits or payment
+from the portal, comments or messages in the portal, a customer choosing optional lines, quote
+templates and PDF downloads, a shared kiosk tablet with PINs, and swapping shifts from the kiosk.
+
+**Consequences.** Customers see progress, answer quotes and send documents with no account and no
+paid service, and every link can be closed at once. A quote marked accepted is always the
+customer's own click. Frontline staff open one page on their phone for their day.

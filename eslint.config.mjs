@@ -49,6 +49,9 @@ const eslintConfig = defineConfig([
       // A customer's upload link for requested documents: no session; the link's hash is the
       // credential, and it only takes files for that request's own checklist items (ADR-106).
       'src/modules/documents/public.ts',
+      // The client portal: no session; the link's hash is the credential and reaches only the one
+      // person (and opportunity) it names (ADR-116).
+      'src/modules/portal/public.ts',
       // Their login, created right after that link's acceptance is committed (ADR-048).
       'src/modules/access/hire-login.ts',
       // A job's public apply page: no session, the job's unguessable address is the credential.

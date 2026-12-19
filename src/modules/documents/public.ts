@@ -79,7 +79,32 @@ export type CustomerUploadView = {
   }[];
 };
 
-async function findRequest(db: Db | Tx, token: string, lock = false) {
+/**
+ * How a request is found: by its own link, or (from the client portal, ADR-116) by its id within
+ * the one person the portal link names. Either way every liveness check below applies.
+ */
+export type RequestKey =
+  | { token: string }
+  | { requestId: string; tenantId: string; contactId: string; opportunityId: string | null };
+
+function keyMatches(key: RequestKey) {
+  if ('token' in key) return eq(documentRequests.tokenHash, hashLinkToken(key.token));
+  return and(
+    eq(documentRequests.tenantId, key.tenantId),
+    eq(documentRequests.id, key.requestId),
+    eq(documentRequests.contactId, key.contactId),
+    // A portal link narrowed to one opportunity reaches that opportunity's requests and the
+    // person's own, never another opportunity's.
+    key.opportunityId
+      ? or(
+          isNull(documentRequests.opportunityId),
+          eq(documentRequests.opportunityId, key.opportunityId),
+        )
+      : undefined,
+  );
+}
+
+async function findRequest(db: Db | Tx, key: RequestKey, lock = false) {
   const query = db
     .select({
       id: documentRequests.id,
@@ -112,7 +137,7 @@ async function findRequest(db: Db | Tx, token: string, lock = false) {
     )
     .where(
       and(
-        eq(documentRequests.tokenHash, hashLinkToken(token)),
+        keyMatches(key),
         isNull(documentRequests.revokedAt),
         gt(documentRequests.expiresAt, sql`now()`),
         // A closed business, or one whose CRM is switched off, takes no files.
@@ -187,7 +212,7 @@ async function itemsOf(db: Db | Tx, request: Found, requirementId?: string, lock
 
 export async function getCustomerUploadView(token: string): Promise<CustomerUploadView | null> {
   const db = adminDb();
-  const request = await findRequest(db, token);
+  const request = await findRequest(db, { token });
   if (!request) return null;
   const items = await itemsOf(db, request);
   return {
@@ -202,6 +227,52 @@ export async function getCustomerUploadView(token: string): Promise<CustomerUplo
       state: STATE[item.status as Exclude<DocumentStatus, 'waived'>],
     })),
   };
+}
+
+export type PortalRequestItem = CustomerUploadView['items'][number] & { requestId: string };
+
+/**
+ * The checklist items a person's live upload links ask for, for the client portal (ADR-116). It
+ * shows nothing the links themselves would not: names and states, never files or notes. An item
+ * asked for by two live links appears once.
+ */
+export async function listLiveRequestItems(scope: {
+  tenantId: string;
+  contactId: string;
+  opportunityId: string | null;
+}): Promise<PortalRequestItem[]> {
+  const db = adminDb();
+  const live = await db
+    .select({ id: documentRequests.id })
+    .from(documentRequests)
+    .where(
+      and(
+        eq(documentRequests.tenantId, scope.tenantId),
+        eq(documentRequests.contactId, scope.contactId),
+        isNull(documentRequests.revokedAt),
+        gt(documentRequests.expiresAt, sql`now()`),
+      ),
+    )
+    .orderBy(asc(documentRequests.createdAt))
+    .limit(20);
+  const seen = new Set<string>();
+  const items: PortalRequestItem[] = [];
+  for (const { id } of live) {
+    const request = await findRequest(db, { ...scope, requestId: id });
+    if (!request) continue;
+    for (const item of await itemsOf(db, request)) {
+      if (seen.has(item.requirementId)) continue;
+      seen.add(item.requirementId);
+      items.push({
+        requestId: request.id,
+        requirementId: item.requirementId,
+        name: item.name,
+        itemTitle: item.itemTitle,
+        state: STATE[item.status as Exclude<DocumentStatus, 'waived'>],
+      });
+    }
+  }
+  return items;
 }
 
 function checkFileName(fileName: string) {
@@ -232,13 +303,22 @@ export async function startCustomerUpload(
   input: CustomerUploadStart,
   meta: RequestMeta,
 ): Promise<{ path: string; token: string }> {
+  return startRequestUpload({ token: input.token }, input, meta);
+}
+
+/** Through the client portal (ADR-116): the portal link has been checked and names the person. */
+export async function startRequestUpload(
+  key: RequestKey,
+  input: Omit<CustomerUploadStart, 'token'>,
+  meta: RequestMeta,
+): Promise<{ path: string; token: string }> {
   if (input.website) throw new AppError('VALIDATION', 'That upload could not be accepted.');
   const extension = checkFileName(input.fileName);
   if (input.sizeBytes > MAX_RECORD_FILE_BYTES) {
     throw new AppError('VALIDATION', 'Files can be up to 15 MB.');
   }
   const db = adminDb();
-  const request = await findRequest(db, input.token);
+  const request = await findRequest(db, key);
   if (!request) throw new AppError('NOT_FOUND', GONE);
   await enforceRateLimit(
     {
@@ -273,9 +353,21 @@ export async function finishCustomerUpload(
   input: CustomerUploadFinish,
   meta: RequestMeta,
 ): Promise<{ id: string }> {
+  return finishRequestUpload({ token: input.token }, input, meta);
+}
+
+/** Who sent the file, for the audit row: the upload link itself, or a client portal link. */
+type Via = { portalLinkId: string } | null;
+
+export async function finishRequestUpload(
+  key: RequestKey,
+  input: Omit<CustomerUploadFinish, 'token'>,
+  meta: RequestMeta,
+  via: Via = null,
+): Promise<{ id: string }> {
   const extension = checkFileName(input.fileName);
   const db = adminDb();
-  const request = await findRequest(db, input.token);
+  const request = await findRequest(db, key);
   if (!request) throw new AppError('NOT_FOUND', GONE);
   // The path came back from the browser, so it is checked against the one we would issue.
   const expected = new RegExp(
@@ -320,7 +412,7 @@ export async function finishCustomerUpload(
   try {
     created = await db.transaction(async (tx) => {
       // Checked again inside the transaction that writes, with the request and item locked.
-      const locked = await findRequest(tx, input.token, true);
+      const locked = await findRequest(tx, key, true);
       if (!locked) throw new AppError('NOT_FOUND', GONE);
       businessName = locked.businessName;
       const item = await openItem(tx, locked, input.requirementId, true);
@@ -376,7 +468,7 @@ export async function finishCustomerUpload(
       await tx.insert(auditLogs).values({
         tenantId: locked.tenantId,
         actorUserId: null,
-        actorType: 'customer_link',
+        actorType: via ? 'customer_portal' : 'customer_link',
         action: 'create',
         entityType: 'document',
         entityId: file.id,
@@ -384,6 +476,7 @@ export async function finishCustomerUpload(
           documentRequestId: locked.id,
           requirementId: item.requirementId,
           contactId: locked.contactId,
+          ...(via ? { portalLinkId: via.portalLinkId } : {}),
         },
         ip: meta.ip,
         userAgent: meta.userAgent?.slice(0, 300) ?? null,

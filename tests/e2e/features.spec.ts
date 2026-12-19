@@ -22,7 +22,7 @@ test('switching a feature on for a running business tells its admin on the dashb
   await expect(consolePage).toHaveURL(/\/platform$/, { timeout: 30_000 });
   await consolePage.getByRole('link', { name: company }).click();
   await consolePage.waitForLoadState('networkidle');
-  await consolePage.getByRole('checkbox', { name: /^Invoices/ }).check();
+  await consolePage.getByRole('checkbox', { name: /^Quotes and invoices/ }).check();
   await consolePage.getByRole('checkbox', { name: /^Projects/ }).check();
   // The button is disabled while saving too, so wait for the save itself to come back.
   const saved = consolePage.waitForResponse(
@@ -38,12 +38,12 @@ test('switching a feature on for a running business tells its admin on the dashb
     ),
   ).toBeVisible({ timeout: 30_000 });
   await consolePage.reload();
-  await expect(consolePage.getByRole('checkbox', { name: /^Invoices/ })).toBeChecked();
+  await expect(consolePage.getByRole('checkbox', { name: /^Quotes and invoices/ })).toBeChecked();
   await consoleContext.close();
 
   // The business's admin sees what is new and where to give their own roles access.
   await page.goto('/dashboard');
-  await expect(notice).toContainText('Now switched on: Projects, Invoices');
+  await expect(notice).toContainText('Now switched on: Projects, Quotes and invoices');
   await expect(notice).toContainText('Settings → Roles');
   await expect(notice.getByRole('button', { name: 'Review role access' })).toBeVisible();
 

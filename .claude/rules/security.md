@@ -402,6 +402,24 @@ change as touching sensitive personal data.
 - Audit rows say `surface: 'documents'`, the action, the format and counts only; never the
   document, the message or the answer.
 
+## Quotes and the client portal (ADR-116)
+
+- Only the customer accepts or declines a quote. Never grant sessions `decided_at`,
+  `decision_name` or `decision_note`, and keep `app.quotes_guard` (status changes draft→sent and
+  sent→withdrawn only, no edits once sent, `invoice_id` once and only on an accepted quote).
+- `src/modules/portal/public.ts` is the only portal code that may use `adminDb`. It starts from the
+  link's hash and never takes a tenant, contact or opportunity id from the visitor; a quote,
+  request or checklist item id is checked against that link's own person (and opportunity). A link
+  is served only while live, the business open with `crm` and `client_portal` on, the person not
+  removed or erased.
+- The portal shows progress, not the business's notes: never return amounts or notes of
+  opportunities, owners, lost opportunities, task titles, documents or file names. Uploads go only
+  into live document requests through the ADR-106 checks and the threat scan.
+- Keep the honeypot and both rate limits on answers. Audit rows say `customer_portal` with the link
+  and contact ids, never the typed name or reason; the owner's email says only that a quote was
+  answered. Never grant sessions `token_hash`; `/portal/*` sends no referrer and stays out of the
+  request log.
+
 ## Knowledge base (ADR-071)
 
 - `src/modules/kb/public.ts` is the only knowledge base code that may use `adminDb`. It starts

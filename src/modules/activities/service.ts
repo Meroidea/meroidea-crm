@@ -30,7 +30,9 @@ type SystemActivity = {
     | 'merged'
     | 'approval'
     | 'enquiry'
-    | 'document';
+    | 'document'
+    | 'quote'
+    | 'portal';
   body?: string | null;
   subject: string;
   contactId?: string | null;

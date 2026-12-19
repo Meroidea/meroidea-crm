@@ -36,6 +36,7 @@ export const NOTIFICATION_EMAIL: Record<string, string> = {
   document_expired: 'A document has expired',
   document_overdue: 'A requested document is overdue',
   document_uploaded: 'A customer uploaded a document',
+  quote_decided: 'A customer answered a quote',
   automation: 'An automation has something for you',
 };
 

@@ -39,6 +39,10 @@ export const activityType = pgEnum('activity_type', [
   'enquiry',
   /** A document uploaded, verified, rejected or waived on the checklist (ADR-106). */
   'document',
+  /** A quote sent, withdrawn, accepted or declined (ADR-116). */
+  'quote',
+  /** The client portal shared with the customer (ADR-116). */
+  'portal',
 ]);
 export const activityDirection = pgEnum('activity_direction', ['inbound', 'outbound']);
 export const taskType = pgEnum('task_type', [

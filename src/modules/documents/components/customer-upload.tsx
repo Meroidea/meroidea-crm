@@ -21,8 +21,11 @@ import {
   recordFileProblem,
 } from '@/modules/documents/formats';
 import type { CustomerItemState } from '@/modules/documents/public';
+import { finishPortalUploadAction, startPortalUploadAction } from '@/modules/portal/public-actions';
 
 type Item = {
+  /** Set when the list comes from the client portal (ADR-116): the request the item is part of. */
+  requestId?: string;
   requirementId: string;
   name: string;
   itemTitle: string | null;
@@ -46,12 +49,12 @@ const MAX_FILES_AT_ONCE = 10;
 const INTERRUPTED = 'The upload did not complete. Check your connection and try again.';
 
 /** Never throws, so the row's busy state always ends; a dropped connection is a reason. */
-async function sendOne(token: string, requirementId: string, file: File, website: string) {
+async function sendOne(token: string, item: Item, file: File, website: string) {
   const problem = recordFileProblem(file.name, file.size);
   const extension = recordFileExtension(file.name);
   if (problem || !extension) return problem;
   try {
-    return await sendChecked(token, requirementId, file, extension, website);
+    return await sendChecked(token, item, file, extension, website);
   } catch {
     return INTERRUPTED;
   }
@@ -59,19 +62,17 @@ async function sendOne(token: string, requirementId: string, file: File, website
 
 async function sendChecked(
   token: string,
-  requirementId: string,
+  item: Item,
   file: File,
   extension: NonNullable<ReturnType<typeof recordFileExtension>>,
   website: string,
 ): Promise<string | null> {
   uploadScan.uploading(file.name);
-  const ticket = await startCustomerUploadAction({
-    token,
-    requirementId,
-    fileName: file.name,
-    sizeBytes: file.size,
-    website,
-  });
+  const { requestId, requirementId } = item;
+  const start = { token, requirementId, fileName: file.name, sizeBytes: file.size, website };
+  const ticket = requestId
+    ? await startPortalUploadAction({ ...start, requestId })
+    : await startCustomerUploadAction(start);
   if (!ticket.ok) return ticket.error.message;
   const sent = await createBrowserClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey)
     .storage.from('documents')
@@ -81,12 +82,10 @@ async function sendChecked(
   if (sent.error) return INTERRUPTED;
   // The finish step checks the file and scans it for threats before keeping it.
   uploadScan.scanning(file.name);
-  const saved = await finishCustomerUploadAction({
-    token,
-    requirementId,
-    fileName: file.name,
-    path: ticket.data.path,
-  });
+  const finish = { token, requirementId, fileName: file.name, path: ticket.data.path };
+  const saved = requestId
+    ? await finishPortalUploadAction({ ...finish, requestId })
+    : await finishCustomerUploadAction(finish);
   return saved.ok ? null : saved.error.message;
 }
 
@@ -160,7 +159,7 @@ function ItemRow({ token, item, honeypot }: { token: string; item: Item; honeypo
               }
               const results: { fileName: string; problem: string | null }[] = [];
               for (const file of files) {
-                const problem = await sendOne(token, item.requirementId, file, honeypot());
+                const problem = await sendOne(token, item, file, honeypot());
                 results.push({ fileName: file.name, problem });
                 if (!problem) {
                   setSent((current) => [...current, file.name]);
@@ -201,13 +200,19 @@ function ItemRow({ token, item, honeypot }: { token: string; item: Item; honeypo
  * The customer's list of requested documents (ADR-106 §16). Each takes one or more files, which
  * the business then checks; nothing already sent can be opened from here.
  */
-export function CustomerUpload({ token, items }: { token: string; items: Item[] }) {
+export function CustomerUpload({
+  token,
+  items,
+  empty = 'Nothing is needed through this link any more. Thank you.',
+}: {
+  token: string;
+  items: Item[];
+  empty?: string;
+}) {
   const trap = useRef<HTMLInputElement>(null);
   if (items.length === 0) {
     return (
-      <p className="rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">
-        Nothing is needed through this link any more. Thank you.
-      </p>
+      <p className="rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">{empty}</p>
     );
   }
   return (
