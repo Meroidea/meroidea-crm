@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import {
   ArrowRight,
   CheckCircle2,
@@ -37,6 +38,7 @@ import { getDashboard } from '@/modules/reports/queries';
 import { TaskList } from '@/modules/tasks/components/task-list';
 import { getMyDay } from '@/modules/tasks/queries';
 import { hasFeature, hasPermission, requireTenantContext } from '@/server/context';
+import { isFrontlineOnly } from '@/lib/permissions/frontline';
 
 export const metadata: Metadata = { title: 'Dashboard' };
 
@@ -103,6 +105,8 @@ function monthLabel(month: string) {
 
 export default async function DashboardPage() {
   const ctx = await requireTenantContext();
+  // Staff whose role only covers their own shifts, leave and training start on their phone page.
+  if (isFrontlineOnly(ctx.grants.keys())) redirect('/kiosk');
   const canManageTasks = hasPermission(ctx, 'tasks.manage');
   const labels = ctx.tenant.labels;
   // The dashboard below is about sales. A business without those features gets a plain way in

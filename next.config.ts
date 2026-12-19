@@ -5,7 +5,7 @@ import type { NextConfig } from 'next';
 const baseDirectives = "base-uri 'self'; form-action 'self'; object-src 'none'";
 
 // Pages whose address carries a one-time secret: never sent onward in a Referer header.
-const secretLinkPages = '/:area(offer|agreement|r|support|jobs|f|sign|upload)/:path*';
+const secretLinkPages = '/:area(offer|agreement|r|support|jobs|f|sign|upload|portal)/:path*';
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -79,6 +79,8 @@ const nextConfig: NextConfig = {
         /^\/api\/esign\/sign\//,
         // A customer's upload link is their credential (ADR-106).
         /^\/upload\//,
+        // So is their client portal link (ADR-116).
+        /^\/portal\//,
       ],
     },
   },

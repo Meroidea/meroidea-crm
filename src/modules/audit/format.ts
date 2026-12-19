@@ -52,6 +52,8 @@ const TYPE_WORDS: Record<string, string> = {
   leave_settings: 'Leave settings',
   leave_transaction: 'Leave balance',
   library_document: 'Document',
+  quote: 'Quote',
+  portal_link: 'Client portal link',
   employee_payroll_details: 'Tax, bank and super details',
   time_entry: 'Time record',
   task_time_log: 'Time on a task',
@@ -73,6 +75,8 @@ const ACTOR_WORDS: Record<string, string> = {
   system: 'Meroidea (automatic)',
   employee_link: 'New hire, by their link',
   agreement_link: 'Admin, by the agreement link',
+  customer_link: 'Customer, by their upload link',
+  customer_portal: 'Customer, through the client portal',
   document_editor: 'Document editor',
   integration: 'Integration',
   api: 'API',
@@ -146,6 +150,7 @@ const RECORD_PAGES: Record<string, string> = {
   inventory_item: '/inventory',
   project: '/projects',
   invoice: '/invoices',
+  quote: '/quotes',
 };
 
 /** The record's own page, where it has one. That page still checks the viewer may open it. */

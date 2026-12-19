@@ -7,6 +7,7 @@ import { AppError } from '@/lib/errors';
 import { assertCanAccess } from '@/lib/permissions/scope';
 import { recordSystemActivity, redactContactActivities } from '@/modules/activities/service';
 import { eraseContactDocuments, mergeContactDocuments } from '@/modules/documents/service';
+import { eraseContactPortal, mergeContactPortal } from '@/modules/portal/service';
 import { redactContactTasks } from '@/modules/tasks/service';
 import { audit } from '@/server/audit';
 import { removeObjects, removeSocialMedia } from '@/server/storage';
@@ -156,6 +157,7 @@ export async function mergeContacts(
     const next = mergedValues(keep, drop);
     await tx.execute(sql`select app.merge_contact_references(${keep.id}::uuid, ${drop.id}::uuid)`);
     await mergeContactDocuments(tx, keep.id, drop.id);
+    await mergeContactPortal(tx, keep.id, drop.id);
     const now = new Date();
     await tx
       .update(contacts)
@@ -255,6 +257,7 @@ async function eraseRecord(
   )) as unknown as { path: string }[];
   await tx.execute(sql`select app.erase_contact_traces(${id}::uuid)`);
   const files = await eraseContactDocuments(tx, id);
+  await eraseContactPortal(tx, id);
   await tx
     .update(contacts)
     .set({

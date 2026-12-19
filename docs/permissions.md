@@ -104,6 +104,9 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | `files.manage` | | Upload, create blank Word, Excel and PowerPoint files, rename, move and delete documents. Enforced again by RLS on `library_documents` |
 | `files.request_signatures` | | Send library PDFs for electronic signature, place fields, resend links, void requests and download signed copies (ADR-094). Enforced again by RLS on `sign_requests`, `sign_request_signers`, `sign_request_fields`, `sign_request_events`. Signers need no permission: their link is the credential |
 | `invoices.manage` | | Create, edit, send and void invoices; record and void payments (part payments, one payment across several invoices) and credit notes (ADR-061). Enforced again by RLS on `invoices`, `invoice_lines`, `invoice_payments`, `invoice_payment_allocations`, `invoice_credit_notes` |
+| `quotes.view` | ✓ | See quotes (ADR-116). Feature `invoices`. Enforced again by RLS on `quotes`, `quote_lines` |
+| `quotes.manage` | ✓ | Create and edit draft quotes, email or mark them sent, withdraw and remove them. Turning an accepted quote into an invoice also needs `invoices.manage`. Nobody signed in can accept or decline a quote: only the customer, in the client portal (`app.quotes_guard`) |
+| `portal.share` | | Send or copy a client portal link for a contact or one opportunity, and close links (ADR-116). Feature `client_portal`, off by default. Enforced again by RLS on `portal_links` |
 | `timeoff.request` | | Ask for leave, see and withdraw your own requests |
 | `timeoff.manage` | | See everyone's requests, approve or decline, cancel approved leave, enter leave for someone else, manage leave types. Enforced again by RLS on `leave_requests` |
 | `timesheets.clock` | | Clock in and out, add your own time by hand, see your own entries |
@@ -195,6 +198,9 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | files.manage | ✓ | ✓ | | |
 | files.request_signatures | ✓ | ✓ | | |
 | invoices.manage | ✓ | | | |
+| quotes.view | all | team | own | |
+| quotes.manage | all | team | own | |
+| portal.share | ✓ | ✓ | ✓ | |
 | timeoff.request | ✓ | ✓ | ✓ | ✓ |
 | timeoff.manage | ✓ | ✓ | | |
 | timesheets.clock | ✓ | ✓ | ✓ | ✓ |

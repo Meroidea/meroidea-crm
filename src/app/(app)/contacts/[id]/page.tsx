@@ -39,6 +39,10 @@ import { getEmailTemplates, getSequences } from '@/modules/crm-config/queries';
 import { listActiveMembers } from '@/modules/members/queries';
 import { SendEmailButton, SequencePanel } from '@/modules/outreach/components/outreach-tools';
 import { listEnrollments } from '@/modules/outreach/queries';
+import { PortalShare } from '@/modules/portal/components/portal-share';
+import { getPortalShare } from '@/modules/portal/queries';
+import { RecordQuotes } from '@/modules/quotes/components/record-quotes';
+import { listQuotesFor } from '@/modules/quotes/queries';
 import { hasPermission, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Contact' };
@@ -98,6 +102,8 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
     conversations,
     articleReads,
     checklist,
+    quotes,
+    portalShare,
   ] = await Promise.all([
     hasPermission(ctx, 'opportunities.view')
       ? listOpportunitiesForContact(ctx, contact.id)
@@ -117,6 +123,8 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
     hasPermission(ctx, 'documents.view') && !contact.anonymizedAt
       ? getContactChecklist(ctx, contact.id)
       : Promise.resolve(null),
+    listQuotesFor(ctx, { contactId: contact.id }),
+    getPortalShare(ctx, { contactId: contact.id, opportunityId: null }),
   ]);
   const canEmail =
     hasPermission(ctx, 'activities.create') &&
@@ -363,6 +371,39 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
                   can={checklistPermissions(ctx)}
                   today={zonedToday(ctx.tenant.timezone)}
                   timezone={ctx.tenant.timezone}
+                />
+              </CardContent>
+            </Card>
+          )}
+          {hasPermission(ctx, 'quotes.view') && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Quotes</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <RecordQuotes
+                  quotes={quotes}
+                  newHref={
+                    hasPermission(ctx, 'quotes.manage') && !contact.anonymizedAt
+                      ? `/quotes/new?contactId=${contact.id}`
+                      : null
+                  }
+                />
+              </CardContent>
+            </Card>
+          )}
+          {portalShare && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Client portal</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <PortalShare
+                  record={{ contactId: contact.id, opportunityId: null }}
+                  hasEmail={portalShare.hasEmail}
+                  links={portalShare.links}
+                  timezone={ctx.tenant.timezone}
+                  scopeNote={`A private page for this ${ctx.tenant.labels.contact.singular.toLowerCase()}: everything of theirs you choose to share.`}
                 />
               </CardContent>
             </Card>

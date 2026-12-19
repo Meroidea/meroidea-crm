@@ -484,3 +484,60 @@ export async function listEarlierRosters(
       .limit(limit),
   );
 }
+
+export type UpcomingShift = {
+  id: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  overnight: boolean;
+  breakMinutes: number;
+  note: string | null;
+};
+
+/**
+ * The signed-in person's own published shifts that have not ended yet, soonest first, for their
+ * phone (the kiosk, ADR-116). Unpublished shifts are never shown to the person on them.
+ */
+export async function listMyUpcomingShifts(
+  ctx: TenantContext,
+  limit = 10,
+): Promise<UpcomingShift[]> {
+  requirePermission(ctx, 'rosters.view');
+  const rows = await withRls(ctx, (tx) =>
+    tx
+      .select({
+        id: rosterShifts.id,
+        startsAt: rosterShifts.startsAt,
+        endsAt: rosterShifts.endsAt,
+        breakMinutes: rosterShifts.breakMinutes,
+        note: rosterShifts.note,
+      })
+      .from(rosterShifts)
+      .where(
+        and(
+          eq(rosterShifts.tenantId, ctx.tenantId),
+          eq(rosterShifts.userId, ctx.userId),
+          isNull(rosterShifts.deletedAt),
+          isNotNull(rosterShifts.publishedAt),
+          gte(rosterShifts.endsAt, new Date()),
+        ),
+      )
+      .orderBy(asc(rosterShifts.startsAt))
+      .limit(limit),
+  );
+  const timezone = ctx.tenant.timezone;
+  return rows.map((row) => {
+    const start = instantToZoned(timezone, row.startsAt);
+    const end = instantToZoned(timezone, row.endsAt);
+    return {
+      id: row.id,
+      date: start.date,
+      startTime: start.time,
+      endTime: end.time,
+      overnight: end.date !== start.date,
+      breakMinutes: row.breakMinutes,
+      note: row.note,
+    };
+  });
+}

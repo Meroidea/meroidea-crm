@@ -1,4 +1,6 @@
 import {
+  Link2,
+  ReceiptText,
   FileCheck2,
   ArrowRightLeft,
   BookOpen,
@@ -48,6 +50,8 @@ const ICONS: Record<string, LucideIcon> = {
   approval: ShieldCheck,
   enquiry: Inbox,
   document: FileCheck2,
+  quote: ReceiptText,
+  portal: Link2,
   field_changed: Pencil,
   conversation: MessagesSquare,
   kb_viewed: BookOpen,

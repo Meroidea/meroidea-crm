@@ -85,7 +85,17 @@ export const FEATURES = [
     label: 'Expenses',
     description: 'Staff expense claims with receipts, approval and reimbursement.',
   },
-  { key: 'invoices', label: 'Invoices', description: 'Customer invoices and what is owed.' },
+  {
+    key: 'invoices',
+    label: 'Quotes and invoices',
+    description: 'Quotes customers accept online, customer invoices and what is owed.',
+  },
+  {
+    key: 'client_portal',
+    label: 'Client portal',
+    description:
+      'A private link for each customer to follow their opportunities and projects, accept quotes and upload requested documents, without an account.',
+  },
   {
     key: 'payroll',
     label: 'Payroll and payslips',
@@ -157,6 +167,8 @@ const FAMILY_FEATURE: Record<string, FeatureKey> = {
   purchasing: 'purchasing',
   files: 'files',
   invoices: 'invoices',
+  quotes: 'invoices',
+  portal: 'client_portal',
   expenses: 'expenses',
   payroll: 'payroll',
   concerns: 'concerns',

@@ -1270,6 +1270,68 @@ line_total  numeric(14,2) not null     -- round(unit_price * quantity, 2), compu
 position    integer not null default 0
 ```
 
+### quotes 🟢 (ADR-116, migrations `0118`–`0120`)
+```sql
+id, tenant_id,
+number         integer not null        -- unique (tenant_id, number); shown as Q-0001
+status         quote_status not null default 'draft'  -- draft | sent | accepted | declined | withdrawn
+contact_id     uuid not null           -- fk (tenant_id, contact_id) -> contacts
+opportunity_id uuid                    -- fk (tenant_id, opportunity_id) -> opportunities; same contact
+owner_user_id  uuid                    -- fk -> tenant_memberships; drives own/team scope
+title          text not null           -- check 1..200 characters
+customer_name  text not null ; customer_email, from_details, notes text
+issue_date, valid_until date not null  -- check valid_until >= issue_date
+tax_rate       numeric(5,2) not null default 0        -- check 0..100
+subtotal, tax_total, total numeric(14,2) not null     -- computed in SQL from the lines
+currency       char(3) not null
+sent_at, sent_by
+decided_at, decision_name, decision_note  -- written only by the portal; check: set iff accepted/declined
+invoice_id     uuid                    -- fk (tenant_id, invoice_id) -> invoices; set once
+created_at, updated_at, created_by, updated_by, deleted_at
+```
+Read: `quotes.view`; insert and update: `quotes.manage` (record scope in the app layer). Inserts
+must be drafts with no decision, invoice or sending. Sessions are not granted `decided_at`,
+`decision_name` or `decision_note`. `app.quotes_guard` (signed-in sessions only) allows status
+changes draft→sent and sent→withdrawn only, refuses edits to a sent quote, sets `invoice_id` only
+once on an accepted quote, and removes only draft, declined or withdrawn quotes. Restrictive
+`feature_switch` for `invoices`.
+
+### quote_lines 🟢
+```sql
+id, tenant_id,
+quote_id    uuid not null              -- fk (tenant_id, quote_id) -> quotes, on delete cascade
+description text not null
+quantity    numeric(14,3) not null     -- check > 0
+unit_price  numeric(14,2) not null     -- check >= 0
+line_total  numeric(14,2) not null     -- computed in SQL
+position    integer not null default 0
+```
+Read: `quotes.view`. Insert and delete: `quotes.manage`, only while the quote is a live draft
+(lines are replaced as a set). No updates. `feature_switch` for `invoices`.
+
+### portal_links (client portal) 🟢 (ADR-116)
+```sql
+id, tenant_id,
+contact_id     uuid not null           -- fk (tenant_id, contact_id) -> contacts
+opportunity_id uuid                    -- narrows the link to one opportunity
+token_hash     text not null unique    -- sha256 of the link's secret; never granted to sessions
+expires_at     timestamptz not null    -- 1..90 days (policy: at most 91 days ahead)
+emailed        boolean not null default false  -- set only by app.mark_portal_link_emailed
+last_viewed_at timestamptz             -- set by the portal at most every five minutes
+revoked_at, revoked_by
+created_by     uuid not null, created_at
+```
+Read (every column but `token_hash`), insert and revoke: `portal.share`, in the person's own name;
+a new link must be unrevoked, unviewed, not emailed and expire within 91 days. Updates only
+`revoked_at`, `revoked_by`. `feature_switch` for `client_portal`. The portal itself
+(`src/modules/portal/public.ts`) reads and writes through `adminDb`, starting from the hash.
+
+Functions (security definer, `0119`): `app.mark_portal_link_emailed(link)` (`portal.share`, own
+unrevoked link); `app.merge_contact_portal(keep, drop)` (`contacts.merge`) moves quotes and links;
+`app.erase_contact_portal(contact)` (`contacts.anonymize`) closes links, replaces the name with
+"Erased", clears the address, decision name and reason, and withdraws a sent quote.
+`activity_type` gains `quote` and `portal` (`0120`).
+
 ### payslips
 One row per employee per authorised roster. `rosters.authorised_at` / `authorised_by` record the
 sign-off; an authorised roster and its shifts can no longer be changed.

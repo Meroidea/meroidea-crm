@@ -48,6 +48,11 @@ export const PERMISSIONS = {
   /** Send library PDFs out for electronic signature and follow them (ADR-094). */
   'files.request_signatures': { scoped: false },
   'invoices.manage': { scoped: false },
+  /** Quotes (ADR-116): see and prepare quotes, at the scope of the person who looks after each. */
+  'quotes.view': { scoped: true },
+  'quotes.manage': { scoped: true },
+  /** Send and withdraw client portal links for the people the sender can see (ADR-116). */
+  'portal.share': { scoped: false },
   'payroll.manage': { scoped: false },
   /** Bookkeeping (ADR-060): accounts, entries and reports. */
   'books.view': { scoped: false },
@@ -186,6 +191,9 @@ export const DEFAULT_ROLES: RoleDefinition[] = [
       'documents.upload': true,
       'documents.download': true,
       'documents.verify': true,
+      'quotes.view': 'team',
+      'quotes.manage': 'team',
+      'portal.share': true,
       'partners.view': true,
       'partners.view_commission': true,
       'organizations.view': true,
@@ -247,6 +255,9 @@ export const DEFAULT_ROLES: RoleDefinition[] = [
       'documents.view': true,
       'documents.upload': true,
       'documents.download': true,
+      'quotes.view': 'own',
+      'quotes.manage': 'own',
+      'portal.share': true,
       'partners.view': true,
       'organizations.view': true,
       'files.view': true,

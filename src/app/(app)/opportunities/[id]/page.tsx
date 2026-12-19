@@ -49,6 +49,10 @@ import {
 import { TaskList } from '@/modules/tasks/components/task-list';
 import { TaskQuickAdd } from '@/modules/tasks/components/task-quick-add';
 import { listTasksFor } from '@/modules/tasks/queries';
+import { PortalShare } from '@/modules/portal/components/portal-share';
+import { getPortalShare } from '@/modules/portal/queries';
+import { RecordQuotes } from '@/modules/quotes/components/record-quotes';
+import { listQuotesFor } from '@/modules/quotes/queries';
 import { hasPermission, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Opportunity' };
@@ -96,6 +100,8 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
     itemPipeline,
     itemFields,
     checklist,
+    quotes,
+    portalShare,
   ] = await Promise.all([
     getPipelineConfig(ctx, opportunity.pipelineId),
     getTimeline(ctx, { opportunityId: id }),
@@ -106,6 +112,8 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
     getItemPipelineFor(ctx, opportunity.pipelineId),
     getCustomFields(ctx, 'opportunity_item'),
     canSeeDocuments ? getOpportunityChecklist(ctx, id) : null,
+    listQuotesFor(ctx, { opportunityId: id }),
+    getPortalShare(ctx, { contactId: opportunity.contactId, opportunityId: id }),
   ]);
 
   const labels = ctx.tenant.labels;
@@ -298,6 +306,39 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
                   can={checklistPermissions(ctx)}
                   today={zonedToday(ctx.tenant.timezone)}
                   timezone={ctx.tenant.timezone}
+                />
+              </CardContent>
+            </Card>
+          )}
+          {hasPermission(ctx, 'quotes.view') && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Quotes</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <RecordQuotes
+                  quotes={quotes}
+                  newHref={
+                    hasPermission(ctx, 'quotes.manage')
+                      ? `/quotes/new?contactId=${opportunity.contactId}&opportunityId=${opportunity.id}`
+                      : null
+                  }
+                />
+              </CardContent>
+            </Card>
+          )}
+          {portalShare && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Client portal</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <PortalShare
+                  record={{ contactId: opportunity.contactId, opportunityId: opportunity.id }}
+                  hasEmail={portalShare.hasEmail}
+                  links={portalShare.links}
+                  timezone={ctx.tenant.timezone}
+                  scopeNote={`A private page showing the customer this ${labels.opportunity.singular.toLowerCase()} only.`}
                 />
               </CardContent>
             </Card>

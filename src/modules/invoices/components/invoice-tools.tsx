@@ -20,18 +20,7 @@ import {
 } from '@/modules/invoices/actions';
 import { saveInvoiceSchema, type InvoiceFormValues } from '@/modules/invoices/schemas';
 import type { InvoiceDetail, InvoiceStatus } from '@/modules/invoices/types';
-
-/** Whole-number previews: cents × thousandths, rounded half up. The saved figures come from the database. */
-function lineCents(unitPrice: string, quantity: string): bigint | null {
-  if (!/^\d{1,9}(\.\d{1,2})?$/.test(unitPrice) || !/^\d{1,7}(\.\d{1,3})?$/.test(quantity))
-    return null;
-  const scaled = (value: string, places: number) => {
-    const [whole = '0', fraction = ''] = value.split('.');
-    return BigInt(whole + fraction.padEnd(places, '0'));
-  };
-  return (scaled(unitPrice, 2) * scaled(quantity, 3) + 500n) / 1000n;
-}
-const centsToMoney = (cents: bigint) => `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`;
+import { centsToMoney, lineCents, taxCents } from '@/modules/invoices/line-preview';
 
 export function InvoiceEditor({
   invoice,
@@ -77,9 +66,7 @@ export function InvoiceEditor({
     (sum, line) => sum + (lineCents(line?.unitPrice ?? '', line?.quantity ?? '') ?? 0n),
     0n,
   );
-  const rate = /^\d{1,3}(\.\d{1,2})?$/.test(taxRate ?? '') ? taxRate : '0';
-  const [rateWhole = '0', rateFraction = ''] = rate.split('.');
-  const tax = (subtotal * BigInt(rateWhole + rateFraction.padEnd(2, '0')) + 5000n) / 10000n;
+  const tax = taxCents(subtotal, taxRate);
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);

@@ -155,6 +155,10 @@ export async function destroyWorkspace(tenantId: string, userIds: string[]): Pro
     'document_requirements',
     'document_types',
     'payslips',
+    // Quotes point at the invoice raised from them; portal links at people (ADR-116).
+    'quote_lines',
+    'quotes',
+    'portal_links',
     'invoice_lines',
     'invoices',
     // Stock items point at a supplier's price-list line (ADR-114), so they go first.
