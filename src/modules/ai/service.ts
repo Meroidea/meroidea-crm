@@ -6,8 +6,12 @@ import { logActivity } from '@/modules/activities/service';
 import type { SaveInvoiceInput } from '@/modules/invoices/schemas';
 import { saveInvoice } from '@/modules/invoices/service';
 import { listActiveMembers } from '@/modules/members/queries';
+import type { MoveStageInput } from '@/modules/opportunities/schemas';
+import { moveStage } from '@/modules/opportunities/service';
 import { getRosterForDate, rostersOfShifts } from '@/modules/roster/queries';
 import { createRoster, removeShifts, saveShift } from '@/modules/roster/service';
+import type { CreateTaskInput } from '@/modules/tasks/schemas';
+import { createTask } from '@/modules/tasks/service';
 import { audit } from '@/server/audit';
 import { requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
@@ -173,6 +177,37 @@ export async function approveNote(
   });
   await recordApproval(ctx, 'activity', created.id, { contactId: input.contactId });
   return created;
+}
+
+/**
+ * Creates a task the person checked in a MeroAI card (ADR-115). The tasks service decides again
+ * who it may be assigned to and which records it may link, exactly as for a typed task.
+ */
+export async function approveTaskDraft(
+  ctx: TenantContext,
+  input: CreateTaskInput,
+): Promise<{ id: string }> {
+  requirePermission(ctx, 'tasks.manage');
+  const created = await createTask(ctx, input);
+  await recordApproval(ctx, 'task', created.id, {
+    linked: Boolean(input.contactId ?? input.opportunityId),
+    assignedToOther: Boolean(input.assignedTo && input.assignedTo !== ctx.userId),
+  });
+  return created;
+}
+
+/**
+ * Makes a stage move the person confirmed in a MeroAI card (ADR-115), through the opportunities
+ * service: the stage's required fields, documents, approval and lost reason all apply.
+ */
+export async function approveStageMove(
+  ctx: TenantContext,
+  input: MoveStageInput,
+): Promise<{ id: string; pendingApproval: boolean }> {
+  requirePermission(ctx, 'opportunities.edit');
+  const moved = await moveStage(ctx, input);
+  await recordApproval(ctx, 'opportunity', moved.id, { pendingApproval: moved.pendingApproval });
+  return moved;
 }
 
 /** A thumbs up or down on the roster agent: the rating and what it was about, nothing more. */

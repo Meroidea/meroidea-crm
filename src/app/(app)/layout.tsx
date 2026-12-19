@@ -13,6 +13,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { AssistantDrawer } from '@/modules/ai/components/assistant-drawer';
+import { CommandBar } from '@/modules/search/components/command-bar';
 import { getMyName } from '@/modules/members/queries';
 import { sweepIfDue } from '@/modules/notifications/alerts';
 import { getWorkspaceBrand } from '@/modules/settings/branding';
@@ -57,6 +58,15 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <SidebarTrigger className="-ml-1" />
             <HeaderBackLink />
             <div className="ml-auto flex items-center gap-1">
+              <CommandBar
+                // A new business starts with an empty box, like MeroAI's panel.
+                key={ctx.tenantId}
+                labels={ctx.tenant.labels}
+                permissions={[...ctx.grants.keys()]}
+                features={ctx.tenant.features}
+                currentUserId={ctx.userId}
+                meroAI={showAssistant}
+              />
               {platformAdmin && !ctx.isSupport && (
                 <Link
                   href="/platform"
@@ -87,6 +97,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               // from one business into another (ADR-074).
               key={ctx.tenantId}
               contactLabel={ctx.tenant.labels.contact.singular}
+              currentUserId={ctx.userId}
               abilities={{
                 invoices: hasPermission(ctx, 'invoices.manage'),
                 rosters: hasPermission(ctx, 'rosters.manage'),
@@ -94,6 +105,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
                 nextActions:
                   hasPermission(ctx, 'opportunities.view') || hasPermission(ctx, 'tasks.view'),
                 saveNotes: hasPermission(ctx, 'activities.create'),
+                tasks: hasPermission(ctx, 'tasks.manage'),
+                reviewTasks: hasPermission(ctx, 'tasks.view'),
               }}
             />
           )}

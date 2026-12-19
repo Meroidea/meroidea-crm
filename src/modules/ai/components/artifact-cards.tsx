@@ -17,11 +17,20 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { NativeSelect } from '@/components/forms/native-select';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import { invoiceNumber } from '@/modules/invoices/types';
 import { deleteRosterAction, removeShiftsAction } from '@/modules/roster/actions';
+import { completeTaskAction } from '@/modules/tasks/actions';
+import { TaskDraftForm } from '@/modules/tasks/components/task-draft-form';
 
-import { approveInvoiceDraftAction, approveNoteAction, approveRosterAction } from '../actions';
+import {
+  approveInvoiceDraftAction,
+  approveNoteAction,
+  approveRosterAction,
+  approveStageMoveAction,
+  approveTaskDraftAction,
+} from '../actions';
 import { ROSTER_STRATEGY_TEXT } from '../types';
 import { DeleteRosterCard, RemoveCard, type CardStatus } from './roster-agent-cards';
 import type {
@@ -34,6 +43,9 @@ import type {
   NextActionsArtifact,
   RosterApprovalResult,
   RosterPreviewArtifact,
+  StageMoveArtifact,
+  TaskDraftArtifact,
+  TaskReviewArtifact,
 } from '../types';
 
 type CardState = 'open' | 'discarded';
@@ -615,14 +627,301 @@ function NextActionsCard({ artifact }: { artifact: NextActionsArtifact }) {
   );
 }
 
+/** A task MeroAI filled in: every field can be changed, and only the button saves it (ADR-115). */
+function TaskDraftCard({
+  artifact,
+  currentUserId,
+}: {
+  artifact: TaskDraftArtifact;
+  currentUserId: string;
+}) {
+  const [state, setState] = useState<CardState | 'saved'>('open');
+  const href = artifact.opportunityId
+    ? `/opportunities/${artifact.opportunityId}`
+    : artifact.contactId
+      ? `/contacts/${artifact.contactId}`
+      : '/my-day';
+  return (
+    <CardShell
+      title="New task"
+      badge={state === 'saved' ? <Badge>Created</Badge> : <DraftBadge />}
+      footer={
+        state === 'discarded' ? (
+          <Discarded />
+        ) : state === 'saved' ? (
+          <Button asChild size="sm" variant="outline">
+            <Link href={href}>
+              Open {artifact.opportunityName ?? artifact.contactName ?? 'My day'}{' '}
+              <ExternalLink aria-hidden />
+            </Link>
+          </Button>
+        ) : undefined
+      }
+    >
+      <Warnings items={artifact.warnings} />
+      {state !== 'discarded' && (
+        <TaskDraftForm
+          draft={{
+            title: artifact.title,
+            dueDate: artifact.dueDate,
+            type: artifact.type,
+            priority: artifact.priority,
+            assignedTo: artifact.assignedTo,
+          }}
+          contactId={artifact.contactId}
+          opportunityId={artifact.opportunityId}
+          linkedTo={
+            [artifact.contactName, artifact.opportunityName].filter(Boolean).join(' · ') || null
+          }
+          assignees={artifact.assignees}
+          currentUserId={currentUserId}
+          save={approveTaskDraftAction}
+          onSaved={() => setState('saved')}
+          onCancel={() => setState('discarded')}
+          submitLabel="Approve & create task"
+        />
+      )}
+    </CardShell>
+  );
+}
+
+/**
+ * A stage move MeroAI prepared. Confirming runs the same move as the board, so a stage that needs
+ * fields, documents or a manager's approval says so here, and a lost stage asks for its reason.
+ */
+function StageMoveCard({ artifact }: { artifact: StageMoveArtifact }) {
+  const router = useRouter();
+  const [state, setState] = useState<CardState | 'moved' | 'requested'>('open');
+  const [reasonId, setReasonId] = useState('');
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const lost = artifact.toCategory === 'lost';
+  const needsReason = lost && artifact.lostReasons.length > 0;
+
+  const confirm = () =>
+    startTransition(async () => {
+      setError(null);
+      const result = await approveStageMoveAction({
+        id: artifact.opportunityId,
+        stageId: artifact.toStageId,
+        ...(lost ? { lostReasonId: reasonId || undefined, lostReasonNote: note } : {}),
+      });
+      if (!result.ok) {
+        setError(result.error.message);
+        return;
+      }
+      setState(result.data.pendingApproval ? 'requested' : 'moved');
+      router.refresh();
+    });
+
+  return (
+    <CardShell
+      title={`Move ${artifact.opportunityName}`}
+      badge={
+        state === 'moved' ? (
+          <Badge>Moved</Badge>
+        ) : state === 'requested' ? (
+          <Badge variant="secondary">Sent for approval</Badge>
+        ) : (
+          <DraftBadge />
+        )
+      }
+      footer={
+        state === 'discarded' ? (
+          <Discarded />
+        ) : state === 'open' ? (
+          <>
+            <Button size="sm" onClick={confirm} disabled={pending || (needsReason && !reasonId)}>
+              {pending
+                ? 'Moving…'
+                : artifact.requiresApproval
+                  ? 'Approve & request move'
+                  : 'Approve & move'}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setState('discarded')}
+              disabled={pending}
+            >
+              Discard
+            </Button>
+          </>
+        ) : (
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/opportunities/${artifact.opportunityId}`}>
+              Open {artifact.opportunityName} <ExternalLink aria-hidden />
+            </Link>
+          </Button>
+        )
+      }
+    >
+      <p className="text-sm">
+        <span className="text-muted-foreground">{artifact.fromStageName}</span>
+        {' → '}
+        <span className="font-medium">{artifact.toStageName}</span>
+      </p>
+      <p className="text-xs text-muted-foreground" data-sensitive>
+        {artifact.contactName}
+      </p>
+      {artifact.requiresApproval && state === 'open' && (
+        <p className="text-xs text-muted-foreground">
+          {artifact.toStageName} needs a manager’s approval: confirming sends the request.
+        </p>
+      )}
+      <Warnings items={artifact.warnings} />
+      {lost && state === 'open' && (
+        <div className="flex flex-col gap-2">
+          {needsReason && (
+            <NativeSelect
+              aria-label="Lost reason"
+              value={reasonId}
+              onChange={(event) => setReasonId(event.target.value)}
+              disabled={pending}
+            >
+              <option value="">Choose a reason…</option>
+              {artifact.lostReasons.map((reason) => (
+                <option key={reason.id} value={reason.id}>
+                  {reason.name}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+          <Textarea
+            aria-label="Note about why it was lost"
+            placeholder="Note (optional)"
+            value={note}
+            maxLength={500}
+            rows={2}
+            onChange={(event) => setNote(event.target.value)}
+            disabled={pending}
+          />
+        </div>
+      )}
+      <Problem message={error} />
+    </CardShell>
+  );
+}
+
+const VIEW_TITLES: Record<TaskReviewArtifact['view'], string> = {
+  overdue: 'Overdue tasks',
+  today: 'Due today',
+  upcoming: 'Due this week',
+  open: 'Open tasks',
+};
+
+/** Tasks MeroAI read, with a summary counted from them; each Done is the person's own click. */
+function TaskReviewCard({
+  artifact,
+  canComplete,
+}: {
+  artifact: TaskReviewArtifact;
+  canComplete: boolean;
+}) {
+  const router = useRouter();
+  const [done, setDone] = useState<Set<string>>(() => new Set());
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const complete = async (id: string) => {
+    setBusy(id);
+    setError(null);
+    const result = await completeTaskAction({ id });
+    setBusy(null);
+    if (!result.ok) {
+      setError(result.error.message);
+      return;
+    }
+    setDone((current) => new Set(current).add(id));
+    router.refresh();
+  };
+  const more = artifact.total - artifact.tasks.length;
+  return (
+    <CardShell
+      title={`${VIEW_TITLES[artifact.view]}${artifact.whose === 'everyone' ? ' (everyone)' : ''}`}
+      badge={<Badge variant="secondary">{artifact.total}</Badge>}
+      footer={
+        <Button asChild size="sm" variant="outline">
+          <Link href={artifact.view === 'open' ? '/tasks' : `/tasks?view=${artifact.view}`}>
+            Open tasks <ExternalLink aria-hidden />
+          </Link>
+        </Button>
+      }
+    >
+      <ul className="flex flex-col gap-0.5 text-sm">
+        {artifact.summary.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      {artifact.tasks.length > 0 && (
+        <ul className="flex flex-col divide-y text-xs">
+          {artifact.tasks.map((task) => (
+            <li key={task.id} className="flex items-start justify-between gap-2 py-1.5">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <Link
+                  href={task.href}
+                  className={
+                    done.has(task.id)
+                      ? 'truncate text-muted-foreground line-through'
+                      : 'truncate font-medium underline-offset-4 hover:underline'
+                  }
+                >
+                  {task.title}
+                </Link>
+                <span className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
+                  {task.dueDate && (
+                    <span className="flex items-center gap-1">
+                      <CalendarClock className="size-3" aria-hidden />
+                      {formatCalendarDate(task.dueDate)}
+                      {task.daysOverdue ? ` · ${task.daysOverdue}d late` : ''}
+                    </span>
+                  )}
+                  {task.linkedLabel && <span data-sensitive>{task.linkedLabel}</span>}
+                  {artifact.whose === 'everyone' && task.assigneeName && (
+                    <span>{task.assigneeName}</span>
+                  )}
+                  {task.priority === 'high' && <Badge variant="destructive">High</Badge>}
+                </span>
+              </div>
+              {canComplete && !done.has(task.id) && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  onClick={() => void complete(task.id)}
+                  disabled={busy !== null}
+                  aria-label={`Mark “${task.title}” done`}
+                >
+                  {busy === task.id ? '…' : 'Done'}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {more > 0 && <p className="text-xs text-muted-foreground">{more} more on the Tasks page.</p>}
+      <Problem message={error} />
+    </CardShell>
+  );
+}
+
 export function ArtifactCard({
   artifact,
   canSaveNotes,
+  canCompleteTasks,
+  currentUserId,
 }: {
   artifact: AssistantArtifact;
   canSaveNotes: boolean;
+  canCompleteTasks: boolean;
+  currentUserId: string;
 }) {
   switch (artifact.kind) {
+    case 'task_draft':
+      return <TaskDraftCard artifact={artifact} currentUserId={currentUserId} />;
+    case 'stage_move':
+      return <StageMoveCard artifact={artifact} />;
+    case 'task_review':
+      return <TaskReviewCard artifact={artifact} canComplete={canCompleteTasks} />;
     case 'invoice_draft':
       return <InvoiceCard artifact={artifact} />;
     case 'roster_preview':

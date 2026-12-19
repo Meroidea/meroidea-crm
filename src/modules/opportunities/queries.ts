@@ -486,3 +486,54 @@ export async function getOpportunity(ctx: TenantContext, id: string): Promise<Op
 }
 
 export type { OpportunityStatus };
+
+/**
+ * Opportunities whose name or contact matches what was typed, within the viewer's record scope:
+ * for the command bar and MeroAI. Open ones come first, then the most recently changed.
+ */
+export async function searchOpportunityOptions(
+  ctx: TenantContext,
+  input: { q: string; limit?: number },
+): Promise<
+  {
+    value: string;
+    label: string;
+    contactName: string | null;
+    stageName: string;
+    status: OpportunityStatus;
+    pipelineId: string;
+  }[]
+> {
+  requirePermission(ctx, 'opportunities.view');
+  const q = input.q.trim();
+  if (!q) return [];
+  const rows = await withRls(ctx, (tx) =>
+    tx
+      .select({
+        id: opportunities.id,
+        name: opportunities.name,
+        contactName: contacts.fullName,
+        stageName: pipelineStages.name,
+        status: opportunities.status,
+        pipelineId: opportunities.pipelineId,
+      })
+      .from(opportunities)
+      .innerJoin(contacts, contactJoin)
+      .innerJoin(pipelineStages, stageJoin)
+      .where(and(...baseConditions(ctx, { q })))
+      .orderBy(
+        sql`case when ${opportunities.status} = 'open' then 0 else 1 end`,
+        desc(opportunities.updatedAt),
+        asc(opportunities.id),
+      )
+      .limit(Math.min(input.limit ?? 20, 20)),
+  );
+  return rows.map((row) => ({
+    value: row.id,
+    label: row.name,
+    contactName: row.contactName,
+    stageName: row.stageName,
+    status: row.status as OpportunityStatus,
+    pipelineId: row.pipelineId,
+  }));
+}

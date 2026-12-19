@@ -11,7 +11,10 @@ export type ToolName =
   | 'delete_roster'
   | 'draft_communication'
   | 'analyse_document'
-  | 'suggest_next_actions';
+  | 'suggest_next_actions'
+  | 'create_task'
+  | 'move_opportunity_stage'
+  | 'review_tasks';
 
 export type InvoiceDraftArtifact = {
   kind: 'invoice_draft';
@@ -154,7 +157,68 @@ export type NextAction = {
 
 export type NextActionsArtifact = { kind: 'next_actions'; actions: NextAction[] };
 
+/** A task MeroAI filled in (ADR-115); saved only when the person presses Create task. */
+export type TaskDraftArtifact = {
+  kind: 'task_draft';
+  title: string;
+  dueDate: string | null;
+  type: 'follow_up' | 'call' | 'email' | 'meeting' | 'document' | 'other';
+  priority: 'low' | 'normal' | 'high';
+  /** Null: the person asking. */
+  assignedTo: string | null;
+  assigneeName: string | null;
+  contactId: string | null;
+  contactName: string | null;
+  opportunityId: string | null;
+  opportunityName: string | null;
+  /** Who else it may go to; empty when the person may only create their own tasks. */
+  assignees: { value: string; label: string }[];
+  warnings: string[];
+};
+
+/** A stage move MeroAI prepared (ADR-115); made only when the person confirms it. */
+export type StageMoveArtifact = {
+  kind: 'stage_move';
+  opportunityId: string;
+  opportunityName: string;
+  contactName: string | null;
+  fromStageName: string;
+  toStageId: string;
+  toStageName: string;
+  toCategory: 'open' | 'won' | 'lost';
+  /** A lost stage needs a reason, chosen in the card. */
+  lostReasons: { id: string; name: string }[];
+  /** The stage asks a manager to approve entering it: confirming sends the request. */
+  requiresApproval: boolean;
+  warnings: string[];
+};
+
+export type TaskReviewItem = {
+  id: string;
+  title: string;
+  dueDate: string | null;
+  daysOverdue: number | null;
+  priority: 'low' | 'normal' | 'high';
+  assigneeName: string | null;
+  linkedLabel: string | null;
+  /** Built here from the task's own links, never by the model. */
+  href: string;
+};
+
+/** Tasks MeroAI read for the person (ADR-115), with a summary worked out from them. */
+export type TaskReviewArtifact = {
+  kind: 'task_review';
+  view: 'overdue' | 'today' | 'upcoming' | 'open';
+  whose: 'mine' | 'everyone';
+  total: number;
+  summary: string[];
+  tasks: TaskReviewItem[];
+};
+
 export type AssistantArtifact =
+  | TaskDraftArtifact
+  | StageMoveArtifact
+  | TaskReviewArtifact
   | InvoiceDraftArtifact
   | RosterPreviewArtifact
   | RemoveShiftsArtifact

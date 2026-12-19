@@ -3,6 +3,8 @@
 import { z } from 'zod';
 
 import { saveInvoiceSchema } from '@/modules/invoices/schemas';
+import { moveStageSchema } from '@/modules/opportunities/schemas';
+import { createTaskSchema } from '@/modules/tasks/schemas';
 import { authedAction } from '@/server/action';
 
 import { runAssistant } from './agent';
@@ -80,6 +82,25 @@ export const approveRosterAction = authedAction(
 export const approveNoteAction = authedAction(
   { permission: 'activities.create', input: approveNoteSchema, revalidate: ['/contacts'] },
   (ctx, input) => approvals.approveNote(ctx, input),
+);
+
+/** MeroAI actions (ADR-115): the task or stage move the person checked in the card. */
+export const approveTaskDraftAction = authedAction(
+  {
+    permission: 'tasks.manage',
+    input: createTaskSchema,
+    revalidate: ['/my-day', '/tasks', '/dashboard', '/contacts', '/opportunities', '/pipeline'],
+  },
+  (ctx, input) => approvals.approveTaskDraft(ctx, input),
+);
+
+export const approveStageMoveAction = authedAction(
+  {
+    permission: 'opportunities.edit',
+    input: moveStageSchema,
+    revalidate: ['/opportunities', '/pipeline', '/contacts', '/dashboard', '/reports'],
+  },
+  (ctx, input) => approvals.approveStageMove(ctx, input),
 );
 
 /** Ask MeroAI on the roster page: a preview built with the chosen way of working (ADR-076). */

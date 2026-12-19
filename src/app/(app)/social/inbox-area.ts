@@ -21,7 +21,7 @@ export async function loadInboxArea(
   newEmailFrom: EmailInboxOption[];
   /** How many drafts they have (ADR-091); null when they cannot write emails. */
   drafts: number | null;
-  /** MeroAI may be offered in Email to this person (ADR-092). */
+  /** MeroAI may be offered on this area's threads to this person (ADR-092, ADR-115). */
   meroAI: boolean;
 }> {
   const { accounts } = await listAccounts(ctx);
@@ -53,7 +53,8 @@ export async function loadInboxArea(
     mailboxLabel: null,
     newEmailFrom: [],
     drafts: null,
-    meroAI: false,
+    // Summaries and questions only (ADR-115); writing replies with MeroAI stays in Email.
+    meroAI: meroAIEmailAvailable(ctx),
   };
 }
 

@@ -41,6 +41,57 @@ export async function listDepartments(ctx: TenantContext): Promise<DepartmentRow
 /** How many people are in each status, ignoring the status filter itself. */
 export type StaffCounts = Record<'active' | 'pending' | 'ended', number>;
 
+/**
+ * People on the staff list whose name, email or Employee ID matches what was typed: for the
+ * command bar. Current staff come before people who have left.
+ */
+export async function searchStaffOptions(
+  ctx: TenantContext,
+  input: { q: string; limit?: number },
+): Promise<{ value: string; label: string; status: string }[]> {
+  requirePermission(ctx, 'employees.manage');
+  const q = input.q.trim();
+  if (!q) return [];
+  const pattern = likePattern(q);
+  const rows = await withRls(ctx, (tx) =>
+    tx
+      .select({
+        id: employees.id,
+        firstName: employees.firstName,
+        lastName: employees.lastName,
+        preferredName: employees.preferredName,
+        status: employees.status,
+      })
+      .from(employees)
+      .where(
+        and(
+          eq(employees.tenantId, ctx.tenantId),
+          isNull(employees.deletedAt),
+          or(
+            ilike(employees.firstName, pattern),
+            ilike(employees.lastName, pattern),
+            ilike(employees.preferredName, pattern),
+            ilike(sql`${employees.firstName} || ' ' || ${employees.lastName}`, pattern),
+            ilike(employees.email, pattern),
+            /^\d{1,9}$/.test(q) ? eq(employees.employeeNumber, Number(q)) : undefined,
+          ),
+        ),
+      )
+      .orderBy(
+        sql`case when ${employees.status} = 'ended' then 1 else 0 end`,
+        asc(employees.firstName),
+        asc(employees.lastName),
+        asc(employees.id),
+      )
+      .limit(Math.min(input.limit ?? 20, 20)),
+  );
+  return rows.map((row) => ({
+    value: row.id,
+    label: `${row.preferredName || row.firstName} ${row.lastName}`.trim(),
+    status: row.status,
+  }));
+}
+
 export async function listStaff(
   ctx: TenantContext,
   filters: StaffFilters,

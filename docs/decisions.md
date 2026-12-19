@@ -4214,3 +4214,67 @@ record. More triggers and steps fit the same tables.
 under a real person's permissions and in the audit log; a rule only ever acts on what really
 happened. Processing can lag by up to 15 minutes when nobody is using the app, and by up to a day
 for quiet opportunities when nobody signs in.
+
+## ADR-115 — The command bar (⌘K), MeroAI tasks and stage moves, and task extraction in every inbox
+
+**Status.** Accepted (2026-12-18). Phase 2 of the owner's four-phase expansion. Builds on ADR-074
+(MeroAI: tools prepare, people approve), ADR-092 (MeroAI in Email) and ADR-107 (the launcher).
+
+**Context.** The owner asked for a fast keyboard command bar that searches contacts, organisations,
+opportunities, projects, tasks and staff with the database itself (no paid search engine), with
+quick actions; for MeroAI to carry out CRM changes from plain words ("create a task to call John
+tomorrow", "move the deal to Proposal", "summarise overdue tasks") behind a confirmation card; and
+for a "Summarise & extract tasks" button on Email and Social inbox threads that pre-fills tasks.
+Everything had to stay free, keep businesses apart and respect roles.
+
+**Decision.**
+1. *Search runs through each module's own queries.* `searchEverything` (`src/modules/search`) calls
+   `searchContactOptions`, `searchOrganizationOptions`, `searchOpportunityOptions`,
+   `searchProjectOptions`, `searchTaskOptions` and `searchStaffOptions` in parallel, at most five
+   hits each. Each keeps its permission, record scope (`scopeFilter`), soft-delete filter and RLS,
+   so a person finds exactly what the matching list would show them. A kind whose permission is
+   missing (or whose feature is off) is not searched. Staff need `employees.manage`. Matching is
+   `ILIKE` with `likePattern`; migration 0117 adds trigram GIN indexes on opportunity names, task
+   titles, project names and project task titles (contacts and organisations already had them).
+2. *What the bar shows.* Names only: never a contact's email or phone, since the bar may be open on
+   a shared screen. Links carry record ids only; a task without a record links to `/tasks`, never
+   its title in the address. The search action is `authedAction` with `readOnly: true`, a new
+   option that skips the automations after-step (ADR-114) for reads.
+3. *The bar itself.* A client dialog in the header (`CommandBar`), opened by its button or
+   Ctrl+K / ⌘K, with combobox/listbox roles and arrow keys. No `cmdk` dependency. Quick actions
+   are filtered by permission: New task (opens `TaskDraftForm` in the bar, or "New task: “…”" with
+   the typed words as its title), new contact, opportunity, organisation, invoice and purchase
+   order. "Go to" lists the sidebar's pages, filtered as the sidebar is. "Ask MeroAI" hands the
+   words to the MeroAI panel (a window event), where they run as if typed there.
+4. *Three new MeroAI tools.* `create_task` (`tasks.manage`): finds the opportunity, contact and
+   assignee by name through the scoped queries; a colleague only if the person may assign others
+   (`listTaskAssignees`). `move_opportunity_stage` (`opportunities.edit`): finds the opportunity and
+   the stage (exact, prefix, part, or the won/lost category; several matches are asked about, never
+   guessed), refuses one outside the person's edit scope with the same answer as "not found", and
+   offers the lost reasons for a lost stage. `review_tasks` (`tasks.view`): lists overdue, today's,
+   this week's or all open tasks, the person's own or (scope allowing) everyone's, with a summary
+   counted in code (counts, high priority, the oldest, undated, who holds most); no model call
+   writes the numbers.
+5. *Confirmation cards.* The first two return previews only. The card's button runs
+   `approveTaskDraftAction` / `approveStageMoveAction` (needing `tasks.manage` /
+   `opportunities.edit`), which call `createTask` / `moveStage`, so assignment rules, required
+   fields, document gates, stage approvals and the lost reason apply exactly as on the board, and
+   write an `ai_approve` audit row. The task card is an editable form; the stage card asks for the
+   lost reason and says when a manager's approval will be requested. Marking a reviewed task done is
+   each row's own click through `completeTaskAction`.
+6. *Summaries in every inbox.* `summariseThreadWithMeroAI` and `askThreadWithMeroAI` now read chat
+   and social conversations too (`threadForModel` with `anyChannel`), with the same rules: messages
+   inside `dataBlock` fences, no private notes, no email addresses, `ai_assist` audit rows with ids
+   and counts (`surface: 'inbox'` for chats). Drafting replies with MeroAI stays email-only. The
+   Social inbox's conversation page gains the MeroAI panel with "Summarise & extract tasks".
+   Follow-ups now carry a type and priority (a made-up value falls back to the default), and each
+   opens a pre-filled `TaskDraftForm` (title, due date, type, priority, assignee) instead of being
+   created in one click.
+
+**Not done.** Deleting through MeroAI (the spec's "write/delete" is covered by confirmation for
+every write; no delete tool was added), searching inside notes, emails or documents, and
+Postgres full-text ranking (`tsvector`) across kinds; trigram `ILIKE` is enough at this size.
+
+**Consequences.** Search costs nothing beyond the database and cannot reach past a person's scope.
+MeroAI can now change tasks and stages, but only by the person's own click on a card, through the
+same services as the screens. Chat threads get the same summaries as email.

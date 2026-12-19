@@ -116,7 +116,7 @@ export async function countOrganizationsByType(
  */
 export async function searchOrganizationOptions(
   ctx: TenantContext,
-  input: { q?: string; ids?: string[] },
+  input: { q?: string; ids?: string[]; limit?: number },
 ): Promise<{ value: string; label: string; hint: string | null }[]> {
   requirePermission(ctx, 'organizations.view');
   const q = input.q?.trim() ?? '';
@@ -134,7 +134,7 @@ export async function searchOrganizationOptions(
         ),
       )
       .orderBy(asc(organizations.name), asc(organizations.id))
-      .limit(20),
+      .limit(Math.min(input.limit ?? 20, 20)),
   );
   return rows.map((row) => ({ value: row.id, label: row.name, hint: row.city }));
 }

@@ -1,8 +1,9 @@
 import 'server-only';
 
-import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 
 import { projects, projectTasks, taskTimeLogs, users } from '@/db/schema';
+import { likePattern } from '@/lib/cursor';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
 
@@ -231,4 +232,78 @@ export async function getRunningTimer(ctx: TenantContext) {
       .limit(1),
   );
   return row ?? null;
+}
+
+/**
+ * Projects, and tasks inside projects, whose name or title matches what was typed: for the
+ * command bar. Unfinished ones come first.
+ */
+export async function searchProjectOptions(
+  ctx: TenantContext,
+  input: { q: string; limit?: number },
+): Promise<{
+  projects: { value: string; label: string; status: ProjectRow['status'] }[];
+  tasks: { value: string; label: string; projectId: string; projectName: string }[];
+}> {
+  requirePermission(ctx, 'projects.view');
+  const q = input.q.trim();
+  if (!q) return { projects: [], tasks: [] };
+  const limit = Math.min(input.limit ?? 20, 20);
+  return withRls(ctx, async (tx) => {
+    const found = await tx
+      .select({ id: projects.id, name: projects.name, status: projects.status })
+      .from(projects)
+      .where(
+        and(
+          eq(projects.tenantId, ctx.tenantId),
+          isNull(projects.deletedAt),
+          ilike(projects.name, likePattern(q)),
+        ),
+      )
+      .orderBy(
+        sql`case when ${projects.status} = 'completed' then 1 else 0 end`,
+        asc(projects.name),
+        asc(projects.id),
+      )
+      .limit(limit);
+    const taskRows = await tx
+      .select({
+        id: projectTasks.id,
+        title: projectTasks.title,
+        projectId: projectTasks.projectId,
+        projectName: projects.name,
+      })
+      .from(projectTasks)
+      .innerJoin(
+        projects,
+        and(eq(projects.tenantId, projectTasks.tenantId), eq(projects.id, projectTasks.projectId)),
+      )
+      .where(
+        and(
+          eq(projectTasks.tenantId, ctx.tenantId),
+          isNull(projectTasks.deletedAt),
+          isNull(projects.deletedAt),
+          ilike(projectTasks.title, likePattern(q)),
+        ),
+      )
+      .orderBy(
+        sql`case when ${projectTasks.status} = 'done' then 1 else 0 end`,
+        desc(projectTasks.updatedAt),
+        asc(projectTasks.id),
+      )
+      .limit(limit);
+    return {
+      projects: found.map((row) => ({
+        value: row.id,
+        label: row.name,
+        status: row.status as ProjectRow['status'],
+      })),
+      tasks: taskRows.map((row) => ({
+        value: row.id,
+        label: row.title,
+        projectId: row.projectId,
+        projectName: row.projectName,
+      })),
+    };
+  });
 }

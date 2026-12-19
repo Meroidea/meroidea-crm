@@ -6,7 +6,9 @@ import { contacts, opportunities, tasks, users } from '@/db/schema';
 import { likePattern } from '@/lib/cursor';
 import { startOfZonedDay } from '@/lib/dates';
 import { scopeFilter } from '@/lib/permissions/scope';
-import { requirePermission, type TenantContext } from '@/server/context';
+import { assignableOwners } from '@/modules/contacts/owners';
+import { listActiveMembers } from '@/modules/members/queries';
+import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
 
 import type { TaskListFilters } from './schemas';
@@ -173,4 +175,34 @@ export async function listTasksFor(
       : undefined;
   if (!match) return [];
   return select(ctx, [match, eq(tasks.status, 'open')], [sql`${tasks.dueAt} asc nulls last`], 50);
+}
+
+/**
+ * Open follow-up tasks whose title matches what was typed, within the viewer's task scope: for
+ * the command bar. Soonest due first.
+ */
+export async function searchTaskOptions(
+  ctx: TenantContext,
+  input: { q: string; limit?: number },
+): Promise<TaskRow[]> {
+  requirePermission(ctx, 'tasks.view');
+  const q = input.q.trim();
+  if (!q) return [];
+  return select(
+    ctx,
+    [eq(tasks.status, 'open'), ilike(tasks.title, likePattern(q))],
+    [sql`${tasks.dueAt} asc nulls last`, desc(tasks.priority)],
+    Math.min(input.limit ?? 20, 20),
+  );
+}
+
+/**
+ * Who this person may give a task to, for a task form; empty when they may only create tasks
+ * for themselves (no `tasks.assign_others`). The tasks service checks again on save.
+ */
+export async function listTaskAssignees(
+  ctx: TenantContext,
+): Promise<{ value: string; label: string }[]> {
+  if (!hasPermission(ctx, 'tasks.manage') || !hasPermission(ctx, 'tasks.assign_others')) return [];
+  return assignableOwners(ctx, await listActiveMembers(ctx), 'tasks.manage');
 }
