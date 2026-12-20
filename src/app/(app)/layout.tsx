@@ -79,6 +79,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
                 labels={ctx.tenant.labels}
                 permissions={[...ctx.grants.keys()]}
                 features={ctx.tenant.features}
+                isAdmin={ctx.roleKey === 'owner'}
                 currentUserId={ctx.userId}
                 meroAI={showAssistant}
               />

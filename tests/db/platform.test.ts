@@ -594,7 +594,7 @@ describe('switching features on for a business already running', () => {
     expect(await listUnreadFeatureNotices(owner)).toEqual([
       expect.objectContaining({
         title: 'Now switched on: Timesheets, Payroll',
-        url: '/settings?tab=roles',
+        url: '/settings/roles',
       }),
     ]);
     expect(await listUnreadFeatureNotices(staff)).toEqual([]);

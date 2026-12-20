@@ -6,9 +6,11 @@ import { getTimeline } from '@/modules/activities/queries';
 import { exportAuditLog } from '@/modules/audit/export';
 import { getAuditFacets, listAuditEntries } from '@/modules/audit/queries';
 import { anonymizeContact, mergeContacts } from '@/modules/contacts/privacy';
+import { roleSchema } from '@/modules/crm-config/schemas';
+import { saveRole } from '@/modules/crm-config/service';
 import { createContactSchema, updateContactSchema } from '@/modules/contacts/schemas';
 import { createContact, updateContact } from '@/modules/contacts/service';
-import type { TenantContext } from '@/server/context';
+import { loadTenantContext, type TenantContext } from '@/server/context';
 import { adminDb } from '@/server/db/admin';
 import { withRls } from '@/server/db/with-rls';
 
@@ -21,7 +23,7 @@ import {
 } from '../support/workspaces';
 
 // The audit log viewer (milestone 14, ADR-063): only audit.view reads the log, in the
-// application and in the database.
+// application and in the database. Only the Admin role may hold audit.view (ADR-119).
 
 const stamp = Date.now();
 const mail = (name: string) => `${name}-${stamp}@example.com`;
@@ -34,7 +36,7 @@ let admin: TenantContext;
 let staff: TenantContext;
 let colleague: TenantContext;
 let privacyOfficer: TenantContext;
-let auditor: TenantContext;
+let manager: TenantContext;
 let outsider: TenantContext;
 let leaverId: string;
 const probeRecord = crypto.randomUUID();
@@ -121,16 +123,14 @@ beforeAll(async () => {
     ['contacts.view', 'all'],
     ['contacts.anonymize', null],
   ]);
-  // Someone who reads the log and nothing else: not users.manage, so former members' profiles
-  // are hidden from them by the `users` policies.
-  const auditorId = await addCustomMember('auditor', 'Ari Auditor', [['audit.view', null]]);
-  users.push(staffId, colleagueId, leaverId, officerId, auditorId);
+  const managerId = await addMember(tenantId, mail('audit-manager'), 'Max Manager', 'manager');
+  users.push(staffId, colleagueId, leaverId, officerId, managerId);
 
   admin = await contextFor(one.ownerId, tenantId);
   staff = await contextFor(staffId, tenantId);
   colleague = await contextFor(colleagueId, tenantId);
   privacyOfficer = await contextFor(officerId, tenantId);
-  auditor = await contextFor(auditorId, tenantId);
+  manager = await contextFor(managerId, tenantId);
   outsider = await contextFor(two.ownerId, otherTenant);
 
   await writeEntry({
@@ -195,15 +195,10 @@ describe('reading the audit log', () => {
     expect(fourth.entries.map((entry) => entry.action)).toEqual(['create']);
   });
 
-  it('names people who have since left, to an auditor who cannot see their profile', async () => {
-    const profiles = (await withRls(auditor, (tx) =>
-      tx.execute(sql`select id from users where id = ${leaverId}`),
-    )) as unknown as unknown[];
-    expect(profiles).toHaveLength(0);
-
-    const deletes = await listAuditEntries(auditor, { type: 'probe', action: 'delete' });
+  it('names people who have since left', async () => {
+    const deletes = await listAuditEntries(admin, { type: 'probe', action: 'delete' });
     expect(deletes.entries[0]?.actorName).toBe('Lee Leaver');
-    const facets = await getAuditFacets(auditor);
+    const facets = await getAuditFacets(admin);
     expect(facets.people.map((person) => person.name)).toContain('Lee Leaver');
     expect(facets.types).toContain('probe');
   });
@@ -267,6 +262,50 @@ describe('reading the audit log', () => {
       actor_user_id: admin.userId,
       context: { rows: 3, filters: { type: 'probe' } },
     });
+  });
+});
+
+describe('only the Admin reads the log (ADR-119)', () => {
+  it('refuses a manager, and the database shows them nothing either', async () => {
+    expect(manager.grants.has('audit.view')).toBe(false);
+    await expectCode(() => listAuditEntries(manager, {}), 'FORBIDDEN');
+    await expectCode(() => exportAuditLog(manager, {}), 'FORBIDDEN');
+    expect(await visibleEntries(manager, tenantId)).toBe(0);
+  });
+
+  it('will not save a role that sees the log', async () => {
+    const input = roleSchema.parse({ name: 'Log reader', grants: { 'audit.view': 'true' } });
+    await expectCode(() => saveRole(admin, input), 'FORBIDDEN');
+    const named = (await adminDb().execute(sql`
+      select 1 from roles where tenant_id = ${tenantId} and name = 'Log reader'`)) as unknown as unknown[];
+    expect(named).toHaveLength(0);
+  });
+
+  it('refuses the grant in the database, whoever writes it', async () => {
+    await expect(
+      adminDb().execute(sql`
+        insert into role_permissions (tenant_id, role_id, permission)
+        select ${tenantId}, id, 'audit.view' from roles
+        where tenant_id = ${tenantId} and key = 'manager'`),
+    ).rejects.toThrow();
+  });
+
+  it('keeps the Admin role’s key, so no other role can pass for it', async () => {
+    await expect(
+      adminDb().execute(sql`
+        update roles set key = 'admin-2' where tenant_id = ${tenantId} and key = 'owner'`),
+    ).rejects.toThrow();
+    await expect(
+      adminDb().execute(sql`
+        update roles set key = 'owner' where tenant_id = ${tenantId} and key = 'manager'`),
+    ).rejects.toThrow();
+  });
+
+  it('still lets the Admin read it, and a loaded context keeps it only for them', async () => {
+    expect(admin.grants.has('audit.view')).toBe(true);
+    const reloaded = await loadTenantContext(admin.claims, tenantId);
+    expect(reloaded?.grants.has('audit.view')).toBe(true);
+    expect(await visibleEntries(admin, tenantId)).toBeGreaterThan(0);
   });
 });
 

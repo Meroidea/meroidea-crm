@@ -1,6 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 
 import { PageHeader } from '@/components/data/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,19 +17,17 @@ import {
   listWebhookEndpoints,
   listWebhookKeys,
 } from '@/modules/webhooks/queries';
-import {
-  hasFeature,
-  hasPermission,
-  requirePermission,
-  requireTenantContext,
-} from '@/server/context';
+import { requireSettingsSection } from '@/modules/settings/section-access';
+import { settingsSection } from '@/modules/settings/sections';
+import { hasFeature, requireTenantContext } from '@/server/context';
 
-export const metadata: Metadata = { title: 'Webhooks' };
+const SECTION = settingsSection('webhooks');
+export const metadata: Metadata = { title: SECTION.title };
 
 /** Settings → Webhooks (ADR-117): keys other systems send with, and addresses we send to. */
 export default async function WebhooksPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'webhooks.manage');
+  requireSettingsSection(ctx, SECTION.key);
   const [keys, endpoints, deliveries, receipts, posting] = await Promise.all([
     listWebhookKeys(ctx),
     listWebhookEndpoints(ctx),
@@ -52,17 +48,9 @@ export default async function WebhooksPage() {
   const when = (date: Date | null) => (date ? formatDateTime(ctx, date) : null);
 
   return (
-    <div className="flex w-full max-w-4xl flex-col gap-5">
-      {hasPermission(ctx, 'settings.manage') && (
-        <Link
-          href="/settings"
-          className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft aria-hidden className="size-4" /> Settings
-        </Link>
-      )}
+    <>
       <PageHeader
-        title="Webhooks"
+        title={SECTION.title}
         description="Connect your point of sale, accounting and other systems: they can send to Meroidea, and Meroidea can tell them when things happen."
       />
       <Card>
@@ -151,6 +139,6 @@ export default async function WebhooksPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </>
   );
 }

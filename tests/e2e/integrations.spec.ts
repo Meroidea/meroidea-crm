@@ -79,12 +79,12 @@ test('a person gets a calendar link and finds the duplicates and mailbox screens
   ).toBeVisible();
   await expectNoSidewaysScroll(page, 'Find and merge duplicates');
 
-  await page.goto('/social/accounts?area=email');
+  await page.goto('/settings/channels?area=email');
   await page.waitForLoadState('networkidle');
   await expect(page.getByText('Your own mailbox')).toBeVisible();
   await expect(page.getByLabel('Incoming server (IMAP)')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Connect mailbox' })).toBeVisible();
-  await expectNoSidewaysScroll(page, 'Email inbox address');
+  await expectNoSidewaysScroll(page, 'Connected accounts › Email inbox');
   // A server on a private network is refused before anything is tried.
   await page.getByLabel('Email address').fill(`desk-${stamp}@example.com`);
   await page.getByLabel('Incoming server (IMAP)').fill('10.0.0.5');

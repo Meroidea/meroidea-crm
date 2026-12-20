@@ -1,6 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 
 import { PageHeader } from '@/components/data/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,11 +9,11 @@ import {
   listAutomations,
   listRecentRuns,
 } from '@/modules/automations/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { requirePermission, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Automations' };
 
-/** Settings → Automations (ADR-114): its own page, so a manager can run it without the rest. */
+/** Automations (ADR-114): a main module of its own, outside Settings (ADR-119). */
 export default async function AutomationsPage() {
   const ctx = await requireTenantContext();
   requirePermission(ctx, 'automations.manage');
@@ -30,15 +28,7 @@ export default async function AutomationsPage() {
   };
 
   return (
-    <div className="flex w-full max-w-4xl flex-col gap-5">
-      {hasPermission(ctx, 'settings.manage') && (
-        <Link
-          href="/settings"
-          className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft aria-hidden className="size-4" /> Settings
-        </Link>
-      )}
+    <div className="flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Automations"
         description="When something happens, Meroidea does the follow-up for you: tasks, projects, notices and draft orders."

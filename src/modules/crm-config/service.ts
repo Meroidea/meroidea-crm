@@ -26,7 +26,12 @@ import {
 } from '@/db/schema';
 import { diffChanges } from '@/lib/audit-diff';
 import { AppError } from '@/lib/errors';
-import { isScoped, PERMISSION_KEYS, type PermissionKey } from '@/lib/permissions/catalog';
+import {
+  isAdminOnly,
+  isScoped,
+  PERMISSION_KEYS,
+  type PermissionKey,
+} from '@/lib/permissions/catalog';
 import { DEFAULT_ITEM_PIPELINE, DEFAULT_PIPELINE } from '@/lib/tenant/defaults';
 import { choicesOf, keyFromLabel, reconcileChoices } from '@/modules/custom-fields/validation';
 import { formFieldsSchema, type FormField } from '@/modules/leads/form-fields';
@@ -1176,6 +1181,10 @@ export async function saveRole(ctx: TenantContext, input: RoleInput): Promise<Re
     if (isScoped(key)) return scope === 'true' ? [] : [{ permission: key, scope }];
     return [{ permission: key, scope: null }];
   });
+  // Only the Admin role reads the audit log (ADR-119); the Admin role itself is never edited here.
+  if (grants.some((grant) => isAdminOnly(grant.permission))) {
+    throw new AppError('FORBIDDEN', 'Only the Admin role can see the audit log.');
+  }
   // Someone who manages roles but isn't Admin hands out only what they hold themselves, at no
   // wider scope; otherwise roles.manage would let them grant their own role anything.
   if (ctx.roleKey !== 'owner') {

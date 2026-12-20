@@ -10,7 +10,8 @@ import { getWebForm } from '@/modules/crm-config/queries';
 import { getCustomFields } from '@/modules/custom-fields/queries';
 import { getLeadConfig } from '@/modules/leads/config';
 import { allowedLeadTypes } from '@/modules/leads/settings';
-import { hasFeature, requirePermission, requireTenantContext } from '@/server/context';
+import { requireSettingsSection } from '@/modules/settings/section-access';
+import { requireTenantContext } from '@/server/context';
 import { serverEnv } from '@/server/env';
 
 export const metadata: Metadata = { title: 'Website form' };
@@ -18,8 +19,7 @@ export const metadata: Metadata = { title: 'Website form' };
 /** Settings → Website forms → one form, built by the business's admin (docs/leads.md §3.1). */
 export default async function WebFormBuilderPage({ params }: PageProps<'/settings/forms/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'settings.manage');
-  if (!hasFeature(ctx, 'leads')) notFound();
+  requireSettingsSection(ctx, 'forms');
   const { id } = await params;
   const isNew = id === 'new';
   if (!isNew && !z.uuid().safeParse(id).success) notFound();
@@ -34,7 +34,7 @@ export default async function WebFormBuilderPage({ params }: PageProps<'/setting
   return (
     <div className="flex w-full max-w-6xl flex-col gap-5">
       <Link
-        href="/settings?tab=forms"
+        href="/settings/forms"
         className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft aria-hidden className="size-4" /> Website forms

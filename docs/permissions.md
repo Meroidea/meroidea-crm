@@ -161,11 +161,11 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | `rosters.manage` | | Create, edit, publish and delete rosters and shifts, including unpublished ones; manage teams, pay loadings, break rules and public holidays; email staff their roster. Enforced again by RLS on every roster table. Shift cost is shown only to someone who also holds `employees.manage`, because it is worked out from contract pay rates |
 | `reports.view` | ✓ | Dashboards and reports, limited to scope |
 | `reports.export` | | Download report tables as CSV (audited) |
-| `automations.manage` | | Automations (ADR-114): create, change, switch on or off and delete rules, and read their log. A rule runs as whoever last saved or switched it on, with their permissions at run time |
+| `automations.manage` | | Automations, a main module at `/automations` (ADR-114, ADR-119): create, change, switch on or off and delete rules, and read their log. A rule runs as whoever last saved or switched it on, with their permissions at run time |
 | `settings.manage` | | Pipelines, stages, sources, lost reasons, document types, custom fields, labels, branding, and the business's trading hours (ADR-076; everyone in the business can read them) |
 | `users.manage` | | Invite, deactivate, change role/team |
 | `roles.manage` | | Edit roles and their permissions |
-| `audit.view` | | Audit log viewer and export (`/audit`). Enforced again by RLS on `audit_logs`, and it shows every value the log recorded whatever else the person may see, so give it only to someone trusted with all records (ADR-063) |
+| `audit.view` | | Audit log viewer and export (Settings › Audit log, `/settings/audit-log`). Enforced again by RLS on `audit_logs`, and it shows every value the log recorded whatever else the person may see. **Admin role only** (ADR-119): never offered in the roles editor, refused by `saveRole`, dropped from any other role's context, and refused in the database (`role_permissions_admin_only`) |
 
 ## Default role matrix (seed)
 
@@ -302,3 +302,32 @@ permission. Manager and Staff hold none: managers do not see pay, and the books 
 - Duplicate check tells Consultant A "exists, owned by B" without returning B's record fields.
 - User in tenant A cannot read any tenant B row (see `database.md` §11).
 - Deactivated membership → UNAUTHENTICATED/FORBIDDEN on every action.
+
+## Who sees what in Settings (ADR-119)
+
+Settings is open to everyone. Each page in `SETTINGS_SECTIONS` (`src/modules/settings/sections.ts`)
+names the permission, feature and (for the audit log) Admin-only rule that opens it; the overview,
+the side menu, the command bar and the page guard all use that one list.
+
+| Page | Needs |
+|---|---|
+| Profile and password | everyone |
+| Email signature | `social.reply` + Email |
+| Business details, Logo and colour, Opening hours | `settings.manage` |
+| Team members | `users.manage` |
+| Roles and permissions | `roles.manage` |
+| Leads and sources | `settings.manage` + Contacts ("Sources" without Leads) |
+| Pipelines and stages (with Lost reasons) | `settings.manage` + Opportunities |
+| Document checklists | `settings.manage` + Checklists |
+| Fields and names, Email templates and sequences | `settings.manage` + Contacts |
+| Website forms | `settings.manage` + Leads |
+| Connected accounts | `social.manage` + Social media, Live chat or Email |
+| WhatsApp templates | `social.manage` + Social media |
+| Helpdesk response times | `tickets.manage` + Helpdesk |
+| Bookkeeping | `books.view` + Books (changes need `books.manage`) |
+| Webhooks | `webhooks.manage` + Webhooks |
+| Audit log | the Admin role only (`audit.view`) |
+
+With the default roles: Staff see Profile and password; Managers add Helpdesk response times;
+the Admin sees every page whose feature is on.
+

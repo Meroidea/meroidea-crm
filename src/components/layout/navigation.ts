@@ -1,7 +1,6 @@
 import {
   BookOpen,
   HandCoins,
-  Webhook,
   LifeBuoy,
   Star,
   FolderKanban,
@@ -41,7 +40,6 @@ import {
   Smartphone,
   FileSignature,
   Receipt,
-  ScrollText,
   Zap,
   Send,
   ReceiptText,
@@ -450,43 +448,33 @@ export const NAVIGATION: NavGroup[] = [
     ],
   },
   {
-    title: 'Admin',
-    icon: Settings,
+    // A main module of its own (ADR-119): what runs by itself is work, not a setting.
+    title: 'Automations',
+    icon: Zap,
     pinned: true,
     items: [
       {
-        href: '/settings',
-        icon: Settings,
-        label: { title: 'Settings' },
-        permission: 'settings.manage',
-        available: true,
-      },
-      {
-        href: '/settings/automations',
+        href: '/automations',
         icon: Zap,
         label: { title: 'Automations' },
         permission: 'automations.manage',
         feature: 'automations',
         available: true,
       },
-      {
-        href: '/settings/webhooks',
-        icon: Webhook,
-        label: { title: 'Webhooks' },
-        permission: 'webhooks.manage',
-        feature: 'webhooks',
-        available: true,
-      },
-      {
-        href: '/audit',
-        icon: ScrollText,
-        label: { title: 'Audit log' },
-        permission: 'audit.view',
-        available: true,
-      },
     ],
   },
 ];
+
+/**
+ * Settings is open to everyone (ADR-119): each person sees there only what their role lets them
+ * change, starting with their own profile. It sits apart from the modules, at the sidebar's foot.
+ */
+export const SETTINGS_NAV_ITEM: NavItem = {
+  href: '/settings',
+  icon: Settings,
+  label: { title: 'Settings' },
+  available: true,
+};
 
 export function navItemTitle(item: NavItem, labels: Labels): string {
   return 'labelKey' in item.label ? labels[item.label.labelKey].plural : item.label.title;

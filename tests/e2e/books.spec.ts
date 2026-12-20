@@ -78,7 +78,7 @@ test('an admin sets up the books, records money in, and sees it in the reports',
     '/books/reports/profit-and-loss',
     '/books/reports/balance-sheet',
     '/books/reports/trial-balance',
-    '/books/settings',
+    '/settings/books',
   ]) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');

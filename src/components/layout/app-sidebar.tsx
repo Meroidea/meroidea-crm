@@ -9,6 +9,7 @@ import { useState } from 'react';
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarHeader,
   SidebarMenu,
@@ -23,7 +24,13 @@ import {
 import { BrandMark } from '@/components/brand/brand-mark';
 import type { Labels } from '@/lib/tenant/labels';
 
-import { NAVIGATION, navFeatureOn, navItemTitle, type NavItem } from './navigation';
+import {
+  NAVIGATION,
+  SETTINGS_NAV_ITEM,
+  navFeatureOn,
+  navItemTitle,
+  type NavItem,
+} from './navigation';
 
 type AppSidebarProps = {
   labels: Labels;
@@ -57,8 +64,7 @@ export function AppSidebar({
   // The most specific item holding the page: /social/templates is the templates page, not the
   // inbox, though both addresses start with /social.
   const currentHref =
-    groups
-      .flatMap((group) => group.items)
+    [...groups.flatMap((group) => group.items), SETTINGS_NAV_ITEM]
       .filter((item) => matches(pathname, item))
       .sort((a, b) => b.href.length - a.href.length)[0]?.href ?? null;
   const isCurrent = (item: NavItem) => item.href === currentHref;
@@ -172,6 +178,9 @@ export function AppSidebar({
           </SidebarGroup>
         </nav>
       </SidebarContent>
+      <SidebarFooter>
+        <SidebarMenu>{link(SETTINGS_NAV_ITEM)}</SidebarMenu>
+      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

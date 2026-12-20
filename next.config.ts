@@ -15,6 +15,21 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '5mb',
     },
   },
+  // Pages that moved into Settings, or out of it (ADR-119): old bookmarks, emails and links keep
+  // working, query strings included. Temporary, so a later move is never stuck in a browser cache.
+  async redirects() {
+    const moved: [source: string, destination: string][] = [
+      ['/profile', '/settings/profile'],
+      ['/email/signature', '/settings/signature'],
+      ['/social/accounts', '/settings/channels'],
+      ['/social/templates', '/settings/whatsapp-templates'],
+      ['/helpdesk/settings', '/settings/helpdesk'],
+      ['/books/settings', '/settings/books'],
+      ['/audit', '/settings/audit-log'],
+      ['/settings/automations', '/automations'],
+    ];
+    return moved.map(([source, destination]) => ({ source, destination, permanent: false }));
+  },
   async headers() {
     return [
       {

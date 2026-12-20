@@ -97,9 +97,9 @@ export async function onboardBusiness(
   return { company, adminEmail, agreementLink };
 }
 
-/** The admin adds someone from Settings → Team and gets the password link to pass on. */
+/** The admin adds someone from Settings → Team members and gets the password link to pass on. */
 export async function addPerson(page: Page, name: string, email: string, role: string) {
-  await page.goto('/settings?tab=team');
+  await page.goto('/settings/team');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: 'Add a person' }).click();
   await page.getByLabel('Full name').fill(name);

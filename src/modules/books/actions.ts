@@ -34,7 +34,7 @@ import * as tpar from './tpar-service';
 import * as fbt from './fbt-service';
 import { z } from 'zod';
 
-const PATHS = ['/books'];
+const PATHS = ['/books', '/settings/books'];
 
 export const setupBooksAction = authedAction(
   { permission: 'books.manage', input: setupBooksSchema, revalidate: PATHS },

@@ -500,7 +500,7 @@ export default async function DashboardPage() {
               {[
                 [counts.contacts, labels.contact.plural, '/contacts'],
                 [counts.opportunities, labels.opportunity.plural, '/opportunities'],
-                [counts.members, 'People', '/settings?tab=team'],
+                [counts.members, 'People', '/settings/team'],
               ].map(([value, label, href]) => (
                 <Link
                   key={String(label)}

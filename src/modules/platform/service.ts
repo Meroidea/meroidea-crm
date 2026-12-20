@@ -484,7 +484,7 @@ export async function publishAgreement(
   return published;
 }
 
-const ROLE_ACCESS_URL = '/settings?tab=roles';
+const ROLE_ACCESS_URL = '/settings/roles';
 
 /** The switched-on features' names, joined with commas only, as the notice and email show them. */
 function featureWords(labels: string[]) {

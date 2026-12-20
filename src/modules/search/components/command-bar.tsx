@@ -25,7 +25,13 @@ import {
   type KeyboardEvent,
 } from 'react';
 
-import { NAVIGATION, navFeatureOn, navItemTitle } from '@/components/layout/navigation';
+import {
+  NAVIGATION,
+  SETTINGS_NAV_ITEM,
+  navFeatureOn,
+  navItemTitle,
+} from '@/components/layout/navigation';
+import { settingsSectionsFor } from '@/modules/settings/sections';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { PermissionKey } from '@/lib/permissions/catalog';
@@ -59,6 +65,8 @@ type Item = {
   section: string;
   label: string;
   hint?: string | null;
+  /** More words it is found by, never shown. */
+  keywords?: string;
   icon: LucideIcon;
   run: () => void;
 };
@@ -86,12 +94,15 @@ export function CommandBar({
   labels,
   permissions,
   features,
+  isAdmin,
   currentUserId,
   meroAI,
 }: {
   labels: Labels;
   permissions: string[];
   features: string[];
+  /** The business's Admin: the only one offered the audit log (ADR-119). */
+  isAdmin: boolean;
   currentUserId: string;
   /** MeroAI's panel is on the page, so a question can be handed to it. */
   meroAI: boolean;
@@ -232,6 +243,26 @@ export function CommandBar({
         run: () => go(item.href),
       })),
   );
+  // Settings itself, for everyone, then each settings page this person may open, found by its
+  // name or what it is for (ADR-119).
+  const settingsPages: Item[] = [
+    {
+      id: `page:${SETTINGS_NAV_ITEM.href}`,
+      section: 'Go to',
+      label: navItemTitle(SETTINGS_NAV_ITEM, labels),
+      icon: SETTINGS_NAV_ITEM.icon,
+      run: () => go(SETTINGS_NAV_ITEM.href),
+    },
+    ...settingsSectionsFor({ permissions: granted, features, isAdmin }).map((section) => ({
+      id: `settings:${section.key}`,
+      section: 'Go to',
+      label: section.title,
+      hint: 'Settings',
+      keywords: `${section.description} ${section.keywords ?? ''}`,
+      icon: section.icon,
+      run: () => go(section.href),
+    })),
+  ];
 
   const askMeroAI: Item | null =
     meroAI && trimmed
@@ -282,8 +313,10 @@ export function CommandBar({
     ? [
         ...quickActions.filter((item) => matchesWords(item.label, trimmed)),
         ...records,
-        ...pages
-          .filter((item) => matchesWords(`${item.label} ${item.hint ?? ''}`, trimmed))
+        ...[...pages, ...settingsPages]
+          .filter((item) =>
+            matchesWords(`${item.label} ${item.hint ?? ''} ${item.keywords ?? ''}`, trimmed),
+          )
           .slice(0, 6),
         ...(titledTask ? [titledTask] : []),
         ...(askMeroAI ? [askMeroAI] : []),

@@ -32,7 +32,7 @@ describe('the module catalogue (ADR-118)', () => {
   });
 
   it('gives every sidebar item outside the permanent ones a sub-module of its own module', () => {
-    const permanent = new Set(['/dashboard', '/my-day', '/kiosk', '/settings', '/audit']);
+    const permanent = new Set(['/dashboard', '/my-day', '/kiosk']);
     const moduleOf = new Map(FEATURES.map((feature) => [feature.key, feature.module]));
     const moduleByTitle: Record<string, string> = {
       Sales: 'sales',
@@ -43,7 +43,7 @@ describe('the module catalogue (ADR-118)', () => {
       Stock: 'stock',
       Finance: 'finance',
       Insight: 'insight',
-      Admin: 'tools',
+      Automations: 'tools',
     };
     for (const group of NAVIGATION) {
       for (const item of group.items) {

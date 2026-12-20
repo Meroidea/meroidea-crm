@@ -132,7 +132,7 @@ export function EmailList({
           action={
             !hasAccounts && canManage ? (
               <Button asChild>
-                <Link href="/social/accounts?area=email">Set up email</Link>
+                <Link href="/settings/channels?area=email">Set up email</Link>
               </Button>
             ) : undefined
           }

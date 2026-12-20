@@ -21,16 +21,20 @@ import {
 } from '@/modules/audit/format';
 import { getAuditFacets, listAuditEntries } from '@/modules/audit/queries';
 import { AUDIT_ACTIONS, auditFiltersSchema } from '@/modules/audit/schemas';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requireSettingsSection } from '@/modules/settings/section-access';
+import { settingsSection } from '@/modules/settings/sections';
+import { requireTenantContext } from '@/server/context';
 
-export const metadata: Metadata = { title: 'Audit log' };
+const SECTION = settingsSection('audit-log');
+export const metadata: Metadata = { title: SECTION.title };
 
 const linkClass =
   'inline-flex items-center gap-1 rounded-sm text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
-export default async function AuditPage({ searchParams }: PageProps<'/audit'>) {
+export default async function AuditPage({ searchParams }: PageProps<'/settings/audit-log'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'audit.view');
+  // The business's Admin only (ADR-119), in the database as well (`audit_read`).
+  requireSettingsSection(ctx, SECTION.key);
   const filters = auditFiltersSchema.parse(await searchParams);
   const [{ entries, nextCursor }, facets] = await Promise.all([
     listAuditEntries(ctx, filters),
@@ -52,9 +56,9 @@ export default async function AuditPage({ searchParams }: PageProps<'/audit'>) {
     .sort((a, b) => a.label.localeCompare(b.label));
 
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-5">
+    <>
       <PageHeader
-        title="Audit log"
+        title={SECTION.title}
         description="Who changed what in this workspace, and when. Entries cannot be edited or removed."
         actions={<ExportAuditButton filters={current} />}
       />
@@ -71,7 +75,10 @@ export default async function AuditPage({ searchParams }: PageProps<'/audit'>) {
           <History aria-hidden className="size-4 text-muted-foreground" />
           Showing the history of one{' '}
           {filters.type ? entityLabel(filters.type, labels).toLowerCase() : 'record'}.
-          <Link href={withParams('/audit', current, { record: undefined })} className={linkClass}>
+          <Link
+            href={withParams(SECTION.href, current, { record: undefined })}
+            className={linkClass}
+          >
             <X aria-hidden className="size-3.5" /> Show all
           </Link>
         </p>
@@ -91,7 +98,7 @@ export default async function AuditPage({ searchParams }: PageProps<'/audit'>) {
             />
           </CardContent>
         ) : (
-          <ul className="divide-y">
+          <ul aria-label="Audit entries" className="divide-y">
             {entries.map((entry) => {
               const changes = changeLines(entry.changes);
               const details = detailLines(entry.context);
@@ -137,7 +144,7 @@ export default async function AuditPage({ searchParams }: PageProps<'/audit'>) {
                     {entry.entityId && !filters.record && (
                       <Link
                         href={withParams(
-                          '/audit',
+                          SECTION.href,
                           {},
                           {
                             record: entry.entityId,
@@ -183,12 +190,12 @@ export default async function AuditPage({ searchParams }: PageProps<'/audit'>) {
           </ul>
         )}
         <ListPagination
-          pathname="/audit"
+          pathname={SECTION.href}
           filters={{ ...current, cursor: filters.cursor }}
           nextCursor={nextCursor}
           shown={entries.length}
         />
       </Card>
-    </div>
+    </>
   );
 }

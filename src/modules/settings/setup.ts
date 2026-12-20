@@ -36,14 +36,14 @@ export async function getSetupChecklist(ctx: TenantContext): Promise<SetupStep[]
       key: 'brand',
       label: 'Add your logo and colour',
       detail: 'Your team sees them on their sign-in page, in the workspace and in emails.',
-      href: '/settings#branding',
+      href: '/settings/branding',
       done: brand.logoVersion !== null || brand.color !== null,
     },
     {
       key: 'contact',
       label: 'Fill in your contact details',
       detail: 'Your address and phone, printed on payslips and documents.',
-      href: '/settings#contact-details',
+      href: '/settings/business',
       done: Boolean(business.address || business.phone),
     },
     ...(roster
@@ -52,7 +52,7 @@ export async function getSetupChecklist(ctx: TenantContext): Promise<SetupStep[]
             key: 'hours' as const,
             label: 'Set your trading hours',
             detail: 'Rosters are built to cover them.',
-            href: '/settings#trading-hours',
+            href: '/settings/hours',
             done: hours.some((day) => day.opensAt !== null),
           },
         ]
@@ -61,7 +61,7 @@ export async function getSetupChecklist(ctx: TenantContext): Promise<SetupStep[]
       key: 'team',
       label: 'Add your team',
       detail: 'Each person gets a link to choose their own password.',
-      href: '/settings?tab=team',
+      href: '/settings/team',
       done: seats.used > 1,
     },
   ];
