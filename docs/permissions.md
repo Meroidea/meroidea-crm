@@ -47,11 +47,19 @@ Only the Admin (`owner`) may approve their own. The rule is `maySignOffFor()` in
 
 ## Features come first (ADR-029)
 
-Each permission family belongs to a feature the platform owner switches on per business
-(`src/lib/features.ts`): `contacts`, `opportunities`, `revenue`, `activities`, `documents`,
-`partners`, `organizations`, `products`, `reports` → **crm**; `tasks` → **tasks**; `rosters` →
-**roster**; `timeoff` → **timeoff**; `timesheets` → **timesheets**; `reviews` → **reviews**; `tickets` → **helpdesk**; `recruitment`, `projects`, `productivity`, `expenses`, `concerns`, `training` → features of the same name; `employees` → **staff**; `inventory`, `purchasing`, `invoices`, `payroll`, `files` → features
-of the same name; `books` → **books** (ADR-060). `settings`, `users`, `roles` and `audit` are always available. A grant whose
+Each permission family belongs to a sub-module the platform owner switches on per business
+(`src/lib/features.ts`, nine modules and their sub-modules, ADR-118): `contacts`, `activities` →
+**contacts**; `opportunities`, `revenue`, `products` → **opportunities**; `organizations` →
+**organizations**; `documents` → **checklists**; `partners` → **partners**; `reports` →
+**reports**; `contacts.import` alone → **imports**; `portal` → **client_portal**; `quotes` →
+**quotes**; `purchasing` → **suppliers** (Orders share it, and also check the **orders** switch);
+`employees` → **staff** (Hiring shares it, and also checks the **hiring** switch); `automations` →
+**automations**; `tasks` → **tasks**; `rosters` → **roster**; `timeoff` → **timeoff**;
+`timesheets` → **timesheets**; `reviews` → **reviews**; `tickets` → **helpdesk**; `recruitment`,
+`projects`, `productivity`, `expenses`, `concerns`, `training`, `inventory`, `invoices`, `payroll`,
+`files`, `books`, `webhooks` → sub-modules of the same name. Leads and Pipeline have no family of
+their own; their pages check the switch. `settings`, `users`, `roles` and `audit` are always
+available. A grant whose
 feature is off is dropped when the context is built, for every role including Admin, and the
 database enforces the same rule: `app.has_permission` refuses it and the feature's own tables
 hide their rows (ADR-038). The SQL copy of this map is `app.permission_feature`; a DB test keeps
@@ -98,7 +106,7 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | `partners.manage` | | Create/edit partners and terms |
 | `partners.view_commission` | | See commission terms and amounts |
 | `organizations.view` / `organizations.manage` | | Organizations |
-| `organizations.merge` | | Find and merge duplicate organizations: people links, partners, opportunities, items, tickets and activities move to the one kept (ADR-117). Needs `organizations.manage` too. Feature `crm` |
+| `organizations.merge` | | Find and merge duplicate organizations: people links, partners, opportunities, items, tickets and activities move to the one kept (ADR-117). Needs `organizations.manage` too. Feature `organizations` |
 | `sales.view` | | See the Daily sales list (ADR-117). Feature `daily_sales`. Enforced again by RLS on `daily_sales` |
 | `sales.record` | | Type in, correct and remove a day's takings and post it to the books (posting also needs `books.record`, in the database too). A point-of-sale key acts with its saver's permissions (ADR-117). Feature `daily_sales` |
 | `webhooks.manage` | | Settings › Webhooks: keys other systems send events in with (a point-of-sale key needs `sales.record`, an invoice-status key `invoices.manage`), outbound endpoints, test sends and retries (ADR-117). Feature `webhooks`, off by default |

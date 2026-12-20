@@ -239,7 +239,7 @@ describe('document reminders', () => {
     await upload(mia, record.identity, record.opportunityId);
     await setDates(record.identity, { expiresIn: 15 });
     await adminDb().execute(
-      sql`update tenants set features = array_remove(features, 'crm') where id = ${tenantId}`,
+      sql`update tenants set features = array_remove(features, 'checklists') where id = ${tenantId}`,
     );
     try {
       const added = (await adminDb().execute(
@@ -248,7 +248,7 @@ describe('document reminders', () => {
       expect(added[0]!.added).toBe(0);
     } finally {
       await adminDb().execute(
-        sql`update tenants set features = array_append(features, 'crm') where id = ${tenantId}`,
+        sql`update tenants set features = array_append(features, 'checklists') where id = ${tenantId}`,
       );
     }
   });

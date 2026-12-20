@@ -369,13 +369,13 @@ describe('asking the customer for documents', () => {
     const switched = await newCase(mia, 'Fay');
     const off = await send(mia, switched, [switched.identity]);
     await adminDb().execute(
-      sql`update tenants set features = array_remove(features, 'crm') where id = ${tenantId}`,
+      sql`update tenants set features = array_remove(features, 'checklists') where id = ${tenantId}`,
     );
     try {
       expect(await getCustomerUploadView(tokenOf(off.link))).toBeNull();
     } finally {
       await adminDb().execute(
-        sql`update tenants set features = array_append(features, 'crm') where id = ${tenantId}`,
+        sql`update tenants set features = array_append(features, 'checklists') where id = ${tenantId}`,
       );
     }
     expect(await getCustomerUploadView(tokenOf(off.link))).not.toBeNull();

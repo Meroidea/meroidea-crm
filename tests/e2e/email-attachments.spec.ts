@@ -35,7 +35,7 @@ test('a file attached to an email is scanned at once, and a blocked one says why
   await expect(consolePage).toHaveURL(/\/platform$/, { timeout: 30_000 });
   await consolePage.getByRole('link', { name: company }).click();
   await consolePage.waitForLoadState('networkidle');
-  await consolePage.getByRole('checkbox', { name: /^Email inbox/ }).check();
+  await consolePage.getByRole('checkbox', { name: /^Email/ }).check();
   const saved = consolePage.waitForResponse(
     (response) => response.request().method() === 'POST' && response.ok(),
     { timeout: 30_000 },

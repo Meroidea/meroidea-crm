@@ -257,18 +257,18 @@ describe('setting document gates', () => {
     expect(audits.some((row) => 'documentTypeIds' in (row.changes ?? {}))).toBe(true);
   });
 
-  it('is not visible to another business, nor with the CRM switched off', async () => {
+  it('is not visible to another business, nor with Checklists switched off', async () => {
     const theirs = await withRls(other.ctx, (tx) => tx.select().from(pipelineStageDocuments));
     expect(theirs).toHaveLength(0);
     await adminDb().execute(
-      sql`update tenants set features = array_remove(features, 'crm') where id = ${tenantId}`,
+      sql`update tenants set features = array_remove(features, 'checklists') where id = ${tenantId}`,
     );
     try {
       const switchedOff = await withRls(owner, (tx) => tx.select().from(pipelineStageDocuments));
       expect(switchedOff).toHaveLength(0);
     } finally {
       await adminDb().execute(
-        sql`update tenants set features = array_append(features, 'crm') where id = ${tenantId}`,
+        sql`update tenants set features = array_append(features, 'checklists') where id = ${tenantId}`,
       );
     }
   });

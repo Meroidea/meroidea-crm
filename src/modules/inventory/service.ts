@@ -158,7 +158,7 @@ async function supplierLink(
   value: string | undefined,
 ): Promise<{ supplierItemId: string | null } | Record<string, never>> {
   if (value === undefined) return {};
-  if (!hasFeature(ctx, 'purchasing') || !hasPermission(ctx, 'purchasing.manage')) {
+  if (!hasFeature(ctx, 'suppliers') || !hasPermission(ctx, 'purchasing.manage')) {
     throw new AppError('FORBIDDEN', 'You do not have access to that.');
   }
   if (value === '') return { supplierItemId: null };

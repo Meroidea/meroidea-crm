@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 
 import { AppError } from '@/lib/errors';
-import { isFeatureKey, permissionAvailable, type FeatureKey } from '@/lib/features';
+import { featureLabel, isFeatureKey, permissionAvailable, type FeatureKey } from '@/lib/features';
 import { isTenantOpen } from '@/lib/tenant/status';
 import type { Grant, PermissionKey } from '@/lib/permissions/catalog';
 import { resolveLabels, type Labels } from '@/lib/tenant/labels';
@@ -186,6 +186,19 @@ export async function requireTenantContext(): Promise<TenantContext> {
 
 export function hasFeature(ctx: TenantContext, feature: FeatureKey): boolean {
   return ctx.tenant.features.includes(feature);
+}
+
+/**
+ * For sub-modules that share their permission with another (Hiring with Staff, Orders with
+ * Suppliers): the permission alone would let a switched-off one through (ADR-118).
+ */
+export function requireFeature(ctx: TenantContext, feature: FeatureKey): void {
+  if (!hasFeature(ctx, feature)) {
+    throw new AppError(
+      'FORBIDDEN',
+      `${featureLabel(feature)} is not switched on for this business.`,
+    );
+  }
 }
 
 export function hasPermission(ctx: TenantContext, key: PermissionKey): boolean {

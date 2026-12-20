@@ -91,7 +91,7 @@ export async function matchChannelSender(
     .where(eq(tenants.id, sender.tenantId))
     .limit(1);
   // Contacts belong to the CRM: without it switched on there is nothing to find or create.
-  if (!tenant || !isTenantOpen(tenant.status) || !tenant.features.includes('crm')) {
+  if (!tenant || !isTenantOpen(tenant.status) || !tenant.features.includes('contacts')) {
     return { kind: 'none', contactId: null };
   }
 

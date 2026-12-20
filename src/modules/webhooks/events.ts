@@ -3,14 +3,18 @@
  * (`app.webhook_emit`), so a webhook only ever reports something that really happened.
  */
 export const WEBHOOK_EVENTS = [
-  { key: 'contact.created', label: 'A contact is added', feature: 'crm' },
-  { key: 'opportunity.created', label: 'An opportunity is added', feature: 'crm' },
-  { key: 'opportunity.stage_changed', label: 'An opportunity moves stage', feature: 'crm' },
-  { key: 'opportunity.won', label: 'An opportunity is won', feature: 'crm' },
-  { key: 'opportunity.lost', label: 'An opportunity is lost', feature: 'crm' },
+  { key: 'contact.created', label: 'A contact is added', feature: 'contacts' },
+  { key: 'opportunity.created', label: 'An opportunity is added', feature: 'opportunities' },
+  {
+    key: 'opportunity.stage_changed',
+    label: 'An opportunity moves stage',
+    feature: 'opportunities',
+  },
+  { key: 'opportunity.won', label: 'An opportunity is won', feature: 'opportunities' },
+  { key: 'opportunity.lost', label: 'An opportunity is lost', feature: 'opportunities' },
   { key: 'task.completed', label: 'A task is completed', feature: 'tasks' },
-  { key: 'quote.accepted', label: 'A quote is accepted', feature: 'invoices' },
-  { key: 'quote.declined', label: 'A quote is declined', feature: 'invoices' },
+  { key: 'quote.accepted', label: 'A quote is accepted', feature: 'quotes' },
+  { key: 'quote.declined', label: 'A quote is declined', feature: 'quotes' },
   { key: 'invoice.sent', label: 'An invoice is sent', feature: 'invoices' },
   { key: 'invoice.paid', label: 'An invoice is paid', feature: 'invoices' },
   { key: 'invoice.void', label: 'An invoice is voided', feature: 'invoices' },

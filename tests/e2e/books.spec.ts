@@ -19,7 +19,7 @@ test('an admin sets up the books, records money in, and sees it in the reports',
   await expect(consolePage).toHaveURL(/\/platform$/, { timeout: 30_000 });
   await consolePage.getByRole('link', { name: company }).click();
   await consolePage.waitForLoadState('networkidle');
-  await consolePage.getByRole('checkbox', { name: /^Bookkeeping/ }).check();
+  await consolePage.getByRole('checkbox', { name: /^Books/ }).check();
   const saved = consolePage.waitForResponse(
     (response) => response.request().method() === 'POST' && response.ok(),
     { timeout: 30_000 },

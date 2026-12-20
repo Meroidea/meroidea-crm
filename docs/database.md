@@ -102,7 +102,9 @@ created_at, updated_at
 ```
 
 **Added by ADR-029:** `tenants.features text[] not null default '{}'` holds the feature keys
-switched on for the business. `tenant_memberships.is_support boolean not null default false`
+switched on for the business: since ADR-118 (0124) these are sub-module keys (`contacts`,
+`leads`, `pipeline`, `orders`, …). The old `crm`, `purchasing` and `staff` keys are left on
+existing businesses for one release and ignored by the code. `tenant_memberships.is_support boolean not null default false`
 marks a platform owner's temporary seat. Leaving switches it to `deactivated` rather than
 deleting it, so what they touched keeps a valid owner; it is switched back on if they return (0061).
 
@@ -443,7 +445,7 @@ index (tenant_id, organization_id, status)          -- organization page, offer-
 index (tenant_id, pipeline_id, stage_id) where deleted_at is null
 ```
 Access follows the parent opportunity (see `permissions.md`). RLS: the standard
-`tenant_isolation` policy and the restrictive `feature_switch` policy for `crm`. Grants: select,
+`tenant_isolation` policy and the restrictive `feature_switch` policy for its sub-module (ADR-118). Grants: select,
 insert, update (soft delete, no delete grant). Composite FKs to opportunities, organizations,
 pipelines, pipeline_stages, lost_reasons and memberships (owner). The GIN index on
 `custom_fields` waits for a query that searches it.
@@ -476,7 +478,7 @@ Written only by the `moveStage()` / `moveItemStage()` services, in the same tran
 ## 4a. Lead management 🟢
 
 Migrations `0055`–`0058` (docs/leads.md, ADR-051). Every table below has `tenant_id`, the
-standard `tenant_isolation` policy and a restrictive `feature_switch` policy for `crm`; grants
+standard `tenant_isolation` policy and a restrictive `feature_switch` policy for its sub-module (ADR-118); grants
 are explicit. Lists are switched off (`is_active`), never deleted.
 
 ### Columns added to existing tables
@@ -707,7 +709,7 @@ Overdue is computed (`status = 'open' and due_at < now()`), never stored.
 
 Files are kept in the private `documents` bucket under
 `{tenant_id}/contacts/{contact_id}/{uuid}.{ext}`, a path the server chooses. Every table below has
-the `tenant_isolation` policy and the restrictive `feature_switch` policy for `crm`.
+the `tenant_isolation` policy and the restrictive `feature_switch` policy for its sub-module (ADR-118).
 
 ### document_types
 ```sql
@@ -807,7 +809,7 @@ requirement_id  uuid not null     -- fk (tenant_id, requirement_id) -> document_
 unique (tenant_id, request_id, requirement_id) ; index (tenant_id, requirement_id)
 ```
 A link a customer uses to upload requested documents without an account (ADR-106 §16). It is live
-while not revoked or expired, the business is open with `crm` on, the person is not removed or
+while not revoked or expired, the business is open with `contacts` on (ADR-118), the person is not removed or
 erased, and the opportunity it came from (if any) is open and not removed. Read: `documents.view`.
 Insert: `documents.upload`, in the sender's own name, unrevoked and unused, created now; the whole
 row is granted because Drizzle writes `default` into columns it is not given (`0108`). Update:
@@ -818,7 +820,7 @@ every column of `document_requests` for reading except `token_hash`. A request i
 request. Items: read with `documents.view`; insert with `documents.upload`, only into the
 inserter's own unrevoked request and only for a requirement of that request's person (`0109`); no
 updates or deletes. Both have the
-`feature_switch` policy for `crm`. Merging people moves items onto the surviving requirement and
+`feature_switch` policy for its sub-module (ADR-118). Merging people moves items onto the surviving requirement and
 the requests onto the kept person; erasing a person closes their links and clears the messages.
 
 ### pipeline_stage_documents (stage gates) 🟢 (migration `0106`)
@@ -837,7 +839,7 @@ live item that is not lost. Only on opportunity stages, never a lost stage or a 
 stage (records start there), and the type must be active and meant for that pipeline or every
 pipeline (`crm-config/service.ts saveStageRules`). A gated type counts as needed on that
 pipeline's checklists. Read: anyone in the business. Insert and delete: `settings.manage`; no
-updates. `tenant_isolation`-style read policy plus the `feature_switch` policy for `crm`.
+updates. `tenant_isolation`-style read policy plus the `feature_switch` policy for its sub-module (ADR-118).
 
 ### Functions
 - `app.ensure_document_checklist(opportunity)` (security definer): adds the active types that
@@ -2798,12 +2800,19 @@ Every table owned by exactly one feature also has a restrictive policy, ANDed wi
 permissive ones, so its rows vanish while the platform owner has the feature switched off:
 ```sql
 create policy feature_switch on contacts as restrictive for all to authenticated
-  using      ((select app.feature_enabled((select app.active_tenant_id()), 'crm')))
-  with check ((select app.feature_enabled((select app.active_tenant_id()), 'crm')));
+  using      ((select app.feature_enabled((select app.active_tenant_id()), 'contacts')))
+  with check ((select app.feature_enabled((select app.active_tenant_id()), 'contacts')));
 ```
-Covered: crm (`contacts`, `contact_organizations`, `organizations`, `opportunities`,
-`stage_history`, `partners`, `pipelines`, `pipeline_stages`, `lost_reasons`, `lead_sources`),
-helpdesk, reviews, recruitment, `project_tasks` and `task_time_logs`, inventory, purchasing,
+Covered (per sub-module since ADR-118, migration 0124): contacts (`contacts`, `contact_links`,
+`custom_field_definitions`, `email_templates`, `lead_reasons`, `lead_sources`, `lead_statuses`,
+`lead_sub_sources`, `sequences`, `sequence_enrollments`, `duplicate_dismissals`), leads
+(`lead_intake_events`, `routing_rules`, `web_forms`), imports (`import_batches`), organizations
+(`organizations`, `contact_organizations`), opportunities (`opportunities`, `opportunity_contacts`,
+`opportunity_items`, `pipelines`, `pipeline_stages`, `stage_history`, `stage_approvals`,
+`lost_reasons`), checklists (`documents`, `document_types`, `document_requirements`,
+`document_requests`, `document_request_items`, `pipeline_stage_documents`), partners, quotes,
+suppliers (`suppliers`, `supplier_items`), orders (`purchase_orders`, `purchase_order_lines`),
+automations (`automations`, `automation_actions`, `automation_runs`), helpdesk, reviews, recruitment, `project_tasks` and `task_time_logs`, inventory, purchasing,
 the document library, expenses, invoices and time off. Shared tables (`employees`, `rosters`,
 `roster_shifts`, `payslips`, `time_entries`, `tasks`, `activities`, `projects`) rely on
 `has_permission` and the application.

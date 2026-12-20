@@ -16,12 +16,13 @@ import { getSupplier, listOrders, listSupplierItems } from '@/modules/purchasing
 import { describeDeliveryDays } from '@/modules/purchasing/schedule';
 import { supplierIdSchema } from '@/modules/purchasing/schemas';
 import { orderNumber } from '@/modules/purchasing/types';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { hasFeature, requirePermission, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Supplier' };
 
 export default async function SupplierPage({ params }: PageProps<'/suppliers/[id]'>) {
   const ctx = await requireTenantContext();
+  if (!hasFeature(ctx, 'suppliers')) notFound();
   requirePermission(ctx, 'purchasing.manage');
   const parsed = supplierIdSchema.safeParse(await params);
   const supplier = parsed.success ? await getSupplier(ctx, parsed.data.id) : null;

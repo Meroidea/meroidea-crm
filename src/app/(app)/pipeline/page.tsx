@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -11,12 +12,18 @@ import { PipelineBoard } from '@/modules/opportunities/components/pipeline-board
 import { getBoard } from '@/modules/opportunities/queries';
 import { opportunityListFiltersSchema } from '@/modules/opportunities/schemas';
 import { getPipelineSummaries } from '@/modules/pipelines/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import {
+  hasFeature,
+  hasPermission,
+  requirePermission,
+  requireTenantContext,
+} from '@/server/context';
 
 export const metadata: Metadata = { title: 'Pipeline' };
 
 export default async function PipelinePage({ searchParams }: PageProps<'/pipeline'>) {
   const ctx = await requireTenantContext();
+  if (!hasFeature(ctx, 'pipeline')) notFound();
   requirePermission(ctx, 'opportunities.view');
   const filters = opportunityListFiltersSchema.parse(await searchParams);
   const summaries = (await getPipelineSummaries(ctx)).filter((pipeline) => pipeline.isActive);

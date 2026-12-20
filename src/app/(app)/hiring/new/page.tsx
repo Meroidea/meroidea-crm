@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { z } from 'zod';
 
@@ -6,13 +7,19 @@ import { Card, CardContent } from '@/components/ui/card';
 import { listHireLoginRoles } from '@/modules/access/queries';
 import { HireForm } from '@/modules/hiring/components/hire-form';
 import { getApplicant, getOpening } from '@/modules/recruitment/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import {
+  hasFeature,
+  hasPermission,
+  requirePermission,
+  requireTenantContext,
+} from '@/server/context';
 import { isFairWorkConfigured } from '@/server/fair-work';
 
 export const metadata: Metadata = { title: 'Hire someone' };
 
 export default async function NewHirePage({ searchParams }: PageProps<'/hiring/new'>) {
   const ctx = await requireTenantContext();
+  if (!hasFeature(ctx, 'hiring')) notFound();
   requirePermission(ctx, 'employees.manage');
 
   // Arriving from recruitment: carry the successful applicant's details into the form.

@@ -109,9 +109,9 @@ export default async function DashboardPage() {
   if (isFrontlineOnly(ctx.grants.keys())) redirect('/kiosk');
   const canManageTasks = hasPermission(ctx, 'tasks.manage');
   const labels = ctx.tenant.labels;
-  // The dashboard below is about sales. A business without those features gets a plain way in
-  // to the areas it does have.
-  if (!hasFeature(ctx, 'crm')) {
+  // The dashboard below is about sales opportunities. A business without them gets a plain way
+  // in to the areas it does have.
+  if (!hasFeature(ctx, 'opportunities')) {
     const [name, featureNotices, setup] = await Promise.all([
       getMyName(ctx),
       listUnreadFeatureNotices(ctx),
@@ -145,6 +145,7 @@ export default async function DashboardPage() {
   ]);
   const firstName = name.split(' ')[0];
   const currency = ctx.tenant.currency;
+  const reportsHref = hasFeature(ctx, 'reports') ? '/reports' : undefined;
   const money = (value: string, compact = true) =>
     value === '' ? '—' : formatMoney(value, currency, { compact });
   const dueNow = day ? [...day.overdue, ...day.today] : [];
@@ -162,13 +163,26 @@ export default async function DashboardPage() {
       href: '/opportunities/new',
       icon: Target,
     },
-    { done: counts.tasks > 0, label: 'Schedule a follow-up', href: '/my-day', icon: ListChecks },
-    {
-      done: counts.contacts >= 25,
-      label: 'Import your existing list',
-      href: '/imports',
-      icon: Upload,
-    },
+    ...(hasFeature(ctx, 'tasks')
+      ? [
+          {
+            done: counts.tasks > 0,
+            label: 'Schedule a follow-up',
+            href: '/my-day',
+            icon: ListChecks,
+          },
+        ]
+      : []),
+    ...(hasFeature(ctx, 'imports')
+      ? [
+          {
+            done: counts.contacts >= 25,
+            label: 'Import your existing list',
+            href: '/imports',
+            icon: Upload,
+          },
+        ]
+      : []),
   ];
   const setupLeft = setup.filter((step) => !step.done).length;
 
@@ -249,14 +263,14 @@ export default async function DashboardPage() {
                 : String(dashboard.kpis.openCount)
             }
             sub={`${dashboard.kpis.openCount} open · ${dashboard.kpis.newOpportunities30d} new in 30 days`}
-            href="/pipeline"
+            href={hasFeature(ctx, 'pipeline') ? '/pipeline' : '/opportunities'}
           />
           <Kpi
             icon={Gauge}
             label="Weighted forecast"
             value={dashboard.showMoney ? money(dashboard.kpis.weightedValue) : '—'}
             sub="Value × stage probability"
-            href="/reports"
+            href={reportsHref}
           />
           <Kpi
             icon={Trophy}
@@ -274,7 +288,7 @@ export default async function DashboardPage() {
             label="Win rate (90 days)"
             value={dashboard.kpis.winRate === null ? '—' : `${dashboard.kpis.winRate}%`}
             sub="Won ÷ (won + lost)"
-            href="/reports"
+            href={reportsHref}
             aside={<Ring value={dashboard.kpis.winRate} label="Win rate" />}
           />
         </div>
@@ -289,11 +303,13 @@ export default async function DashboardPage() {
                   <CardTitle>Performance</CardTitle>
                   <CardDescription>Last 6 months</CardDescription>
                 </div>
-                <Button asChild variant="ghost" size="sm">
-                  <Link href="/reports">
-                    Reports <ArrowRight aria-hidden />
-                  </Link>
-                </Button>
+                {reportsHref && (
+                  <Button asChild variant="ghost" size="sm">
+                    <Link href={reportsHref}>
+                      Reports <ArrowRight aria-hidden />
+                    </Link>
+                  </Button>
+                )}
               </CardHeader>
               <CardContent>
                 <TrendChart

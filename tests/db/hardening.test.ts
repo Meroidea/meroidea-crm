@@ -71,7 +71,7 @@ describe('feature switches inside the database (ADR-038)', () => {
   });
 
   it('a switched-off feature leaves no grant behind, in the database or the context', async () => {
-    await setFeatures(FEATURE_KEYS.filter((feature) => feature !== 'crm'));
+    await setFeatures(FEATURE_KEYS.filter((feature) => feature !== 'contacts'));
     const ctx = await contextFor(ownerId, tenantId);
     expect(ctx.grants.has('contacts.view')).toBe(false);
     expect(ctx.grants.has('expenses.manage')).toBe(true);
@@ -94,7 +94,7 @@ describe('feature switches inside the database (ADR-038)', () => {
     await insertDirectly('Allowed');
     expect(await countContacts()).toBe(2);
 
-    await setFeatures(FEATURE_KEYS.filter((feature) => feature !== 'crm'));
+    await setFeatures(FEATURE_KEYS.filter((feature) => feature !== 'contacts'));
     // `owner` still carries its old grants: this is the forgotten check the database must catch.
     expect(await countContacts()).toBe(0);
     await expect(insertDirectly('Sneaky')).rejects.toThrow();

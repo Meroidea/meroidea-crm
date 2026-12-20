@@ -23,7 +23,7 @@ import { PageHeader } from '@/components/data/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { permissionAvailable } from '@/lib/features';
+import { permissionAvailable, type FeatureKey } from '@/lib/features';
 import { isScoped, PERMISSION_KEYS, ROLE_TEMPLATES } from '@/lib/permissions/catalog';
 import { permissionGroups } from '@/lib/permissions/labels';
 import { CrmSettingsForm } from '@/modules/crm-config/components/crm-settings-form';
@@ -79,12 +79,12 @@ import {
 
 export const metadata: Metadata = { title: 'Settings' };
 
-/** `crm` tabs configure the sales pipeline, so they only exist while that feature is on. */
+/** A tab with a `feature` configures that sub-module, so it only exists while it is on (ADR-118). */
 const TABS: {
   key: string;
   label: string;
   icon: LucideIcon;
-  crm?: true;
+  feature?: FeatureKey;
   roles?: true;
   /** Messaging channels: the social inbox's connected accounts (ADR-067). */
   social?: true;
@@ -94,15 +94,15 @@ const TABS: {
   webhooks?: true;
 }[] = [
   { key: 'general', label: 'Workspace', icon: Building },
-  { key: 'leads', label: 'Leads', icon: Inbox, crm: true },
-  { key: 'sources', label: 'Lead sources', icon: Radio, crm: true },
-  { key: 'routing', label: 'Routing', icon: Route, crm: true },
-  { key: 'pipeline', label: 'Pipelines', icon: KanbanSquare, crm: true },
-  { key: 'lost', label: 'Lost reasons', icon: XCircle, crm: true },
-  { key: 'documents', label: 'Documents', icon: FileCheck2, crm: true },
-  { key: 'fields', label: 'Fields and names', icon: ListPlus, crm: true },
-  { key: 'outreach', label: 'Emails and sequences', icon: Mail, crm: true },
-  { key: 'forms', label: 'Website forms', icon: FileInput, crm: true },
+  { key: 'leads', label: 'Leads', icon: Inbox, feature: 'leads' },
+  { key: 'sources', label: 'Lead sources', icon: Radio, feature: 'contacts' },
+  { key: 'routing', label: 'Routing', icon: Route, feature: 'leads' },
+  { key: 'pipeline', label: 'Pipelines', icon: KanbanSquare, feature: 'opportunities' },
+  { key: 'lost', label: 'Lost reasons', icon: XCircle, feature: 'opportunities' },
+  { key: 'documents', label: 'Documents', icon: FileCheck2, feature: 'checklists' },
+  { key: 'fields', label: 'Fields and names', icon: ListPlus, feature: 'contacts' },
+  { key: 'outreach', label: 'Emails and sequences', icon: Mail, feature: 'contacts' },
+  { key: 'forms', label: 'Website forms', icon: FileInput, feature: 'leads' },
   { key: 'channels', label: 'Channels', icon: MessagesSquare, social: true },
   { key: 'team', label: 'Team', icon: Users },
   { key: 'roles', label: 'Roles', icon: ShieldCheck, roles: true },
@@ -120,10 +120,9 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
   const ctx = await requireTenantContext();
   requirePermission(ctx, 'settings.manage');
   const params = await searchParams;
-  const crm = hasFeature(ctx, 'crm');
   const tabs = TABS.filter(
     (candidate) =>
-      (crm || !candidate.crm) &&
+      (!candidate.feature || hasFeature(ctx, candidate.feature)) &&
       (!candidate.roles || hasPermission(ctx, 'roles.manage')) &&
       (!candidate.automations || hasPermission(ctx, 'automations.manage')) &&
       (!candidate.webhooks || hasPermission(ctx, 'webhooks.manage')) &&
@@ -153,9 +152,9 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
   ] = await Promise.all([
     getSettingsLists(ctx),
     getAcceptedAgreement(ctx),
-    crm && ['leads', 'sources', 'routing'].includes(tab) ? getLeadConfig(ctx) : null,
-    crm && (tab === 'pipeline' || tab === 'documents') ? getPipelineSummaries(ctx) : [],
-    crm && tab === 'pipeline' ? getPipelineSummaries(ctx, 'opportunity_item') : [],
+    ['leads', 'sources', 'routing'].includes(tab) ? getLeadConfig(ctx) : null,
+    tab === 'pipeline' || tab === 'documents' ? getPipelineSummaries(ctx) : [],
+    tab === 'pipeline' ? getPipelineSummaries(ctx, 'opportunity_item') : [],
     needsPeople ? listActiveMembers(ctx) : [],
     needsPeople ? getTeams(ctx) : [],
     tab === 'general' ? getTradingHours(ctx) : [],
@@ -171,19 +170,19 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
   );
   const [pipeline, routingRules, customFields, templates, sequenceRows, webForms, roleRows] =
     await Promise.all([
-      crm && tab === 'pipeline' && selectedPipelineId
+      tab === 'pipeline' && selectedPipelineId
         ? getPipelineConfig(ctx, selectedPipelineId, 'any')
         : null,
-      crm && tab === 'routing' ? getRoutingRules(ctx) : [],
-      crm && ['fields', 'pipeline', 'leads'].includes(tab)
+      tab === 'routing' ? getRoutingRules(ctx) : [],
+      ['fields', 'pipeline', 'leads'].includes(tab)
         ? getCustomFields(
             ctx,
             tab === 'pipeline' ? 'opportunity' : tab === 'leads' ? 'contact' : entityParam,
           )
         : [],
-      crm && tab === 'outreach' ? getEmailTemplates(ctx) : [],
-      crm && tab === 'outreach' ? getSequences(ctx) : [],
-      crm && tab === 'forms' ? getWebForms(ctx) : [],
+      tab === 'outreach' ? getEmailTemplates(ctx) : [],
+      tab === 'outreach' ? getSequences(ctx) : [],
+      tab === 'forms' ? getWebForms(ctx) : [],
       tab === 'roles' ? getRolesWithGrants(ctx) : [],
     ]);
   const people = members.map((member) => ({ value: member.userId, label: member.fullName }));
@@ -208,7 +207,7 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
   const business = readBusinessDetails(ctx.tenant.settings);
   const channels = tab === 'channels' ? (await listAccounts(ctx)).accounts : [];
   const documentTypeRows =
-    crm && (tab === 'documents' || tab === 'pipeline') ? await listDocumentTypes(ctx) : [];
+    tab === 'documents' || tab === 'pipeline' ? await listDocumentTypes(ctx) : [];
 
   return (
     <div className="flex w-full max-w-6xl flex-col gap-5">

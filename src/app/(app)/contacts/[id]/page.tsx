@@ -510,20 +510,22 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
               </CardContent>
             </Card>
           )}
-          <Card>
-            <CardHeader>
-              <CardTitle>{labels.organization.plural}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <OrganizationLinks
-                contactId={contact.id}
-                links={contact.organizations}
-                canPick={hasPermission(ctx, 'organizations.view')}
-                canEdit={canEdit}
-                organizationLabel={labels.organization.singular}
-              />
-            </CardContent>
-          </Card>
+          {hasPermission(ctx, 'organizations.view') && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{labels.organization.plural}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <OrganizationLinks
+                  contactId={contact.id}
+                  links={contact.organizations}
+                  canPick
+                  canEdit={canEdit}
+                  organizationLabel={labels.organization.singular}
+                />
+              </CardContent>
+            </Card>
+          )}
           {(enrollments.length > 0 || (canEdit && sequenceOptions.length > 0)) && (
             <Card>
               <CardHeader>

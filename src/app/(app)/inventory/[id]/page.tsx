@@ -31,7 +31,7 @@ export default async function InventoryItemPage({ params }: PageProps<'/inventor
   const item = parsed.success ? await getItem(ctx, parsed.data.id) : null;
   if (!item) notFound();
   const canManage = hasPermission(ctx, 'inventory.manage');
-  const canLinkSupplier = hasFeature(ctx, 'purchasing') && hasPermission(ctx, 'purchasing.manage');
+  const canLinkSupplier = hasFeature(ctx, 'suppliers') && hasPermission(ctx, 'purchasing.manage');
   const [movements, categories, supplierItemRows] = await Promise.all([
     listMovements(ctx, item.id),
     listCategories(ctx),

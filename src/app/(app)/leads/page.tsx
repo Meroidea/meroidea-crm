@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import { Inbox, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -19,7 +20,12 @@ import { countLeadViews, LEAD_VIEWS, listLeads, type LeadView } from '@/modules/
 import { leadQueueFiltersSchema } from '@/modules/leads/schemas';
 import { allowedLeadTypes } from '@/modules/leads/settings';
 import { listActiveMembers } from '@/modules/members/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import {
+  hasFeature,
+  hasPermission,
+  requirePermission,
+  requireTenantContext,
+} from '@/server/context';
 
 export const metadata: Metadata = { title: 'Leads' };
 
@@ -43,6 +49,7 @@ const VIEW_TONE = {
 
 export default async function LeadsPage({ searchParams }: PageProps<'/leads'>) {
   const ctx = await requireTenantContext();
+  if (!hasFeature(ctx, 'leads')) notFound();
   requirePermission(ctx, 'contacts.view');
   const filters = leadQueueFiltersSchema.parse(await searchParams);
   const view: LeadView = filters.view ?? 'mine';

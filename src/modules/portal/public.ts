@@ -113,7 +113,7 @@ async function findLink(db: Db | Tx, token: string): Promise<Link | null> {
         // A closed business, or one whose portal is switched off, shows nothing.
         inArray(tenants.status, [...OPEN_TENANT_STATUSES]),
         sql`'client_portal' = any(${tenants.features})`,
-        sql`'crm' = any(${tenants.features})`,
+        sql`'contacts' = any(${tenants.features})`,
         isNull(contacts.deletedAt),
         isNull(contacts.anonymizedAt),
         or(isNull(portalLinks.opportunityId), isNull(opportunities.deletedAt)),
@@ -187,35 +187,38 @@ export async function getPortalView(token: string): Promise<PortalView | null> {
   if (!link) return null;
   const on = (feature: string) => link.features.includes(feature);
 
-  const deals = await db
-    .select({
-      id: opportunities.id,
-      name: opportunities.name,
-      status: opportunities.status,
-      pipelineId: opportunities.pipelineId,
-      stageId: opportunities.stageId,
-      stageName: pipelineStages.name,
-    })
-    .from(opportunities)
-    .innerJoin(
-      pipelineStages,
-      and(
-        eq(pipelineStages.tenantId, opportunities.tenantId),
-        eq(pipelineStages.id, opportunities.stageId),
-      ),
-    )
-    .where(
-      and(
-        eq(opportunities.tenantId, link.tenantId),
-        eq(opportunities.contactId, link.contactId),
-        isNull(opportunities.deletedAt),
-        // A lost opportunity and its reasons are the business's own; the customer is not shown it.
-        inArray(opportunities.status, ['open', 'won']),
-        link.opportunityId ? eq(opportunities.id, link.opportunityId) : undefined,
-      ),
-    )
-    .orderBy(desc(opportunities.createdAt))
-    .limit(20);
+  // Each part of the page follows its own sub-module (ADR-118): this code reads past RLS.
+  const deals = !on('opportunities')
+    ? []
+    : await db
+        .select({
+          id: opportunities.id,
+          name: opportunities.name,
+          status: opportunities.status,
+          pipelineId: opportunities.pipelineId,
+          stageId: opportunities.stageId,
+          stageName: pipelineStages.name,
+        })
+        .from(opportunities)
+        .innerJoin(
+          pipelineStages,
+          and(
+            eq(pipelineStages.tenantId, opportunities.tenantId),
+            eq(pipelineStages.id, opportunities.stageId),
+          ),
+        )
+        .where(
+          and(
+            eq(opportunities.tenantId, link.tenantId),
+            eq(opportunities.contactId, link.contactId),
+            isNull(opportunities.deletedAt),
+            // A lost opportunity and its reasons are the business's own; the customer is not shown it.
+            inArray(opportunities.status, ['open', 'won']),
+            link.opportunityId ? eq(opportunities.id, link.opportunityId) : undefined,
+          ),
+        )
+        .orderBy(desc(opportunities.createdAt))
+        .limit(20);
 
   const pipelineIds = [...new Set(deals.map((deal) => deal.pipelineId))];
   const stages = pipelineIds.length
@@ -280,7 +283,7 @@ export async function getPortalView(token: string): Promise<PortalView | null> {
       : [];
 
   const today = zonedToday(link.timezone);
-  const offered = on('invoices')
+  const offered = on('quotes')
     ? await db
         .select({
           id: quotes.id,
@@ -326,11 +329,13 @@ export async function getPortalView(token: string): Promise<PortalView | null> {
         .orderBy(asc(quoteLines.position))
     : [];
 
-  const uploads = await listLiveRequestItems({
-    tenantId: link.tenantId,
-    contactId: link.contactId,
-    opportunityId: link.opportunityId,
-  });
+  const uploads = on('checklists')
+    ? await listLiveRequestItems({
+        tenantId: link.tenantId,
+        contactId: link.contactId,
+        opportunityId: link.opportunityId,
+      })
+    : [];
 
   if (
     !link.lastViewedAt ||
@@ -384,7 +389,7 @@ export async function decideQuote(
   if (input.website) throw new AppError('VALIDATION', 'That answer could not be accepted.');
   const db = adminDb();
   const link = await findLink(db, input.token);
-  if (!link || !link.features.includes('invoices')) throw new AppError('NOT_FOUND', GONE);
+  if (!link || !link.features.includes('quotes')) throw new AppError('NOT_FOUND', GONE);
   await enforceRateLimit(
     {
       bucket: `portal-decide:${link.id}`,
@@ -516,7 +521,7 @@ export async function startPortalUpload(
   meta: RequestMeta,
 ): Promise<{ path: string; token: string }> {
   const link = await findLink(adminDb(), input.token);
-  if (!link) throw new AppError('NOT_FOUND', GONE);
+  if (!link || !link.features.includes('checklists')) throw new AppError('NOT_FOUND', GONE);
   const { requestId, requirementId, fileName, sizeBytes, website } = input;
   return startRequestUpload(
     {
@@ -535,7 +540,7 @@ export async function finishPortalUpload(
   meta: RequestMeta,
 ): Promise<{ id: string }> {
   const link = await findLink(adminDb(), input.token);
-  if (!link) throw new AppError('NOT_FOUND', GONE);
+  if (!link || !link.features.includes('checklists')) throw new AppError('NOT_FOUND', GONE);
   const { requestId, requirementId, fileName, path } = input;
   return finishRequestUpload(
     {

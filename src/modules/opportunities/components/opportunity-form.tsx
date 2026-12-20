@@ -265,28 +265,31 @@ export function OpportunityForm({
             )}
           />
         </Field>
-        <Field
-          name="organizationId"
-          label={labels.organization.singular}
-          error={errors.organizationId?.message}
-        >
-          <Controller
-            control={control}
+        {/* Hidden where organizations are switched off or not this person's to pick (ADR-118). */}
+        {(canPickOrganization || organizationLabel) && (
+          <Field
             name="organizationId"
-            render={({ field }) => (
-              <SearchSelect
-                {...searchA11y('organizationId', errors.organizationId?.message)}
-                value={field.value ?? ''}
-                selectedLabel={organizationLabel}
-                onChange={(value) => field.onChange(value)}
-                search={searchOrganizations}
-                placeholder="None"
-                clearable
-                disabled={!canPickOrganization}
-              />
-            )}
-          />
-        </Field>
+            label={labels.organization.singular}
+            error={errors.organizationId?.message}
+          >
+            <Controller
+              control={control}
+              name="organizationId"
+              render={({ field }) => (
+                <SearchSelect
+                  {...searchA11y('organizationId', errors.organizationId?.message)}
+                  value={field.value ?? ''}
+                  selectedLabel={organizationLabel}
+                  onChange={(value) => field.onChange(value)}
+                  search={searchOrganizations}
+                  placeholder="None"
+                  clearable
+                  disabled={!canPickOrganization}
+                />
+              )}
+            />
+          </Field>
+        )}
       </FormSection>
 
       <FormSection title="Ownership & source" description="Who works it, and where it came from.">

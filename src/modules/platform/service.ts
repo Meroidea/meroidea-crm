@@ -486,10 +486,7 @@ export async function publishAgreement(
 
 const ROLE_ACCESS_URL = '/settings?tab=roles';
 
-/**
- * The switched-on features' names, joined with commas only: several labels already contain "and"
- * ("Payroll and payslips"), so "A, B and C" would read as more features than there are.
- */
+/** The switched-on features' names, joined with commas only, as the notice and email show them. */
 function featureWords(labels: string[]) {
   return { names: labels.join(', '), them: labels.length > 1 ? 'them' : 'it' };
 }

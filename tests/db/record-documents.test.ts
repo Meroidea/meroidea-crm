@@ -637,7 +637,7 @@ describe('access', () => {
 
   it('hides every document while the CRM feature is switched off', async () => {
     await adminDb().execute(
-      sql`update tenants set features = array_remove(features, 'crm') where id = ${tenantId}`,
+      sql`update tenants set features = array_remove(features, 'checklists') where id = ${tenantId}`,
     );
     try {
       const rows = (await withRls(owner, (tx) =>
@@ -646,7 +646,7 @@ describe('access', () => {
       expect(rows[0]?.n).toBe(0);
     } finally {
       await adminDb().execute(
-        sql`update tenants set features = array_append(features, 'crm') where id = ${tenantId}`,
+        sql`update tenants set features = array_append(features, 'checklists') where id = ${tenantId}`,
       );
     }
   });

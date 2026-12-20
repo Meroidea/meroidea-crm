@@ -5,7 +5,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { employeePayrollDetails, employees, employmentContracts, roles } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { audit } from '@/server/audit';
-import { requirePermission, type TenantContext } from '@/server/context';
+import { requireFeature, requirePermission, type TenantContext } from '@/server/context';
 import { createLinkToken, decryptField } from '@/server/crypto';
 import { withRls } from '@/server/db/with-rls';
 import { sendEmail } from '@/server/email';
@@ -43,6 +43,7 @@ export async function createHire(
   warnings: string[];
 }> {
   requirePermission(ctx, 'employees.manage');
+  requireFeature(ctx, 'hiring');
   // Choosing a login for them is giving someone access, which is users.manage's to decide.
   if (input.loginRoleId) requirePermission(ctx, 'users.manage');
   const contractor = input.employmentType === 'contractor';
@@ -205,6 +206,7 @@ export async function sendContract(
   contractId: string,
 ): Promise<{ emailed: true } | { emailed: false; link: string }> {
   requirePermission(ctx, 'employees.manage');
+  requireFeature(ctx, 'hiring');
   const { token, hash } = createLinkToken();
 
   const sent = await withRls(ctx, async (tx) => {
@@ -276,6 +278,7 @@ export async function withdrawContract(
   contractId: string,
 ): Promise<{ id: string }> {
   requirePermission(ctx, 'employees.manage');
+  requireFeature(ctx, 'hiring');
   return withRls(ctx, async (tx) => {
     const [contract] = await tx
       .select({ status: employmentContracts.status })

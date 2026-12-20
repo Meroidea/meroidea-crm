@@ -194,6 +194,11 @@ change as touching sensitive personal data.
 - A new permission family must be mapped to its feature in `src/lib/features.ts` and in
   `app.permission_feature`, or the feature switch will not hide it. A table owned by one feature
   gets a restrictive `feature_switch` policy (ADR-038).
+- Features are sub-modules (ADR-118). Where two sub-modules share a permission (Orders and
+  Suppliers share `purchasing.manage`; Hiring and Staff share `employees.manage`), the service
+  calls `requireFeature(ctx, …)` and the page answers "not found". Code that skips RLS (public
+  pages, intake, sweeps, the automation runner) checks the sub-module itself. Keep
+  `withPrerequisites` in `setFeaturesSchema`, so a sub-module is never saved without what it needs.
 
 ## Service agreement and business identity (ADR-047)
 
@@ -410,8 +415,9 @@ change as touching sensitive personal data.
 - `src/modules/portal/public.ts` is the only portal code that may use `adminDb`. It starts from the
   link's hash and never takes a tenant, contact or opportunity id from the visitor; a quote,
   request or checklist item id is checked against that link's own person (and opportunity). A link
-  is served only while live, the business open with `crm` and `client_portal` on, the person not
-  removed or erased.
+  is served only while live, the business open with `contacts` and `client_portal` on, the person
+  not removed or erased. Deals show only with `opportunities`, quotes only with `quotes`, and
+  uploads only with `checklists` (ADR-118).
 - The portal shows progress, not the business's notes: never return amounts or notes of
   opportunities, owners, lost opportunities, task titles, documents or file names. Uploads go only
   into live document requests through the ADR-106 checks and the threat scan.

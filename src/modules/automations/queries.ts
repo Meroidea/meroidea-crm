@@ -175,7 +175,7 @@ export async function getAutomationEditorOptions(
     return !feature || hasFeature(ctx, feature);
   });
 
-  const crm = hasFeature(ctx, 'crm');
+  const crm = hasFeature(ctx, 'opportunities');
   const [summaries, categories, members, roles] = await Promise.all([
     crm ? getPipelineSummaries(ctx) : Promise.resolve([]),
     hasFeature(ctx, 'inventory') && hasPermission(ctx, 'inventory.view')

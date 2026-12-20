@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: 'Website form' };
 export default async function WebFormBuilderPage({ params }: PageProps<'/settings/forms/[id]'>) {
   const ctx = await requireTenantContext();
   requirePermission(ctx, 'settings.manage');
-  if (!hasFeature(ctx, 'crm')) notFound();
+  if (!hasFeature(ctx, 'leads')) notFound();
   const { id } = await params;
   const isNew = id === 'new';
   if (!isNew && !z.uuid().safeParse(id).success) notFound();

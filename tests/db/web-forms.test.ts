@@ -423,11 +423,11 @@ describe('a published website form', () => {
     await publishWebForm(admin, publishWebFormSchema.parse({ id: formId, publish: true }));
 
     await adminDb().execute(
-      sql`update tenants set features = array_remove(features, 'crm') where id = ${tenantId}`,
+      sql`update tenants set features = array_remove(features, 'leads') where id = ${tenantId}`,
     );
     await expectCode(() => submit(complete(mail('nocrm'))), 'NOT_FOUND');
     await adminDb().execute(
-      sql`update tenants set features = array_append(features, 'crm') where id = ${tenantId}`,
+      sql`update tenants set features = array_append(features, 'leads') where id = ${tenantId}`,
     );
     expect(await getPublicWebForm(formKey)).not.toBeNull();
   });

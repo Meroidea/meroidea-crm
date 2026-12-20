@@ -20,8 +20,8 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { BUSINESS_TYPES, FEATURES, type FeatureKey } from '@/lib/features';
-import { cn } from '@/lib/utils';
+import { BUSINESS_TYPES, type FeatureKey } from '@/lib/features';
+import { FeatureTree } from '@/modules/platform/components/feature-tree';
 import type { AgreementLinkDelivery } from '@/modules/platform/service';
 import {
   createBusinessAction,
@@ -40,44 +40,6 @@ import {
   TradingWeekFields,
 } from '@/modules/trading-hours/components/trading-hours-editor';
 import { defaultTradingWeek } from '@/modules/trading-hours/types';
-
-function FeaturePicker({
-  value,
-  onChange,
-}: {
-  value: FeatureKey[];
-  onChange: (next: FeatureKey[]) => void;
-}) {
-  return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      {FEATURES.map((feature) => {
-        const on = value.includes(feature.key);
-        return (
-          <label
-            key={feature.key}
-            className={cn(
-              'flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 transition-colors',
-              on ? 'border-primary bg-accent' : 'hover:bg-muted',
-            )}
-          >
-            <input
-              type="checkbox"
-              checked={on}
-              onChange={() =>
-                onChange(on ? value.filter((key) => key !== feature.key) : [...value, feature.key])
-              }
-              className="mt-0.5 size-4 accent-primary"
-            />
-            <span>
-              <span className="block text-sm font-medium">{feature.label}</span>
-              <span className="block text-xs text-muted-foreground">{feature.description}</span>
-            </span>
-          </label>
-        );
-      })}
-    </div>
-  );
-}
 
 type NewBusiness = {
   companyName: string;
@@ -290,7 +252,7 @@ export function NewBusinessForm() {
         <p className="mb-2 text-xs text-muted-foreground">
           Their workspace shows only what is ticked. You can change this at any time.
         </p>
-        <FeaturePicker value={features} onChange={setFeatures} />
+        <FeatureTree value={features} onChange={setFeatures} />
       </fieldset>
       {error && (
         <p role="alert" className="text-sm text-destructive-text">
@@ -358,7 +320,7 @@ export function BusinessControls({
           Switching one off hides it from everyone in the business. Their records are kept and come
           back if it is switched on again.
         </p>
-        <FeaturePicker value={features} onChange={setFeatures} />
+        <FeatureTree value={features} onChange={setFeatures} />
         <Button
           className="mt-4"
           disabled={isPending || !changed}

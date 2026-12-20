@@ -10,6 +10,11 @@
 > (ADR-031). Agreement versions are published at `/platform/agreement`. The self-serve flow
 > below is kept as the design for if sign-up reopens.
 >
+> **Features are modules and sub-modules (ADR-118).** The console shows the nine modules of the
+> sidebar, each with its sub-modules; the owner ticks a whole module or single sub-modules (only
+> Documents under Work, say). What a sub-module needs is switched on with it, and what needs a
+> removed one goes with it. Dashboard, My Day, Settings and the Audit log are always included.
+>
 > **Features after onboarding.** The platform owner switches features on or off at any time on
 > the business's page in the console (`/platform/[id]` → Features). The business's audit log
 > records which were added and removed. When a business in use (`trialing`, `active`,

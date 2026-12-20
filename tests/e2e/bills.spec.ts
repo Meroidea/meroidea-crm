@@ -10,7 +10,7 @@ test('a supplier bill is entered, flagged when entered twice, part paid, and sho
   test.slow();
   const stamp = `${Date.now()}-${testInfo.project.name}`;
   const { company } = await onboardBusiness(page, context, stamp, 'retail');
-  await switchOnFeature(browser, company, /^Bookkeeping/);
+  await switchOnFeature(browser, company, /^Books/);
 
   await page.goto('/books');
   await page.waitForLoadState('networkidle');
