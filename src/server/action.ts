@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
 import type { z } from 'zod';
 
-import { AppError, toActionError, type ActionResult } from '@/lib/errors';
+import { AppError, isExpectedActionError, toActionError, type ActionResult } from '@/lib/errors';
 import type { PermissionKey } from '@/lib/permissions/catalog';
 import { runPendingAutomations } from '@/modules/automations/runner';
 import { drainWebhookDeliveries } from '@/modules/webhooks/outbound';
@@ -58,7 +58,7 @@ export function authedAction<S extends z.ZodType, T>(
       return { ok: true, data };
     } catch (error) {
       // Driver errors echo query parameters (personal data): log only the kind of failure.
-      if (!(error instanceof AppError)) console.error('[action] failed', describeError(error));
+      if (!isExpectedActionError(error)) console.error('[action] failed', describeError(error));
       return { ok: false, error: toActionError(error) };
     }
   };

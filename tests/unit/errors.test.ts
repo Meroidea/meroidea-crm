@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { AppError, toActionError } from '@/lib/errors';
+import { AppError, isExpectedActionError, toActionError } from '@/lib/errors';
 
 describe('toActionError', () => {
   it('keeps the code, message and field errors of an AppError', () => {
@@ -38,5 +38,27 @@ describe('toActionError', () => {
       code: 'INTERNAL',
       message: 'Something went wrong. Please try again.',
     });
+  });
+});
+
+describe('isExpectedActionError', () => {
+  it('counts a refused rule and input that failed its schema as expected', () => {
+    expect(isExpectedActionError(new AppError('VALIDATION', 'Add at least one step.'))).toBe(true);
+    const parsed = z.object({ name: z.string().min(1) }).safeParse({ name: '' });
+    expect(parsed.success).toBe(false);
+    expect(isExpectedActionError(parsed.error)).toBe(true);
+  });
+
+  it('recognises a ZodError thrown by another copy of Zod by its name', () => {
+    const foreign = new Error('invalid');
+    foreign.name = 'ZodError';
+    expect(isExpectedActionError(foreign)).toBe(true);
+  });
+
+  it('counts anything else as a fault worth logging', () => {
+    expect(isExpectedActionError(new Error('connection refused'))).toBe(false);
+    expect(isExpectedActionError(new TypeError('x is undefined'))).toBe(false);
+    expect(isExpectedActionError('thrown string')).toBe(false);
+    expect(isExpectedActionError(undefined)).toBe(false);
   });
 });

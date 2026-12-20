@@ -32,16 +32,6 @@ import { AppError } from '@/lib/errors';
 import { uniqueSlug } from '@/lib/tenant/slug';
 import { adminDb } from '@/server/db/admin';
 
-/** Whether this person already has a workspace, so sign-up stays idempotent. */
-export async function findWorkspaceForUser(userId: string): Promise<{ tenantId: string } | null> {
-  const [existing] = await adminDb()
-    .select({ tenantId: tenantMemberships.tenantId })
-    .from(tenantMemberships)
-    .where(eq(tenantMemberships.userId, userId))
-    .limit(1);
-  return existing ? { tenantId: existing.tenantId } : null;
-}
-
 export type ProvisionTenantInput = {
   userId: string;
   companyName: string;

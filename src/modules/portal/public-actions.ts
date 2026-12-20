@@ -2,7 +2,7 @@
 
 import { headers } from 'next/headers';
 
-import { AppError, toActionError, type ActionResult } from '@/lib/errors';
+import { isExpectedActionError, toActionError, type ActionResult } from '@/lib/errors';
 import { clientAddress } from '@/server/request';
 
 import { decideQuote, finishPortalUpload, startPortalUpload } from './public';
@@ -22,7 +22,7 @@ async function run<T>(work: () => Promise<T>): Promise<ActionResult<T>> {
   try {
     return { ok: true, data: await work() };
   } catch (error) {
-    if (!(error instanceof AppError) && !(error instanceof Error && error.name === 'ZodError')) {
+    if (!isExpectedActionError(error)) {
       console.error('[portal] customer action failed', {
         name: error instanceof Error ? error.name : typeof error,
       });

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 
-import { AppError, toActionError, type ActionResult } from '@/lib/errors';
+import { isExpectedActionError, toActionError, type ActionResult } from '@/lib/errors';
 import { reencryptPayrollDetails } from '@/modules/hiring/key-rotation';
 import { reencryptSocialCredentials } from '@/modules/social/key-rotation';
 import { ACTIVE_TENANT_COOKIE } from '@/server/context';
@@ -31,7 +31,7 @@ async function platformAction<T>(
     revalidatePath('/platform', 'layout');
     return { ok: true, data };
   } catch (error) {
-    if (!(error instanceof AppError) && !(error instanceof Error && error.name === 'ZodError')) {
+    if (!isExpectedActionError(error)) {
       console.error('[platform] failed', {
         name: error instanceof Error ? error.name : typeof error,
       });

@@ -14,7 +14,13 @@ change as touching sensitive personal data.
 - Supabase Auth only. Never store passwords, hash passwords, or build sessions.
 - On the server, trust `supabase.auth.getClaims()` / `getUser()` — never `getSession()`
   (its contents come from a cookie and are not verified).
-- Public sign-up is disabled. People are added by an admin (`src/modules/access`, guarded by
+- Sign-up is off on the auth server itself (ADR-120): `[auth] enable_signup = false` in
+  `supabase/config.toml` and in the production project, checked by `tests/db/auth-signup.test.ts`
+  and warned about on `/platform`. Never turn it back on, and never add a path that calls
+  `auth.signUp`: the publishable key is public, so any app-level gate is bypassed. Logins are made
+  only on the server with the secret key; platform owners get theirs from `npm run platform:owner`.
+  Keep `[auth.email] enable_signup` on (off, it disables password sign-in entirely).
+- People are added by an admin (`src/modules/access`, guarded by
   `users.manage`), who never sets or sees a password: the person gets a one-time link
   (`/auth/confirm` → `/set-password`) to choose their own. The link is emailed when email is set
   up; otherwise it is shown once to the admin and never stored.
