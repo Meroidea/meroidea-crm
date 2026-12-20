@@ -9,7 +9,8 @@ custom fields, document types and roles.
 ADR-025).** Meroidea is run by its owner as a service for client businesses: restaurants,
 grocery stores, retail shops, education and migration consultancies, and small service
 businesses. Every feature is built into the one codebase, and the platform owner switches on the
-ones each business needs (`tenants.features`, catalogue in `src/lib/features.ts`). Inside a
+ones each business needs (`tenants.features`, catalogue in `src/lib/features.ts`: nine modules
+and their sub-modules, each sub-module its own switch, ADR-118). Inside a
 business, roles and scopes then decide what each person sees.
 
 **Onboarding is done by the platform owner, not by self-serve sign-up.** After a meeting, the

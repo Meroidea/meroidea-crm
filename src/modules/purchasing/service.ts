@@ -6,7 +6,7 @@ import { purchaseOrderLines, purchaseOrders, supplierItems, suppliers } from '@/
 import { instantToZoned } from '@/lib/dates';
 import { AppError } from '@/lib/errors';
 import { audit } from '@/server/audit';
-import { requirePermission, type TenantContext } from '@/server/context';
+import { requireFeature, requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
 import { channelFor, type ChannelResult, type OrderDocument } from './channels';
@@ -286,6 +286,7 @@ export async function placeOrder(
   input: PlaceOrderInput,
 ): Promise<{ id: string; number: number } & SendOutcome> {
   requirePermission(ctx, 'purchasing.manage');
+  requireFeature(ctx, 'orders');
 
   const order = await withRls(ctx, async (tx) => {
     const supplier = await loadSupplier(tx, ctx, input.supplierId);
@@ -402,6 +403,7 @@ export async function draftReorder(
   },
 ): Promise<{ id: string; number: number; added: boolean }> {
   requirePermission(ctx, 'purchasing.manage');
+  requireFeature(ctx, 'orders');
   return withRls(ctx, async (tx) => {
     const [item] = await tx
       .select()
@@ -528,6 +530,7 @@ export async function sendDraftOrder(
   input: { id: string; deliveryDate: string },
 ): Promise<SendOutcome> {
   requirePermission(ctx, 'purchasing.manage');
+  requireFeature(ctx, 'orders');
   await withRls(ctx, async (tx) => {
     const [order] = await tx
       .select({
@@ -580,6 +583,7 @@ export async function sendDraftOrder(
 
 export async function resendOrder(ctx: TenantContext, id: string): Promise<SendOutcome> {
   requirePermission(ctx, 'purchasing.manage');
+  requireFeature(ctx, 'orders');
   const order = await getOrder(ctx, id);
   if (!order) throw new AppError('NOT_FOUND', 'That order was not found.');
   if (order.status === 'cancelled') throw new AppError('CONFLICT', 'This order was cancelled.');
@@ -592,6 +596,7 @@ export async function resendOrder(ctx: TenantContext, id: string): Promise<SendO
 /** Marks an order cancelled here. It does not tell the supplier; that is still the admin's call. */
 export async function cancelOrder(ctx: TenantContext, id: string): Promise<{ id: string }> {
   requirePermission(ctx, 'purchasing.manage');
+  requireFeature(ctx, 'orders');
   return withRls(ctx, async (tx) => {
     const [updated] = await tx
       .update(purchaseOrders)

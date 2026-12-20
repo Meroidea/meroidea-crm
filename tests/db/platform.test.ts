@@ -221,10 +221,12 @@ describe('onboarding a business', () => {
   it('offers a starting set of features for each kind of business', () => {
     const preset = (key: string) => BUSINESS_TYPES.find((type) => type.key === key)?.features;
     expect(preset('restaurant')).toEqual(
-      expect.arrayContaining(['inventory', 'purchasing', 'roster']),
+      expect.arrayContaining(['inventory', 'suppliers', 'orders', 'roster']),
     );
-    expect(preset('restaurant')).not.toContain('crm');
-    expect(preset('consultancy')).toEqual(expect.arrayContaining(['crm', 'tasks']));
+    expect(preset('restaurant')).not.toContain('contacts');
+    expect(preset('consultancy')).toEqual(
+      expect.arrayContaining(['contacts', 'pipeline', 'tasks']),
+    );
     expect(preset('consultancy')).not.toContain('inventory');
   });
 });
@@ -431,7 +433,7 @@ describe('who a business is', () => {
 
 describe('feature switches', () => {
   it('maps each permission family to its feature, and leaves workspace basics always on', () => {
-    expect(featureForPermission('contacts.view')).toBe('crm');
+    expect(featureForPermission('contacts.view')).toBe('contacts');
     expect(featureForPermission('inventory.manage')).toBe('inventory');
     expect(featureForPermission('payroll.manage')).toBe('payroll');
     expect(featureForPermission('settings.manage')).toBeNull();
@@ -442,7 +444,7 @@ describe('feature switches', () => {
     expect(hasFeature(cafeOwner, 'inventory')).toBe(true);
     expect(hasPermission(cafeOwner, 'inventory.manage')).toBe(true);
     expect(hasPermission(cafeOwner, 'rosters.manage')).toBe(true);
-    expect(hasFeature(cafeOwner, 'crm')).toBe(false);
+    expect(hasFeature(cafeOwner, 'contacts')).toBe(false);
     expect(hasPermission(cafeOwner, 'contacts.view')).toBe(false);
     expect(hasPermission(cafeOwner, 'invoices.manage')).toBe(false);
     expect(hasPermission(cafeOwner, 'settings.manage')).toBe(true);
@@ -591,7 +593,7 @@ describe('switching features on for a business already running', () => {
     const owner = await contextFor(cafeOwnerId, cafeTenant);
     expect(await listUnreadFeatureNotices(owner)).toEqual([
       expect.objectContaining({
-        title: 'Now switched on: Timesheets, Payroll and payslips',
+        title: 'Now switched on: Timesheets, Payroll',
         url: '/settings?tab=roles',
       }),
     ]);

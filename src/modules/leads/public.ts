@@ -66,7 +66,7 @@ async function formByKey(key: string) {
         eq(webForms.publicKey, key),
         eq(webForms.isActive, true),
         inArray(tenants.status, [...OPEN_TENANT_STATUSES]),
-        sql`'crm' = any(${tenants.features})`,
+        sql`'leads' = any(${tenants.features})`,
       ),
     )
     .limit(1);

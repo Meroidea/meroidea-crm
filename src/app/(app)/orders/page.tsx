@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import { ClipboardList, ShoppingCart } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -10,12 +11,13 @@ import { formatCalendarDate, formatDate, formatMoney } from '@/lib/format';
 import { OrderStatusBadge } from '@/modules/purchasing/components/order-status';
 import { listOrders } from '@/modules/purchasing/queries';
 import { orderNumber } from '@/modules/purchasing/types';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { hasFeature, requirePermission, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Orders' };
 
 export default async function OrdersPage() {
   const ctx = await requireTenantContext();
+  if (!hasFeature(ctx, 'orders')) notFound();
   requirePermission(ctx, 'purchasing.manage');
   const orders = await listOrders(ctx);
 

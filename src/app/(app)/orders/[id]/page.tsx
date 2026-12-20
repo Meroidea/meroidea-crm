@@ -10,7 +10,7 @@ import { nextDeliveryDates } from '@/modules/purchasing/schedule';
 import { instantToZoned } from '@/lib/dates';
 import { orderIdSchema } from '@/modules/purchasing/schemas';
 import { orderNumber } from '@/modules/purchasing/types';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { hasFeature, requirePermission, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Order' };
 
@@ -19,6 +19,7 @@ const trim = (value: string) =>
 
 export default async function OrderPage({ params }: PageProps<'/orders/[id]'>) {
   const ctx = await requireTenantContext();
+  if (!hasFeature(ctx, 'orders')) notFound();
   requirePermission(ctx, 'purchasing.manage');
   const parsed = orderIdSchema.safeParse(await params);
   const order = parsed.success ? await getOrder(ctx, parsed.data.id) : null;

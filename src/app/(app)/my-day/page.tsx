@@ -12,15 +12,17 @@ import type { ReactNode } from 'react';
 
 import { PageHeader } from '@/components/data/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatDateTime } from '@/lib/format';
+import { zonedToday } from '@/lib/dates';
+import { formatCalendarDate, formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { CalendarSubscribe } from '@/modules/calendar/components/calendar-subscribe';
 import { getMyCalendarFeed } from '@/modules/calendar/queries';
 import { listQuietDeals } from '@/modules/reports/queries';
+import { listMyUpcomingShifts, type UpcomingShift } from '@/modules/roster/queries';
 import { TaskList } from '@/modules/tasks/components/task-list';
 import { TaskQuickAdd } from '@/modules/tasks/components/task-quick-add';
 import { getMyDay } from '@/modules/tasks/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'My Day' };
 
@@ -56,24 +58,123 @@ function Section({
   );
 }
 
+type QuietDeal = Awaited<ReturnType<typeof listQuietDeals>>[number];
+
+function QuietDeals({ deals }: { deals: QuietDeal[] }) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center gap-2">
+        <span className="flex size-7 items-center justify-center rounded-lg bg-warning text-warning-text">
+          <Sparkles aria-hidden className="size-4" />
+        </span>
+        <CardTitle>Going quiet</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {deals.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Every open deal has recent activity. Nice.
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y">
+            {deals.map((deal) => (
+              <li key={deal.id} className="py-2.5">
+                <Link href={`/opportunities/${deal.id}`} className="block hover:text-primary">
+                  <span className="block truncate text-sm font-medium">{deal.name}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {deal.contactName} · {deal.stageName} · quiet for {deal.days} days
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function Shifts({ shifts, today }: { shifts: UpcomingShift[]; today: string }) {
+  return (
+    <Section icon={CalendarDays} title="Next shifts" count={shifts.length} tone="primary">
+      {shifts.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No published shifts coming up.</p>
+      ) : (
+        <ul className="flex flex-col divide-y">
+          {shifts.map((shift) => (
+            <li key={shift.id} className="flex items-center justify-between gap-2 py-2.5 text-sm">
+              <span className="font-medium">
+                {shift.date === today ? 'Today' : formatCalendarDate(shift.date)}
+              </span>
+              <span className="tabular-nums">
+                {shift.startTime}–{shift.endTime}
+                {shift.overnight && ' (next day)'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
 export default async function MyDayPage() {
   const ctx = await requireTenantContext();
   const canManageTasks = hasPermission(ctx, 'tasks.manage');
-  requirePermission(ctx, 'tasks.view');
-  // Deals going quiet only for someone who can see deals: a business without the CRM, or a
-  // role without it, gets no card rather than a false "all is well".
-  const [day, quiet, feed] = await Promise.all([
-    getMyDay(ctx),
-    hasPermission(ctx, 'opportunities.view') ? listQuietDeals(ctx) : null,
-    getMyCalendarFeed(ctx),
-  ]);
-  const total = day.overdue.length + day.today.length;
   const now = new Intl.DateTimeFormat('en-AU', {
     timeZone: ctx.tenant.timezone,
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   }).format(new Date());
+  const seesShifts = hasPermission(ctx, 'rosters.view');
+  // Deals going quiet only for someone who can see deals: a business without opportunities, or
+  // a role without them, gets no card rather than a false "all is well".
+  const quietDeals = hasPermission(ctx, 'opportunities.view') ? listQuietDeals(ctx) : null;
+
+  // My Day is in every business (ADR-118). Without tasks it shows what else is the person's day.
+  if (!hasPermission(ctx, 'tasks.view')) {
+    const [quiet, shifts, feed] = await Promise.all([
+      quietDeals,
+      seesShifts ? listMyUpcomingShifts(ctx, 7) : [],
+      seesShifts ? getMyCalendarFeed(ctx) : null,
+    ]);
+    return (
+      <div className="flex w-full max-w-5xl flex-col gap-5">
+        <PageHeader
+          title="My Day"
+          description={now}
+          actions={
+            seesShifts && (
+              <CalendarSubscribe
+                includes="your shifts"
+                feed={
+                  feed && {
+                    created: formatDateTime(ctx, feed.createdAt),
+                    lastRead: feed.lastFetchedAt ? formatDateTime(ctx, feed.lastFetchedAt) : null,
+                  }
+                }
+              />
+            )
+          }
+        />
+        {seesShifts || quiet ? (
+          <div className={cn('grid gap-5', seesShifts && quiet && 'lg:grid-cols-[1.5fr_1fr]')}>
+            {seesShifts && <Shifts shifts={shifts} today={zonedToday(ctx.tenant.timezone)} />}
+            {quiet && <QuietDeals deals={quiet} />}
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="py-10 text-center text-sm text-muted-foreground">
+              Nothing is planned for you here today. Use the menu to open your areas of work.
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    );
+  }
+
+  const [day, quiet, feed] = await Promise.all([getMyDay(ctx), quietDeals, getMyCalendarFeed(ctx)]);
+  const total = day.overdue.length + day.today.length;
 
   return (
     <div className="flex w-full max-w-5xl flex-col gap-5">
@@ -170,37 +271,7 @@ export default async function MyDayPage() {
 
         {quiet && (
           <div className="flex flex-col gap-5">
-            <Card>
-              <CardHeader className="flex flex-row items-center gap-2">
-                <span className="flex size-7 items-center justify-center rounded-lg bg-warning text-warning-text">
-                  <Sparkles aria-hidden className="size-4" />
-                </span>
-                <CardTitle>Going quiet</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {quiet.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    Every open deal has recent activity. Nice.
-                  </p>
-                ) : (
-                  <ul className="flex flex-col divide-y">
-                    {quiet.map((deal) => (
-                      <li key={deal.id} className="py-2.5">
-                        <Link
-                          href={`/opportunities/${deal.id}`}
-                          className="block hover:text-primary"
-                        >
-                          <span className="block truncate text-sm font-medium">{deal.name}</span>
-                          <span className="block text-xs text-muted-foreground">
-                            {deal.contactName} · {deal.stageName} · quiet for {deal.days} days
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
+            <QuietDeals deals={quiet} />
           </div>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import { UserPlus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -11,7 +12,7 @@ import { formatCalendarDate } from '@/lib/format';
 import { EMPLOYMENT_TYPE_LABELS } from '@/modules/hiring/compliance';
 import { listEmployees } from '@/modules/hiring/queries';
 import type { ContractStatus } from '@/modules/hiring/types';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { hasFeature, requirePermission, requireTenantContext } from '@/server/context';
 import { isEncryptionConfigured } from '@/server/crypto';
 import { isEmailConfigured } from '@/server/email';
 import { isFairWorkConfigured } from '@/server/fair-work';
@@ -28,6 +29,7 @@ const STATUS_LABELS: Record<ContractStatus, string> = {
 
 export default async function HiringPage() {
   const ctx = await requireTenantContext();
+  if (!hasFeature(ctx, 'hiring')) notFound();
   requirePermission(ctx, 'employees.manage');
   const people = await listEmployees(ctx);
 

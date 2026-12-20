@@ -105,7 +105,7 @@ export async function sendPendingAlertEmails(tenantId?: string): Promise<number>
   return claimed.length - failedIds.length;
 }
 
-/** The scheduler's run: every business with the CRM switched on. */
+/** The scheduler's run: every business with contacts switched on. */
 export async function sweepAllTenants(): Promise<{
   businesses: number;
   alerts: number;
@@ -117,7 +117,7 @@ export async function sweepAllTenants(): Promise<{
     .where(
       and(
         inArray(tenants.status, [...OPEN_TENANT_STATUSES]),
-        sql`'crm' = any(${tenants.features})`,
+        sql`'contacts' = any(${tenants.features})`,
       ),
     );
   let alerts = 0;

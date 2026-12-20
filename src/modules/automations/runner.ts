@@ -385,7 +385,7 @@ async function runAutomation(
     return;
   }
   const feature = TRIGGER_FEATURE[automation.trigger as Trigger];
-  if (!hasFeature(ctx, feature)) {
+  if (!hasFeature(ctx, 'automations') || !hasFeature(ctx, feature)) {
     await finish([{ status: 'skipped', message: 'This feature is switched off.' }], 'skipped');
     return;
   }

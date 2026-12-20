@@ -58,7 +58,7 @@ test('a person gets a calendar link and finds the duplicates and mailbox screens
   test.slow();
   const stamp = `${Date.now()}-${testInfo.project.name}`;
   const { company } = await onboardBusiness(page, context, stamp, 'consultancy');
-  await switchOnFeature(browser, company, /^Email inbox/);
+  await switchOnFeature(browser, company, /^Email/);
 
   await page.goto('/my-day');
   await page.waitForLoadState('networkidle');

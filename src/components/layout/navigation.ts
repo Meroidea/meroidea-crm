@@ -94,7 +94,6 @@ export const NAVIGATION: NavGroup[] = [
         href: '/my-day',
         icon: CalendarCheck,
         label: { title: 'My Day' },
-        permission: 'tasks.view',
         available: true,
       },
       {
@@ -115,6 +114,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: KanbanSquare,
         label: { title: 'Pipeline' },
         permission: 'opportunities.view',
+        feature: 'pipeline',
         available: true,
       },
       {
@@ -122,6 +122,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Inbox,
         label: { title: 'Leads' },
         permission: 'contacts.view',
+        feature: 'leads',
         available: true,
       },
       {
@@ -129,6 +130,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Users,
         label: { labelKey: 'contact' },
         permission: 'contacts.view',
+        feature: 'contacts',
         available: true,
       },
       {
@@ -136,6 +138,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Building2,
         label: { labelKey: 'organization' },
         permission: 'organizations.view',
+        feature: 'organizations',
         available: true,
       },
       {
@@ -143,6 +146,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Target,
         label: { labelKey: 'opportunity' },
         permission: 'opportunities.view',
+        feature: 'opportunities',
         available: true,
       },
       {
@@ -150,6 +154,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: FileCheck2,
         label: { title: 'Checklists' },
         permission: 'documents.view',
+        feature: 'checklists',
         available: true,
       },
       {
@@ -157,6 +162,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Handshake,
         label: { labelKey: 'partner' },
         permission: 'partners.view',
+        feature: 'partners',
         available: true,
       },
     ],
@@ -201,6 +207,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: FolderKanban,
         label: { title: 'Projects' },
         permission: 'projects.view',
+        feature: 'projects',
         available: true,
       },
       {
@@ -208,6 +215,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: ListChecks,
         label: { title: 'Tasks' },
         permission: 'tasks.view',
+        feature: 'tasks',
         available: true,
       },
       {
@@ -215,6 +223,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Files,
         label: { title: 'Documents' },
         permission: 'files.view',
+        feature: 'files',
         available: true,
       },
     ],
@@ -228,6 +237,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Star,
         label: { title: 'Reviews' },
         permission: 'reviews.view',
+        feature: 'reviews',
         available: true,
       },
       {
@@ -235,6 +245,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: LifeBuoy,
         label: { title: 'Helpdesk' },
         permission: 'tickets.work',
+        feature: 'helpdesk',
         available: true,
       },
       {
@@ -242,6 +253,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: BookOpen,
         label: { title: 'Knowledge base' },
         permission: 'kb.manage',
+        feature: 'knowledge_base',
         available: true,
       },
     ],
@@ -255,6 +267,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: CalendarDays,
         label: { title: 'Roster' },
         permission: 'rosters.view',
+        feature: 'roster',
         available: true,
       },
       {
@@ -262,6 +275,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Timer,
         label: { title: 'Timesheets' },
         permission: 'timesheets.clock',
+        feature: 'timesheets',
         available: true,
       },
       {
@@ -269,6 +283,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Palmtree,
         label: { title: 'Time off' },
         permission: 'timeoff.request',
+        feature: 'timeoff',
         available: true,
       },
       {
@@ -276,6 +291,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: GraduationCap,
         label: { title: 'Training' },
         permission: 'training.learn',
+        feature: 'training',
         available: true,
       },
       {
@@ -283,6 +299,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: MessageSquareWarning,
         label: { title: 'Questions & concerns' },
         permission: 'concerns.raise',
+        feature: 'concerns',
         available: true,
       },
       {
@@ -290,6 +307,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: IdCard,
         label: { title: 'Staff' },
         permission: 'employees.manage',
+        feature: 'staff',
         available: true,
       },
       {
@@ -297,6 +315,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: UserPlus,
         label: { title: 'Hiring' },
         permission: 'employees.manage',
+        feature: 'hiring',
         available: true,
       },
       {
@@ -304,6 +323,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Briefcase,
         label: { title: 'Recruitment' },
         permission: 'recruitment.manage',
+        feature: 'recruitment',
         available: true,
       },
     ],
@@ -317,6 +337,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Boxes,
         label: { title: 'Inventory' },
         permission: 'inventory.view',
+        feature: 'inventory',
         available: true,
       },
       {
@@ -324,6 +345,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Truck,
         label: { title: 'Suppliers' },
         permission: 'purchasing.manage',
+        feature: 'suppliers',
         available: true,
       },
       {
@@ -331,6 +353,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: ClipboardList,
         label: { title: 'Orders' },
         permission: 'purchasing.manage',
+        feature: 'orders',
         available: true,
       },
     ],
@@ -351,6 +374,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Receipt,
         label: { title: 'Expenses' },
         permission: 'expenses.submit',
+        feature: 'expenses',
         available: true,
       },
       {
@@ -358,6 +382,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: FileSignature,
         label: { title: 'Quotes' },
         permission: 'quotes.view',
+        feature: 'quotes',
         available: true,
       },
       {
@@ -365,6 +390,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: ReceiptText,
         label: { title: 'Invoices' },
         permission: 'invoices.manage',
+        feature: 'invoices',
         available: true,
       },
       {
@@ -372,6 +398,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: HandCoins,
         label: { title: 'Daily sales' },
         permission: 'sales.view',
+        feature: 'daily_sales',
         available: true,
       },
       {
@@ -379,6 +406,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Banknote,
         label: { title: 'Payroll' },
         permission: 'payroll.manage',
+        feature: 'payroll',
         available: true,
       },
       {
@@ -386,6 +414,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Landmark,
         label: { title: 'Books' },
         permission: 'books.view',
+        feature: 'books',
         available: true,
       },
     ],
@@ -399,6 +428,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: BarChart3,
         label: { title: 'Reports' },
         permission: 'reports.view',
+        feature: 'reports',
         available: true,
       },
       {
@@ -406,6 +436,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Gauge,
         label: { title: 'Productivity' },
         permission: 'productivity.view',
+        feature: 'productivity',
         available: true,
       },
       {
@@ -413,6 +444,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Upload,
         label: { title: 'Imports' },
         permission: 'contacts.import',
+        feature: 'imports',
         available: true,
       },
     ],
@@ -434,6 +466,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Zap,
         label: { title: 'Automations' },
         permission: 'automations.manage',
+        feature: 'automations',
         available: true,
       },
       {
@@ -441,6 +474,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Webhook,
         label: { title: 'Webhooks' },
         permission: 'webhooks.manage',
+        feature: 'webhooks',
         available: true,
       },
       {

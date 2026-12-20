@@ -4472,3 +4472,61 @@ their day in any calendar app, a till or accounting system can report in without
 and duplicate records can be cleaned up safely. Mail arrives within minutes while the app is in
 use, and at least daily otherwise; that is the cost of having no paid scheduler. Every outside
 address is held to the public internet.
+
+## ADR-118 — Features as nine modules and their sub-modules
+
+**Status:** Accepted (owner's request, 2026-12-20). Refines ADR-029 and ADR-038.
+
+**Context.** The platform owner switched features per business, but some switches were too broad:
+`crm` turned on contacts, leads, organisations, opportunities, the pipeline, checklists,
+partners, reports and imports together; `purchasing` brought suppliers and orders; `staff` brought
+hiring. The owner wants to choose, while onboarding or later, any sub-module of the nine modules
+in the sidebar, e.g. only Documents under Work, without Projects or Tasks.
+
+**Decision.**
+1. *The catalogue is a tree* (`MODULES` in `src/lib/features.ts`): Sales, Communication, Work,
+   Customer care, People, Stock, Finance, Insight and Admin tools, each with its sub-modules. The
+   feature keys are the sub-modules (40). Dashboard, My Day, Settings and the Audit log are in
+   every business and have no switch. My Day no longer needs `tasks.view`: without Tasks it shows
+   the person's shifts and quiet deals, or a short note.
+2. *Prerequisites.* A sub-module may need others (`requires`): Leads, Organisations,
+   Opportunities, Checklists, Partners, Client portal, Quotes, Reports and Imports need Contacts;
+   Pipeline needs Opportunities; Orders need Suppliers; Hiring needs Staff. Switching one on
+   switches on what it needs (`withPrerequisites`, applied again by `setFeaturesSchema` on the
+   server); switching one off switches off what needs it (`withoutDependents`). The console
+   says which it added or removed.
+3. *Old keys split.* `crm`, `purchasing` and `staff` became their sub-modules; permission families
+   moved with them: contacts and activities → `contacts`; opportunities, revenue and products →
+   `opportunities`; documents (checklists) → `checklists`; purchasing → `suppliers`; automations
+   → `automations` (it rode on `crm` before). `contacts.import` alone maps to `imports`
+   (`PERMISSION_FEATURE`, checked before the family map, and the same in `app.permission_feature`).
+   Pipeline and Leads have no permission family of their own: the pages, settings tabs, web forms
+   and public intake check the feature.
+4. *Shared permissions.* Orders share `purchasing.manage` with Suppliers, and Hiring shares
+   `employees.manage` with Staff, so the services also call `requireFeature(ctx, …)`
+   (`src/server/context.ts`), the pages answer "not found", and the order tables carry their own
+   `feature_switch` policy.
+5. *Database* (migration 0124). Every business keeps its old keys and gains the sub-modules they
+   covered, plus Quotes where it had Invoices and the CRM, and Automations; `app.permission_feature`
+   matches the new map; the `feature_switch` policies were rebuilt per sub-module (contacts 11
+   tables, leads 3, imports 1, organisations 2, opportunities 8, checklists 6, partners 1, quotes 2,
+   suppliers 2, orders 2, automations 3), and the lead and document reminder sweeps check `leads`
+   and `checklists`. The migration refuses to finish if any policy still names `crm` or
+   `purchasing`.
+6. *Code that skips RLS* (public pages, intake and sweeps) checks the sub-module itself: the
+   client portal needs Contacts and shows deals only with Opportunities, quotes only with Quotes
+   and uploads only with Checklists; customer upload links need Checklists; web forms and channel
+   leads need Leads or Contacts; new-hire links need Hiring; automations run only with
+   Automations on.
+7. *The console* picks features with a tree (`FeatureTree`): each module's card has a checkbox
+   for all its sub-modules (mixed when some are on), and each sub-module its own checkbox, its
+   description and what it needs. Business types still preselect a sensible set.
+
+**Release.** The migration runs before the new build (ADR-075), so the old keys stay on each
+business for one release and the old build keeps working. The new code ignores keys it does not
+know; saving a business's features drops them. A later migration removes what is left.
+
+**Consequences.** A business can have, say, only Documents under Work, or Suppliers without
+Orders, and switch the rest on later without anything else changing. A sub-module that needs
+another can never be on alone. Roles a business made itself still need the new permissions given
+in Settings → Roles when a sub-module is switched on (ADR-029).

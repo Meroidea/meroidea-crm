@@ -71,8 +71,8 @@ export default async function ConnectedAccountsPage({
         ])
       : [],
   );
-  // New leads for unknown senders need the CRM (ADR-068).
-  const crm = ctx.tenant.features.includes('crm');
+  // New leads for unknown senders need contacts (ADR-068).
+  const crm = ctx.tenant.features.includes('contacts');
   // Tickets for new conversations need the helpdesk (ADR-069).
   const helpdesk = ctx.tenant.features.includes('helpdesk');
   // Each channel is its own feature (ADR-070): social media, and the email inbox.

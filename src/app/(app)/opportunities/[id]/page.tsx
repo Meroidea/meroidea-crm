@@ -221,18 +221,20 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
               {opportunity.contactName}
             </Link>
           </Fact>
-          <Fact icon={Building2} label={labels.organization.singular}>
-            {opportunity.organizationId ? (
-              <Link
-                href={`/organizations/${opportunity.organizationId}`}
-                className="hover:text-primary hover:underline"
-              >
-                {opportunity.organizationName}
-              </Link>
-            ) : (
-              '—'
-            )}
-          </Fact>
+          {hasPermission(ctx, 'organizations.view') && (
+            <Fact icon={Building2} label={labels.organization.singular}>
+              {opportunity.organizationId ? (
+                <Link
+                  href={`/organizations/${opportunity.organizationId}`}
+                  className="hover:text-primary hover:underline"
+                >
+                  {opportunity.organizationName}
+                </Link>
+              ) : (
+                '—'
+              )}
+            </Fact>
+          )}
           <Fact icon={CalendarDays} label="Expected close">
             {formatCalendarDate(opportunity.expectedCloseDate)}
           </Fact>

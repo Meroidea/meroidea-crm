@@ -142,7 +142,7 @@ async function findRequest(db: Db | Tx, key: RequestKey, lock = false) {
         gt(documentRequests.expiresAt, sql`now()`),
         // A closed business, or one whose CRM is switched off, takes no files.
         inArray(tenants.status, [...OPEN_TENANT_STATUSES]),
-        sql`'crm' = any(${tenants.features})`,
+        sql`'checklists' = any(${tenants.features})`,
         isNull(contacts.deletedAt),
         isNull(contacts.anonymizedAt),
         or(

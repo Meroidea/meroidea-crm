@@ -22,8 +22,8 @@ export type ActionType = (typeof ACTION_TYPES)[number];
 
 /** The feature each trigger watches; a rule whose feature is switched off never runs. */
 export const TRIGGER_FEATURE: Record<Trigger, FeatureKey> = {
-  'opportunity.stage_changed': 'crm',
-  'opportunity.stale': 'crm',
+  'opportunity.stage_changed': 'opportunities',
+  'opportunity.stale': 'opportunities',
   'inventory.low_stock': 'inventory',
 };
 
@@ -32,7 +32,7 @@ export const ACTION_FEATURE: Record<ActionType, FeatureKey | null> = {
   create_task: 'tasks',
   create_project: 'projects',
   notify: null,
-  draft_purchase_order: 'purchasing',
+  draft_purchase_order: 'orders',
 };
 
 /** Which steps make sense after which trigger. */

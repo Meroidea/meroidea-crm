@@ -2,13 +2,14 @@ import { z } from 'zod';
 
 import { tradingWeekSchema } from '@/modules/trading-hours/schemas';
 
-import { BUSINESS_TYPES, FEATURE_KEYS } from '@/lib/features';
+import { BUSINESS_TYPES, FEATURE_KEYS, withPrerequisites } from '@/lib/features';
 import { isValidAbn } from '@/modules/hiring/identifiers';
 
 const features = z
   .array(z.enum(FEATURE_KEYS))
   .default([])
-  .transform((keys) => [...new Set(keys)]);
+  // A sub-module is never saved without what it needs (ADR-118); the console ticks those too.
+  .transform((keys) => withPrerequisites(keys));
 
 const optionalText = (max: number) =>
   z

@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import { ClipboardList, Truck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -10,13 +11,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { SupplierFormButton } from '@/modules/purchasing/components/supplier-tools';
 import { listSuppliers } from '@/modules/purchasing/queries';
 import { describeDeliveryDays } from '@/modules/purchasing/schedule';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { hasFeature, requirePermission, requireTenantContext } from '@/server/context';
 import { isEmailConfigured } from '@/server/email';
 
 export const metadata: Metadata = { title: 'Suppliers' };
 
 export default async function SuppliersPage() {
   const ctx = await requireTenantContext();
+  if (!hasFeature(ctx, 'suppliers')) notFound();
   requirePermission(ctx, 'purchasing.manage');
   const suppliers = await listSuppliers(ctx);
 
