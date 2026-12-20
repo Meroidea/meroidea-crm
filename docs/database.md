@@ -240,6 +240,8 @@ permission text not null          -- e.g. 'opportunities.view'; validated agains
 scope      permission_scope       -- own | team | all; null for non-record permissions
 primary key (role_id, permission)
 ```
+Trigger `role_permissions_admin_only` refuses `audit.view` for any role whose key is not `owner`,
+and `roles_owner_key_fixed` keeps a role's key from changing to or from `owner` (ADR-119, 0125).
 
 ---
 
@@ -2697,7 +2699,8 @@ log without `audit.view` go through `security definer` functions that return onl
 `app.record_field_changes(entity_type, entity_id, limit)` (who, when and field names for a contact's
 or opportunity's timeline, to its view permission), `app.contacts_merged_into(contact)` (§4,
 erasure) and `app.audit_actor_names(user_ids)` (names of present and former members for the viewer,
-to `audit.view`). The viewer is `/audit` (`src/modules/audit`).
+to `audit.view`, which only the Admin role may hold: ADR-119, migration 0125). The viewer is
+Settings › Audit log, `/settings/audit-log` (`src/modules/audit`).
 
 ---
 

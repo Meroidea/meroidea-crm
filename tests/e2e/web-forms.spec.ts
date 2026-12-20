@@ -16,7 +16,7 @@ test('an admin builds and publishes a website form, and a visitor’s enquiry be
   const stamp = `${Date.now()}-${testInfo.project.name}`;
   await onboardBusiness(page, context, stamp, 'consultancy');
 
-  await page.goto('/settings?tab=forms');
+  await page.goto('/settings/forms');
   await page.getByRole('link', { name: 'New form' }).click();
   await expect(page).toHaveURL(/\/settings\/forms\/new$/);
   await page.waitForLoadState('networkidle');

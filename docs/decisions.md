@@ -4530,3 +4530,56 @@ know; saving a business's features drops them. A later migration removes what is
 Orders, and switch the rest on later without anything else changing. A sub-module that needs
 another can never be on alone. Roles a business made itself still need the new permissions given
 in Settings → Roles when a sub-module is switched on (ADR-029).
+
+## ADR-119 — Settings by role, the audit log for the Admin only, Automations as a module
+
+**Status:** Accepted (owner's request, 2026-12-20). Refines ADR-063, ADR-114, ADR-117 and ADR-118.
+
+**Context.** Settings had grown into one page of fifteen tabs for admins only, while other setup
+lived elsewhere: My details, the email signature, connected accounts, WhatsApp templates, helpdesk
+response targets, books settings, the audit log, automations and webhooks. Several tabs repeated
+each other (Leads, Lead sources and Routing; Pipelines and Lost reasons; a Channels summary of the
+accounts page). The owner asked for Settings a non-technical admin finds simple and complete,
+different by role, with the audit log inside it for the Admin only, Automations outside it as a
+main module, and Webhooks inside it.
+
+**Decision.**
+1. *One catalogue* (`SETTINGS_SECTIONS` in `src/modules/settings/sections.ts`) lists every
+   settings page with its group, address, plain title and one-sentence description, and who may
+   open it: a permission, a feature (or any of several) and, for the audit log, the Admin only.
+   The overview, the side menu, the command bar and each page's guard
+   (`requireSettingsSection`, "not found" when not allowed) all read it, so they cannot disagree.
+2. *Settings is open to everyone.* It moved from the sidebar's Admin group to the sidebar's foot.
+   Each person sees only the pages their role and their business's features allow: Staff see
+   Profile and password (and Email signature with email replies); Managers add Helpdesk response
+   times; the Admin sees everything. Groups with nothing in them are left out.
+3. *Eight plain groups and nineteen pages*, each its own page at `/settings/<page>`:
+   Your account (Profile and password, Email signature); Your business (Business details, Logo
+   and colour, Opening hours); People and access (Team members, Roles and permissions); Sales and
+   customers (Leads and sources, Pipelines and stages, Document checklists, Fields and names,
+   Email templates and sequences, Website forms); Messaging (Connected accounts, WhatsApp
+   templates, Helpdesk response times); Money (Bookkeeping); Connections (Webhooks); Security
+   (Audit log). The overview has a "Find a setting" box that also matches other words for each
+   page (e.g. "password", "logo", "SLA").
+4. *Duplicates merged.* Leads, Lead sources and Routing are one page with three views; Lost
+   reasons is a view of Pipelines and stages; the Channels summary is gone, as Connected accounts
+   itself now lives in Settings, with a tab per channel area. Books lost its own Settings tab.
+5. *The audit log is for the Admin only.* `audit.view` stays the permission behind the log's
+   policy (`audit_read`, ADR-063), but only the Admin role (`owner`) may hold it
+   (`ADMIN_ONLY_PERMISSIONS`): the roles editor never offers it, `saveRole` refuses it, the
+   context drops it from any other role, and migration 0125 removes it from other roles and adds
+   `role_permissions_admin_only` (the grant is refused for any role but `owner`) and
+   `roles_owner_key_fixed` (a role's key never changes to or from `owner`). Production was
+   checked first: only Admin roles held it.
+6. *Automations is a main module* at `/automations`, a single sidebar entry, still behind
+   `automations.manage` and the Automations feature. Webhooks stays at `/settings/webhooks`.
+7. *Old addresses keep working.* `/settings?tab=…` redirects to the new page (keeping a checked
+   pipeline id or record type), and `next.config.ts` redirects `/profile`, `/email/signature`,
+   `/social/accounts`, `/social/templates`, `/helpdesk/settings`, `/books/settings`, `/audit` and
+   `/settings/automations`, query strings included. The social login callback returns to
+   `/settings/channels`. The inbox's own Settings menu still links to its channel pages.
+
+**Consequences.** One place for every setting, and nobody is shown a page they cannot use. A
+business that wants an auditor role cannot have one: reading the log is the Admin's. A new
+settings page is one entry in the catalogue plus its page; a page outside the catalogue under
+`/settings` would miss the menu and the guard.

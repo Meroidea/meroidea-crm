@@ -1,4 +1,3 @@
-import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -14,9 +13,12 @@ import {
 import { TEMPLATE_STATUS_LABELS } from '@/modules/social/format';
 import { listAccounts, listTemplates } from '@/modules/social/queries';
 import { TEMPLATE_LANGUAGES } from '@/modules/social/schemas';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requireSettingsSection } from '@/modules/settings/section-access';
+import { settingsSection } from '@/modules/settings/sections';
+import { requireTenantContext } from '@/server/context';
 
-export const metadata: Metadata = { title: 'WhatsApp templates' };
+const SECTION = settingsSection('whatsapp-templates');
+export const metadata: Metadata = { title: SECTION.title };
 
 const STATUS_VARIANT: Record<string, 'secondary' | 'outline' | 'destructive'> = {
   approved: 'secondary',
@@ -33,27 +35,21 @@ const STATUS_VARIANT: Record<string, 'secondary' | 'outline' | 'destructive'> = 
  */
 export default async function WhatsAppTemplatesPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'social.manage');
+  requireSettingsSection(ctx, SECTION.key);
   const [{ accounts }, templates] = await Promise.all([listAccounts(ctx), listTemplates(ctx)]);
   const numbers = accounts.filter((account) => account.platform === 'whatsapp');
 
   return (
-    <div className="flex w-full max-w-4xl flex-col gap-5">
-      <Link
-        href="/social"
-        className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden className="size-4" /> Inbox
-      </Link>
+    <>
       <PageHeader
-        title="WhatsApp templates"
+        title={SECTION.title}
         description="Messages Meta has approved for sending at any time. After 24 hours without a word from the customer, WhatsApp allows only these. Meta charges your business for each one sent."
       />
 
       {numbers.length === 0 ? (
         <p className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">
           Connect a WhatsApp number first, in{' '}
-          <Link href="/social/accounts" className="text-primary underline underline-offset-4">
+          <Link href="/settings/channels" className="text-primary underline underline-offset-4">
             Connected accounts
           </Link>
           .
@@ -152,6 +148,6 @@ export default async function WhatsAppTemplatesPage() {
           })}
         </>
       )}
-    </div>
+    </>
   );
 }

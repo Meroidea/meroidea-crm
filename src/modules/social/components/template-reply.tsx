@@ -62,7 +62,10 @@ export function TemplateReply({
       <p className="text-sm text-muted-foreground">
         {notice ? `${notice} ` : ''}There is no approved template to send yet.{' '}
         {canManage ? (
-          <Link href="/social/templates" className="text-primary underline underline-offset-4">
+          <Link
+            href="/settings/whatsapp-templates"
+            className="text-primary underline underline-offset-4"
+          >
             Create one
           </Link>
         ) : (

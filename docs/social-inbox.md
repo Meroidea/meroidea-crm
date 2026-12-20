@@ -32,12 +32,12 @@ choose which Pages and Instagram accounts to share; Instagram needs no Facebook 
    `messaging_seen` (for "delivered" and "read" on replies). Meroidea subscribes each account
    itself when a business connects it.
 6. **App Review for Advanced Access** to the permissions above. Meta asks for a screencast of the
-   whole flow: connecting from `/social/accounts`, a message arriving in `/social`, and a reply
+   whole flow: connecting from Settings › Connected accounts (`/settings/channels`), a message arriving in `/social`, and a reply
    sent from the thread. Use a test Page and Instagram account you own; in development mode,
    people with a role on the app can already use everything, which is how to record it.
    Optionally request the *Human Agent* feature so replies between 24 hours and 7 days work.
 7. **Privacy policy and data deletion.** The app needs a privacy policy URL and a data deletion
-   instructions URL (a page explaining that a business disconnects in `/social/accounts` and can
+   instructions URL (a page explaining that a business disconnects in Settings › Connected accounts and can
    ask the platform owner to delete stored messages).
 8. **Settings** (Vercel, production): `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID`,
    `META_WEBHOOK_VERIFY_TOKEN`, and `META_GRAPH_VERSION` (default `v27.0`; move it forward when Meta

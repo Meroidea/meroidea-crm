@@ -15,7 +15,7 @@ import {
 } from './schemas';
 import * as helpdeskService from './service';
 
-const PATHS = ['/helpdesk'];
+const PATHS = ['/helpdesk', '/settings/helpdesk'];
 const work = { permission: 'tickets.work', revalidate: PATHS } as const;
 const manage = { permission: 'tickets.manage', revalidate: PATHS } as const;
 

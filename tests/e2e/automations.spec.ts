@@ -10,10 +10,9 @@ test('an admin sets up an automation, switches it off and on, and removes it', a
   const stamp = `${Date.now()}-${testInfo.project.name}`;
   await onboardBusiness(page, context, stamp, 'consultancy');
 
-  // Reached from Settings, which links to its own page (managers can use it too).
-  await page.goto('/settings');
-  await page.getByRole('link', { name: 'Automations' }).filter({ visible: true }).first().click();
-  await expect(page).toHaveURL(/\/settings\/automations$/);
+  // A main module of its own, outside Settings (ADR-119); the old address still leads there.
+  await page.goto('/settings/automations');
+  await expect(page).toHaveURL(/\/automations$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Automations' })).toBeVisible();
   await page.waitForLoadState('networkidle');
   await expect(page.getByText('No automations yet.')).toBeVisible();
@@ -60,16 +59,18 @@ test('an admin sets up an automation, switches it off and on, and removes it', a
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
   );
-  expect(overflow, '/settings/automations scrolls sideways').toBe(false);
+  expect(overflow, '/automations scrolls sideways').toBe(false);
 
   await row.getByRole('button', { name: 'Delete Kick off delivery' }).click();
   await row.getByRole('button', { name: 'Delete?' }).click();
   await expect(page.getByText('No automations yet.')).toBeVisible();
 
   // Every change is on record: created, switched off, on, and deleted.
-  await page.goto('/audit');
+  await page.goto('/settings/audit-log');
   await page.waitForLoadState('networkidle');
   await page.getByRole('combobox', { name: 'Record type' }).selectOption('automation');
   await expect(page).toHaveURL(/type=automation/);
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(4);
+  await expect(page.getByRole('list', { name: 'Audit entries' }).getByRole('listitem')).toHaveCount(
+    4,
+  );
 });

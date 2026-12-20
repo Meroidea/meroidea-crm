@@ -6,7 +6,6 @@ import { PageHeader } from '@/components/data/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatCalendarDate } from '@/lib/format';
-import { BooksNav } from '@/modules/books/components/books-nav';
 import {
   BooksSettingsForm,
   CatchUpButton,
@@ -15,13 +14,16 @@ import {
 import { MONTHS } from '@/modules/books/labels';
 import { TAX_KIND_LABELS, type TaxKind } from '@/modules/books/packs';
 import { getBooksSettings, listAccounts, listTaxCodes } from '@/modules/books/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { requireSettingsSection } from '@/modules/settings/section-access';
+import { settingsSection } from '@/modules/settings/sections';
+import { hasPermission, requireTenantContext } from '@/server/context';
 
-export const metadata: Metadata = { title: 'Books settings' };
+const SECTION = settingsSection('books');
+export const metadata: Metadata = { title: SECTION.title };
 
 export default async function BooksSettingsPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.view');
+  requireSettingsSection(ctx, SECTION.key);
   const settings = await getBooksSettings(ctx);
   if (!settings) redirect('/books');
   const canManage = hasPermission(ctx, 'books.manage');
@@ -36,12 +38,11 @@ export default async function BooksSettingsPage() {
   }));
 
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-5">
+    <>
       <PageHeader
-        title="Books settings"
-        description={`Country pack ${settings.countryPack} · books start ${formatCalendarDate(settings.startDate)}`}
+        title={SECTION.title}
+        description={`${SECTION.description} Country pack ${settings.countryPack} · books start ${formatCalendarDate(settings.startDate)}.`}
       />
-      <BooksNav current="/books/settings" />
       <Card>
         <CardContent className="flex flex-col gap-4">
           <h2 className="font-medium">Year, lock date and where invoices post</h2>
@@ -138,6 +139,6 @@ export default async function BooksSettingsPage() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </>
   );
 }

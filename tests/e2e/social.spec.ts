@@ -56,7 +56,7 @@ test('an admin opens the social inbox and sees what can be connected', async ({
   await expect(page.getByRole('link', { name: 'Snoozed', exact: true })).toBeVisible();
 
   await page.getByRole('link', { name: 'Connect an account' }).click();
-  await expect(page).toHaveURL(/\/social\/accounts$/);
+  await expect(page).toHaveURL(/\/settings\/channels\?area=social$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Connected accounts' })).toBeVisible();
   // Without the platform's Meta and TikTok apps set up, the business is told so plainly, and
   // Meta's WhatsApp sign-up is not loaded at all (ADR-066).
@@ -68,26 +68,27 @@ test('an admin opens the social inbox and sees what can be connected', async ({
     ),
   ).toBe(false);
 
-  // WhatsApp templates live under Communication, next to the inbox.
-  await page.goto('/social/templates');
+  // WhatsApp templates live in Settings, under Messaging (ADR-119).
+  await page.goto('/settings/whatsapp-templates');
   await expect(page.getByRole('heading', { level: 1, name: 'WhatsApp templates' })).toBeVisible();
   await expect(page.getByText('Connect a WhatsApp number first')).toBeVisible();
 
-  // Settings → Channels shows connection health and leads to the accounts page, with no secrets.
+  // Old links to the accounts page still arrive there, with no secrets on it.
   await page.goto('/settings?tab=channels');
-  await expect(page.getByText('No accounts connected yet.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Connect or manage accounts' })).toBeVisible();
+  await expect(page).toHaveURL(/\/settings\/channels$/);
+  await page.goto('/social/accounts');
+  await expect(page).toHaveURL(/\/settings\/channels$/);
   await expect(page.getByText(/verify token/i)).toHaveCount(0);
 
   // A login callback that did not start here is refused, and nothing is connected.
   await page.goto('/api/social/oauth/meta?code=forged&state=forged');
-  await expect(page).toHaveURL(/\/social\/accounts\?error=expired/);
+  await expect(page).toHaveURL(/\/settings\/channels\?error=expired/);
   // A production build also renders Next.js's empty route announcer with role "alert": find ours.
   await expect(
     page.getByRole('alert').filter({ hasText: 'took too long or came from another window' }),
   ).toBeVisible();
 
-  for (const path of ['/social', '/social/accounts', '/social/templates']) {
+  for (const path of ['/social', '/settings/channels', '/settings/whatsapp-templates']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     const overflow = await page.evaluate(

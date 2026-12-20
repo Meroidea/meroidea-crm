@@ -23,7 +23,7 @@ export async function GET(
   const { provider: raw } = await params;
   const appUrl = serverEnv().APP_URL;
   const back = (query: string) => {
-    const response = NextResponse.redirect(new URL(`/social/accounts?${query}`, appUrl));
+    const response = NextResponse.redirect(new URL(`/settings/channels?${query}`, appUrl));
     response.headers.set('Referrer-Policy', 'no-referrer');
     response.cookies.delete({ name: OAUTH_COOKIE, path: `/api/social/oauth/${raw}` });
     return response;

@@ -48,7 +48,7 @@ test('a hire accepts their offer and gets the Staff login the admin chose for th
   await expect(hirePage.getByText(hireEmail).first()).toBeVisible();
 
   // Their login is in the admin's team list as Staff, linked to their staff record.
-  await page.goto('/settings?tab=team');
+  await page.goto('/settings/team');
   const row = page.getByRole('listitem').filter({ hasText: hireEmail });
   await expect(row.getByRole('combobox').locator('option:checked')).toHaveText('Staff');
 
@@ -59,8 +59,13 @@ test('a hire accepts their offer and gets the Staff login the admin chose for th
   await hirePage.goto(new URL(passwordLink).pathname + new URL(passwordLink).search);
   await choosePassword(hirePage, 'sky-newstart-password-1');
   await expect(hirePage.getByText(company).first()).toBeVisible();
+  // Staff open Settings for their own account only (ADR-119); the team page is not there for them.
   await hirePage.goto('/settings');
-  await expect(hirePage.getByRole('heading', { level: 1, name: 'Settings' })).toHaveCount(0);
+  await expect(hirePage.getByRole('link', { name: /Profile and password/ })).toBeVisible();
+  await expect(hirePage.getByRole('link', { name: /Team members/ })).toHaveCount(0);
+  await expect(hirePage.getByRole('link', { name: /Audit log/ })).toHaveCount(0);
+  const teamPage = await hirePage.goto('/settings/team');
+  expect(teamPage?.status()).toBe(404);
 
   // The staff record is linked to that login, so there is no login left to give.
   await page.goto(staffUrl.replace('section=contract', 'section=personal'));

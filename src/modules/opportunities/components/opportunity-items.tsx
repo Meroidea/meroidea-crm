@@ -379,7 +379,7 @@ export function OpportunityItems({
       <p className="text-sm text-muted-foreground">
         {`Track several ${names.item.plural.toLowerCase()} in one ${opportunity}, each with its own stage and value.`}{' '}
         {canConfigure ? (
-          <Link href="/settings?tab=pipeline" className="text-primary hover:underline">
+          <Link href="/settings/pipelines" className="text-primary hover:underline">
             Add a pipeline for them in Settings.
           </Link>
         ) : (

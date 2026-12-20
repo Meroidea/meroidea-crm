@@ -1,4 +1,3 @@
-import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -33,10 +32,16 @@ import {
 import { whatsappSignupSettings } from '@/modules/social/providers/whatsapp';
 import { mailboxOf, type Mailbox } from '@/modules/social/providers/types';
 import { listAccounts, listMailboxes } from '@/modules/social/queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { SectionTabs } from '@/modules/settings/components/section-tabs';
+import { requireSettingsSection } from '@/modules/settings/section-access';
+import { settingsSection } from '@/modules/settings/sections';
+import { requireTenantContext } from '@/server/context';
 import { serverEnv } from '@/server/env';
 
-export const metadata: Metadata = { title: 'Connected accounts' };
+import { areaSwitchedOn } from '../../social/inbox-area';
+
+const SECTION = settingsSection('channels');
+export const metadata: Metadata = { title: SECTION.title };
 
 const ERRORS: Record<string, string> = {
   cancelled: 'Connecting was cancelled before any account was shared.',
@@ -49,13 +54,17 @@ const ERRORS: Record<string, string> = {
 
 export default async function ConnectedAccountsPage({
   searchParams,
-}: PageProps<'/social/accounts'>) {
+}: PageProps<'/settings/channels'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'social.manage');
+  requireSettingsSection(ctx, SECTION.key);
   const params = await searchParams;
   // Each area keeps its own settings (ADR-073): Email's inbox address, or the Social inbox's
-  // social media accounts and website chat.
-  const area: Mailbox = params.area === 'email' ? 'email' : 'social';
+  // social media accounts and website chat. Only the areas switched on for the business show.
+  const areas = (['social', 'email'] as const).filter((candidate) =>
+    areaSwitchedOn(ctx.tenant.features, candidate),
+  );
+  const area: Mailbox =
+    areas.find((candidate) => candidate === params.area) ?? areas[0] ?? 'social';
   const listed = await listAccounts(ctx);
   const available = listed.available;
   const accounts = listed.accounts.filter((account) => mailboxOf(account.platform) === area);
@@ -94,20 +103,16 @@ export default async function ConnectedAccountsPage({
   const failed = Number(one('failed') ?? 0);
 
   return (
-    <div className="flex w-full max-w-4xl flex-col gap-5">
-      <Link
-        href={area === 'email' ? '/email' : '/social'}
-        className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden className="size-4" /> {area === 'email' ? 'Email' : 'Social inbox'}
-      </Link>
-      <PageHeader
-        title={area === 'email' ? 'Email inbox address' : 'Connected accounts'}
-        description={
-          area === 'email'
-            ? 'The address whose emails arrive in Email, threaded, with replies sent from it.'
-            : 'The social media accounts and website chats whose messages arrive in the Social inbox.'
-        }
+    <>
+      <PageHeader title={SECTION.title} description={SECTION.description} />
+      <SectionTabs
+        label="Channel"
+        current={area}
+        tabs={areas.map((key) => ({
+          key,
+          label: key === 'email' ? 'Email inbox' : 'Social media and website chat',
+          href: `/settings/channels?area=${key}`,
+        }))}
       />
 
       {error && ERRORS[error] && (
@@ -312,7 +317,7 @@ export default async function ConnectedAccountsPage({
                   )}
                   {account.platform === 'whatsapp' && (
                     <Link
-                      href="/social/templates"
+                      href="/settings/whatsapp-templates"
                       className="text-sm text-primary underline-offset-4 hover:underline"
                     >
                       Message templates
@@ -353,6 +358,6 @@ export default async function ConnectedAccountsPage({
           </ul>
         )}
       </section>
-    </div>
+    </>
   );
 }

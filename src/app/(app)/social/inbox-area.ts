@@ -77,18 +77,19 @@ export function areaSettings(
   const canManage = hasPermission(ctx, 'social.manage');
   return [
     canManage && {
-      href: mailbox === 'email' ? '/social/accounts?area=email' : '/social/accounts',
+      href:
+        mailbox === 'email' ? '/settings/channels?area=email' : '/settings/channels?area=social',
       label: mailbox === 'email' ? 'Email inbox address' : 'Connected accounts',
     },
     mailbox === 'social' &&
       canManage &&
       area.kind === 'social' &&
       area.platforms.includes('whatsapp') && {
-        href: '/social/templates',
+        href: '/settings/whatsapp-templates',
         label: 'WhatsApp templates',
       },
     hasPermission(ctx, 'social.reply') && { href: '/social/replies', label: 'Saved replies' },
     mailbox === 'email' &&
-      hasPermission(ctx, 'social.reply') && { href: '/email/signature', label: 'My signature' },
+      hasPermission(ctx, 'social.reply') && { href: '/settings/signature', label: 'My signature' },
   ].filter((item): item is { href: string; label: string } => Boolean(item));
 }

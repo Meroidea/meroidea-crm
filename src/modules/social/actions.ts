@@ -57,7 +57,13 @@ import * as team from './team-service';
 import * as whatsapp from './whatsapp-service';
 
 // The Social inbox and Email share conversations and their actions (ADR-073).
-const paths = ['/social', '/email'];
+const paths = [
+  '/social',
+  '/email',
+  '/settings/channels',
+  '/settings/whatsapp-templates',
+  '/settings/signature',
+];
 
 /**
  * Starts connecting accounts: a one-time state goes in an http-only cookie and the browser is
@@ -229,7 +235,7 @@ export const accountSettingsAction = authedAction(
   {
     permission: 'social.manage',
     input: accountSettingsInputSchema,
-    revalidate: ['/social/accounts'],
+    revalidate: ['/settings/channels'],
   },
   (ctx, input) => team.setAccountSettings(ctx, input),
 );
@@ -276,7 +282,7 @@ export const checkMailboxNowAction = authedAction(
 
 /** Creates a live chat widget; its identity secret is in the answer this once (ADR-072). */
 export const createChatWidgetAction = authedAction(
-  { permission: 'social.manage', input: chatWidgetSchema, revalidate: ['/social/accounts'] },
+  { permission: 'social.manage', input: chatWidgetSchema, revalidate: ['/settings/channels'] },
   (ctx, input) => livechat.createChatWidget(ctx, input),
 );
 
@@ -284,7 +290,7 @@ export const updateChatWidgetAction = authedAction(
   {
     permission: 'social.manage',
     input: chatWidgetSchema.required({ accountId: true }),
-    revalidate: ['/social/accounts'],
+    revalidate: ['/settings/channels'],
   },
   (ctx, input) => livechat.updateChatWidget(ctx, input),
 );

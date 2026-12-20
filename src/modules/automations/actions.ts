@@ -5,7 +5,7 @@ import { authedAction } from '@/server/action';
 import { automationIdSchema, saveAutomationSchema, setAutomationActiveSchema } from './schemas';
 import * as automationService from './service';
 
-const PATHS = ['/settings', '/settings/automations'];
+const PATHS = ['/automations'];
 const manage = { permission: 'automations.manage' as const, revalidate: PATHS };
 
 export const saveAutomationAction = authedAction(

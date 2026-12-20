@@ -142,6 +142,17 @@ export type Grant = Scope | true;
 
 export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as PermissionKey[];
 
+/**
+ * Permissions only the business's Admin role (`owner`) ever holds (ADR-119). They are never
+ * offered in the roles editor, `saveRole` refuses them, the context drops them from any other
+ * role, and the database refuses the grant (`role_permissions_admin_only`).
+ */
+export const ADMIN_ONLY_PERMISSIONS = ['audit.view'] as const satisfies readonly PermissionKey[];
+
+export function isAdminOnly(key: string): boolean {
+  return (ADMIN_ONLY_PERMISSIONS as readonly string[]).includes(key);
+}
+
 export function isScoped(key: PermissionKey): boolean {
   return PERMISSIONS[key].scoped;
 }

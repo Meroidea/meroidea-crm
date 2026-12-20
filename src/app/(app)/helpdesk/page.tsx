@@ -66,7 +66,7 @@ export default async function HelpdeskPage({ searchParams }: PageProps<'/helpdes
           <div className="flex flex-wrap items-center gap-2">
             {hasPermission(ctx, 'tickets.manage') && (
               <Link
-                href="/helpdesk/settings"
+                href="/settings/helpdesk"
                 className="text-sm text-primary underline-offset-4 hover:underline"
               >
                 Response targets

@@ -8,7 +8,7 @@ import { cache } from 'react';
 import { AppError } from '@/lib/errors';
 import { featureLabel, isFeatureKey, permissionAvailable, type FeatureKey } from '@/lib/features';
 import { isTenantOpen } from '@/lib/tenant/status';
-import type { Grant, PermissionKey } from '@/lib/permissions/catalog';
+import { isAdminOnly, type Grant, type PermissionKey } from '@/lib/permissions/catalog';
 import { resolveLabels, type Labels } from '@/lib/tenant/labels';
 import { withAuthedSession, type SessionClaims } from '@/server/db/with-rls';
 import { getPlatformAdmin } from '@/server/platform';
@@ -98,6 +98,7 @@ export async function loadTenantContext(
   const grants = new Map<PermissionKey, Grant>();
   for (const [permission, scope] of Object.entries(row.grants ?? {})) {
     if (!permissionAvailable(permission, features)) continue;
+    if (isAdminOnly(permission) && row.role_key !== 'owner') continue;
     grants.set(permission as PermissionKey, scope === 'true' ? true : (scope as Grant));
   }
 

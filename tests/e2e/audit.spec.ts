@@ -10,10 +10,17 @@ test('an admin reads the audit log, follows one record’s history and exports i
   const stamp = `${Date.now()}-${testInfo.project.name}`;
   await onboardBusiness(page, context, stamp, 'retail');
 
-  await page.goto('/audit');
+  // The audit log sits in Settings, for the business's Admin only (ADR-119).
+  await page.goto('/settings');
+  await page
+    .getByRole('link', { name: /Audit log/ })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/settings\/audit-log$/);
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('heading', { level: 1, name: 'Audit log' })).toBeVisible();
-  const entries = page.getByRole('main').getByRole('listitem');
+  const entries = page.getByRole('list', { name: 'Audit entries' }).getByRole('listitem');
 
   // Accepting the service agreement during onboarding is on record.
   await page.getByRole('combobox', { name: 'Action' }).selectOption({ label: 'Accepted' });
@@ -29,7 +36,7 @@ test('an admin reads the audit log, follows one record’s history and exports i
   await expect(page).not.toHaveURL(/record=/);
 
   await page.getByRole('button', { name: 'Clear' }).click();
-  await expect(page).toHaveURL(/\/audit$/);
+  await expect(page).toHaveURL(/\/settings\/audit-log$/);
   await expect(entries.first()).toBeVisible();
 
   const download = page.waitForEvent('download');

@@ -44,7 +44,7 @@ test('a file attached to an email is scanned at once, and a blocked one says why
   await saved;
   await consoleContext.close();
 
-  await page.goto('/social/accounts?area=email');
+  await page.goto('/settings/channels?area=email');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: 'Create email inbox' }).click();
   await expect(page.getByText(/^Created /)).toBeVisible({ timeout: 30_000 });

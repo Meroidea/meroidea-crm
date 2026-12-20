@@ -7,17 +7,24 @@ import { PageHeader } from '@/components/data/page-header';
 import { Button } from '@/components/ui/button';
 import { MyDetailsForm } from '@/modules/profile/components/my-details-form';
 import { getMyProfile } from '@/modules/profile/queries';
+import { requireSettingsSection } from '@/modules/settings/section-access';
+import { settingsSection } from '@/modules/settings/sections';
 import { requireTenantContext } from '@/server/context';
 
-export const metadata: Metadata = { title: 'My details' };
+const SECTION = settingsSection('profile');
+export const metadata: Metadata = { title: SECTION.title };
 
 export default async function MyDetailsPage() {
   const ctx = await requireTenantContext();
+  requireSettingsSection(ctx, SECTION.key);
   const profile = await getMyProfile(ctx);
 
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-6">
-      <PageHeader title="My details" description="How you appear to your colleagues." />
+    <>
+      <PageHeader
+        title={SECTION.title}
+        description="How you appear to your colleagues, and how you sign in."
+      />
 
       <section className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-5">
         <Avatar name={profile.fullName} className="size-14 text-lg" />
@@ -54,6 +61,6 @@ export default async function MyDetailsPage() {
           </Link>
         </Button>
       </section>
-    </div>
+    </>
   );
 }

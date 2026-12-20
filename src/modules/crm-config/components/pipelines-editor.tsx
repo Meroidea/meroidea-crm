@@ -138,7 +138,7 @@ export function PipelineList({
             ) : (
               <>
                 <Link
-                  href={`/settings?tab=pipeline&pipeline=${pipeline.id}`}
+                  href={`/settings/pipelines?pipeline=${pipeline.id}`}
                   className={cn(
                     'flex items-center gap-2 text-sm hover:text-primary',
                     pipeline.id === selectedId && 'font-semibold',

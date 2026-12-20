@@ -73,7 +73,7 @@ export function UserMenu({
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem asChild className="py-2">
-            <Link href="/profile">
+            <Link href="/settings/profile">
               <UserRound aria-hidden /> My details
             </Link>
           </DropdownMenuItem>

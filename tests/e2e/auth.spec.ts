@@ -40,15 +40,18 @@ test('the platform owner onboards a business, its admin accepts the agreement an
   // Pages sit inside groups that open downwards from their title.
   await nav.getByRole('button', { name: 'People' }).click();
   await expect(nav.getByText('Roster', { exact: true })).toBeVisible();
-  await expect(nav.getByText('Settings', { exact: true })).toBeVisible();
+  // Settings is at the sidebar's foot, for everyone (ADR-119).
+  await expect(
+    page.locator('[data-sidebar="footer"]').getByRole('link', { name: 'Settings', exact: true }),
+  ).toBeVisible();
   await expect(nav.getByText('Contacts', { exact: true })).toHaveCount(0);
   if (testInfo.project.name === 'mobile-375') await page.keyboard.press('Escape');
 
   // Its settings leave out pipeline configuration too, rather than failing to load it.
   await page.goto('/settings');
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Team' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Pipeline' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Team members/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Pipelines and stages/ })).toHaveCount(0);
 
   // The console does not exist as far as a business's own people can tell.
   const response = await page.goto('/platform');

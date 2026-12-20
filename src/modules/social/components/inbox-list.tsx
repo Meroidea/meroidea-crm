@@ -66,7 +66,8 @@ export function InboxList({
   canManage: boolean;
 }) {
   const basePath = area.kind === 'email' ? '/email' : '/social';
-  const setupPath = area.kind === 'email' ? '/social/accounts?area=email' : '/social/accounts';
+  const setupPath =
+    area.kind === 'email' ? '/settings/channels?area=email' : '/settings/channels?area=social';
   const view = filters.view ?? 'open';
   const folder = filters.folder ?? 'customers';
   const current =

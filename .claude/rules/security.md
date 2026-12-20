@@ -540,3 +540,13 @@ Reading `audit_logs` needs `audit.view` (policy `audit_read`, ADR-063). A featur
 of the log without that permission gets a `security definer` function returning only that part
 (as `app.record_field_changes` returns field names, never values); never widen the policy and
 never read the log through `adminDb` in a request.
+
+Only the Admin role (`owner`) holds `audit.view` (ADR-119, `ADMIN_ONLY_PERMISSIONS`). Keep it out
+of the roles editor, the refusal in `saveRole`, the context check in `loadTenantContext`, and the
+`role_permissions_admin_only` and `roles_owner_key_fixed` triggers. Never offer an auditor role.
+
+## Settings pages (ADR-119)
+
+Every page under `/settings/*` is an entry in `SETTINGS_SECTIONS` and starts with
+`requireSettingsSection(ctx, key)`; the menu, overview and command bar read the same entry. Its
+actions still check their own permission: a page guard never protects an action.

@@ -9,7 +9,6 @@ const TABS = [
   { href: '/books/bas', label: 'BAS' },
   { href: '/books/accounts', label: 'Chart of accounts' },
   { href: '/books/reports', label: 'Reports' },
-  { href: '/books/settings', label: 'Settings' },
 ] as const;
 
 /** The books' own sections; the current one is marked for screen readers too. */

@@ -30,7 +30,7 @@ test('the account menu holds my details, password and sign out to the businessâ€
   await page.getByRole('button', { name: /^Account menu for/ }).click();
   await expect(page.getByRole('menuitem', { name: 'Change password' })).toBeVisible();
   await page.getByRole('menuitem', { name: 'My details' }).click();
-  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page).toHaveURL(/\/settings\/profile$/);
   await page.waitForLoadState('networkidle');
 
   await page.getByLabel('Phone').fill('+61 400 123 456');
