@@ -365,6 +365,51 @@ export const emailInboxSchema = z.object({
 });
 export type EmailInboxInput = z.output<typeof emailInboxSchema>;
 
+const hostName = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(253, 'That server name is too long')
+  .regex(
+    /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/,
+    'Enter the server name, such as imap.example.com',
+  );
+
+/**
+ * A business's own mailbox (ADR-117): read over IMAP, replies sent over SMTP, signed in with an
+ * app password. Only the encrypted ports are offered (993/465, or 143/587 with STARTTLS).
+ */
+const mailboxServerFields = {
+  imapHost: hostName,
+  imapPort: z.coerce.number().refine((port) => port === 993 || port === 143, 'Use port 993 or 143'),
+  smtpHost: hostName,
+  smtpPort: z.coerce.number().refine((port) => port === 465 || port === 587, 'Use port 465 or 587'),
+  username: z.string().trim().min(1, 'Enter the sign-in name').max(254, 'That name is too long'),
+};
+
+export const mailboxConnectSchema = z.object({
+  name: z.string().trim().min(2, 'Give it a name').max(80, 'Keep the name under 80 characters'),
+  address: z.string().trim().toLowerCase().pipe(z.email('Enter the email address').max(254)),
+  ...mailboxServerFields,
+  password: z.string().min(1, 'Enter the app password').max(500, 'That password is too long'),
+  createLeadForUnknown: z.boolean().default(true),
+});
+export type MailboxConnectInput = z.output<typeof mailboxConnectSchema>;
+
+/** New server settings for a mailbox; the password is kept when left empty. */
+export const mailboxUpdateSchema = z.object({
+  accountId: z.uuid(),
+  ...mailboxServerFields,
+  password: z
+    .string()
+    .max(500, 'That password is too long')
+    .optional()
+    .transform((value) => value || null),
+});
+export type MailboxUpdateInput = z.output<typeof mailboxUpdateSchema>;
+
+export const mailboxIdSchema = z.object({ accountId: z.uuid() });
+
 /** Marking an email thread's sender "Not a customer", or moving them back (ADR-073). */
 export const senderRuleSchema = z.object({ conversationId: z.uuid() });
 

@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Users,
   XCircle,
+  Webhook,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
@@ -90,6 +91,7 @@ const TABS: {
   /** A page of its own, for people who manage it without the rest of Settings (ADR-114). */
   href?: string;
   automations?: true;
+  webhooks?: true;
 }[] = [
   { key: 'general', label: 'Workspace', icon: Building },
   { key: 'leads', label: 'Leads', icon: Inbox, crm: true },
@@ -111,6 +113,7 @@ const TABS: {
     href: '/settings/automations',
     automations: true,
   },
+  { key: 'webhooks', label: 'Webhooks', icon: Webhook, href: '/settings/webhooks', webhooks: true },
 ];
 
 export default async function SettingsPage({ searchParams }: PageProps<'/settings'>) {
@@ -123,6 +126,7 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
       (crm || !candidate.crm) &&
       (!candidate.roles || hasPermission(ctx, 'roles.manage')) &&
       (!candidate.automations || hasPermission(ctx, 'automations.manage')) &&
+      (!candidate.webhooks || hasPermission(ctx, 'webhooks.manage')) &&
       (!candidate.social || (hasFeature(ctx, 'social') && hasPermission(ctx, 'social.manage'))),
   );
   const tab =

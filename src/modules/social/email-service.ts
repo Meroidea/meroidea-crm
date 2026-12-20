@@ -8,11 +8,13 @@ import { escapeHtml } from '@/lib/html';
 import { audit } from '@/server/audit';
 import { requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
-import { socialMediaLinkForPlatform } from '@/server/storage';
+import { readSocialMedia, socialMediaLinkForPlatform } from '@/server/storage';
 
 import { emailDocHtml, type EmailDoc } from './email-doc';
 import { INBOX_LOCAL_PART, replyAddress, replySubject, reservedLocalPart } from './email-parse';
 import { emailInboxConfigured, inboxDomain, sendResendEmail } from './providers/resend';
+import type { Credentials } from './credentials';
+import { sendThroughMailbox, type MailboxServer } from './mailbox-client';
 import type { EmailInboxInput } from './schemas';
 import { ProviderError } from './providers/types';
 
@@ -47,6 +49,9 @@ type EmailReply = {
   body: string;
   media: OutboundFile | null;
   composed?: ComposedEmail | null;
+  /** A business's own mailbox (ADR-117): sent through its SMTP server with its password. */
+  mailbox?: MailboxServer | null;
+  credentials?: Credentials | null;
 };
 
 /** A display name safe inside a From header: no quotes, angle brackets or line breaks. */
@@ -73,9 +78,12 @@ export async function sendEmailReply(
   attemptKey: string,
 ): Promise<string> {
   const { conversation, account } = reply;
-  const domain = inboxDomain();
-  if (!domain) throw new ProviderError('email', 'Email is not set up on this platform.');
-  if (!conversation.participantEmail || !conversation.replyToken) {
+  const mailbox = reply.mailbox ?? null;
+  const domain = mailbox ? null : inboxDomain();
+  if (!mailbox && !domain) {
+    throw new ProviderError('email', 'Email is not set up on this platform.');
+  }
+  if (!conversation.participantEmail || (!mailbox && !conversation.replyToken)) {
     throw new ProviderError('email', 'This conversation has no email address to reply to.');
   }
   const thread = await withRls(ctx, (tx) =>
@@ -111,6 +119,58 @@ export async function sendEmailReply(
     : reply.media
       ? [reply.media]
       : [];
+  const cid = new Map(composed?.images.map((image) => [image.path, `cid:${image.contentId}`]));
+  const to = composed && composed.to.length > 0 ? composed.to : [conversation.participantEmail];
+  const html = composed
+    ? emailDocHtml(composed.doc, { imageSrc: (path) => cid.get(path) ?? null })
+    : emailHtml(reply.body);
+
+  if (mailbox) {
+    if (!reply.credentials) {
+      throw new ProviderError('email', 'Enter the mailbox password again.', { reconnect: true });
+    }
+    // The business's own server sends it, so the customer's answer comes back to its own
+    // mailbox and is read from there (no reply address). Files are read from our private bucket
+    // and attached as bytes; the paths were checked when the email was prepared.
+    const mailboxFiles = await Promise.all(
+      files.map(async (file) => {
+        const content = await readSocialMedia(file.path);
+        if (!content) throw new ProviderError('email', 'A file could not be read. Try again.');
+        return {
+          filename: file.fileName.slice(0, 120),
+          content,
+          contentType: file.mimeType,
+          ...(file.contentId ? { cid: file.contentId } : {}),
+        };
+      }),
+    );
+    const messageId = await sendThroughMailbox(mailbox, reply.credentials.accessToken, {
+      from: `"${headerName(account.name)}" <${account.externalId}>`,
+      to,
+      cc: composed?.cc ?? [],
+      bcc: composed?.bcc ?? [],
+      subject,
+      text: reply.body,
+      html,
+      headers,
+      attachments: mailboxFiles,
+    });
+    // Recorded so the customer's answer threads here; only through the database function,
+    // which allows exactly this one column on this one outbound message.
+    if (/^<[^<>\s]{3,250}>$/.test(messageId)) {
+      await withRls(ctx, (tx) =>
+        tx.execute(
+          sql`select app.social_record_mailbox_message_id(${reply.messageId}::uuid, ${messageId})`,
+        ),
+      );
+    }
+    return `smtp:${messageId}`.slice(0, 300);
+  }
+
+  if (!domain || !conversation.replyToken) {
+    throw new ProviderError('email', 'This conversation has no email address to reply to.');
+  }
+  const replyToken = conversation.replyToken;
   const attachments = await Promise.all(
     files.map(async (file) => ({
       filename: file.fileName.slice(0, 120),
@@ -120,21 +180,18 @@ export async function sendEmailReply(
       ...(file.contentId ? { content_id: file.contentId } : {}),
     })),
   );
-  const cid = new Map(composed?.images.map((image) => [image.path, `cid:${image.contentId}`]));
   // Its Message-ID is recorded from Resend's "sent" event (webhooks.ts): sessions never write
   // email details, so an inbound message's sender checks cannot be altered.
   return sendResendEmail({
     from: `"${headerName(account.name)}" <${account.externalId}>`,
-    to: composed && composed.to.length > 0 ? composed.to : [conversation.participantEmail],
+    to,
     cc: composed?.cc ?? [],
     bcc: composed?.bcc ?? [],
     subject,
     text: reply.body,
     // Composed HTML is built here from the checked document, never taken from the browser.
-    html: composed
-      ? emailDocHtml(composed.doc, { imageSrc: (path) => cid.get(path) ?? null })
-      : emailHtml(reply.body),
-    replyTo: replyAddress(conversation.replyToken, domain),
+    html,
+    replyTo: replyAddress(replyToken, domain),
     headers,
     attachments,
     idempotencyKey: attemptKey,

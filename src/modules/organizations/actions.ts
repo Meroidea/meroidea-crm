@@ -6,6 +6,7 @@ import { authedAction } from '@/server/action';
 
 import {
   createOrganizationSchema,
+  mergeOrganizationsSchema,
   organizationIdSchema,
   updateOrganizationSchema,
 } from './schemas';
@@ -37,6 +38,15 @@ export const deleteOrganizationAction = authedAction(
     revalidate: ['/organizations', '/contacts'],
   },
   (ctx, input) => organizationsService.deleteOrganization(ctx, input.id),
+);
+
+export const mergeOrganizationsAction = authedAction(
+  {
+    permission: 'organizations.merge',
+    input: mergeOrganizationsSchema,
+    revalidate: ['/organizations', '/contacts', '/opportunities'],
+  },
+  (ctx, input) => organizationsService.mergeOrganizations(ctx, input),
 );
 
 /** A picker's search: organizations matching what was typed, or the ones named. */

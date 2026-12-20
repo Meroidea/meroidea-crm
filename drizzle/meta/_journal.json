@@ -848,6 +848,27 @@
       "when": 1797657914970,
       "tag": "0120_quote_activity_types",
       "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1797662235787,
+      "tag": "0121_integrations",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1797662237928,
+      "tag": "0122_integrations_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1797724936074,
+      "tag": "0123_mailbox_message_id",
+      "breakpoints": true
     }
   ]
 }

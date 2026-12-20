@@ -50,3 +50,5 @@ export const organizationListFiltersSchema = z.object({
 });
 
 export type OrganizationListFilters = z.output<typeof organizationListFiltersSchema>;
+
+export const mergeOrganizationsSchema = z.object({ keepId: z.uuid(), dropId: z.uuid() });

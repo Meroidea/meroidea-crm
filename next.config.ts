@@ -81,6 +81,8 @@ const nextConfig: NextConfig = {
         /^\/upload\//,
         // So is their client portal link (ADR-116).
         /^\/portal\//,
+        // A calendar feed's address is its owner's credential (ADR-117).
+        /^\/api\/calendar\//,
       ],
     },
   },

@@ -19,6 +19,8 @@ import { sweepIfDue } from '@/modules/notifications/alerts';
 import { getWorkspaceBrand } from '@/modules/settings/branding';
 import { countUnread } from '@/modules/notifications/queries';
 import { SupportBanner } from '@/modules/platform/components/platform-tools';
+import { syncDueMailboxes } from '@/modules/social/mailbox-sync';
+import { drainWebhookDeliveries } from '@/modules/webhooks/outbound';
 import { isAiConfigured } from '@/server/ai';
 import { hasPermission, requireTenantContext } from '@/server/context';
 import { getPlatformAdmin } from '@/server/platform';
@@ -35,6 +37,19 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   // Keeps SLA alerts current between the scheduler's daily runs; never slows the page.
   if (ctx.tenant.features.includes('crm')) {
     after(() => sweepIfDue(ctx.tenantId).catch(() => undefined));
+  }
+  // Webhook retries come due between changes; sending them while people work needs no queue.
+  if (ctx.tenant.features.includes('webhooks')) {
+    after(() =>
+      drainWebhookDeliveries({ tenantId: ctx.tenantId, limit: 10 }).catch(() => undefined),
+    );
+  }
+  // The business's own mailboxes are read while its people use the app: at most every two
+  // minutes each, after the page is sent (ADR-117). The daily run covers quiet days.
+  if (ctx.tenant.features.includes('email_channel')) {
+    after(() =>
+      syncDueMailboxes({ tenantId: ctx.tenantId, deadlineMs: 20_000 }).catch(() => undefined),
+    );
   }
 
   return (

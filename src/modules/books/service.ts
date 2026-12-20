@@ -206,36 +206,48 @@ async function postEntry(
 export async function recordMoney(ctx: TenantContext, input: MoneyInput): Promise<{ id: string }> {
   requirePermission(ctx, 'books.record');
   requirePermission(ctx, 'books.view');
-  return withRls(ctx, async (tx) => {
-    const facts = await loadPostingFacts(tx, ctx);
-    const bank = facts.account(input.bankAccountId);
-    if (!bank || !bank.isBank || bank.archived) {
-      throw new AppError('VALIDATION', 'Choose one of your bank accounts.', {
-        bankAccountId: ['Choose one of your bank accounts'],
-      });
-    }
-    let lines: PostingLine[];
-    try {
-      lines = buildBankEntry({
-        direction: input.kind === 'money_in' ? 'in' : 'out',
-        bankAccountId: input.bankAccountId,
-        gstAccountId: facts.system('gst'),
-        amountsAre: input.amountsAre,
-        items: input.items,
-        taxRates: facts.taxRates,
-      });
-    } catch (error) {
-      postingFailed(error);
-    }
-    return postEntry(tx, ctx, {
-      kind: input.kind,
-      date: input.date,
-      description: input.description,
-      reference: input.reference,
-      contactName: input.contactName,
-      isAdjustment: false,
-      lines,
+  return withRls(ctx, (tx) => recordMoneyInTx(tx, ctx, input));
+}
+
+/**
+ * recordMoney inside the caller's own transaction, for a record that must be saved together with
+ * its entry (a day's takings, ADR-117). The caller has checked books.record and books.view.
+ */
+export async function recordMoneyInTx(
+  tx: Tx,
+  ctx: TenantContext,
+  input: MoneyInput,
+): Promise<{ id: string }> {
+  requirePermission(ctx, 'books.record');
+  requirePermission(ctx, 'books.view');
+  const facts = await loadPostingFacts(tx, ctx);
+  const bank = facts.account(input.bankAccountId);
+  if (!bank || !bank.isBank || bank.archived) {
+    throw new AppError('VALIDATION', 'Choose one of your bank accounts.', {
+      bankAccountId: ['Choose one of your bank accounts'],
     });
+  }
+  let lines: PostingLine[];
+  try {
+    lines = buildBankEntry({
+      direction: input.kind === 'money_in' ? 'in' : 'out',
+      bankAccountId: input.bankAccountId,
+      gstAccountId: facts.system('gst'),
+      amountsAre: input.amountsAre,
+      items: input.items,
+      taxRates: facts.taxRates,
+    });
+  } catch (error) {
+    postingFailed(error);
+  }
+  return postEntry(tx, ctx, {
+    kind: input.kind,
+    date: input.date,
+    description: input.description,
+    reference: input.reference,
+    contactName: input.contactName,
+    isAdjustment: false,
+    lines,
   });
 }
 
@@ -308,21 +320,29 @@ export async function voidEntry(
   input: { id: string; reason: string | null },
 ): Promise<{ reversalId: string }> {
   requirePermission(ctx, 'books.view');
-  return withRls(ctx, async (tx) => {
-    const [row] = await ledgerCall<{ id: string }>(
-      tx,
-      sql`select app.ledger_void_entry(${input.id}::uuid, ${input.reason}) as id`,
-    );
-    if (!row?.id) throw new AppError('INTERNAL', 'Could not void the entry.');
-    await audit(tx, ctx, {
-      action: 'update',
-      entityType: 'ledger_entry',
-      entityId: input.id,
-      changes: { status: ['posted', 'voided'] },
-      context: { reversalId: row.id },
-    });
-    return { reversalId: row.id };
+  return withRls(ctx, (tx) => voidEntryInTx(tx, ctx, input));
+}
+
+/** voidEntry inside the caller's own transaction (ADR-117). */
+export async function voidEntryInTx(
+  tx: Tx,
+  ctx: TenantContext,
+  input: { id: string; reason: string | null },
+): Promise<{ reversalId: string }> {
+  requirePermission(ctx, 'books.view');
+  const [row] = await ledgerCall<{ id: string }>(
+    tx,
+    sql`select app.ledger_void_entry(${input.id}::uuid, ${input.reason}) as id`,
+  );
+  if (!row?.id) throw new AppError('INTERNAL', 'Could not void the entry.');
+  await audit(tx, ctx, {
+    action: 'update',
+    entityType: 'ledger_entry',
+    entityId: input.id,
+    changes: { status: ['posted', 'voided'] },
+    context: { reversalId: row.id },
   });
+  return { reversalId: row.id };
 }
 
 export async function saveAccount(

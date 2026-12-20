@@ -12,7 +12,10 @@ import type { ReactNode } from 'react';
 
 import { PageHeader } from '@/components/data/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { CalendarSubscribe } from '@/modules/calendar/components/calendar-subscribe';
+import { getMyCalendarFeed } from '@/modules/calendar/queries';
 import { listQuietDeals } from '@/modules/reports/queries';
 import { TaskList } from '@/modules/tasks/components/task-list';
 import { TaskQuickAdd } from '@/modules/tasks/components/task-quick-add';
@@ -59,9 +62,10 @@ export default async function MyDayPage() {
   requirePermission(ctx, 'tasks.view');
   // Deals going quiet only for someone who can see deals: a business without the CRM, or a
   // role without it, gets no card rather than a false "all is well".
-  const [day, quiet] = await Promise.all([
+  const [day, quiet, feed] = await Promise.all([
     getMyDay(ctx),
     hasPermission(ctx, 'opportunities.view') ? listQuietDeals(ctx) : null,
+    getMyCalendarFeed(ctx),
   ]);
   const total = day.overdue.length + day.today.length;
   const now = new Intl.DateTimeFormat('en-AU', {
@@ -79,6 +83,17 @@ export default async function MyDayPage() {
           total === 0
             ? `${now} · You're all caught up.`
             : `${now} · ${total} ${total === 1 ? 'thing needs' : 'things need'} you today${day.overdue.length ? `, ${day.overdue.length} overdue` : ''}.`
+        }
+        actions={
+          <CalendarSubscribe
+            includes={hasPermission(ctx, 'rosters.view') ? 'your tasks and shifts' : 'your tasks'}
+            feed={
+              feed && {
+                created: formatDateTime(ctx, feed.createdAt),
+                lastRead: feed.lastFetchedAt ? formatDateTime(ctx, feed.lastFetchedAt) : null,
+              }
+            }
+          />
         }
       />
 

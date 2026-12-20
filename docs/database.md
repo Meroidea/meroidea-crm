@@ -2084,6 +2084,85 @@ paid invoice issued by the day with what was paid and credited by then, for aged
 `MB001` (locked), `MB002` (invalid), `MB003` (not set up), `42501` and `P0002`; the app maps them in
 `src/modules/books/ledger-call.ts`.
 
+## 7p-2. Integrations 🟢 (ADR-117, migrations `0121`–`0123`)
+
+### email_mailboxes
+A business's own mailbox behind an email inbox (`social_accounts.platform = 'email'`), read over
+IMAP and sent through over SMTP. The app password lives in `social_account_credentials`.
+```sql
+account_id  uuid primary key         -- fk (tenant_id, account_id) -> social_accounts, cascade
+tenant_id   uuid not null
+imap_host, imap_port (993 | 143), smtp_host, smtp_port (465 | 587), username
+uid_validity bigint, last_uid bigint -- the read position; written only by the sync
+sync_claimed_at, last_checked_at, last_error   -- the sync's lease and outcome (our own words)
+created_by uuid not null             -- fk membership; created_at, updated_at
+```
+Read: `social.view`. Insert: `social.manage`, own `created_by`, sync columns empty, a live email
+account of the business. Update: `social.manage`, servers and username only (column grants);
+changing the IMAP server or username resets the read position (`app.email_mailboxes_reset`).
+`feature_switch` for `email_channel`. The sync (`social/mailbox-sync.ts`) uses `adminDb`.
+`app.social_record_mailbox_message_id(message, id)` (`0123`, security definer, `social.reply`)
+sets `social_messages.email_message_id` once on the business's own outbound message in a mailbox
+account.
+
+### calendar_feeds
+```sql
+id, tenant_id, user_id               -- fk membership
+token_hash text not null unique      -- sha256 of the link's secret; never granted to sessions
+last_fetched_at, revoked_at, created_at
+unique (tenant_id, user_id) where revoked_at is null   -- one live link a person
+```
+Read, insert and revoke: the person themselves only. `/api/calendar/<token>.ics`
+(`calendar/public.ts`, `adminDb`) starts from the hash.
+
+### webhook_keys, webhook_receipts
+```sql
+webhook_keys      id, tenant_id, name, kind (pos_sales | invoice_status), key_prefix,
+                  key_hash text unique (never granted), settings jsonb (posting accounts),
+                  last_used_at, revoked_at, revoked_by, created_by, created_at
+webhook_receipts  id, tenant_id, key_id, event_id, outcome (applied | unchanged | refused),
+                  message, subject_type, subject_id, received_at; unique (key_id, event_id)
+```
+Keys: `webhooks.manage`; insert and update keep `created_by = auth.uid()` (a key acts as its last
+saver). Receipts are read-only to sessions and written by `webhooks/inbound.ts` (`adminDb`).
+`feature_switch` for `webhooks`.
+
+### webhook_endpoints, webhook_deliveries
+```sql
+webhook_endpoints   id, tenant_id, name, url (https), events text[], secret_ciphertext
+                    (encryptField; never granted), is_active, paused_reason, last_success_at,
+                    last_failure_at, created_by, created_at, updated_at, deleted_at
+webhook_deliveries  id, tenant_id, endpoint_id, event_type, subject_type, subject_id,
+                    dedupe_key (unique per endpoint), status (pending | sent | failed |
+                    abandoned), attempts, next_attempt_at, claimed_at, response_status, error,
+                    occurred_at, sent_at
+```
+`webhooks.manage` reads both and writes endpoints (own `created_by`). Deliveries are written only
+by `app.webhook_emit` (from the `*_webhook` triggers on contacts, opportunities, tasks, quotes and
+invoices), `app.webhook_send_test`, `app.webhook_retry_delivery` and the sender
+(`webhooks/outbound.ts`, `adminDb`). `feature_switch` for `webhooks`.
+
+### daily_sales
+```sql
+id, tenant_id, business_date date, location text default '',
+source (manual | webhook), external_id, key_id -> webhook_keys,
+gross, tax, cash, card, other numeric(14,2), transactions int, currency char(3), notes,
+ledger_entry_id -> ledger_entries, posting_error, created_by, created_at, updated_at, deleted_at
+unique (tenant_id, key_id, external_id) where external_id is not null
+```
+Read `sales.view`; insert and update `sales.record` (new rows unposted, own `created_by`).
+`app.daily_sales_guard`: linking an entry needs `books.record`; a posted day's date, amounts or
+removal change only with its entry. `feature_switch` for `daily_sales`.
+
+### duplicate_dismissals
+```sql
+id, tenant_id, kind (contact | organization), first_id < second_id, dismissed_by, created_at
+unique (tenant_id, kind, first_id, second_id)
+```
+Read, insert and delete with `contacts.merge` or `organizations.merge` for its kind.
+`app.merge_contact_inbox` and `app.merge_organization_references` (security definer) move a
+merged record's rows to the one kept.
+
 ## 7q. Social inbox 🟢 (ADR-064)
 
 Feature `social`; every table below also has the restrictive `feature_switch` policy (ADR-038).

@@ -44,12 +44,14 @@ import {
   templateIdSchema,
   templateReplySchema,
 } from './schemas';
+import { mailboxConnectSchema, mailboxIdSchema, mailboxUpdateSchema } from './schemas';
 import * as bin from './bin-service';
 import * as compose from './compose-service';
 import * as email from './email-service';
 import * as triage from './email-triage';
 import { chatWidgetSchema } from './livechat-schemas';
 import * as livechat from './livechat-service';
+import * as mailboxes from './mailbox-service';
 import * as social from './service';
 import * as team from './team-service';
 import * as whatsapp from './whatsapp-service';
@@ -252,6 +254,24 @@ export const deleteCannedResponseAction = authedAction(
 export const createEmailInboxAction = authedAction(
   { permission: 'social.manage', input: emailInboxSchema, revalidate: paths },
   (ctx, input) => email.createEmailInbox(ctx, input),
+);
+
+/** Connects a business's own mailbox over IMAP and SMTP (ADR-117). */
+export const connectMailboxAction = authedAction(
+  { permission: 'social.manage', input: mailboxConnectSchema, revalidate: paths },
+  (ctx, input) => mailboxes.connectMailbox(ctx, input),
+);
+
+/** Changes a mailbox's servers or app password; both are checked before saving. */
+export const updateMailboxAction = authedAction(
+  { permission: 'social.manage', input: mailboxUpdateSchema, revalidate: paths },
+  (ctx, input) => mailboxes.updateMailbox(ctx, input),
+);
+
+/** Reads a mailbox's new mail now instead of waiting for the next check. */
+export const checkMailboxNowAction = authedAction(
+  { permission: 'social.view', input: mailboxIdSchema, revalidate: paths },
+  (ctx, input) => mailboxes.checkMailboxNow(ctx, input.accountId),
 );
 
 /** Creates a live chat widget; its identity secret is in the answer this once (ADR-072). */

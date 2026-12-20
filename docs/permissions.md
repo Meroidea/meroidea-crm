@@ -98,6 +98,10 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | `partners.manage` | | Create/edit partners and terms |
 | `partners.view_commission` | | See commission terms and amounts |
 | `organizations.view` / `organizations.manage` | | Organizations |
+| `organizations.merge` | | Find and merge duplicate organizations: people links, partners, opportunities, items, tickets and activities move to the one kept (ADR-117). Needs `organizations.manage` too. Feature `crm` |
+| `sales.view` | | See the Daily sales list (ADR-117). Feature `daily_sales`. Enforced again by RLS on `daily_sales` |
+| `sales.record` | | Type in, correct and remove a day's takings and post it to the books (posting also needs `books.record`, in the database too). A point-of-sale key acts with its saver's permissions (ADR-117). Feature `daily_sales` |
+| `webhooks.manage` | | Settings › Webhooks: keys other systems send events in with (a point-of-sale key needs `sales.record`, an invoice-status key `invoices.manage`), outbound endpoints, test sends and retries (ADR-117). Feature `webhooks`, off by default |
 | `products.manage` | | Products |
 | `files.view` | | See the document library, open documents read-only, download any version |
 | `files.edit` | | Edit documents in the browser editor and save new versions (ADR-108). Enforced again by RLS and `app.library_documents_guard`: no renaming, moving or deleting |
@@ -192,6 +196,10 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | partners.view_commission | ✓ | ✓ | | |
 | organizations.view | ✓ | ✓ | ✓ | ✓ |
 | organizations.manage | ✓ | ✓ | | |
+| organizations.merge | ✓ | ✓ | | |
+| sales.view | ✓ | ✓ | | |
+| sales.record | ✓ | ✓ | | |
+| webhooks.manage | ✓ | | | |
 | products.manage | ✓ | | | |
 | files.view | ✓ | ✓ | ✓ | ✓ |
 | files.edit | ✓ | ✓ | ✓ | ✓ |

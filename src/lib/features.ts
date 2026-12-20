@@ -97,6 +97,12 @@ export const FEATURES = [
       'A private link for each customer to follow their opportunities and projects, accept quotes and upload requested documents, without an account.',
   },
   {
+    key: 'daily_sales',
+    label: 'Daily sales',
+    description:
+      'Each day’s takings by location, from a point of sale or typed in, posted to the books when bookkeeping is on.',
+  },
+  {
     key: 'payroll',
     label: 'Payroll and payslips',
     description: 'Authorising rosters for pay and payslips for staff.',
@@ -137,6 +143,12 @@ export const FEATURES = [
     description:
       'A chart of accounts and double-entry ledger: money in and out, journals, GST, and the Profit and Loss, Balance Sheet and Trial Balance, posted from invoices and payroll.',
   },
+  {
+    key: 'webhooks',
+    label: 'Webhooks',
+    description:
+      'Keys for other systems, such as a point of sale or accounting software, to send events in, and addresses Meroidea posts events to.',
+  },
 ] as const;
 
 export type FeatureKey = (typeof FEATURES)[number]['key'];
@@ -168,6 +180,8 @@ const FAMILY_FEATURE: Record<string, FeatureKey> = {
   files: 'files',
   invoices: 'invoices',
   quotes: 'invoices',
+  sales: 'daily_sales',
+  webhooks: 'webhooks',
   portal: 'client_portal',
   expenses: 'expenses',
   payroll: 'payroll',
@@ -235,6 +249,7 @@ export const BUSINESS_TYPES = [
       ...PEOPLE,
       'inventory',
       'purchasing',
+      'daily_sales',
       'payroll',
       'expenses',
       'reviews',
@@ -249,6 +264,7 @@ export const BUSINESS_TYPES = [
       ...PEOPLE,
       'inventory',
       'purchasing',
+      'daily_sales',
       'payroll',
       'expenses',
       'reviews',
@@ -263,6 +279,7 @@ export const BUSINESS_TYPES = [
       ...PEOPLE,
       'inventory',
       'purchasing',
+      'daily_sales',
       'invoices',
       'payroll',
       'expenses',

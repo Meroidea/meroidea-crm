@@ -6,6 +6,7 @@ import { and, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 
 import {
   contacts,
+  emailMailboxes,
   socialAccounts,
   socialConversations,
   socialMessages,
@@ -42,6 +43,7 @@ import { newReplyToken } from './email-parse';
 import { sendEmailReply, type ComposedEmail } from './email-service';
 import { emailInboxConfigured, inboxDomain } from './providers/resend';
 import { recordImportedConversation } from './ingest';
+import type { MailboxServer } from './mailbox-client';
 import {
   acceptedType,
   afterResponse,
@@ -480,8 +482,13 @@ type Prepared = {
   account: typeof socialAccounts.$inferSelect;
   platform: SocialPlatform;
   humanAgent: boolean;
-  /** Empty for email, which sends through the platform's own Resend account (ADR-070). */
+  /**
+   * Empty for email through the platform's own Resend account (ADR-070); for a business's own
+   * mailbox, its password (ADR-117).
+   */
   credentials: Credentials | null;
+  /** A business's own mailbox: replies go through its SMTP server. */
+  mailbox?: MailboxServer | null;
   messageId: string;
   body: string;
   /** WhatsApp: send as this approved template instead of free text. */
@@ -581,11 +588,32 @@ async function checkReply(
     return { conversation, account, platform, humanAgent: false, credentials: null };
   }
   if (platform === 'email') {
-    if (!emailInboxConfigured()) {
-      throw new AppError('CONFLICT', 'Email is not set up on this platform yet.');
-    }
     if (!conversation.participantEmail) {
       throw new AppError('CONFLICT', 'This conversation has no email address to reply to.');
+    }
+    // A business's own mailbox sends through its own SMTP server (ADR-117).
+    const [mailbox] = await tx
+      .select({
+        imapHost: emailMailboxes.imapHost,
+        imapPort: emailMailboxes.imapPort,
+        smtpHost: emailMailboxes.smtpHost,
+        smtpPort: emailMailboxes.smtpPort,
+        username: emailMailboxes.username,
+      })
+      .from(emailMailboxes)
+      .where(
+        and(eq(emailMailboxes.tenantId, ctx.tenantId), eq(emailMailboxes.accountId, account.id)),
+      )
+      .limit(1);
+    if (mailbox) {
+      const credentials = await readCredentials(tx, ctx.tenantId, account.id);
+      if (!credentials) {
+        throw new AppError('CONFLICT', 'Enter the mailbox password again before you reply.');
+      }
+      return { conversation, account, platform, humanAgent: false, credentials, mailbox };
+    }
+    if (!emailInboxConfigured()) {
+      throw new AppError('CONFLICT', 'Email is not set up on this platform yet.');
     }
     return { conversation, account, platform, humanAgent: false, credentials: null };
   }
@@ -651,10 +679,21 @@ export async function composeFilePath(ctx: TenantContext, file: string): Promise
 }
 
 /** A live email inbox of this business, or NOT_FOUND. */
-async function liveInbox(ctx: TenantContext, accountId: string): Promise<{ id: string }> {
+/**
+ * A live email inbox of the person's own business. `mailbox` says it is the business's own
+ * mailbox (ADR-117), which sends through its own server and so needs no platform email set-up;
+ * any other inbox needs it.
+ */
+async function liveInbox(
+  ctx: TenantContext,
+  accountId: string,
+): Promise<{ id: string; mailbox: boolean }> {
   const inbox = await withRls(ctx, async (tx) => {
     const [row] = await tx
-      .select({ id: socialAccounts.id })
+      .select({
+        id: socialAccounts.id,
+        mailbox: sql<boolean>`exists (select 1 from ${emailMailboxes} m where m.tenant_id = ${socialAccounts.tenantId} and m.account_id = ${socialAccounts.id})`,
+      })
       .from(socialAccounts)
       .where(
         and(
@@ -668,6 +707,9 @@ async function liveInbox(ctx: TenantContext, accountId: string): Promise<{ id: s
     return row ?? null;
   });
   if (!inbox) throw new AppError('NOT_FOUND', 'That inbox was not found.');
+  if (!inbox.mailbox && !emailInboxConfigured()) {
+    throw new AppError('CONFLICT', 'Email is not set up on this platform yet.');
+  }
   return inbox;
 }
 
@@ -680,9 +722,6 @@ export async function startComposeUpload(
   input: { accountId: string; fileName: string; mimeType: string; size: number },
 ): Promise<{ path: string; token: string }> {
   requirePermission(ctx, 'social.reply');
-  if (!emailInboxConfigured()) {
-    throw new AppError('CONFLICT', 'Email is not set up on this platform yet.');
-  }
   await liveInbox(ctx, input.accountId);
   const refusal = mediaRefusal('email', input.mimeType, input.size);
   if (refusal) throw new AppError('VALIDATION', refusal);
@@ -866,9 +905,6 @@ export async function startEmailConversation(
 ): Promise<{ conversationId: string; messageId: string; failed: string | null }> {
   requirePermission(ctx, 'social.reply');
   const domain = inboxDomain();
-  if (!domain || !emailInboxConfigured()) {
-    throw new AppError('CONFLICT', 'Email is not set up on this platform yet.');
-  }
   // Each address once, To before Cc before Bcc, as a mail program would send it.
   const seen = new Set<string>();
   const once = (list: string[]) =>
@@ -878,7 +914,7 @@ export async function startEmailConversation(
   const bcc = once(input.bcc);
   // Every address at the inbox domain is a Meroidea inbox or a thread's reply address: writing
   // to one from here would only loop back into Meroidea.
-  if ([...to, ...cc, ...bcc].some((address) => address.endsWith(`@${domain}`))) {
+  if (domain && [...to, ...cc, ...bcc].some((address) => address.endsWith(`@${domain}`))) {
     throw new AppError('VALIDATION', 'Choose addresses outside the inbox.', {
       to: ['Choose addresses outside the inbox.'],
     });
@@ -994,10 +1030,9 @@ export async function replyWithEmail(
   now = new Date(),
 ): Promise<{ messageId: string }> {
   requirePermission(ctx, 'social.reply');
+  // Whether this thread's inbox can send is decided in checkReply (its own mailbox, or the
+  // platform's email set-up).
   const domain = inboxDomain();
-  if (!domain || !emailInboxConfigured()) {
-    throw new AppError('CONFLICT', 'Email is not set up on this platform yet.');
-  }
   const [thread] = await withRls(ctx, (tx) =>
     tx
       .select({ email: socialConversations.participantEmail, accountId: socialAccounts.id })
@@ -1024,7 +1059,7 @@ export async function replyWithEmail(
     list.filter((address) => (seen.has(address) ? false : (seen.add(address), true)));
   const cc = once(input.cc);
   const bcc = once(input.bcc);
-  if ([...cc, ...bcc].some((address) => address.endsWith(`@${domain}`))) {
+  if (domain && [...cc, ...bcc].some((address) => address.endsWith(`@${domain}`))) {
     throw new AppError('VALIDATION', 'Choose addresses outside the inbox.');
   }
   const copies = cc.length + bcc.length;
