@@ -18,6 +18,11 @@ import {
   ChatWidgetSettings,
 } from '@/modules/social/components/chat-widget-setup';
 import { EmailInboxConnect } from '@/modules/social/components/email-inbox-connect';
+import {
+  MailboxConnect,
+  MailboxStatus,
+  type MailboxView,
+} from '@/modules/social/components/mailbox-setup';
 import { WhatsAppConnect } from '@/modules/social/components/whatsapp-connect';
 import { inboxDomain } from '@/modules/social/providers/resend';
 import {
@@ -27,7 +32,7 @@ import {
 } from '@/modules/social/format';
 import { whatsappSignupSettings } from '@/modules/social/providers/whatsapp';
 import { mailboxOf, type Mailbox } from '@/modules/social/providers/types';
-import { listAccounts } from '@/modules/social/queries';
+import { listAccounts, listMailboxes } from '@/modules/social/queries';
 import { requirePermission, requireTenantContext } from '@/server/context';
 import { serverEnv } from '@/server/env';
 
@@ -54,6 +59,18 @@ export default async function ConnectedAccountsPage({
   const listed = await listAccounts(ctx);
   const available = listed.available;
   const accounts = listed.accounts.filter((account) => mailboxOf(account.platform) === area);
+  // A mailbox's servers and its last check (ADR-117), dates in the business's time zone.
+  const mailboxes = new Map<string, MailboxView>(
+    area === 'email'
+      ? (await listMailboxes(ctx)).map((row) => [
+          row.accountId,
+          {
+            ...row,
+            lastChecked: row.lastCheckedAt ? formatDateTime(ctx, row.lastCheckedAt) : null,
+          },
+        ])
+      : [],
+  );
   // New leads for unknown senders need the CRM (ADR-068).
   const crm = ctx.tenant.features.includes('crm');
   // Tickets for new conversations need the helpdesk (ADR-069).
@@ -130,7 +147,26 @@ export default async function ConnectedAccountsPage({
         {emailOn && (
           <Card>
             <CardHeader>
-              <CardTitle>Email</CardTitle>
+              <CardTitle>Your own mailbox</CardTitle>
+              <CardDescription>
+                Connect the address you already use, such as one from Google Workspace, Microsoft
+                365 or your web host. New mail is read in, and replies go out from that address
+                through your own provider.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <MailboxConnect
+                defaultName={ctx.tenant.name}
+                contactLabel={ctx.tenant.labels.contact.singular}
+                crm={crm}
+              />
+            </CardContent>
+          </Card>
+        )}
+        {emailOn && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Meroidea address</CardTitle>
               <CardDescription>
                 An address whose emails arrive here, threaded, with replies sent from it. Publish
                 it, or forward your own support address to it.
@@ -284,6 +320,11 @@ export default async function ConnectedAccountsPage({
                   )}
                 </div>
                 <DisconnectButton accountId={account.id} name={account.name} />
+                {mailboxes.has(account.id) && (
+                  <div className="w-full sm:pl-13">
+                    <MailboxStatus canManage mailbox={mailboxes.get(account.id)!} />
+                  </div>
+                )}
                 {account.platform === 'livechat' && account.widgetKey && (
                   <div className="w-full sm:pl-13">
                     <ChatWidgetSettings

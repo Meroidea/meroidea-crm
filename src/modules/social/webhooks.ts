@@ -34,7 +34,13 @@ import {
   recordMessage,
 } from './ingest';
 import { fetchMetaProfile } from './providers/meta';
-import { afterResponse, persistAvatar, persistMessageMedia, type MediaAccess } from './media';
+import {
+  afterResponse,
+  persistAvatar,
+  persistMessageMedia,
+  type MediaAccess,
+  type StoredAttachment,
+} from './media';
 import type { MetaMessageEvent, MetaReceiptEvent } from './providers/meta-webhook';
 import {
   fetchReceivedEmail,
@@ -664,6 +670,13 @@ const EMAIL_MAX_CHARS = 20_000;
 /** Attachments copied from one email at most. */
 const EMAIL_MAX_ATTACHMENTS = 10;
 
+/**
+ * An inbox on the platform's own domain, not a business's own mailbox (ADR-117): a mailbox's
+ * mail arrives only by IMAP from that mailbox, never through Resend, so nobody can reach its
+ * threads by sending to the platform.
+ */
+const notMailbox = sql`not exists (select 1 from email_mailboxes m where m.account_id = ${socialAccounts.id})`;
+
 async function liveEmailAccountFor(addresses: string[]) {
   const wanted = [...new Set(addresses.map((raw) => parseAddress(raw).email).filter(Boolean))];
   if (wanted.length === 0) return null;
@@ -681,6 +694,7 @@ async function liveEmailAccountFor(addresses: string[]) {
         eq(socialAccounts.platform, 'email'),
         inArray(socialAccounts.externalId, wanted as string[]),
         isNull(socialAccounts.disconnectedAt),
+        notMailbox,
       ),
     )
     .limit(1);
@@ -783,6 +797,7 @@ export async function ingestReceivedEmail(event: ResendEvent): Promise<boolean> 
           eq(socialConversations.replyToken, token),
           eq(socialAccounts.platform, 'email'),
           isNull(socialAccounts.disconnectedAt),
+          notMailbox,
         ),
       )
       .limit(1);
@@ -791,64 +806,127 @@ export async function ingestReceivedEmail(event: ResendEvent): Promise<boolean> 
   account ??= await liveEmailAccountFor(recipients);
   if (!account) return false;
 
-  const [already] = await adminDb()
-    .select({ id: socialMessages.id })
-    .from(socialMessages)
-    .where(and(eq(socialMessages.accountId, account.id), eq(socialMessages.externalId, emailId)))
-    .limit(1);
-  if (already) return false;
-
   const sender = parseAddress(event.data.from).email;
   if (!sender) return false;
-  const withinLimits =
-    (await consumeRateLimit({
-      bucket: `email:${account.id}`,
-      subject: sender,
-      limit: EMAIL_SENDER_HOURLY,
-      windowSeconds: 3600,
-    })) &&
-    (await consumeRateLimit({
-      bucket: `email-inbox:${account.id}`,
-      subject: account.id,
-      limit: EMAIL_INBOX_HOURLY,
-      windowSeconds: 3600,
-    }));
-  if (!withinLimits) return false;
+  if (await emailAlreadyStored(account.id, emailId)) return false;
+  if (!(await withinEmailLimits(account.id, sender))) return false;
 
   const email = await fetchReceivedEmail(emailId);
-  // The address Resend received it from is the sender; the From header only lends a name.
-  const fromName = parseAddress(email.headers.from || email.from).name;
-  const verified = email.authentication?.dkim === 'pass' || email.authentication?.dmarc === 'pass';
-  const automated = isAutomated(email.headers, sender);
   const rawText = email.text?.trim() ? email.text : email.html ? htmlToText(email.html) : '';
-  const own = stripQuotedReply(rawText);
-  const body =
-    own.length > EMAIL_MAX_CHARS ? `${own.slice(0, EMAIL_MAX_CHARS)}\n\n[The rest was cut.]` : own;
-  const messageId = (email.message_id ?? event.data.message_id ?? '').trim() || null;
-  const references = [
-    ...messageIds(email.headers.references),
-    ...messageIds(email.headers['in-reply-to']),
-  ];
   const attachments =
     (event.data.attachments?.length ?? 0) > 0
       ? (await listReceivedAttachments(emailId).catch(() => []))
           .slice(0, EMAIL_MAX_ATTACHMENTS)
           .map((item) => ({ type: attachmentKind(item.content_type), url: item.download_url }))
       : [];
+  const stored = await storeReceivedEmail(account, {
+    externalId: emailId,
+    token,
+    sender,
+    // The address Resend received it from is the sender; the From header only lends a name.
+    fromName: parseAddress(email.headers.from || email.from).name,
+    to: email.to,
+    cc: email.cc,
+    subject: email.subject ?? null,
+    text: rawText,
+    messageId: (email.message_id ?? event.data.message_id ?? '').trim() || null,
+    references: [
+      ...messageIds(email.headers.references),
+      ...messageIds(email.headers['in-reply-to']),
+    ],
+    inReplyTo: messageIds(email.headers['in-reply-to'])[0] ?? null,
+    verified: email.authentication?.dkim === 'pass' || email.authentication?.dmarc === 'pass',
+    automated: isAutomated(email.headers, sender),
+    sentAt: new Date(email.created_at ?? event.data.created_at ?? Date.now()),
+    attachments,
+  });
+  if (stored?.hasMedia) {
+    await afterResponse(() => persistMessageMedia(adminDb(), [stored.id], null));
+  }
+  return Boolean(stored);
+}
+
+export type EmailAccount = { id: string; tenantId: string };
+
+export async function emailAlreadyStored(accountId: string, externalId: string): Promise<boolean> {
+  const [already] = await adminDb()
+    .select({ id: socialMessages.id })
+    .from(socialMessages)
+    .where(and(eq(socialMessages.accountId, accountId), eq(socialMessages.externalId, externalId)))
+    .limit(1);
+  return Boolean(already);
+}
+
+/** One sender's hourly share of an inbox, and the inbox's own hourly ceiling. */
+export async function withinEmailLimits(accountId: string, sender: string): Promise<boolean> {
+  return (
+    (await consumeRateLimit({
+      bucket: `email:${accountId}`,
+      subject: sender,
+      limit: EMAIL_SENDER_HOURLY,
+      windowSeconds: 3600,
+    })) &&
+    (await consumeRateLimit({
+      bucket: `email-inbox:${accountId}`,
+      subject: accountId,
+      limit: EMAIL_INBOX_HOURLY,
+      windowSeconds: 3600,
+    }))
+  );
+}
+
+export type ReceivedEmail = {
+  /** Resend's email id, or `imap:<uidvalidity>:<uid>` for a business's own mailbox. */
+  externalId: string;
+  token: string | null;
+  sender: string;
+  fromName: string | null;
+  to: string[];
+  cc: string[];
+  subject: string | null;
+  /** The text as received; quoted earlier messages are taken off here. */
+  text: string;
+  messageId: string | null;
+  references: string[];
+  inReplyTo: string | null;
+  /** DKIM or DMARC passed: only then may the sender be linked to a contact (ADR-070). */
+  verified: boolean;
+  automated: boolean;
+  sentAt: Date;
+  attachments: StoredAttachment[];
+};
+
+/**
+ * Stores one received email in its thread, or a new one, the same way whichever way it arrived
+ * (Resend, or a business's own mailbox, ADR-117). A thread is joined only by its reply token or
+ * Message-ID and only when the email comes from that thread's customer.
+ */
+export async function storeReceivedEmail(
+  account: EmailAccount,
+  email: ReceivedEmail,
+): Promise<{ id: string; hasMedia: boolean; conversationId: string } | null> {
+  const own = stripQuotedReply(email.text);
+  const body =
+    own.length > EMAIL_MAX_CHARS ? `${own.slice(0, EMAIL_MAX_CHARS)}\n\n[The rest was cut.]` : own;
   const subject = (email.subject ?? '').trim().slice(0, 300) || null;
-  const sentAt = new Date(email.created_at ?? event.data.created_at ?? Date.now());
+  const sentAt = Number.isNaN(email.sentAt.getTime()) ? new Date() : email.sentAt;
+  const messageId = email.messageId?.trim() ?? null;
 
   const scope = { tenantId: account.tenantId, accountId: account.id };
-  const stored = await adminDb().transaction(async (tx) => {
-    let conversationId = await emailThreadFor(tx, account, { token, references, sender });
+  return adminDb().transaction(async (tx) => {
+    let conversationId = await emailThreadFor(tx, account, {
+      token: email.token,
+      references: email.references,
+      sender: email.sender,
+    });
     if (!conversationId) {
       const [created] = await tx
         .insert(socialConversations)
         .values({
           ...scope,
           participantId: `email:${randomUUID()}`,
-          participantName: fromName,
-          participantEmail: sender,
+          participantName: email.fromName,
+          participantEmail: email.sender,
           subject,
           replyToken: newReplyToken(),
         })
@@ -859,34 +937,34 @@ export async function ingestReceivedEmail(event: ResendEvent): Promise<boolean> 
       tx,
       { ...scope, conversationId },
       {
-        externalId: emailId,
+        externalId: email.externalId,
         direction: 'inbound',
-        body: body || (attachments.length > 0 ? null : '(No text)'),
-        attachments,
-        sentAt: Number.isNaN(sentAt.getTime()) ? new Date() : sentAt,
+        body: body || (email.attachments.length > 0 ? null : '(No text)'),
+        attachments: email.attachments,
+        sentAt,
         emailMessageId: messageId && /^<[^<>\s]{3,250}>$/.test(messageId) ? messageId : null,
         emailMeta: {
-          from: sender,
-          fromName,
+          from: email.sender,
+          fromName: email.fromName,
           to: email.to.slice(0, 20),
           cc: email.cc.slice(0, 20),
           subject,
-          verified,
-          automated,
-          inReplyTo: messageIds(email.headers['in-reply-to'])[0] ?? null,
+          verified: email.verified,
+          automated: email.automated,
+          inReplyTo: email.inReplyTo,
         },
       },
       { countUnread: true },
     );
     if (message) {
-      await afterInboundMessage(tx, { ...scope, conversationId }, { trusted: verified, automated });
+      await afterInboundMessage(
+        tx,
+        { ...scope, conversationId },
+        { trusted: email.verified, automated: email.automated },
+      );
     }
-    return message;
+    return message ? { ...message, conversationId } : null;
   });
-  if (stored?.hasMedia) {
-    await afterResponse(() => persistMessageMedia(adminDb(), [stored.id], null));
-  }
-  return Boolean(stored);
 }
 
 /**

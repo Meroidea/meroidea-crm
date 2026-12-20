@@ -206,3 +206,74 @@ export async function listTaskAssignees(
   if (!hasPermission(ctx, 'tasks.manage') || !hasPermission(ctx, 'tasks.assign_others')) return [];
   return assignableOwners(ctx, await listActiveMembers(ctx), 'tasks.manage');
 }
+
+/**
+ * The person's own open tasks with a due date, for their calendar feed (ADR-117): from 60 days
+ * back to a year ahead. Titles and ids only.
+ */
+export async function listMyDatedTasks(
+  ctx: TenantContext,
+  limit = 500,
+): Promise<{ id: string; title: string; dueAt: Date; priority: string }[]> {
+  requirePermission(ctx, 'tasks.view');
+  const now = Date.now();
+  const rows = await withRls(ctx, (tx) =>
+    tx
+      .select({ id: tasks.id, title: tasks.title, dueAt: tasks.dueAt, priority: tasks.priority })
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.tenantId, ctx.tenantId),
+          eq(tasks.assignedTo, ctx.userId),
+          eq(tasks.status, 'open'),
+          isNull(tasks.deletedAt),
+          gte(tasks.dueAt, new Date(now - 60 * 86_400_000)),
+          lt(tasks.dueAt, new Date(now + 366 * 86_400_000)),
+        ),
+      )
+      .orderBy(asc(tasks.dueAt))
+      .limit(limit),
+  );
+  return rows.flatMap((row) => (row.dueAt ? [{ ...row, dueAt: row.dueAt }] : []));
+}
+
+/** One task within the person's task scope, or null: for an outbound webhook's payload. */
+export async function getTaskSummary(
+  ctx: TenantContext,
+  id: string,
+): Promise<{
+  id: string;
+  title: string;
+  status: string;
+  priority: string;
+  dueAt: Date | null;
+  completedAt: Date | null;
+  contactId: string | null;
+  opportunityId: string | null;
+} | null> {
+  if (!hasPermission(ctx, 'tasks.view')) return null;
+  const [row] = await withRls(ctx, (tx) =>
+    tx
+      .select({
+        id: tasks.id,
+        title: tasks.title,
+        status: tasks.status,
+        priority: tasks.priority,
+        dueAt: tasks.dueAt,
+        completedAt: tasks.completedAt,
+        contactId: tasks.contactId,
+        opportunityId: tasks.opportunityId,
+      })
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.tenantId, ctx.tenantId),
+          eq(tasks.id, id),
+          isNull(tasks.deletedAt),
+          taskScope(ctx),
+        ),
+      )
+      .limit(1),
+  );
+  return row ?? null;
+}

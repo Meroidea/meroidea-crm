@@ -6,7 +6,9 @@ import { notFound } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { instantToZoned, zonedToday } from '@/lib/dates';
-import { formatCalendarDate } from '@/lib/format';
+import { formatCalendarDate, formatDateTime } from '@/lib/format';
+import { CalendarSubscribe } from '@/modules/calendar/components/calendar-subscribe';
+import { getMyCalendarFeed } from '@/modules/calendar/queries';
 import { listMyUpcomingShifts } from '@/modules/roster/queries';
 import { RequestLeaveButton } from '@/modules/timeoff/components/time-off-tools';
 import { getMyLeaveTotals, listLeaveRequests, listLeaveTypes } from '@/modules/timeoff/queries';
@@ -65,13 +67,14 @@ export default async function KioskPage() {
   const timezone = ctx.tenant.timezone;
   const today = zonedToday(timezone);
 
-  const [open, shifts, types, totals, requests, training] = await Promise.all([
+  const [open, shifts, types, totals, requests, training, feed] = await Promise.all([
     can.clock ? getOpenEntry(ctx) : null,
     can.roster ? listMyUpcomingShifts(ctx, 7) : [],
     can.leave ? listLeaveTypes(ctx) : [],
     can.leave ? getMyLeaveTotals(ctx, Number(today.slice(0, 4))) : [],
     can.leave ? listLeaveRequests(ctx, { scope: 'mine', statuses: ['pending', 'approved'] }) : [],
     can.learn ? getTrainingFor(ctx, ctx.userId) : null,
+    can.roster ? getMyCalendarFeed(ctx) : null,
   ]);
   const openLabel = open ? instantToZoned(timezone, open.clockIn) : null;
   const coming = requests.filter((request) => request.endsOn >= today).slice(0, 5);
@@ -118,6 +121,17 @@ export default async function KioskPage() {
             </Link>
           }
         >
+          <div className="mb-2">
+            <CalendarSubscribe
+              includes={hasPermission(ctx, 'tasks.view') ? 'your shifts and tasks' : 'your shifts'}
+              feed={
+                feed && {
+                  created: formatDateTime(ctx, feed.createdAt),
+                  lastRead: feed.lastFetchedAt ? formatDateTime(ctx, feed.lastFetchedAt) : null,
+                }
+              }
+            />
+          </div>
           {shifts.length === 0 ? (
             <p className="text-sm text-muted-foreground">No published shifts coming up.</p>
           ) : (

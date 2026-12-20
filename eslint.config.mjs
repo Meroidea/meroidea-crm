@@ -98,6 +98,17 @@ const eslintConfig = defineConfig([
       // open business's name, colour and logo, and checks membership before branding an email
       // (ADR-113).
       'src/modules/settings/public.ts',
+      // A person's calendar feed: no session; starts from the link's hash, then reads as that
+      // person through the ordinary queries and RLS (ADR-117).
+      'src/modules/calendar/public.ts',
+      // Webhooks (ADR-117): the inbound route starts from the key's hash and acts as the key's
+      // person through module services; the sender claims queued deliveries the database wrote
+      // and builds each body as the endpoint's person.
+      'src/modules/webhooks/inbound.ts',
+      'src/modules/webhooks/outbound.ts',
+      // A business's own mailbox (ADR-117): claims a mailbox to read, stores what arrived as the
+      // email webhook does, and keeps the read position. Sends still run as the signed-in person.
+      'src/modules/social/mailbox-sync.ts',
       // Automations: claims events, reads rules and writes the run log across one business (or
       // every business for the scheduler). Each step runs through a module's service under RLS
       // as the person the rule runs as, never through this client (ADR-114).

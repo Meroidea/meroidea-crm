@@ -65,6 +65,15 @@ export async function contextFor(userId: string, tenantId: string): Promise<Tena
 export async function destroyWorkspace(tenantId: string, userIds: string[]): Promise<void> {
   const db = adminDb();
   for (const table of [
+    // Integrations (ADR-117) point at memberships, accounts, keys and endpoints.
+    'calendar_feeds',
+    'webhook_deliveries',
+    'webhook_endpoints',
+    'webhook_receipts',
+    'daily_sales',
+    'webhook_keys',
+    'duplicate_dismissals',
+    'email_mailboxes',
     // Automations (ADR-114) point at memberships; their runs at events.
     'automation_runs',
     'automation_events',

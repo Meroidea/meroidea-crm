@@ -1,5 +1,7 @@
 import {
   BookOpen,
+  HandCoins,
+  Webhook,
   LifeBuoy,
   Star,
   FolderKanban,
@@ -366,6 +368,13 @@ export const NAVIGATION: NavGroup[] = [
         available: true,
       },
       {
+        href: '/sales',
+        icon: HandCoins,
+        label: { title: 'Daily sales' },
+        permission: 'sales.view',
+        available: true,
+      },
+      {
         href: '/payroll',
         icon: Banknote,
         label: { title: 'Payroll' },
@@ -425,6 +434,13 @@ export const NAVIGATION: NavGroup[] = [
         icon: Zap,
         label: { title: 'Automations' },
         permission: 'automations.manage',
+        available: true,
+      },
+      {
+        href: '/settings/webhooks',
+        icon: Webhook,
+        label: { title: 'Webhooks' },
+        permission: 'webhooks.manage',
         available: true,
       },
       {

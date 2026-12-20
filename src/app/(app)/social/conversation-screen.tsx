@@ -19,7 +19,7 @@ import { getSignature } from '@/modules/social/compose-service';
 import { EmailReplyBox } from '@/modules/social/components/email-reply-box';
 import { InboxRealtime } from '@/modules/social/components/inbox-realtime';
 import { parseAddress } from '@/modules/social/email-parse';
-import { emailInboxConfigured, inboxDomain } from '@/modules/social/providers/resend';
+import { inboxDomain } from '@/modules/social/providers/resend';
 import {
   CHANNEL_BORDER,
   CustomerAvatar,
@@ -36,6 +36,7 @@ import { renderCannedReply } from '@/modules/social/canned';
 import { TIKTOK_REPLY_LIMIT, tiktokRepliesLeft } from '@/modules/social/channel-conventions';
 import {
   assignableMembers,
+  emailInboxCanSend,
   getConversation,
   listCannedResponses,
   listConversations,
@@ -216,8 +217,10 @@ export async function ConversationScreen({
       );
     return [...new Set(addresses)];
   };
-  const signature =
-    mailbox === 'email' && canReply && emailInboxConfigured() ? await getSignature(ctx) : null;
+  // A business's own mailbox can always send; another inbox needs the platform's email (ADR-117).
+  const emailSends =
+    mailbox === 'email' && canReply ? await emailInboxCanSend(ctx, thread.accountId) : false;
+  const signature = emailSends ? await getSignature(ctx) : null;
 
   const threadItems = thread.messages.map((message) => ({
     id: message.id,
@@ -337,7 +340,7 @@ export async function ConversationScreen({
               contactId={conversation.contactId}
               canNote={canReply}
               canTask={hasPermission(ctx, 'tasks.manage')}
-              canReply={canReply && emailInboxConfigured()}
+              canReply={canReply && emailSends}
               currentUserId={ctx.userId}
             />
           )}
@@ -369,7 +372,7 @@ export async function ConversationScreen({
               accountAddress: thread.accountUsername,
             }}
             emailReply={
-              canReply && !inBin && emailInboxConfigured() ? (
+              canReply && !inBin && emailSends ? (
                 <EmailReplyBox
                   conversationId={conversation.id}
                   accountId={thread.accountId}

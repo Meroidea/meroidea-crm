@@ -546,3 +546,46 @@ export async function voidInvoice(ctx: TenantContext, id: string): Promise<{ id:
   await setStatus(ctx, id, 'void', ['draft', 'sent']);
   return { id };
 }
+
+export type SystemInvoiceStatusResult = { id: string; outcome: 'applied' | 'unchanged' };
+
+/**
+ * An accounting system reports an invoice as paid or void (ADR-117), acting as the person who
+ * made its key. Paid records one payment for the whole balance, as "Mark paid" does; void voids
+ * it, which is refused while payments or credit notes are live. Asking again for what is
+ * already so changes nothing.
+ */
+export async function applyInvoiceStatusFromSystem(
+  ctx: TenantContext,
+  input: { number: number; status: 'paid' | 'void'; date: string | null; reference: string | null },
+): Promise<SystemInvoiceStatusResult> {
+  requirePermission(ctx, 'invoices.manage');
+  const [invoice] = (await withRls(ctx, (tx) =>
+    tx.execute(sql`
+      select id, status, customer_name as "customerName",
+             app.invoice_balance(tenant_id, id)::text as balance
+      from invoices where tenant_id = ${ctx.tenantId} and number = ${input.number}
+      limit 1`),
+  )) as unknown as { id: string; status: InvoiceStatus; customerName: string; balance: string }[];
+  if (!invoice) throw new AppError('NOT_FOUND', `${invoiceNumber(input.number)} was not found.`);
+  if (invoice.status === input.status) return { id: invoice.id, outcome: 'unchanged' };
+
+  if (input.status === 'void') {
+    await voidInvoice(ctx, invoice.id);
+    return { id: invoice.id, outcome: 'applied' };
+  }
+  if (invoice.status !== 'sent') {
+    throw new AppError(
+      'CONFLICT',
+      `${invoiceNumber(input.number)} is ${invoice.status}, so it cannot be marked paid.`,
+    );
+  }
+  await recordPayment(ctx, {
+    date: input.date ?? zonedToday(ctx.tenant.timezone),
+    payerName: invoice.customerName,
+    reference: input.reference,
+    accountId: null,
+    allocations: [{ invoiceId: invoice.id, amount: invoice.balance }],
+  });
+  return { id: invoice.id, outcome: 'applied' };
+}

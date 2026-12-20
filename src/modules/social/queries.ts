@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import {
   contacts,
+  emailMailboxes,
   emailSenderRules,
   socialAccounts,
   socialCannedResponses,
@@ -489,6 +490,8 @@ export type AccountRow = {
   settings: AccountSettings;
   /** Live chat: the widget's public key. */
   widgetKey: string | null;
+  /** Email: the business's own mailbox, read over IMAP and sent through its SMTP (ADR-117). */
+  mailbox: boolean;
 };
 
 /** The business's connected accounts, and whether each platform is available to connect. */
@@ -521,6 +524,8 @@ export async function listAccounts(ctx: TenantContext): Promise<{
         // inside a subquery would bind to the inner table and always count nothing.
         conversations: sql<number>`(select count(*)::int from public.social_conversations c
           where c.tenant_id = social_accounts.tenant_id and c.account_id = social_accounts.id)`,
+        mailbox: sql<boolean>`exists (select 1 from public.email_mailboxes m
+          where m.tenant_id = social_accounts.tenant_id and m.account_id = social_accounts.id)`,
       })
       .from(socialAccounts)
       .where(and(eq(socialAccounts.tenantId, ctx.tenantId), isNull(socialAccounts.disconnectedAt)))
@@ -904,4 +909,53 @@ export async function listEmailThreadsForAssistant(
     lastCustomerText: row.lastCustomerText,
     assignee: row.assignee,
   }));
+}
+
+/** A mailbox's servers and how its last check went (ADR-117); never its password. */
+export type MailboxSettings = {
+  accountId: string;
+  imapHost: string;
+  imapPort: number;
+  smtpHost: string;
+  smtpPort: number;
+  username: string;
+  lastCheckedAt: Date | null;
+  lastError: string | null;
+};
+
+export async function listMailboxes(ctx: TenantContext): Promise<MailboxSettings[]> {
+  if (!hasPermission(ctx, 'social.manage')) requirePermission(ctx, 'social.view');
+  return withRls(ctx, (tx) =>
+    tx
+      .select({
+        accountId: emailMailboxes.accountId,
+        imapHost: emailMailboxes.imapHost,
+        imapPort: emailMailboxes.imapPort,
+        smtpHost: emailMailboxes.smtpHost,
+        smtpPort: emailMailboxes.smtpPort,
+        username: emailMailboxes.username,
+        lastCheckedAt: emailMailboxes.lastCheckedAt,
+        lastError: emailMailboxes.lastError,
+      })
+      .from(emailMailboxes)
+      .where(eq(emailMailboxes.tenantId, ctx.tenantId)),
+  );
+}
+
+/**
+ * Whether an email inbox can send: the business's own mailbox always can (its own server); any
+ * other inbox only once the platform's email is set up (ADR-070).
+ */
+export async function emailInboxCanSend(ctx: TenantContext, accountId: string): Promise<boolean> {
+  if (emailInboxConfigured()) return true;
+  const [row] = await withRls(ctx, (tx) =>
+    tx
+      .select({ accountId: emailMailboxes.accountId })
+      .from(emailMailboxes)
+      .where(
+        and(eq(emailMailboxes.tenantId, ctx.tenantId), eq(emailMailboxes.accountId, accountId)),
+      )
+      .limit(1),
+  );
+  return Boolean(row);
 }

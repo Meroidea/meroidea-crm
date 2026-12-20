@@ -27,18 +27,21 @@ export async function loadInboxArea(
   const { accounts } = await listAccounts(ctx);
   const own = accounts.filter((account) => mailboxOf(account.platform) === mailbox);
   if (mailbox === 'email') {
-    const canWrite = hasPermission(ctx, 'social.reply') && emailInboxConfigured();
+    // A business's own mailbox sends through its own server (ADR-117); any other inbox needs
+    // the platform's email set up.
+    const sendable = hasPermission(ctx, 'social.reply')
+      ? own.filter((account) => account.mailbox || emailInboxConfigured())
+      : [];
+    const canWrite = sendable.length > 0;
     return {
       area: { kind: 'email', unread: await countEmailUnread(ctx) },
       hasAccounts: own.length > 0,
       mailboxLabel: own[0]?.username ?? own[0]?.name ?? null,
-      newEmailFrom: canWrite
-        ? own.map((account) => ({
-            id: account.id,
-            address: account.username ?? '',
-            name: account.name,
-          }))
-        : [],
+      newEmailFrom: sendable.map((account) => ({
+        id: account.id,
+        address: account.username ?? '',
+        name: account.name,
+      })),
       drafts: canWrite ? await countDrafts(ctx) : null,
       meroAI: meroAIEmailAvailable(ctx),
     };

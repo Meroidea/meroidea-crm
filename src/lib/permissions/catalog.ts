@@ -41,6 +41,8 @@ export const PERMISSIONS = {
   'partners.view_commission': { scoped: false },
   'organizations.view': { scoped: false },
   'organizations.manage': { scoped: false },
+  /** Fold a duplicate organization into another, moving its people and records (ADR-117). */
+  'organizations.merge': { scoped: false },
   'products.manage': { scoped: false },
   'files.view': { scoped: false },
   'files.edit': { scoped: false },
@@ -54,6 +56,10 @@ export const PERMISSIONS = {
   /** Send and withdraw client portal links for the people the sender can see (ADR-116). */
   'portal.share': { scoped: false },
   'payroll.manage': { scoped: false },
+  /** Daily sales (ADR-117): see the day's takings from a point of sale or typed in. */
+  'sales.view': { scoped: false },
+  /** Type in, correct and remove a day's takings, and post them to the books. */
+  'sales.record': { scoped: false },
   /** Bookkeeping (ADR-060): accounts, entries and reports. */
   'books.view': { scoped: false },
   /** See entries posted from payroll: wages, tax withheld and super. */
@@ -119,6 +125,11 @@ export const PERMISSIONS = {
    * it, so each of its steps also needs that person's permission for what it creates.
    */
   'automations.manage': { scoped: false },
+  /**
+   * Webhooks (ADR-117): keys other systems send events in with, and addresses events are posted
+   * to. A key and an endpoint act with the permissions of the person who made them.
+   */
+  'webhooks.manage': { scoped: false },
   'users.manage': { scoped: false },
   'roles.manage': { scoped: false },
   'audit.view': { scoped: false },
@@ -198,6 +209,9 @@ export const DEFAULT_ROLES: RoleDefinition[] = [
       'partners.view_commission': true,
       'organizations.view': true,
       'organizations.manage': true,
+      'organizations.merge': true,
+      'sales.view': true,
+      'sales.record': true,
       'files.view': true,
       'files.edit': true,
       'files.manage': true,

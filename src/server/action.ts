@@ -7,6 +7,7 @@ import type { z } from 'zod';
 import { AppError, toActionError, type ActionResult } from '@/lib/errors';
 import type { PermissionKey } from '@/lib/permissions/catalog';
 import { runPendingAutomations } from '@/modules/automations/runner';
+import { drainWebhookDeliveries } from '@/modules/webhooks/outbound';
 import {
   getTenantContext,
   requirePermission,
@@ -45,10 +46,14 @@ export function authedAction<S extends z.ZodType, T>(
       const input = options.input.parse(raw);
       const data = await handler(ctx, input);
       for (const path of options.revalidate ?? []) revalidatePath(path, 'layout');
-      // A change may have started automations (ADR-114): run them once the answer is sent.
+      // A change may have started automations (ADR-114) and queued webhooks (ADR-117): run
+      // them once the answer is sent. Automations first, since their changes queue webhooks too.
       if (!options.readOnly) {
         const tenantId = ctx.tenantId;
-        after(() => runPendingAutomations(tenantId).catch(() => undefined));
+        after(async () => {
+          await runPendingAutomations(tenantId).catch(() => undefined);
+          await drainWebhookDeliveries({ tenantId, limit: 10 }).catch(() => undefined);
+        });
       }
       return { ok: true, data };
     } catch (error) {

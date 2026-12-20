@@ -4370,3 +4370,105 @@ templates and PDF downloads, a shared kiosk tablet with PINs, and swapping shift
 **Consequences.** Customers see progress, answer quotes and send documents with no account and no
 paid service, and every link can be closed at once. A quote marked accepted is always the
 customer's own click. Frontline staff open one page on their phone for their day.
+
+## ADR-117 — Mail sync, calendar feeds, webhooks, daily sales and duplicates
+
+**Status.** Accepted (2026-12-20). Phase 4, the last of the owner's four-phase expansion. Builds on
+ADR-064 and ADR-070 (the inbox and email), ADR-060 (bookkeeping), ADR-061 (invoices), ADR-114
+(automations) and ADR-038 (feature switches).
+
+**Context.** The owner asked for native integrations at no cost: a business's own mailbox in
+Email, with replies threading on contact timelines; a calendar feed of My Day's tasks and shifts;
+inbound webhooks for point-of-sale totals and accounting invoice status, and outbound JSON on CRM
+events; and a "Find & merge duplicates" tool for people and organisations. No paid services
+(no Zapier, no queue or cron service, no search engine). The owner approved three mail libraries
+(`imapflow`, `mailparser`, `nodemailer`), mailbox checks "while in use + daily", and point-of-sale
+days kept as a sales record and posted to the books when Bookkeeping is on.
+
+**Decision.**
+1. *Mailboxes* (`email_mailboxes`, `src/modules/social/mailbox-*.ts`). A business connects the
+   address it already uses with its IMAP and SMTP servers and an app password. Only encrypted
+   ports (IMAP 993 or 143 with STARTTLS, SMTP 465 or 587 with STARTTLS), TLS 1.2+, certificates
+   checked. Both servers are signed in to before anything is saved; the password is sealed like any
+   account token (`app.social_store_credentials`) and never shown again. Microsoft 365 OAuth is
+   left for later; app passwords work with Google Workspace, Microsoft 365 (where allowed) and
+   ordinary hosts. Checks are limited to ten an hour per person.
+2. *Reading mail.* `syncMailbox` claims a mailbox (five-minute lease, at most every two minutes),
+   reads INBOX by UID: on first connection or a UIDVALIDITY change, the last three days (at most
+   50), then only newer UIDs, 50 per run. Each message is parsed with `mailparser` (25 MB cap),
+   mail from the mailbox's own address is skipped, and it is stored through the same
+   `storeReceivedEmail` as Resend's webhook, with the same per-sender limits, threading (Message-ID
+   **and** the thread's customer) and attachment checks (type, leading bytes, threat scan).
+   Mailbox threads are never reachable through Resend's inbound path, and the reverse.
+3. *Trusting the sender.* A mailbox has no Resend verdict, so `senderVerified` reads only the
+   topmost `Authentication-Results` header (the one the receiving server added) and trusts DMARC
+   pass for the From domain, or DKIM pass with an aligned signing domain. Otherwise the sender is
+   only offered as a match, never linked, as for Resend (ADR-070).
+4. *When mail is read.* After any page in the app (`after()`, the business's own mailboxes due a
+   check, 20 seconds at most), from "Check now" on the mailbox (`social.view`, 30 an hour per
+   mailbox), and by the daily `/api/cron/integrations` run for businesses nobody opened. Only open
+   businesses with the email channel on are read. The sync and the cron run may use `adminDb`
+   (`mailbox-sync.ts`); a request first finds the mailbox as the person under RLS.
+5. *Replying through the mailbox.* `checkReply` loads the mailbox and its password for a mailbox
+   thread; `sendEmailReply` sends through its SMTP server with In-Reply-To and References, files
+   read from our private bucket (paths checked when the email was prepared) and pictures as `cid:`
+   parts. Compose, reply and Reply all work for a mailbox even when the platform's Resend email is
+   not set up. The sent Message-ID is recorded only through
+   `app.social_record_mailbox_message_id` (security definer, `social.reply`, the active business's
+   own outbound message in a mailbox account, once, in the Message-ID shape), so sessions still
+   never write `email_message_id`.
+6. *Calendar feeds* (`calendar_feeds`, `/api/calendar/<token>.ics`). A person makes a private
+   link (only its SHA-256 stored; a new one replaces the old) to their own dated tasks and
+   published shifts, read as them through the ordinary queries. An unknown, revoked or replaced
+   link, a person who left, or a closed business all get "not found"; 60 fetches an hour per link.
+   The `.ics` is written by hand (`ical.ts`, RFC 5545 escaping and folding): no dependency.
+7. *Inbound webhooks* (`webhook_keys`, `webhook_receipts`, `/api/webhooks/in/pos-sales` and
+   `/invoice-status`). A key (`mwk_` and 256 random bits, only its hash stored, shown once) has a
+   kind and acts as the person who last saved it (RLS keeps `created_by` the saver). A call is
+   refused unless the key matches, is not revoked and is of that kind; 600 calls an hour per key,
+   16 KB bodies, Zod-validated. It then runs as that person through the module services
+   (`recordSaleFromSystem`, `applyInvoiceStatusFromSystem`), so permissions, RLS, features and the
+   audit log apply. Each call is stored once per key and event id; a resend is "unchanged".
+8. *Daily sales* (`daily_sales`, `/sales`, feature `daily_sales`). A day's takings (gross, tax,
+   cash, card, other, transactions) typed in or sent by a point of sale. With Bookkeeping on and
+   `books.record`, a day is posted as money in: the taxed part is worked back from the reported tax
+   at the code's rate and the rest posted tax-free (`takings.ts`), so the books' tax matches the
+   till. Correcting a posted day reverses its entry; `app.daily_sales_guard` refuses changing a
+   posted day's amounts without that, and linking an entry without `books.record`.
+9. *Outbound webhooks* (`webhook_endpoints`, `webhook_deliveries`). Security-definer triggers
+   write events through `app.webhook_emit` for each active endpoint that wants them: contact
+   created; opportunity created, moved, won or lost; task completed; quote accepted or declined;
+   invoice sent, paid or void. Events carry ids only; the payload is read when it is sent, as the
+   endpoint's saver, through the module queries (an opportunity's amount only with
+   `opportunities.view_revenue`; a record they cannot see is sent as ids only). Bodies are signed
+   `Meroidea-Signature: t=<seconds>,v1=<HMAC-SHA256 of "t.body">` with a per-endpoint secret
+   (sealed, shown once). Deliveries are claimed `for update skip locked` with a two-minute lease and
+   retried after 1, 5, 30, 120, 360 and 720 minutes; five abandoned in a row pause the endpoint.
+   They are sent after each Server Action, after page loads and by the daily run: no queue.
+10. *Only the public internet.* Endpoints and mail servers are host names only (never an address
+   or a local name), https on port 443 for webhooks, and every connection resolves through
+   `publicOnlyLookup` (`src/server/public-net.ts`), which refuses private, loopback, link-local,
+   carrier-grade NAT, multicast and reserved ranges on the address actually used, so a name that
+   turns private later (DNS rebinding) is still refused. Mail connections pin the checked address.
+   Redirects are not followed; replies are read up to 4 KB and never stored.
+11. *Find & merge duplicates* (`/contacts/duplicates`, `/organizations/duplicates`). Pairs
+   matched by normalised email, phone (E.164), trigram name similarity above 0.6 and, for
+   organisations, the website's domain, ranked by how they matched, among records the person may
+   edit (scope on both sides). A pair can be marked "not the same" (`duplicate_dismissals`).
+   Merging people uses the existing merge (ADR-051), now also moving inbox conversations and
+   knowledge base reads; merging organisations (`organizations.merge`, new) moves people links,
+   partners, opportunities, items, tickets and activities, then removes the duplicate, audited.
+12. *Features and permissions.* New features `daily_sales` and `webhooks`; new permissions
+   `sales.view`, `sales.record`, `webhooks.manage`, `organizations.merge`, mapped in
+   `src/lib/features.ts` and `app.permission_feature`, each new table with its `feature_switch`
+   policy. Admin gets all four; Managers get the sales permissions and `organizations.merge`.
+
+**Not done.** Microsoft 365 or Google OAuth for mailboxes, IMAP IDLE (push), reading folders other
+than INBOX, a two-way calendar, a public REST API (`/api/v1`), per-endpoint payload templates,
+retries beyond 12 hours, and merging more than two records at once.
+
+**Consequences.** A business answers customers from its own address inside Meroidea, staff see
+their day in any calendar app, a till or accounting system can report in without a paid bridge,
+and duplicate records can be cleaned up safely. Mail arrives within minutes while the app is in
+use, and at least daily otherwise; that is the cost of having no paid scheduler. Every outside
+address is held to the public internet.

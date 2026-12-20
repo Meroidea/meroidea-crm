@@ -1,4 +1,4 @@
-import { Plus, Users } from 'lucide-react';
+import { CopyCheck, Plus, Users } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -77,13 +77,22 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contact
         title={label.plural}
         description={`Everyone your team works with. ${counts.all.toLocaleString('en-AU')} in view.`}
         actions={
-          hasPermission(ctx, 'contacts.create') && (
-            <Button asChild>
-              <Link href="/contacts/new">
-                <Plus aria-hidden /> New {label.singular.toLowerCase()}
-              </Link>
-            </Button>
-          )
+          <div className="flex flex-wrap gap-2">
+            {hasPermission(ctx, 'contacts.merge') && hasPermission(ctx, 'contacts.edit') && (
+              <Button asChild variant="outline">
+                <Link href="/contacts/duplicates">
+                  <CopyCheck aria-hidden /> Find duplicates
+                </Link>
+              </Button>
+            )}
+            {hasPermission(ctx, 'contacts.create') && (
+              <Button asChild>
+                <Link href="/contacts/new">
+                  <Plus aria-hidden /> New {label.singular.toLowerCase()}
+                </Link>
+              </Button>
+            )}
+          </div>
         }
       />
 

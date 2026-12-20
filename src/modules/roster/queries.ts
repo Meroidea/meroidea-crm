@@ -541,3 +541,38 @@ export async function listMyUpcomingShifts(
     };
   });
 }
+
+/**
+ * The person's own published shifts as instants, for their calendar feed (ADR-117): from a week
+ * back to everything ahead that is published.
+ */
+export async function listMyShiftsForCalendar(
+  ctx: TenantContext,
+  limit = 300,
+): Promise<
+  { id: string; startsAt: Date; endsAt: Date; breakMinutes: number; note: string | null }[]
+> {
+  requirePermission(ctx, 'rosters.view');
+  return withRls(ctx, (tx) =>
+    tx
+      .select({
+        id: rosterShifts.id,
+        startsAt: rosterShifts.startsAt,
+        endsAt: rosterShifts.endsAt,
+        breakMinutes: rosterShifts.breakMinutes,
+        note: rosterShifts.note,
+      })
+      .from(rosterShifts)
+      .where(
+        and(
+          eq(rosterShifts.tenantId, ctx.tenantId),
+          eq(rosterShifts.userId, ctx.userId),
+          isNull(rosterShifts.deletedAt),
+          isNotNull(rosterShifts.publishedAt),
+          gte(rosterShifts.endsAt, new Date(Date.now() - 7 * 86_400_000)),
+        ),
+      )
+      .orderBy(asc(rosterShifts.startsAt))
+      .limit(limit),
+  );
+}

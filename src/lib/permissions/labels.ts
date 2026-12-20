@@ -35,6 +35,7 @@ export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   'partners.view_commission': 'See partner commission',
   'organizations.view': 'See organizations',
   'organizations.manage': 'Manage organizations',
+  'organizations.merge': 'Merge duplicate organizations',
   'products.manage': 'Manage products',
   'files.view': 'See the document library',
   'files.edit': 'Edit library documents',
@@ -45,6 +46,8 @@ export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   'quotes.manage': 'Prepare and send quotes',
   'portal.share': 'Share the client portal with customers',
   'payroll.manage': 'Run payroll',
+  'sales.view': 'See daily sales',
+  'sales.record': 'Record daily sales and post them to the books',
   'social.view': 'See customers’ social media messages',
   'social.reply': 'Reply to social media messages and link them to contacts',
   'social.manage': 'Connect and disconnect social media accounts',
@@ -90,6 +93,7 @@ export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   'reports.export': 'Export reports',
   'settings.manage': 'Change settings',
   'automations.manage': 'Set up automations',
+  'webhooks.manage': 'Set up webhooks and their keys',
   'users.manage': 'Add and remove people',
   'roles.manage': 'Edit roles',
   'audit.view': 'See the audit log',
@@ -128,10 +132,13 @@ const GROUPS: { title: string; families: string[] }[] = [
       'payroll',
     ],
   },
-  { title: 'Operations and money', families: ['inventory', 'purchasing', 'invoices', 'books'] },
+  {
+    title: 'Operations and money',
+    families: ['inventory', 'purchasing', 'invoices', 'sales', 'books'],
+  },
   {
     title: 'Insight and administration',
-    families: ['reports', 'settings', 'automations', 'users', 'roles', 'audit'],
+    families: ['reports', 'settings', 'automations', 'webhooks', 'users', 'roles', 'audit'],
   },
 ];
 

@@ -420,6 +420,45 @@ change as touching sensitive personal data.
   answered. Never grant sessions `token_hash`; `/portal/*` sends no referrer and stays out of the
   request log.
 
+## Integrations (ADR-117)
+
+- Every address a business types (webhook endpoints, mail servers) is a host name, never an IP or
+  a local name (`isAcceptableHostName`), and every connection to it resolves through
+  `publicOnlyLookup` / `resolvePublicAddress` (`src/server/public-net.ts`), which refuses private,
+  loopback, link-local, carrier-grade NAT, multicast and reserved ranges on the address actually
+  used. Never connect to a business-supplied address any other way, never follow a redirect from
+  one, and never store or show what it answered beyond the status. Keep IPv4-mapped IPv6 out of
+  the IPv6 block list: `BlockList` already judges those by the IPv4 rules, and such a rule would
+  block every IPv4 address.
+- Mailboxes: encrypted ports only, TLS 1.2+, certificates checked, the resolved address pinned.
+  The app password is sealed through `app.social_store_credentials` and never returned, logged or
+  put in an audit row; checks are limited per person. `social/mailbox-sync.ts` is the only mailbox
+  code that may use `adminDb`; a request finds the mailbox as the person under RLS first. Received
+  mail goes only through `storeReceivedEmail` (limits, threading by Message-ID **and** the thread's
+  customer, attachment checks and the threat scan). A sender is trusted only from the topmost
+  `Authentication-Results` header (`senderVerified`): never relax it to lower headers or SPF alone.
+  A mailbox thread is never reachable through Resend's inbound path (`notMailbox`), and the
+  sent Message-ID is written only by `app.social_record_mailbox_message_id`.
+- Calendar feeds: only the token's sha256 is stored and never granted; `calendar/public.ts` starts
+  from it, reads as the link's owner through the ordinary queries, and answers "not found" alike
+  for every refusal. `/api/calendar/*` stays out of the request log.
+- Inbound webhooks: keys are `mwk_` and 256 random bits, only the hash stored, shown once.
+  `webhooks/inbound.ts` (the only inbound code that may use `adminDb`) starts from the key's hash
+  and kind, never from a tenant or person in the request, then acts as the key's saver through
+  the module services. Keep the rate limit, the 16 KB cap, the Zod parse, the idempotent receipt
+  and `created_by = auth.uid()` on key writes. Never log a body.
+- Outbound webhooks: events are written only by the `*_webhook` triggers through
+  `app.webhook_emit` and carry ids only; never let a session insert a delivery. Payloads are read
+  as the endpoint's saver through the module queries (ids only for what they cannot see, amounts
+  only with revenue access). Secrets are sealed with `encryptField`, shown once and never granted.
+  `webhooks/outbound.ts` may use `adminDb` only to claim deliveries, read endpoints and record
+  outcomes.
+- Daily sales: keep `app.daily_sales_guard` (posting needs `books.record`; a posted day changes
+  only with its entry) and the column grants.
+- Merging duplicates runs only through `mergeContacts` / `mergeOrganizations` and their
+  security-definer helpers, which check the permission and the business themselves; the
+  duplicate list compares only records the person may edit.
+
 ## Knowledge base (ADR-071)
 
 - `src/modules/kb/public.ts` is the only knowledge base code that may use `adminDb`. It starts

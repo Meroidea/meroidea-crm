@@ -1,4 +1,4 @@
-import { Building2, Plus } from 'lucide-react';
+import { Building2, CopyCheck, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -56,12 +56,23 @@ export default async function OrganizationsPage({ searchParams }: PageProps<'/or
     })),
   ];
 
-  const newButton = canManage && (
-    <Button asChild>
-      <Link href="/organizations/new">
-        <Plus aria-hidden /> New {labels.organization.singular.toLowerCase()}
-      </Link>
-    </Button>
+  const newButton = (
+    <div className="flex flex-wrap gap-2">
+      {canManage && hasPermission(ctx, 'organizations.merge') && (
+        <Button asChild variant="outline">
+          <Link href="/organizations/duplicates">
+            <CopyCheck aria-hidden /> Find duplicates
+          </Link>
+        </Button>
+      )}
+      {canManage && (
+        <Button asChild>
+          <Link href="/organizations/new">
+            <Plus aria-hidden /> New {labels.organization.singular.toLowerCase()}
+          </Link>
+        </Button>
+      )}
+    </div>
   );
 
   return (

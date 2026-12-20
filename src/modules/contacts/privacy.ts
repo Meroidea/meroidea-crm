@@ -158,6 +158,8 @@ export async function mergeContacts(
     await tx.execute(sql`select app.merge_contact_references(${keep.id}::uuid, ${drop.id}::uuid)`);
     await mergeContactDocuments(tx, keep.id, drop.id);
     await mergeContactPortal(tx, keep.id, drop.id);
+    // Inbox conversations and knowledge base reads follow the person too (ADR-117).
+    await tx.execute(sql`select app.merge_contact_inbox(${keep.id}::uuid, ${drop.id}::uuid)`);
     const now = new Date();
     await tx
       .update(contacts)
