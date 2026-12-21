@@ -4655,7 +4655,10 @@ the report.
    their read-only summaries are in the library under Compliance. Books' overview figures open their
    library report. The Reports switch no longer needs Contacts (a restaurant has statements but no
    leads); the sales dashboard checks Contacts itself, and migration 0127 switches Reports on for
-   every business with Books or Inventory so nobody loses a report.
+   every business with Books or Inventory so nobody loses a report. From then on Books requires
+   Reports (switching Books on switches Reports on; Reports cannot be switched off while Books is
+   on), since Books has no statements without it, and the shop business types (restaurant,
+   grocery, retail) start with Reports for their stock, payroll and people reports.
 
 **Consequences.** One place for every report, the same answer on screen, on paper and from MeroAI,
 and a record of who saw which figures that cannot be edited away. Reports are generated live, so a

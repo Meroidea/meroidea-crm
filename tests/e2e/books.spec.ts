@@ -65,8 +65,11 @@ test('an admin sets up the books, records money in, and sees it in the reports',
   // $10 of GST owed). Next.js's own route announcer also has role "alert", so look for ours.
   await expect(page.getByText('do not equal equity')).toHaveCount(0);
   await expect(page.getByRole('row', { name: /Net assets/ })).toContainText('$100.00');
-  await expect(page.getByRole('row', { name: /Total equity/ })).toHaveCount(1);
-  await expect(page.getByRole('row', { name: /Total equity/ })).toContainText('$100.00');
+  // Total equity closes the Equity section and is repeated in Totals beside net assets.
+  const totalEquity = page.getByRole('row', { name: /Total equity/ });
+  await expect(totalEquity).toHaveCount(2);
+  await expect(totalEquity.nth(0)).toContainText('$100.00');
+  await expect(totalEquity.nth(1)).toContainText('$100.00');
   await page.goto('/reports/trial-balance?run=1');
   await expect(page.getByRole('row', { name: /^Total/ })).toContainText('$110.00');
 
