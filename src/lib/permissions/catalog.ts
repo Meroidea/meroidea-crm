@@ -118,7 +118,13 @@ export const PERMISSIONS = {
   'projects.manage': { scoped: false },
   'productivity.view': { scoped: false },
   'reports.view': { scoped: true },
+  /** Download a report as a PDF or CSV file (audited, and kept in the report access log). */
   'reports.export': { scoped: false },
+  /**
+   * Open Insight → Reports, the report library (ADR-120). Each report there also needs the
+   * features and permissions of what it reads (books.view, books.view_payroll, inventory.view…).
+   */
+  'reports.library': { scoped: false },
   'settings.manage': { scoped: false },
   /**
    * Set up automations (ADR-114). A rule runs with the permissions of the person who last saved
@@ -257,6 +263,7 @@ export const DEFAULT_ROLES: RoleDefinition[] = [
       'training.view_all': true,
       'reports.view': 'team',
       'reports.export': true,
+      'reports.library': true,
     },
   },
   {

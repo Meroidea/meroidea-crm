@@ -134,7 +134,7 @@ export const voidBasLodgementAction = authedAction(
   (ctx, input) => bas.voidBasLodgement(ctx, input),
 );
 
-const TPAR_PATHS = ['/books/reports/tpar'];
+const TPAR_PATHS = ['/books/tpar'];
 const tparAction = { permission: 'books.tax', revalidate: TPAR_PATHS } as const;
 
 export const saveTparPayeeAction = authedAction(
@@ -154,7 +154,7 @@ export const recordTparExportAction = authedAction(
   (ctx, input) => tpar.recordTparExport(ctx, input),
 );
 
-const FBT_PATHS = ['/books/reports/fbt'];
+const FBT_PATHS = ['/books/fbt'];
 const fbtAction = { permission: 'books.tax', revalidate: FBT_PATHS } as const;
 
 export const saveFbtBenefitAction = authedAction(

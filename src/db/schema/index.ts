@@ -32,3 +32,4 @@ export * from './documents';
 export * from './automations';
 export * from './portal';
 export * from './integrations';
+export * from './reports';

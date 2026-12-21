@@ -8,7 +8,8 @@ const TABS = [
   { href: '/books/bills', label: 'Bills' },
   { href: '/books/bas', label: 'BAS' },
   { href: '/books/accounts', label: 'Chart of accounts' },
-  { href: '/books/reports', label: 'Reports' },
+  { href: '/books/tpar', label: 'TPAR' },
+  { href: '/books/fbt', label: 'FBT' },
 ] as const;
 
 /** The books' own sections; the current one is marked for screen readers too. */

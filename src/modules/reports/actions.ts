@@ -1,15 +1,12 @@
 'use server';
 
-import { z } from 'zod';
-
 import { authedAction } from '@/server/action';
 
-import { recordReportExport } from './service';
+import { askReportWithMeroAI } from './meroai';
+import { reportAiInputSchema } from './schemas';
 
-export const recordReportExportAction = authedAction(
-  {
-    permission: 'reports.export',
-    input: z.object({ report: z.string().trim().min(1).max(80), rows: z.number().int().min(0) }),
-  },
-  (ctx, input) => recordReportExport(ctx, input),
+/** MeroAI on a report from the library (ADR-120). Access to the report is checked inside. */
+export const askReportWithMeroAIAction = authedAction(
+  { permission: 'ai.use', input: reportAiInputSchema, readOnly: true },
+  (ctx, input) => askReportWithMeroAI(ctx, input),
 );

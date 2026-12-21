@@ -2702,6 +2702,43 @@ erasure) and `app.audit_actor_names(user_ids)` (names of present and former memb
 to `audit.view`, which only the Admin role may hold: ADR-119, migration 0125). The viewer is
 Settings › Audit log, `/settings/audit-log` (`src/modules/audit`).
 
+### report_access_logs 🟢 (ADR-120, migrations `0126`–`0127`)
+The permanent record of the report library: every report generated, downloaded or discussed with
+MeroAI. Append-only, like `audit_logs`, but its own table so the Admin can read "who looked at which
+figures" in one place and so the record outlives the business's other settings.
+```sql
+id            uuid primary key default gen_random_uuid()
+tenant_id     uuid not null references tenants(id) on delete restrict
+user_id       uuid not null       -- no FK on purpose: the row outlives the membership
+user_name     text not null       -- stamped by the trigger from users.full_name (or email)
+role_name     text not null       -- stamped: the person's role at that moment
+is_support    boolean not null default false   -- stamped: a platform owner's support seat
+action        text not null       -- view | download_pdf | download_csv |
+                                  -- ai_summary | ai_compare | ai_analysis | ai_question
+report_key    text not null       -- catalogue key (src/modules/reports/catalog.ts)
+report_title  text not null
+category      text not null       -- financial | people | inventory | compliance | sales
+period_label  text not null       -- "1 Jul 2026 to 31 Dec 2026", "As at 30 Jun 2026", …
+parameters    jsonb not null default '{}'  -- period and options as the report's address holds them
+row_count     integer not null default 0 check (row_count >= 0)
+created_at    timestamptz not null default now()   -- stamped: the database's own time
+unique (tenant_id, id)
+index (tenant_id, created_at), index (tenant_id, user_id, created_at),
+index (tenant_id, report_key, created_at)
+```
+- Grants: `select, insert` to `authenticated` only. Policies: `report_access_logs_read` (active
+  business and `audit.view`, so the Admin alone) and `report_access_logs_append` (active business,
+  `user_id = auth.uid()`, and `reports.library`).
+- `app.report_access_logs_stamp` (before insert, `security definer`) overwrites the name, role,
+  support flag and time from the membership, so nothing in the request can change who or when; it
+  refuses a row for someone who is not a member.
+- `app.report_access_logs_permanent` refuses every `UPDATE`, and every `DELETE` unless the business
+  is already suspended (deleting a business, ADR-056); a statement trigger refuses `TRUNCATE`. The
+  service role is bound by these too.
+- What a person asks MeroAI is never stored here or in `audit_logs` (ADR-074): only the mode, the
+  report and the period. Downloads also write an `export` audit row and MeroAI an `ai_assist` row,
+  in the same transaction.
+
 ---
 
 ## 9. Tenant configuration (JSONB on `tenants`)

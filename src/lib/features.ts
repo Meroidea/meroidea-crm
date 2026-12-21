@@ -247,8 +247,8 @@ export const MODULES = [
       {
         key: 'reports',
         label: 'Reports',
-        description: 'Sales reports: leads, conversions, pipeline and revenue.',
-        requires: ['contacts'],
+        description:
+          'The report library: financial, human resources, inventory, compliance and sales reports for a chosen period, viewed in Meroidea or downloaded as PDF or CSV, with MeroAI and a permanent access log. Each report shows only with the features it reads.',
       },
       {
         key: 'productivity',
