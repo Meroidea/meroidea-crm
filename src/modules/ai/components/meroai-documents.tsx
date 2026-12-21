@@ -100,7 +100,7 @@ function Inline({ text }: { text: string }) {
  * A reply in MeroAI's plain Markdown, shown as headings, paragraphs, lists and tables built as
  * React elements from plain words: never the model's markup.
  */
-function ReplyText({ text }: { text: string }) {
+export function ReplyText({ text }: { text: string }) {
   const blocks = markdownToBlocks(text);
   return (
     <div className="flex flex-col gap-2 leading-relaxed">

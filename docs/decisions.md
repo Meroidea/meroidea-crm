@@ -4583,3 +4583,84 @@ main module, and Webhooks inside it.
 business that wants an auditor role cannot have one: reading the log is the Admin's. A new
 settings page is one entry in the catalogue plus its page; a page outside the catalogue under
 `/settings` would miss the menu and the guard.
+
+## ADR-120 — One report library in Insight, with downloads, MeroAI and a permanent access log
+
+**Status:** Accepted (owner's request, 2026-12-21). Refines ADR-060, ADR-096 and ADR-118.
+
+**Context.** Financial reports lived under Finance → Books → Reports, the stock valuation under
+Inventory, and sales and lead reports under Insight → Reports, each with its own period picker and
+its own export. The owner asked for every report in one place, Insight → Reports, grouped by
+category (Financial, Human resources, Inventory, Compliance and Maintenance), open to the Admin and
+Managers only, where a person picks a report, chooses its period, generates it, reads it in the
+portal or downloads it as PDF or CSV, asks MeroAI to summarise it, compare it with the previous
+cycle or analyse it, and where every access is kept in a permanent log with the time, the person and
+the report.
+
+**Decision.**
+1. *One catalogue* (`src/modules/reports/catalog.ts`) lists every report with its category, the kind
+   of period it takes (a range, a day, a tax or FBT year, or as things stand), its options, and the
+   sub-modules and permissions of the data it reads. The library page, each report's page, the
+   downloads and MeroAI read it. Categories: **Financial** (Profit and Loss, Balance Sheet,
+   Statement of Cash Flows, Trial Balance, General Ledger, Aged Receivables, Aged Payables),
+   **Human resources** (Payroll Summary, Hours and Productivity, Training Progress), **Inventory**
+   (Stock Valuation and Movement), **Compliance** (GST Detail, TPAR and FBT summaries) and **Sales**
+   (Sales Performance, Lead Performance). **Maintenance is left out**: Meroidea keeps no equipment,
+   assets, service schedules or work orders, so there is nothing true to report. A category with
+   no report a person may run is not shown; adding Maintenance later is a catalogue entry once an
+   assets and maintenance module exists.
+2. *Who sees it.* A new permission, `reports.library` (family `reports`, so the Reports switch
+   governs it), opens the library; the Admin and Managers have it by default (migration 0127 grants
+   it to every business's `owner` and `manager` roles). Each report also needs its own data
+   permissions, checked with the same `hasPermission` the rest of Meroidea uses: a Manager sees
+   Hours, Training, Stock and Sales, but no financial statement unless the Admin gives them
+   `books.view`, and never the Payroll Summary without `books.view_payroll` (managers cannot see
+   pay, ADR-049). Staff never see the library. A report a person may not run answers "not found",
+   on the page, the download and MeroAI alike. Roles made from the Bookkeeper, Accountant or Books
+   viewer templates need `reports.library` added in Settings → Roles to read statements here.
+3. *Generated, never stored.* Each page view (`run=1` in the address, so opening the page reads and
+   logs nothing until the person asks), each download and each MeroAI request generates the report
+   again, as the person, under RLS, from the modules' own queries (`src/modules/reports/generators`).
+   One document shape (`document.ts`) feeds the page, the PDF, the CSV and MeroAI, so they cannot
+   disagree. Money stays decimal strings; sums and changes are worked in whole cents.
+4. *Periods and the previous cycle* (`periods.ts`): presets for this and last month, quarter and
+   financial year (the books' own year start), days such as the end of last quarter, and the last
+   five tax or FBT years. The previous cycle of whole months is the same months just before; a
+   period to date compares with the same part of the month, quarter or year before; any other range
+   with as many days before; a day with the month, quarter or year end before; a tax year with the
+   year before. Comparing adds Previous and Change columns, matched row by row, with lines that
+   stopped still shown.
+5. *Files.* CSV holds every row (figures as numbers, formulas escaped). The PDF is drawn with
+   pdf-lib (approved in ADR-094) in the standard fonts: the business's legal name and ABN, the
+   period, who generated it and when, headings repeated on each page, page numbers, landscape for
+   wide reports, and at most 10,000 rows (it says so when rows are left out). Downloads need
+   `reports.export` and are streamed by `GET /api/reports/[key]`.
+6. *MeroAI* (`src/modules/reports/meroai.ts`) summarises, compares with the previous cycle, writes
+   a detailed analysis or answers a question. The report reaches the model only inside `dataBlock`
+   fences with `DATA_RULE`; the changes between periods are computed in code and the model is told
+   to quote them, never to do its own arithmetic. It needs `ai.use`, keeps `enforceLimits`, checks
+   the report before using any limit, and changes nothing.
+7. *The permanent access log* (`report_access_logs`, migration 0126/0127) records every view,
+   download and MeroAI request: when, who (name, role and whether a platform support seat, stamped
+   by the database, not the request), the report, category, period, options and row count. Sessions
+   may only append their own rows; nobody — the service role included — may change or remove one
+   except by deleting a whole suspended business (ADR-056). Only the Admin reads it (`audit.view`,
+   ADR-119), at `/reports/log`, filtered by day, person, report and action. Downloads also write an
+   `export` audit row and MeroAI an `ai_assist` row. **What people ask MeroAI is not kept** (ADR-074:
+   audit rows hold counts, never questions or answers); the log says that a question was asked,
+   about which report and period.
+8. *What moved.* `/books/reports/*` and `/inventory/valuation` are gone and redirect to the library
+   (`next.config.ts`). The BAS stays in Books, where it is prepared and lodged; the TPAR and FBT
+   preparation pages (payee and benefit forms) stay in Books at `/books/tpar` and `/books/fbt`, and
+   their read-only summaries are in the library under Compliance. Books' overview figures open their
+   library report. The Reports switch no longer needs Contacts (a restaurant has statements but no
+   leads); the sales dashboard checks Contacts itself, and migration 0127 switches Reports on for
+   every business with Books or Inventory so nobody loses a report. From then on Books requires
+   Reports (switching Books on switches Reports on; Reports cannot be switched off while Books is
+   on), since Books has no statements without it, and the shop business types (restaurant,
+   grocery, retail) start with Reports for their stock, payroll and people reports.
+
+**Consequences.** One place for every report, the same answer on screen, on paper and from MeroAI,
+and a record of who saw which figures that cannot be edited away. Reports are generated live, so a
+very large ledger is slower than a cached copy would be; the page shows at most 3,000 rows and says
+so. A new report is one catalogue entry and one generator.

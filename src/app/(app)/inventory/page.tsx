@@ -17,6 +17,7 @@ import { formatQuantity } from '@/modules/inventory/format';
 import { getInventorySummary, listCategories, listItems } from '@/modules/inventory/queries';
 import { inventoryFiltersSchema } from '@/modules/inventory/schemas';
 import type { InventoryItemRow } from '@/modules/inventory/types';
+import { findReport, reportAvailable } from '@/modules/reports/catalog';
 import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Inventory' };
@@ -25,6 +26,10 @@ export default async function InventoryPage({ searchParams }: PageProps<'/invent
   const ctx = await requireTenantContext();
   requirePermission(ctx, 'inventory.view');
   const canManage = hasPermission(ctx, 'inventory.manage');
+  const valuation = findReport('stock-valuation');
+  const canValue =
+    valuation !== undefined &&
+    reportAvailable(valuation, ctx.tenant.features, (key) => hasPermission(ctx, key));
   const filters = inventoryFiltersSchema.parse(await searchParams);
   const [{ items, nextCursor }, summary, categories] = await Promise.all([
     listItems(ctx, filters),
@@ -77,9 +82,11 @@ export default async function InventoryPage({ searchParams }: PageProps<'/invent
         description="What you have on hand, what is running low, and every change that got it there."
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline" size="sm">
-              <Link href="/inventory/valuation">Stock valuation</Link>
-            </Button>
+            {canValue && (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/reports/stock-valuation">Stock valuation</Link>
+              </Button>
+            )}
             {canManage && (
               <AddItemButton
                 categories={categories.map((category) => category.name)}

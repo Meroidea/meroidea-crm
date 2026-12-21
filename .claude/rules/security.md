@@ -545,6 +545,24 @@ Only the Admin role (`owner`) holds `audit.view` (ADR-119, `ADMIN_ONLY_PERMISSIO
 of the roles editor, the refusal in `saveRole`, the context check in `loadTenantContext`, and the
 `role_permissions_admin_only` and `roles_owner_key_fixed` triggers. Never offer an auditor role.
 
+## Report library (ADR-120)
+
+- Every report is generated again, as the person, through `prepareReport`/`generateReport`
+  (`src/modules/reports/generate.ts`), which check `reports.library`, the report's features and
+  every data permission in its catalogue entry, and answer "not found" otherwise. Never serve a
+  report, a file or a MeroAI answer from figures the browser sent, a cache or `adminDb`.
+- A report's data permissions are never loosened: the Payroll Summary needs `books.view_payroll`
+  (managers cannot see pay), TPAR and FBT need `books.tax`. A new report lists all it reads.
+- Generating happens only on the person's request (`run=1`, a download, a MeroAI click): links that
+  generate use `prefetch={false}`.
+- `report_access_logs` is permanent: keep the stamping trigger, the `user_id = auth.uid()` and
+  `reports.library` check on insert, the `audit.view`-only read policy, no update or delete grant,
+  and the triggers that refuse change and removal (deletion only once the business is suspended).
+- Downloads write `download_pdf`/`download_csv` and an `export` audit row before the file is sent;
+  MeroAI writes `ai_*` and `ai_assist` rows. Never store what a person asked MeroAI or its answer.
+- Report data reaches MeroAI only inside `dataBlock` fences with `DATA_RULE`, without links or
+  ids; changes between periods are computed in code (`comparisonSummary`), never by the model.
+
 ## Settings pages (ADR-119)
 
 Every page under `/settings/*` is an entry in `SETTINGS_SECTIONS` and starts with

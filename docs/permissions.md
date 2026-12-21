@@ -160,7 +160,8 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | `rosters.view_all` | | See everyone's published shifts and who is in each team. Enforced by RLS on `roster_shifts` / `roster_team_members` |
 | `rosters.manage` | | Create, edit, publish and delete rosters and shifts, including unpublished ones; manage teams, pay loadings, break rules and public holidays; email staff their roster. Enforced again by RLS on every roster table. Shift cost is shown only to someone who also holds `employees.manage`, because it is worked out from contract pay rates |
 | `reports.view` | ✓ | Dashboards and reports, limited to scope |
-| `reports.export` | | Download report tables as CSV (audited) |
+| `reports.export` | | Download a library report as PDF or CSV (audited as an export, and kept in the report access log) |
+| `reports.library` | | Open Insight → Reports, the report library (ADR-120). Each report there also needs its sub-modules and the permissions for the data it reads (`books.view`; `books.view_payroll` for the Payroll Summary; `books.tax` for TPAR and FBT; `inventory.view`; `productivity.view`; `training.view_all`; `reports.view` at its scope for Sales and Leads). Reading the report access log needs `audit.view` (Admin only) |
 | `automations.manage` | | Automations, a main module at `/automations` (ADR-114, ADR-119): create, change, switch on or off and delete rules, and read their log. A rule runs as whoever last saved or switched it on, with their permissions at run time |
 | `settings.manage` | | Pipelines, stages, sources, lost reasons, document types, custom fields, labels, branding, and the business's trading hours (ADR-076; everyone in the business can read them) |
 | `users.manage` | | Invite, deactivate, change role/team |
@@ -252,6 +253,7 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | rosters.manage | ✓ | | | |
 | reports.view | all | team | own | |
 | reports.export | ✓ | ✓ | | |
+| reports.library | ✓ | ✓ | | |
 | settings.manage | ✓ | | | |
 | automations.manage | ✓ | ✓ | | |
 | users.manage | ✓ | | | |

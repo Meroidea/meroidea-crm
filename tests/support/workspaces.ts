@@ -64,6 +64,12 @@ export async function contextFor(userId: string, tenantId: string): Promise<Tena
 /** Removes a test workspace and its people, children first. */
 export async function destroyWorkspace(tenantId: string, userIds: string[]): Promise<void> {
   const db = adminDb();
+  // The report access log is permanent (ADR-120): its rows go only once the business is
+  // suspended, as deleting a business does.
+  await db.execute(sql`
+    update tenants set status = 'suspended'
+    where id = ${tenantId} and exists (select 1 from report_access_logs where tenant_id = ${tenantId})`);
+  await db.execute(sql`delete from report_access_logs where tenant_id = ${tenantId}`);
   for (const table of [
     // Integrations (ADR-117) point at memberships, accounts, keys and endpoints.
     'calendar_feeds',

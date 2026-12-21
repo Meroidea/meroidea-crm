@@ -9,7 +9,7 @@ import { readCrmSettings } from '@/modules/leads/settings';
 import { requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
-import type { ReportRange } from './queries';
+import type { ReportWindow } from './queries';
 
 /*
  * Lead reports (docs/leads.md §7). A "lead" is a contact with a lead status. Figures about how
@@ -63,7 +63,6 @@ export type OwnerRow = {
 };
 
 export type LeadReports = {
-  range: ReportRange;
   sla: {
     firstContactHours: number;
     unassignedHours: number;
@@ -90,10 +89,14 @@ async function rows<T>(tx: Tx, query: SQL): Promise<T[]> {
   return (await tx.execute(query)) as unknown as T[];
 }
 
-export async function getLeadReports(ctx: TenantContext, range: ReportRange): Promise<LeadReports> {
+export async function getLeadReports(
+  ctx: TenantContext,
+  window: ReportWindow,
+): Promise<LeadReports> {
   requirePermission(ctx, 'reports.view');
   const { sla } = readCrmSettings(ctx.tenant.settings);
-  const since = sql`${new Date(Date.now() - range * 86_400_000).toISOString()}::timestamptz`;
+  const since = sql`${window.from.toISOString()}::timestamptz`;
+  const until = sql`${window.until.toISOString()}::timestamptz`;
   const scope = scopeFilter(ctx, 'reports.view', contacts, contactScope) ?? sql`true`;
   const leads = sql`contacts.tenant_id = ${ctx.tenantId} and contacts.deleted_at is null
     and contacts.lead_status_id is not null and ${scope}`;
@@ -118,7 +121,7 @@ export async function getLeadReports(ctx: TenantContext, range: ReportRange): Pr
         left join lead_sources ls on ls.tenant_id = contacts.tenant_id and ls.id = contacts.source_id
         left join lead_sub_sources sub
           on sub.tenant_id = contacts.tenant_id and sub.id = contacts.sub_source_id
-        where ${leads} and contacts.created_at >= ${since}
+        where ${leads} and contacts.created_at >= ${since} and contacts.created_at < ${until}
         group by 1, 2
         order by 3 desc, 1, 2`,
     );
@@ -148,7 +151,7 @@ export async function getLeadReports(ctx: TenantContext, range: ReportRange): Pr
           count(*) filter (where ${EXISTS_EVENT('handover_rejected')})::int as "rejected"
         from contacts
         left join users u on u.id = coalesce(contacts.originator_user_id, contacts.owner_user_id)
-        where ${leads} and contacts.created_at >= ${since}
+        where ${leads} and contacts.created_at >= ${since} and contacts.created_at < ${until}
         group by coalesce(contacts.originator_user_id, contacts.owner_user_id), u.full_name
         order by 2 desc`,
     );
@@ -177,7 +180,7 @@ export async function getLeadReports(ctx: TenantContext, range: ReportRange): Pr
           join contacts on contacts.tenant_id = a.tenant_id and contacts.id = a.contact_id
           where a.tenant_id = ${ctx.tenantId} and a.deleted_at is null
             and a.type in ('handover', 'handover_accepted', 'handover_rejected')
-            and a.occurred_at >= ${since} and ${leads}
+            and a.occurred_at >= ${since} and a.occurred_at < ${until} and ${leads}
         ) e
         left join users u on u.id::text = e.rep_id
         where e.rep_id is not null
@@ -238,7 +241,7 @@ export async function getLeadReports(ctx: TenantContext, range: ReportRange): Pr
       sql`select coalesce(r.name, 'No reason') as "name", count(*)::int as "count"
         from contacts ${statusJoin}
         left join lead_reasons r on r.tenant_id = contacts.tenant_id and r.id = contacts.lead_reason_id
-        where ${leads} and st.kind = 'closed' and contacts.lead_status_changed_at >= ${since}
+        where ${leads} and st.kind = 'closed' and contacts.lead_status_changed_at >= ${since} and contacts.lead_status_changed_at < ${until}
         group by 1 order by 2 desc`,
     );
     const rejectReasons = await rows<{ name: string; count: number }>(
@@ -248,7 +251,7 @@ export async function getLeadReports(ctx: TenantContext, range: ReportRange): Pr
         join contacts on contacts.tenant_id = a.tenant_id and contacts.id = a.contact_id
         left join lead_reasons r on r.tenant_id = a.tenant_id and r.id::text = a.metadata ->> 'reasonId'
         where a.tenant_id = ${ctx.tenantId} and a.deleted_at is null
-          and a.type = 'handover_rejected' and a.occurred_at >= ${since} and ${leads}
+          and a.type = 'handover_rejected' and a.occurred_at >= ${since} and a.occurred_at < ${until} and ${leads}
         group by 1 order by 2 desc`,
     );
 
@@ -270,7 +273,6 @@ export async function getLeadReports(ctx: TenantContext, range: ReportRange): Pr
     );
 
     return {
-      range,
       sla: {
         firstContactHours: sla.firstContactHours,
         unassignedHours: sla.unassignedHours,

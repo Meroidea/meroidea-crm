@@ -74,6 +74,18 @@ describe('prerequisites', () => {
     expect(withPrerequisites(['hiring'])).toEqual(['staff', 'hiring']);
   });
 
+  it('brings the report library with the books, whose statements live there (ADR-120)', () => {
+    expect(withPrerequisites(['books'])).toEqual(['books', 'reports']);
+    expect(withoutDependents(['books', 'reports'], 'reports')).toEqual([]);
+  });
+
+  it('starts every shop with the report library', () => {
+    for (const key of ['restaurant', 'grocery', 'retail']) {
+      const type = BUSINESS_TYPES.find((candidate) => candidate.key === key);
+      expect(type?.features, key).toContain('reports');
+    }
+  });
+
   it('lets a sub-module that needs nothing stand alone, as Documents without Tasks or Projects', () => {
     expect(withPrerequisites(['files'])).toEqual(['files']);
   });

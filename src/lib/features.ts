@@ -236,7 +236,9 @@ export const MODULES = [
         key: 'books',
         label: 'Books',
         description:
-          'A chart of accounts and double-entry ledger: money in and out, journals, GST, and the Profit and Loss, Balance Sheet and Trial Balance, posted from invoices and payroll.',
+          'A chart of accounts and double-entry ledger: money in and out, journals and GST, posted from invoices and payroll. Its Profit and Loss, Balance Sheet and Trial Balance are in the report library, which comes with it.',
+        // The statements live only in the report library (ADR-120): books without it have none.
+        requires: ['reports'],
       },
     ],
   },
@@ -247,8 +249,8 @@ export const MODULES = [
       {
         key: 'reports',
         label: 'Reports',
-        description: 'Sales reports: leads, conversions, pipeline and revenue.',
-        requires: ['contacts'],
+        description:
+          'The report library: financial, human resources, inventory, compliance and sales reports for a chosen period, viewed in Meroidea or downloaded as PDF or CSV, with MeroAI and a permanent access log. Each report shows only with the features it reads.',
       },
       {
         key: 'productivity',
@@ -504,6 +506,7 @@ const SHOP = [
   'helpdesk',
   'files',
   'automations',
+  'reports',
 ] as const satisfies readonly FeatureKey[];
 
 /** A starting set of features for each kind of business; the platform owner adjusts from here. */
