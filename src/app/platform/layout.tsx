@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { MeroideaLogo, MeroideaMark } from '@/components/brand/meroidea-logo';
 import { DotBackground } from '@/components/layout/dot-background';
 import { requirePlatformAdmin } from '@/server/platform';
 
@@ -15,11 +16,10 @@ export default async function PlatformLayout({ children }: { children: ReactNode
     <div className="relative isolate min-h-svh">
       <DotBackground />
       <header className="flex h-14 items-center gap-4 border-b bg-card px-4 sm:px-8">
-        <Link href="/platform" className="flex items-center gap-2 font-semibold">
-          <span className="flex size-7 items-center justify-center rounded-md bg-primary text-sm text-primary-foreground">
-            M
-          </span>
-          <span className="sr-only sm:not-sr-only">Meroidea platform</span>
+        <Link href="/platform" className="flex shrink-0 items-center">
+          <MeroideaLogo height={22} label="Meroidea platform" className="hidden sm:inline-flex" />
+          <MeroideaMark height={22} motion="once" className="sm:hidden" />
+          <span className="sr-only sm:hidden">Meroidea platform</span>
         </Link>
         <Link
           href="/platform/enquiries"

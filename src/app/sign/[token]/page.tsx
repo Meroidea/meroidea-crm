@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { cookies, headers } from 'next/headers';
 import type { ReactNode } from 'react';
 
+import { MeroideaMark } from '@/components/brand/meroidea-logo';
 import { DotBackground } from '@/components/layout/dot-background';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -159,6 +160,7 @@ export default async function SignPage({ params }: PageProps<'/sign/[token]'>) {
         )}
         {body}
         <p className="text-center text-xs text-muted-foreground">
+          <MeroideaMark height={12} className="mr-2 align-middle" />
           Signed electronically with Meroidea. Anyone can check a signed copy at{' '}
           <a href="/verify" className="underline underline-offset-4">
             /verify

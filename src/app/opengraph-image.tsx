@@ -1,5 +1,18 @@
 import { ImageResponse } from 'next/og';
 
+import {
+  LOGO_FACES,
+  LOGO_LETTERS,
+  MARK_HEIGHT,
+  MARK_VIEW_BOX,
+  MARK_WIDTH,
+  STOP_OFFSETS,
+  WORD_COLOR,
+  WORD_HEIGHT,
+  WORD_VIEW_BOX,
+  WORD_WIDTH,
+} from '@/components/brand/meroidea-logo-art';
+
 /*
  * The card shown when a Meroidea link is shared (WhatsApp, Messenger, LinkedIn, Slack, X…).
  * Generated once at build time. Colours are the brand palette (blanxer_ui_design.md); raw values
@@ -18,26 +31,43 @@ const CORAL = '#F3797E';
 const INK = '#1F2937';
 const MUTED = '#6B7280';
 
-function Mark({ size: px }: { size: number }) {
+/** The logo as plain SVG: this renderer does not run React hooks, so MeroideaLogo cannot be used. */
+function Logo({ height }: { height: number }) {
+  const wordHeight = height * 0.54;
   return (
-    <svg width={px} height={px} viewBox="0 0 64 64">
-      <defs>
-        <linearGradient id="og-mark" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={INDIGO} />
-          <stop offset="1" stopColor={PERIWINKLE} />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="15" fill="url(#og-mark)" />
-      <path
-        d="M17 47V23l15 15 15-15v24"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="6.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="49" cy="13.5" r="5" fill={SKY} />
-    </svg>
+    <div style={{ display: 'flex', alignItems: 'center', gap: height * 0.36 }}>
+      <svg width={(height * MARK_WIDTH) / MARK_HEIGHT} height={height} viewBox={MARK_VIEW_BOX}>
+        <defs>
+          {LOGO_FACES.map(({ line: [x1, y1, x2, y2], stops }, index) => (
+            <linearGradient
+              key={index}
+              id={`og-${index}`}
+              gradientUnits="userSpaceOnUse"
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+            >
+              {stops.map((color, stop) => (
+                <stop key={stop} offset={STOP_OFFSETS[stop]} stopColor={color} />
+              ))}
+            </linearGradient>
+          ))}
+        </defs>
+        {LOGO_FACES.map(({ d }, index) => (
+          <path key={index} d={d} fill={`url(#og-${index})`} />
+        ))}
+      </svg>
+      <svg
+        width={(wordHeight * WORD_WIDTH) / WORD_HEIGHT}
+        height={wordHeight}
+        viewBox={WORD_VIEW_BOX}
+      >
+        {LOGO_LETTERS.map((d, index) => (
+          <path key={index} d={d} fill={WORD_COLOR} fillRule="evenodd" />
+        ))}
+      </svg>
+    </div>
   );
 }
 
@@ -94,12 +124,7 @@ export default function OpengraphImage() {
           width: 640,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-          <Mark size={64} />
-          <span style={{ fontSize: 38, fontWeight: 700, color: INK, letterSpacing: -1 }}>
-            Meroidea
-          </span>
-        </div>
+        <Logo height={62} />
         <div
           style={{
             display: 'flex',

@@ -4664,3 +4664,32 @@ the report.
 and a record of who saw which figures that cannot be edited away. Reports are generated live, so a
 very large ledger is slower than a cached copy would be; the page shows at most 3,000 rows and says
 so. A new report is one catalogue entry and one generator.
+
+## ADR-121 — Meroidea's logo: two folded ribbons, drawn as vectors and gently animated
+
+**Status.** Accepted (2026-12-22). The owner supplied the logo as a picture and asked for it
+everywhere possible, animated. Amends the image rule of ADR-053; keeps ADR-113.
+
+**Decision.**
+1. *Artwork.* The picture (716 × 609, on a construction grid) was redrawn as vector shapes in
+   `src/components/brand/meroidea-logo-art.ts`: eleven faces, each with its own gradient, and
+   eight letters. Its colours belong to the artwork and never follow a business's theme.
+2. *Components* (`src/components/brand/meroidea-logo.tsx`). `MeroideaLogo` (ribbons and
+   lettering, in a row or stacked as in the original), `MeroideaMark` (ribbons only) and
+   `MeroideaWordmark`. No image request, no client JavaScript.
+3. *Where.* Everything that is Meroidea's own: the website, sign-in pages, the platform console,
+   the service agreement, "check a signed document", suspended, awaiting-agreement, not-found and
+   error pages, the browser and home-screen icons, the share card and platform emails. "Powered by
+   Meroidea" and "Signed electronically with Meroidea" carry the small mark.
+4. *Where not.* Inside a business and on the pages, emails and PDFs it sends, its own mark leads
+   (ADR-113). MeroAI keeps its orb (ADR-080).
+5. *Motion.* On arrival the ribbons unfold along their creases and the letters rise (about a
+   second); a light crosses them on hover. On quiet pages where the logo stands alone the light
+   passes on its own every seven seconds. CSS only, and none of it under reduced motion.
+6. *Emails.* Platform emails show the ribbons from `/brand/email-mark.png` on our own https
+   address, beside the name in text. With pictures blocked the email still says who sent it.
+
+**Consequences.** The interface palette (`--primary` and the rest) is unchanged: the logo's violet
+(#603eae) sits near the indigo but is not the same colour. A change to the logo means changing the
+art file, `icon.svg` and the files in `public/icons` and `public/brand` together; a unit test
+checks that the art file and the SVG files hold the same shapes.

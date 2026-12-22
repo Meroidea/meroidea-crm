@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { MeroideaMark } from '@/components/brand/meroidea-logo';
 import { BrandTheme } from '@/components/brand/brand-mark';
 import { DotBackground } from '@/components/layout/dot-background';
 import { findFrontDoor } from '@/modules/settings/public';
@@ -18,7 +19,10 @@ export default async function FrontDoorLayout({ children, params }: LayoutProps<
       <BrandTheme color={door?.color ?? null} />
       <DotBackground />
       {children}
-      <p className="text-xs text-muted-foreground">Powered by Meroidea</p>
+      <p className="flex items-center gap-2 text-xs text-muted-foreground">
+        <MeroideaMark height={12} />
+        Powered by Meroidea
+      </p>
     </div>
   );
 }

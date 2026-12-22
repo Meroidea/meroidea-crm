@@ -1,5 +1,6 @@
 'use client';
 
+import { MeroideaLogo } from '@/components/brand/meroidea-logo';
 import { DotBackground } from '@/components/layout/dot-background';
 
 import './globals.css';
@@ -19,8 +20,9 @@ export default function GlobalError({
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full">
         <title>Something went wrong · Meroidea</title>
-        <div className="relative isolate flex min-h-svh items-center justify-center px-4 py-12">
+        <div className="relative isolate flex min-h-svh flex-col items-center justify-center gap-6 px-4 py-12">
           <DotBackground />
+          <MeroideaLogo height={56} layout="stacked" />
           <div className="w-full max-w-md rounded-xl border bg-card p-8 text-center">
             <h1 className="text-xl font-semibold">Something went wrong</h1>
             <p className="mt-2 text-sm text-muted-foreground">

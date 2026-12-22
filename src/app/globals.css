@@ -328,6 +328,75 @@
 }
 
 /* ---------------------------------------------------------------------------------------------
+   Meroidea's logo (ADR-121, src/components/brand/meroidea-logo.tsx). The ribbons unfold along
+   their creases, the letters rise, and a light passes over them on hover (now and then on its
+   own when ambient). The still logo is the resting state, so without animation it is simply there.
+   --------------------------------------------------------------------------------------------- */
+@keyframes mi-unfold {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+@keyframes mi-blend {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mi-letter {
+  from {
+    opacity: 0;
+    transform: translateY(70px);
+  }
+}
+@keyframes mi-gleam {
+  to {
+    transform: translateX(560px);
+  }
+}
+/* The same pass, then a rest: about one second of light in every seven. */
+@keyframes mi-gleam-ambient {
+  16%,
+  to {
+    transform: translateX(560px);
+  }
+}
+
+@layer components {
+  .mi-face {
+    transform-box: fill-box;
+    transform-origin: top;
+  }
+  .mi-fold-ribbon,
+  .mi-fold-cap {
+    transform-origin: bottom;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mi-logo-enter .mi-face {
+      animation: mi-unfold 0.6s var(--ease-out-expo) backwards;
+      animation-delay: calc(var(--mi-step) * 70ms);
+    }
+    .mi-logo-enter .mi-fold-lens {
+      animation-name: mi-blend;
+    }
+    .mi-logo-enter .mi-letter {
+      animation: mi-letter 0.5s var(--ease-out-expo) backwards;
+      animation-delay: calc(240ms + var(--mi-step) * 45ms);
+    }
+    .mi-logo-ambient .mi-gleam {
+      animation: mi-gleam-ambient 7s ease-in-out 1.6s infinite;
+    }
+    .mi-logo:hover .mi-gleam {
+      animation: mi-gleam 0.9s ease-in-out;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------
    MeroAI (ADR-078, ADR-080, ADR-086): its mark (src/components/motion/mero-orb.tsx) and the few touches
    around it, in the orb's black ink and dots (--meroai-ink, --meroai-paper), with the card and
    border tokens, so it reads the same on every business's brand colour.

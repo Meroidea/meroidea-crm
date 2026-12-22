@@ -78,6 +78,17 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   `globals.css`.
 - Dark mode: not in MVP; tokens make it a later addition.
 
+## Meroidea's logo (ADR-121)
+
+- Use `MeroideaLogo`, `MeroideaMark` or `MeroideaWordmark` from
+  `src/components/brand/meroidea-logo.tsx`; never an "M" tile, a picture of the logo or a recolour.
+- Meroidea's own pages only. Inside a business, use `BrandMark` (ADR-113).
+- `height` is the ribbons' height: 22–30 in a header, 44–56 stacked above a card, 12 for the mark
+  beside small print. Below 20 use the mark with the name in text, not the lettering.
+- `motion`: `once` in headers, `ambient` where the logo stands alone on a quiet page, `still` in
+  footers and small print.
+- The hex colours in `meroidea-logo-art.ts` are artwork, the one exception to "tokens only".
+
 ## MeroAI (ADR-078, ADR-080, ADR-085, ADR-086)
 
 - **Mark.** `MeroOrb` from `src/components/motion/mero-orb.tsx`. Never use a sparkle icon for
