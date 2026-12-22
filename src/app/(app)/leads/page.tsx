@@ -155,7 +155,7 @@ export default async function LeadsPage({ searchParams }: PageProps<'/leads'>) {
         {page.items.length === 0 ? (
           <EmptyState
             icon={Inbox}
-            title={isFiltered ? 'No leads match' : `Nothing in ${VIEW_LABELS[view].toLowerCase()}`}
+            title={isFiltered ? 'No leads match' : 'No leads in this list'}
             description={
               isFiltered
                 ? 'Try a different search or clear the filters.'

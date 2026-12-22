@@ -46,9 +46,6 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-1">
-          <Button asChild variant="ghost" size="lg" className="hidden sm:inline-flex">
-            <Link href="/login">Sign in</Link>
-          </Button>
           {/* Handed over from the hero: the call to action flies up here once the reader scrolls. */}
           <div
             inert={!scrolled}
@@ -64,6 +61,10 @@ export function SiteHeader() {
               <Link href="/#contact">Talk to us</Link>
             </Button>
           </div>
+
+          <Button asChild variant="ghost" size="lg" className="hidden sm:inline-flex">
+            <Link href="/login">Sign in</Link>
+          </Button>
 
           {/* Phones have no room for the nav row, so the same links live in a slide-in panel. */}
           <MobileMenu />

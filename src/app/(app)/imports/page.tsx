@@ -30,15 +30,19 @@ export default async function ImportsPage() {
         {[
           [
             FileSpreadsheet,
-            'Map your columns',
+            'Match your columns',
             'Name, email, phone, company and your own fields. We suggest matches.',
           ],
           [
             CopyCheck,
-            'Duplicates handled',
+            'Choose what happens to duplicates',
             'Skip them, merge into the existing record, or create anyway.',
           ],
-          [Users, 'Routed or yours', 'Leads go to you, the routing rules, or the queue.'],
+          [
+            Users,
+            'Choose who gets the leads',
+            'Keep them, use your routing rules, or leave them unassigned.',
+          ],
         ].map(([Icon, title, body]) => {
           const I = Icon as typeof FileSpreadsheet;
           return (

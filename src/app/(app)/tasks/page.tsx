@@ -55,9 +55,7 @@ export default async function TasksPage({ searchParams }: PageProps<'/tasks'>) {
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Tasks"
-        description={
-          seesOthers ? 'Follow-ups across the people you work with.' : 'Everything assigned to you.'
-        }
+        description={seesOthers ? 'Tasks for you and your team.' : 'Tasks assigned to you.'}
       />
       <StatusCountBar label="Tasks by status" items={items} />
       <FilterBar

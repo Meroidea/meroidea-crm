@@ -181,7 +181,7 @@ export function ContactForm({
         </FormSection>
       )}
 
-      <FormSection title="Identity" description={`Who this ${label.singular.toLowerCase()} is.`}>
+      <FormSection title="Identity" description={'Name and personal details.'}>
         <Field name="firstName" label="First name" required error={errors.firstName?.message}>
           <Input
             autoComplete="off"

@@ -61,7 +61,7 @@ export default async function SettingsPage({ searchParams }: PageProps<'/setting
     })),
   }));
   const description = settingsAccess(ctx).isAdmin
-    ? 'Set Meroidea up the way your business works. Everything here is in plain words, and nothing needs a developer.'
+    ? 'Change your business details, who has access, and how each feature works.'
     : 'Your own details, and the parts of the workspace your role lets you set up.';
 
   return (

@@ -92,7 +92,7 @@ export default async function BooksPage({ searchParams }: PageProps<'/books'>) {
         description={
           settings.lockDate
             ? `Locked up to ${formatCalendarDate(settings.lockDate)}.`
-            : 'Money in and out, what is owed, and how the business is doing.'
+            : 'Money in and out, unpaid invoices and bills, and profit.'
         }
       />
       <div className="flex flex-wrap gap-2">

@@ -48,7 +48,7 @@ export default async function PlatformPage() {
           <EmptyState
             icon={Building2}
             title="No businesses yet"
-            description="Onboard your first client to get started."
+            description="Onboard a business to add it here."
           />
         </div>
       ) : (

@@ -83,7 +83,7 @@ export function OrganizationForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
-      <FormSection title="About" description={`What this ${label.singular.toLowerCase()} is.`}>
+      <FormSection title="About" description="Name, type and contact details.">
         {text('name', 'Name', { required: true })}
         <Field
           name="type"

@@ -194,7 +194,7 @@ export default async function DashboardPage() {
           <p className="text-sm text-muted-foreground">
             {dueNow.length > 0
               ? `${dueNow.length} ${dueNow.length === 1 ? 'task needs' : 'tasks need'} you today${day?.overdue.length ? `, ${day.overdue.length} overdue` : ''}.`
-              : 'Nothing overdue. Here is how the business is doing.'}
+              : 'No tasks are overdue.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -223,7 +223,7 @@ export default async function DashboardPage() {
         <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-accent to-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ListChecks aria-hidden className="size-4 text-primary" /> Get your workspace running
+              <ListChecks aria-hidden className="size-4 text-primary" /> Add your first records
             </CardTitle>
             <CardDescription>
               {setup.length - setupLeft} of {setup.length} done

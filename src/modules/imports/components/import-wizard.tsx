@@ -269,8 +269,9 @@ export function ImportWizard({
           </span>
           <span className="font-medium">Choose an Excel or CSV file</span>
           <span className="max-w-sm text-sm text-muted-foreground">
-            First row = column names. Up to {IMPORT_MAX_ROWS.toLocaleString('en-AU')} rows. The
-            first sheet of an .xlsx workbook is read.
+            The first row must hold the column names. Up to{' '}
+            {IMPORT_MAX_ROWS.toLocaleString('en-AU')} rows. The first sheet of an .xlsx workbook is
+            read.
           </span>
           <input
             type="file"
