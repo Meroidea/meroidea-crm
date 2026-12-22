@@ -25,6 +25,7 @@
   --color-destructive-text: var(--destructive-text);
   --color-positive-text: var(--positive-text);
   --color-info: var(--info);
+  --color-logo-orange: var(--logo-orange);
   --color-warning: var(--warning);
   --color-warning-border: var(--warning-border);
   --color-warning-text: var(--warning-text);
@@ -93,6 +94,8 @@
   --destructive-text: #c2383f;
   --positive-text: #3159c9;
   --info: #1489cd;
+  /* The logo's orange, for large words on the website only: 3:1 on the page, too low for small text. */
+  --logo-orange: #e8690f;
   /* Amber for alerts and stale records; text shade passes AA on the fill (7.9:1). */
   /* Dotted grid on the public website; decorative, never carries meaning. */
   --dot: #cfd4e6;

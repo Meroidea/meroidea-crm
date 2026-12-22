@@ -28,7 +28,7 @@ export default function HomePage() {
               <br />
               run{' '}
               <span
-                className={`${rougeScript.className} ml-[0.08em] text-[1.45em] leading-[0.8] tracking-normal whitespace-nowrap`}
+                className={`${rougeScript.className} ml-[0.08em] text-[1.45em] leading-[0.8] tracking-normal whitespace-nowrap text-logo-orange`}
               >
                 your business
               </span>

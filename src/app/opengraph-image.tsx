@@ -7,7 +7,7 @@ import {
   MARK_VIEW_BOX,
   MARK_WIDTH,
   STOP_OFFSETS,
-  WORD_COLOR,
+  letterColor,
   WORD_HEIGHT,
   WORD_VIEW_BOX,
   WORD_WIDTH,
@@ -24,6 +24,7 @@ export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
 const NAVY = '#0B3F7A';
+const ORANGE = '#E8690F';
 const OCEAN = '#1489CD';
 const SKY = '#98BDFF';
 const CORNFLOWER = '#7DA0FA';
@@ -64,7 +65,7 @@ function Logo({ height }: { height: number }) {
         viewBox={WORD_VIEW_BOX}
       >
         {LOGO_LETTERS.map((d, index) => (
-          <path key={index} d={d} fill={WORD_COLOR} fillRule="evenodd" />
+          <path key={index} d={d} fill={letterColor(index)} fillRule="evenodd" />
         ))}
       </svg>
     </div>
@@ -113,7 +114,10 @@ export default function OpengraphImage() {
           }}
         >
           <span>One workspace to</span>
-          <span style={{ color: NAVY }}>run your business</span>
+          <div style={{ display: 'flex' }}>
+            <span>run</span>
+            <span style={{ marginLeft: 16, color: ORANGE }}>your business</span>
+          </div>
         </div>
         <span style={{ marginTop: 28, fontSize: 27, lineHeight: 1.4, color: MUTED }}>
           Customers, sales, rosters, stock and invoices in the same system.

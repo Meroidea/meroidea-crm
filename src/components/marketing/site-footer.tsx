@@ -70,10 +70,7 @@ export function SiteFooter() {
       </div>
 
       {/* Oversized wordmark, cropped by the bottom edge. Decorative. */}
-      <MeroideaWordmark
-        color="var(--foreground)"
-        className="pointer-events-none mx-auto -mb-[3%] block h-auto w-[94%] max-w-6xl [mask-image:linear-gradient(to_bottom,black,transparent)] opacity-15 select-none"
-      />
+      <MeroideaWordmark className="pointer-events-none mx-auto -mb-[3%] block h-auto w-[94%] max-w-6xl [mask-image:linear-gradient(to_bottom,black,transparent)] opacity-15 select-none" />
     </footer>
   );
 }

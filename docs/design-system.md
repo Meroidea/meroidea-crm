@@ -90,7 +90,8 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   beside small print. Below 20 use the mark with the name in text, not the lettering.
 - `motion`: `once` in headers, `ambient` where the logo stands alone on a quiet page, `still` in
   footers and small print.
-- Colours: a warm orange ribbon over a navy one, lettering in navy `#0B3F7A` (ADR-126).
+- Colours: a warm orange ribbon over a navy one, lettering MERO in orange
+  `#E8690F` and IDEA in navy `#0B3F7A` (ADR-126).
 - The hex colours in `meroidea-logo-art.ts` are artwork, the one exception to "tokens only".
 
 ## MeroAI (ADR-078, ADR-080, ADR-085, ADR-086)

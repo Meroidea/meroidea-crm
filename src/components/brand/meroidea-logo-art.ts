@@ -22,7 +22,11 @@ export const MARK_WIDTH = 400;
 export const MARK_HEIGHT = 209;
 export const MARK_VIEW_BOX = '-1 -1 402.2 211.2';
 
-export const WORD_COLOR = '#0b3f7a';
+/** The lettering: MERO in the ribbon's orange, IDEA in navy. `--logo-orange` is the same orange. */
+const WORD_ORANGE = '#e8690f';
+const WORD_NAVY = '#0b3f7a';
+export const letterColor = (index: number) => (index < 4 ? WORD_ORANGE : WORD_NAVY);
+
 export const WORD_WIDTH = 1471;
 export const WORD_HEIGHT = 186;
 export const WORD_VIEW_BOX = '51 36 1471 186';
