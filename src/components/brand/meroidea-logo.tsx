@@ -81,7 +81,7 @@ function MarkArt({ height, gleam }: { height?: number; gleam: boolean }) {
           strokeWidth="0.5"
           strokeLinejoin="round"
           className={`mi-face mi-fold-${fold}`}
-          style={{ '--mi-step': ribbon === 'sky' ? index - 3 : index } as CSSProperties}
+          style={{ '--mi-step': ribbon === 'navy' ? index - 3 : index } as CSSProperties}
         />
       ))}
       {gleam && (

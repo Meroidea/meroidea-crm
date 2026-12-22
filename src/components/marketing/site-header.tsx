@@ -33,12 +33,12 @@ export function SiteHeader() {
           <MeroideaLogo height={27} />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-1 sm:flex">
+        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="rounded-md px-3 py-2 text-sm font-bold tracking-wide text-muted-foreground uppercase transition-colors hover:text-foreground"
             >
               {link.label}
             </Link>
@@ -51,7 +51,7 @@ export function SiteHeader() {
             inert={!scrolled}
             aria-hidden={!scrolled}
             className={cn(
-              'flex items-center gap-1 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none',
+              'flex items-center gap-1 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none max-[359px]:hidden',
               scrolled
                 ? 'translate-y-0 scale-100 opacity-100'
                 : 'pointer-events-none -translate-y-3 scale-95 opacity-0',
@@ -62,11 +62,16 @@ export function SiteHeader() {
             </Button>
           </div>
 
-          <Button asChild variant="ghost" size="lg" className="hidden sm:inline-flex">
+          <Button
+            asChild
+            variant="ghost"
+            size="lg"
+            className="hidden font-bold tracking-wide uppercase lg:inline-flex"
+          >
             <Link href="/login">Sign in</Link>
           </Button>
 
-          {/* Phones have no room for the nav row, so the same links live in a slide-in panel. */}
+          {/* Phones and small tablets have no room for the nav row, so the same links live in a slide-in panel. */}
           <MobileMenu />
         </div>
       </div>

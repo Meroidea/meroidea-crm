@@ -1,3 +1,5 @@
+import { Rouge_Script } from 'next/font/google';
+
 import { AboutSection } from '@/components/marketing/about-section';
 import { ContactSection } from '@/components/marketing/contact-section';
 import { FeatureRow } from '@/components/marketing/feature-row';
@@ -6,6 +8,9 @@ import { HeroCta } from '@/components/marketing/hero-cta';
 import { WorkspacePreview } from '@/components/marketing/workspace-preview';
 import { Reveal } from '@/components/motion/reveal';
 import { WavyBackground } from '@/components/motion/wavy-background';
+
+// Loaded on this page only, for two words of the headline (ADR-126).
+const rougeScript = Rouge_Script({ weight: '400', subsets: ['latin'] });
 
 export default function HomePage() {
   return (
@@ -21,7 +26,12 @@ export default function HomePage() {
             <h1 className="mx-auto max-w-4xl text-4xl leading-[1.08] font-semibold tracking-[-0.035em] sm:text-6xl sm:leading-[1.05]">
               One workspace to
               <br />
-              run your business
+              run{' '}
+              <span
+                className={`${rougeScript.className} ml-[0.08em] text-[1.45em] leading-[0.8] tracking-normal whitespace-nowrap`}
+              >
+                your business
+              </span>
             </h1>
             <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">
               Keep your customers, sales, staff rosters, stock and invoices in the same system. We

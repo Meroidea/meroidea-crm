@@ -57,7 +57,7 @@ const ENTER =
   'animate-in fill-mode-both fade-in-0 slide-in-from-right-6 duration-500 ease-out motion-reduce:animate-none';
 
 /**
- * The phone navigation: a floating glass panel that swings in from the right while the page
+ * The phone and small tablet navigation: a floating glass panel that swings in from the right while the page
  * behind it blurs and dims. Built on the dialog primitive, so focus is trapped, Escape closes it
  * and the page underneath cannot scroll while it is open.
  */
@@ -68,17 +68,17 @@ export function MobileMenu() {
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
-        <Button variant="ghost" size="icon-lg" className="-mr-2 sm:hidden" aria-label="Open menu">
+        <Button variant="ghost" size="icon-lg" className="-mr-2 lg:hidden" aria-label="Open menu">
           <Menu className="size-5" />
         </Button>
       </Dialog.Trigger>
 
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/25 backdrop-blur-md duration-300 sm:hidden data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/25 backdrop-blur-md duration-300 lg:hidden data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
 
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-y-3 right-3 z-50 flex w-[min(21rem,calc(100vw-1.5rem))] origin-top-right flex-col overflow-hidden rounded-3xl border border-white/70 bg-background/85 shadow-2xl shadow-primary/25 backdrop-blur-2xl duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none motion-reduce:animate-none sm:hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-90 data-open:slide-in-from-right-16 data-closed:animate-out data-closed:duration-200 data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:slide-out-to-right-16"
+          className="fixed inset-y-3 right-3 z-50 flex w-[min(21rem,calc(100vw-1.5rem))] origin-top-right flex-col overflow-hidden rounded-3xl border border-white/70 bg-background/85 shadow-2xl shadow-primary/25 backdrop-blur-2xl duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none motion-reduce:animate-none lg:hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-90 data-open:slide-in-from-right-16 data-closed:animate-out data-closed:duration-200 data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:slide-out-to-right-16"
         >
           <div className="relative flex items-center justify-between px-5 pt-5">
             <Dialog.Title asChild>
@@ -121,7 +121,7 @@ export function MobileMenu() {
                   <Icon className="size-5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-base font-semibold tracking-tight">{label}</span>
+                  <span className="block text-base font-bold tracking-wide uppercase">{label}</span>
                   <span className="block truncate text-sm text-muted-foreground">{hint}</span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
@@ -133,7 +133,12 @@ export function MobileMenu() {
             className={`relative mt-auto px-4 pt-6 pb-5 ${ENTER}`}
             style={stagger(MENU_LINKS.length + 1)}
           >
-            <Button asChild size="lg" variant="outline" className="w-full">
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="w-full font-bold tracking-wide uppercase"
+            >
               <Link href="/login" onClick={close}>
                 Sign in
               </Link>

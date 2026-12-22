@@ -4808,3 +4808,19 @@ says otherwise), an address on a domain that is not registered, and "every recor
 
 **Consequences.** Text separators changed in screens, emails, PDFs and report rows. Saved records
 are unaffected. Account labels read "469 – Rent".
+
+## ADR-126 — The logo in warm orange and navy; script and capitals on the website
+
+**Status.** Accepted (2026-12-22, owner's request). Changes the colours in ADR-121, replaces point 3
+of ADR-124 and amends points 1 and 3 of ADR-125 for the website.
+
+**Decision.**
+1. *Logo.* The violet ribbon becomes warm orange and the sky ribbon navy; the lettering is the
+   default navy, `#0b3f7a`. The shapes and motion are unchanged. Icons, the share card and the
+   picture in platform emails change with it. It stays artwork: orange is not a theme colour.
+2. *Headline.* "your business" on the home page is set in Rouge Script (`next/font/google`, served
+   from our own address and loaded on that page only). Nothing else uses it.
+3. *Navigation.* The website's menu links are bold capitals, done in CSS so screen readers still
+   read words.
+
+**Consequences.** Browsers and email programs may show the old icon until their cache expires.
