@@ -139,9 +139,15 @@ afterAll(async () => {
   await destroyWorkspace(otherTenant, otherUsers);
 });
 
+/** The last `days` days up to a moment from now, as the report library asks. */
+const lastDays = (days: number) => ({
+  from: new Date(Date.now() - days * 86_400_000),
+  until: new Date(Date.now() + 60_000),
+});
+
 describe('lead reports', () => {
   it('counts leads by source, the SDR’s work and the rep’s decisions', async () => {
-    const report = await getLeadReports(admin, 30);
+    const report = await getLeadReports(admin, lastDays(30));
     const row = report.bySource.find((item) => item.subSource !== null)!;
     expect(row).toMatchObject({ created: 3, contacted: 1, qualified: 2, converted: 1 });
     expect(report.funnel.map((step) => step.count)).toEqual([3, 1, 2, 1, 0]);
@@ -154,10 +160,10 @@ describe('lead reports', () => {
   });
 
   it('keeps to the viewer’s scope and business', async () => {
-    const mine = await getLeadReports(rep, 30);
+    const mine = await getLeadReports(rep, lastDays(30));
     // The rep owns the accepted lead now; the returned one went back to the SDR.
     expect(mine.bySource.reduce((sum, item) => sum + item.created, 0)).toBe(1);
-    const theirs = await getLeadReports(outsider, 30);
+    const theirs = await getLeadReports(outsider, lastDays(30));
     expect(theirs.bySource).toEqual([]);
     expect(theirs.owners).toEqual([]);
   });

@@ -425,7 +425,7 @@ export const NAVIGATION: NavGroup[] = [
         href: '/reports',
         icon: BarChart3,
         label: { title: 'Reports' },
-        permission: 'reports.view',
+        permission: 'reports.library',
         feature: 'reports',
         available: true,
       },

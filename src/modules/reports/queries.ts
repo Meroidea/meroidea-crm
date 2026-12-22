@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq, gte, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, eq, gte, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import {
@@ -18,7 +18,7 @@ import { startOfZonedMonth, zonedToday } from '@/lib/dates';
 import type { Grant } from '@/lib/permissions/catalog';
 import { scopeFilter } from '@/lib/permissions/scope';
 import { loadPipelineConfig } from '@/modules/pipelines/queries';
-import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
+import { hasFeature, hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 import { contactScope } from '@/modules/contacts/access';
 
@@ -121,7 +121,8 @@ export async function listQuietDeals(
 }
 
 export async function getDashboard(ctx: TenantContext): Promise<Dashboard | null> {
-  if (!hasPermission(ctx, 'reports.view')) return null;
+  // Sales figures: since the report library (ADR-120) the reports feature no longer needs contacts.
+  if (!hasPermission(ctx, 'reports.view') || !hasFeature(ctx, 'contacts')) return null;
   const showMoney = canSeeRevenueTotals(ctx);
   const scope = reportScope(ctx);
   const monthStart = startOfZonedMonth(ctx.tenant.timezone);
@@ -304,10 +305,10 @@ export async function getDashboard(ctx: TenantContext): Promise<Dashboard | null
   });
 }
 
-export type ReportRange = 30 | 90 | 365;
+/** A report's window: from the start of one local day to the start of the day after another. */
+export type ReportWindow = { from: Date; until: Date };
 
 export type Reports = {
-  range: ReportRange;
   showMoney: boolean;
   currency: string;
   funnel: { stage: string; reached: number }[];
@@ -326,11 +327,12 @@ export type Reports = {
   lostReasons: { name: string; count: number }[];
 };
 
-export async function getReports(ctx: TenantContext, range: ReportRange): Promise<Reports> {
+export async function getReports(ctx: TenantContext, window: ReportWindow): Promise<Reports> {
   requirePermission(ctx, 'reports.view');
   const showMoney = canSeeRevenueTotals(ctx);
   const scope = reportScope(ctx);
-  const since = new Date(Date.now() - range * 86_400_000);
+  const { from: since, until } = window;
+  const within = (column: Parameters<typeof gte>[0]) => and(gte(column, since), lt(column, until));
   const owners = alias(users, 'owners');
 
   return withRls(ctx, async (tx) => {
@@ -355,7 +357,7 @@ export async function getReports(ctx: TenantContext, range: ReportRange): Promis
           ...live(ctx),
           scope,
           isNull(stageHistory.opportunityItemId),
-          gte(opportunities.createdAt, since),
+          within(opportunities.createdAt),
         ),
       )
       .groupBy(stageHistory.stageId);
@@ -386,16 +388,16 @@ export async function getReports(ctx: TenantContext, range: ReportRange): Promis
           eq(leadSources.id, opportunities.sourceId),
         ),
       )
-      .where(and(...live(ctx), scope, gte(opportunities.createdAt, since)))
+      .where(and(...live(ctx), scope, within(opportunities.createdAt)))
       .groupBy(sql`1`)
       .orderBy(sql`2 desc`);
 
     const byOwner = await tx
       .select({
         name: sql<string>`coalesce(${owners.fullName}, 'Unassigned')`,
-        created: sql<number>`count(*) filter (where ${opportunities.createdAt} >= ${at(since)})::int`,
-        won: sql<number>`count(*) filter (where ${opportunities.status} = 'won' and ${opportunities.closedAt} >= ${at(since)})::int`,
-        value: sql<string>`coalesce(sum(${opportunities.amount}) filter (where ${opportunities.status} = 'won' and ${opportunities.closedAt} >= ${at(since)}), 0)::text`,
+        created: sql<number>`count(*) filter (where ${opportunities.createdAt} >= ${at(since)} and ${opportunities.createdAt} < ${at(until)})::int`,
+        won: sql<number>`count(*) filter (where ${opportunities.status} = 'won' and ${opportunities.closedAt} >= ${at(since)} and ${opportunities.closedAt} < ${at(until)})::int`,
+        value: sql<string>`coalesce(sum(${opportunities.amount}) filter (where ${opportunities.status} = 'won' and ${opportunities.closedAt} >= ${at(since)} and ${opportunities.closedAt} < ${at(until)}), 0)::text`,
       })
       .from(opportunities)
       .leftJoin(owners, eq(owners.id, opportunities.ownerUserId))
@@ -422,7 +424,7 @@ export async function getReports(ctx: TenantContext, range: ReportRange): Promis
           ...live(ctx),
           scope,
           isNull(stageHistory.opportunityItemId),
-          gte(stageHistory.enteredAt, since),
+          within(stageHistory.enteredAt),
         ),
       )
       .groupBy(stageHistory.stageId);
@@ -441,7 +443,7 @@ export async function getReports(ctx: TenantContext, range: ReportRange): Promis
           eq(tasks.tenantId, ctx.tenantId),
           isNull(tasks.deletedAt),
           taskScope,
-          gte(tasks.dueAt, since),
+          within(tasks.dueAt),
         ),
       );
 
@@ -461,7 +463,7 @@ export async function getReports(ctx: TenantContext, range: ReportRange): Promis
         and(
           eq(activities.tenantId, ctx.tenantId),
           isNull(activities.deletedAt),
-          gte(activities.occurredAt, since),
+          within(activities.occurredAt),
           sql`${activities.type} in ('call', 'email', 'meeting', 'note', 'message')`,
           scopeFilter(ctx, 'reports.view', { ownerUserId: activities.actorUserId }),
         ),
@@ -483,18 +485,12 @@ export async function getReports(ctx: TenantContext, range: ReportRange): Promis
         ),
       )
       .where(
-        and(
-          ...live(ctx),
-          scope,
-          eq(opportunities.status, 'lost'),
-          gte(opportunities.closedAt, since),
-        ),
+        and(...live(ctx), scope, eq(opportunities.status, 'lost'), within(opportunities.closedAt)),
       )
       .groupBy(sql`1`)
       .orderBy(sql`2 desc`);
 
     return {
-      range,
       showMoney,
       currency: ctx.tenant.currency,
       funnel,

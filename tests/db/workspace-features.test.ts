@@ -91,8 +91,11 @@ describe('dashboard and reports', () => {
   });
 
   it('runs every report for each range', async () => {
-    for (const range of [30, 90, 365] as const) {
-      const report = await getReports(owner, range);
+    for (const days of [30, 90, 365]) {
+      const report = await getReports(owner, {
+        from: new Date(Date.now() - days * 86_400_000),
+        until: new Date(Date.now() + 60_000),
+      });
       expect(report.funnel[0]?.reached).toBe(1);
       expect(report.bySource.length).toBeGreaterThan(0);
     }

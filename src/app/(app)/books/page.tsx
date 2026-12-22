@@ -20,6 +20,7 @@ import {
   listEntries,
   unpaidPayslips,
 } from '@/modules/books/queries';
+import { findReport, reportAvailable, reportHref } from '@/modules/reports/catalog';
 import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Books' };
@@ -29,6 +30,13 @@ export default async function BooksPage({ searchParams }: PageProps<'/books'>) {
   requirePermission(ctx, 'books.view');
   const settings = await getBooksSettings(ctx);
   const today = zonedToday(ctx.tenant.timezone);
+  // Figures open their report in Insight → Reports (ADR-120), when the person may run it there.
+  const libraryLink = (key: string, query: Record<string, string>) => {
+    const report = findReport(key);
+    return report && reportAvailable(report, ctx.tenant.features, (key) => hasPermission(ctx, key))
+      ? reportHref(key, { ...query, run: '1' })
+      : null;
+  };
 
   if (!settings) {
     return (
@@ -135,21 +143,25 @@ export default async function BooksPage({ searchParams }: PageProps<'/books'>) {
         <Tile
           label="Owed to you"
           value={money(overview.receivable)}
-          href="/books/reports/balance-sheet"
+          href={libraryLink('aged-receivables', {})}
         />
         <Tile label="You owe suppliers" value={money(overview.payable)} href="/books/bills" />
-        <Tile label="GST owing" value={money(overview.gst)} href="/books/reports/balance-sheet" />
+        <Tile
+          label="GST owing"
+          value={money(overview.gst)}
+          href={libraryLink('balance-sheet', { asAt: overview.today })}
+        />
         {hasPermission(ctx, 'books.view_payroll') && (
           <Tile
             label="Wages, PAYG and super owed"
             value={money(overview.payrollOwed)}
-            href="/books/reports/balance-sheet"
+            href={libraryLink('balance-sheet', { asAt: overview.today })}
           />
         )}
         <Tile
           label={`Profit since ${formatCalendarDate(overview.yearStart)}`}
           value={money(overview.profitThisYear)}
-          href={`/books/reports/profit-and-loss?from=${overview.yearStart}&to=${overview.today}`}
+          href={libraryLink('profit-and-loss', { from: overview.yearStart, to: overview.today })}
         />
       </dl>
 
@@ -229,13 +241,22 @@ export default async function BooksPage({ searchParams }: PageProps<'/books'>) {
   );
 }
 
-function Tile({ label, value, href }: { label: string; value: string; href: string }) {
+function Tile({ label, value, href }: { label: string; value: string; href: string | null }) {
   return (
     <div className="relative rounded-xl border bg-card px-4 py-3 transition-colors hover:border-primary/40">
       <dt className="truncate text-xs text-muted-foreground">
-        <Link href={href} className="after:absolute after:inset-0 after:rounded-xl">
-          {label}
-        </Link>
+        {href ? (
+          // Report links generate (and log) the report: never before the person clicks.
+          <Link
+            href={href}
+            prefetch={false}
+            className="after:absolute after:inset-0 after:rounded-xl"
+          >
+            {label}
+          </Link>
+        ) : (
+          label
+        )}
       </dt>
       <dd className="mt-1 text-xl font-semibold tracking-tight tabular-nums">{value}</dd>
     </div>

@@ -27,6 +27,20 @@ const nextConfig: NextConfig = {
       ['/books/settings', '/settings/books'],
       ['/audit', '/settings/audit-log'],
       ['/settings/automations', '/automations'],
+      // Reports moved to Insight → Reports, the report library (ADR-120).
+      ['/books/reports', '/reports'],
+      ['/books/reports/profit-and-loss', '/reports/profit-and-loss'],
+      ['/books/reports/balance-sheet', '/reports/balance-sheet'],
+      ['/books/reports/cash-flow', '/reports/cash-flow'],
+      ['/books/reports/trial-balance', '/reports/trial-balance'],
+      ['/books/reports/general-ledger', '/reports/general-ledger'],
+      ['/books/reports/aged-receivables', '/reports/aged-receivables'],
+      ['/books/reports/aged-payables', '/reports/aged-payables'],
+      ['/books/reports/payroll', '/reports/payroll-summary'],
+      ['/books/reports/gst', '/reports/gst-detail'],
+      ['/books/reports/tpar', '/books/tpar'],
+      ['/books/reports/fbt', '/books/fbt'],
+      ['/inventory/valuation', '/reports/stock-valuation'],
     ];
     return moved.map(([source, destination]) => ({ source, destination, permanent: false }));
   },

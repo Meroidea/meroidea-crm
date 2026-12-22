@@ -114,7 +114,7 @@ test('a B2C lead converts straight into an opportunity', async ({ page, context 
   await expect(page.getByText('Jordan Walker').filter({ visible: true }).first()).toBeVisible();
 
   // The lead shows in the lead report under its source.
-  await page.goto('/reports/leads');
-  await expect(page.getByRole('heading', { name: 'Lead reports' })).toBeVisible();
+  await page.goto('/reports/leads?run=1');
+  await expect(page.getByRole('heading', { name: 'Lead Performance' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Walk-in' }).first()).toBeVisible();
 });

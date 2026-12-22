@@ -175,7 +175,7 @@ enable_refresh_token_rotation = true
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project.
-# Meroidea: off (ADR-120). Logins are only made on the server with the secret key (platform
+# Meroidea: off (ADR-121). Logins are only made on the server with the secret key (platform
 # console, staff invites, hires, scripts/create-platform-owner.mjs), which this does not block.
 # With it on, anyone holding the public key could make a login for any address, including a
 # platform owner's. Production must match: Authentication → Sign In / Providers → "Allow new users
@@ -226,7 +226,7 @@ web3 = 30
 [auth.email]
 # Allow/disallow new user signups via email to your project.
 # Meroidea: leave this on. Despite its name, the CLI turns it into "email provider enabled": off,
-# nobody can sign in with a password at all. Sign-up is closed by `[auth] enable_signup` (ADR-120).
+# nobody can sign in with a password at all. Sign-up is closed by `[auth] enable_signup` (ADR-121).
 enable_signup = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
