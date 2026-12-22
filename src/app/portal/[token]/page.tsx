@@ -173,6 +173,7 @@ export default async function PortalPage({ params }: PageProps<'/portal/[token]'
                   slug={view.business.slug}
                   logoVersion={view.business.logoVersion}
                   color={view.business.color}
+                  customerFacing
                   className="size-10 text-lg"
                 />
                 <p className="min-w-0 truncate text-sm font-semibold">{view.business.name}</p>

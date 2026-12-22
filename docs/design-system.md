@@ -1,6 +1,7 @@
 # Design System (implementation notes)
 
-Visual source: `../blanxer_ui_design.md` (Skydash palette). This file says how to apply it in
+Visual source: `../blanxer_ui_design.md` (Skydash palette), except that its indigo `#4B49AC` is
+replaced by the logo's violet `#603EAE` (ADR-122). This file says how to apply it in
 a white-label CRM built on shadcn/ui + Tailwind.
 
 ## Tokens
@@ -14,11 +15,11 @@ tokens only (`bg-primary`, `text-muted-foreground`, `border-destructive`) — ne
 | `--background` | `#F5F7FF` | page ground |
 | `--card`, `--popover` | `#FFFFFF` | surfaces |
 | `--foreground` | `#1F2937` | primary text |
-| `--primary` | `#4B49AC` | CTAs, active nav, key figures |
+| `--primary` | `#603EAE` | CTAs, active nav, key figures; the logo's violet (ADR-122) |
 | `--primary-foreground` | `#FFFFFF` | |
 | `--secondary` / `--accent` | `#98BDFF` at low opacity | hover, selected rows, active nav tint |
 | `--info` (custom) | `#7978E9` | badges, counters |
-| `--chart-1…5` | `#4B49AC`, `#98BDFF`, `#7DA0FA`, `#7978E9`, `#F3797E` | charts (validate with the dataviz skill before shipping) |
+| `--chart-1…5` | `#603EAE`, `#98BDFF`, `#7DA0FA`, `#7978E9`, `#F3797E` | charts (validate with the dataviz skill before shipping) |
 | `--destructive` | `#F3797E` fill; darker shade for text | delete, errors, negative trends |
 | `--radius` | `12px` cards, `8px` inputs/buttons | |
 
@@ -26,7 +27,7 @@ tokens only (`bg-primary`, `text-muted-foreground`, `border-destructive`) — ne
 
 Checked against WCAG AA (4.5:1 for normal text on white):
 
-- `#4B49AC` on white ≈ 7.4:1 — fine for text.
+- `#603EAE` on white ≈ 7.5:1 — fine for text.
 - `#F3797E` (coral) on white ≈ 2.7:1, `#7DA0FA` ≈ 2.5:1, `#7978E9` ≈ 3.7:1 — **not readable as
   small text** (and white text on them fails too). Use them for fills, icons, and chart marks.
   For text (error messages, trend labels, badge text) use darker shades — coral → `#C2383F`
@@ -77,6 +78,19 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   amendment). Its colours live in `BRAND` in `editor-host/build.mjs`; change them with
   `globals.css`.
 - Dark mode: not in MVP; tokens make it a later addition.
+
+## Meroidea's logo (ADR-121)
+
+- Use `MeroideaLogo`, `MeroideaMark` or `MeroideaWordmark` from
+  `src/components/brand/meroidea-logo.tsx`; never an "M" tile, a picture of the logo or a recolour.
+- Meroidea's own pages only. Inside a business, use `BrandMark`: the business's logo, else its
+  initial on its colour, else Meroidea's ribbons (ADR-122). Pages its customers see pass
+  `customerFacing`, which shows the initial instead of the ribbons.
+- `height` is the ribbons' height: 22–30 in a header, 44–56 stacked above a card, 12 for the mark
+  beside small print. Below 20 use the mark with the name in text, not the lettering.
+- `motion`: `once` in headers, `ambient` where the logo stands alone on a quiet page, `still` in
+  footers and small print.
+- The hex colours in `meroidea-logo-art.ts` are artwork, the one exception to "tokens only".
 
 ## MeroAI (ADR-078, ADR-080, ADR-085, ADR-086)
 

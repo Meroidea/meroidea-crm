@@ -26,7 +26,7 @@ type Props = {
 };
 
 /** The colour picker's starting value when the business has none: Meroidea's own. */
-const DEFAULT_PICKER = '#4b49ac';
+const DEFAULT_PICKER = '#603eae';
 
 export function BrandingForm({ name, slug, logoVersion, color, signInUrl }: Props) {
   const router = useRouter();
@@ -66,7 +66,7 @@ export function BrandingForm({ name, slug, logoVersion, color, signInUrl }: Prop
           color={preview ?? color}
           className="size-16 border bg-card text-2xl"
         />
-        <div className="flex flex-col gap-2">
+        <div className="flex min-w-56 flex-1 flex-col gap-2">
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
@@ -91,6 +91,9 @@ export function BrandingForm({ name, slug, logoVersion, color, signInUrl }: Prop
           </div>
           <p className="text-xs text-muted-foreground">
             PNG, JPEG or WebP, up to 1 MB. A square picture looks best.
+            {!logoVersion &&
+              !color &&
+              ' Until you add a logo or a colour, Meroidea’s logo is shown.'}
           </p>
           <input
             ref={fileInput}

@@ -1,5 +1,18 @@
 import { ImageResponse } from 'next/og';
 
+import {
+  LOGO_FACES,
+  LOGO_LETTERS,
+  MARK_HEIGHT,
+  MARK_VIEW_BOX,
+  MARK_WIDTH,
+  STOP_OFFSETS,
+  WORD_COLOR,
+  WORD_HEIGHT,
+  WORD_VIEW_BOX,
+  WORD_WIDTH,
+} from '@/components/brand/meroidea-logo-art';
+
 /*
  * The card shown when a Meroidea link is shared (WhatsApp, Messenger, LinkedIn, Slack, X…).
  * Generated once at build time. Colours are the brand palette (blanxer_ui_design.md); raw values
@@ -10,7 +23,7 @@ export const alt = 'Meroidea — one workspace to run your business';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-const INDIGO = '#4B49AC';
+const VIOLET = '#603EAE';
 const PERIWINKLE = '#7978E9';
 const SKY = '#98BDFF';
 const CORNFLOWER = '#7DA0FA';
@@ -18,33 +31,50 @@ const CORAL = '#F3797E';
 const INK = '#1F2937';
 const MUTED = '#6B7280';
 
-function Mark({ size: px }: { size: number }) {
+/** The logo as plain SVG: this renderer does not run React hooks, so MeroideaLogo cannot be used. */
+function Logo({ height }: { height: number }) {
+  const wordHeight = height * 0.54;
   return (
-    <svg width={px} height={px} viewBox="0 0 64 64">
-      <defs>
-        <linearGradient id="og-mark" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={INDIGO} />
-          <stop offset="1" stopColor={PERIWINKLE} />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="15" fill="url(#og-mark)" />
-      <path
-        d="M17 47V23l15 15 15-15v24"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="6.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="49" cy="13.5" r="5" fill={SKY} />
-    </svg>
+    <div style={{ display: 'flex', alignItems: 'center', gap: height * 0.36 }}>
+      <svg width={(height * MARK_WIDTH) / MARK_HEIGHT} height={height} viewBox={MARK_VIEW_BOX}>
+        <defs>
+          {LOGO_FACES.map(({ line: [x1, y1, x2, y2], stops }, index) => (
+            <linearGradient
+              key={index}
+              id={`og-${index}`}
+              gradientUnits="userSpaceOnUse"
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+            >
+              {stops.map((color, stop) => (
+                <stop key={stop} offset={STOP_OFFSETS[stop]} stopColor={color} />
+              ))}
+            </linearGradient>
+          ))}
+        </defs>
+        {LOGO_FACES.map(({ d }, index) => (
+          <path key={index} d={d} fill={`url(#og-${index})`} />
+        ))}
+      </svg>
+      <svg
+        width={(wordHeight * WORD_WIDTH) / WORD_HEIGHT}
+        height={wordHeight}
+        viewBox={WORD_VIEW_BOX}
+      >
+        {LOGO_LETTERS.map((d, index) => (
+          <path key={index} d={d} fill={WORD_COLOR} fillRule="evenodd" />
+        ))}
+      </svg>
+    </div>
   );
 }
 
 const COLUMNS = [
   { title: 'New', color: CORNFLOWER, cards: [78, 56] },
   { title: 'Meeting', color: PERIWINKLE, cards: [64, 82, 48] },
-  { title: 'Won', color: INDIGO, cards: [70] },
+  { title: 'Won', color: VIOLET, cards: [70] },
 ];
 
 export default function OpengraphImage() {
@@ -94,12 +124,7 @@ export default function OpengraphImage() {
           width: 640,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-          <Mark size={64} />
-          <span style={{ fontSize: 38, fontWeight: 700, color: INK, letterSpacing: -1 }}>
-            Meroidea
-          </span>
-        </div>
+        <Logo height={62} />
         <div
           style={{
             display: 'flex',
@@ -115,7 +140,7 @@ export default function OpengraphImage() {
           <span>One workspace to</span>
           <span
             style={{
-              backgroundImage: `linear-gradient(90deg, ${INDIGO}, ${PERIWINKLE})`,
+              backgroundImage: `linear-gradient(90deg, ${VIOLET}, ${PERIWINKLE})`,
               backgroundClip: 'text',
               color: 'transparent',
             }}
@@ -145,8 +170,8 @@ export default function OpengraphImage() {
             width: 450,
             borderRadius: 28,
             background: 'rgba(255,255,255,0.92)',
-            border: '1px solid rgba(75,73,172,0.14)',
-            boxShadow: '0 30px 80px rgba(75,73,172,0.25)',
+            border: '1px solid rgba(96,62,174,0.14)',
+            boxShadow: '0 30px 80px rgba(96,62,174,0.25)',
             padding: 26,
             transform: 'rotate(-3deg)',
           }}
@@ -227,11 +252,11 @@ export default function OpengraphImage() {
           alignItems: 'center',
           gap: 12,
           fontSize: 21,
-          color: INDIGO,
+          color: VIOLET,
           fontWeight: 600,
         }}
       >
-        <div style={{ width: 36, height: 3, borderRadius: 3, background: INDIGO }} />
+        <div style={{ width: 36, height: 3, borderRadius: 3, background: VIOLET }} />
         crm.meroidea.com
       </div>
     </div>,

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { MeroideaLogo } from '@/components/brand/meroidea-logo';
 import { DotBackground } from '@/components/layout/dot-background';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ContractBody } from '@/modules/hiring/components/contract-body';
@@ -18,8 +19,9 @@ export default async function AgreementPage({ params }: PageProps<'/agreement/[t
   const agreement = /^[A-Za-z0-9_-]{40,50}$/.test(token) ? await getAgreementByToken(token) : null;
 
   return (
-    <div className="relative isolate flex min-h-svh flex-col items-center px-4 py-10">
+    <div className="relative isolate flex min-h-svh flex-col items-center gap-6 px-4 py-10">
       <DotBackground />
+      <MeroideaLogo height={30} />
       <div className="flex w-full max-w-2xl flex-col gap-5">
         {!agreement ? (
           <Card>

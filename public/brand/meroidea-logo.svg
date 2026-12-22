@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="136 177 492 296">
+<title>Meroidea</title>
+<g transform="translate(178 178.15)">
+<defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="16.06" y1="148.19" x2="110.36" y2="113.45"><stop offset="0" stop-color="#8465c2"/><stop offset="0.33" stop-color="#9271c8"/><stop offset="0.67" stop-color="#a081d1"/><stop offset="1" stop-color="#ad8cdb"/></linearGradient>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="93.8" y1="171.5" x2="116.78" y2="108.11"><stop offset="0" stop-color="#603ead"/><stop offset="0.33" stop-color="#7857bc"/><stop offset="0.67" stop-color="#9372cb"/><stop offset="1" stop-color="#ab8cd7"/></linearGradient>
+<linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="106.5" y1="102.96" x2="240.11" y2="53.96"><stop offset="0" stop-color="#704fb4"/><stop offset="0.33" stop-color="#8564c2"/><stop offset="0.67" stop-color="#9b7bce"/><stop offset="1" stop-color="#af8fdc"/></linearGradient>
+<linearGradient id="g3" gradientUnits="userSpaceOnUse" x1="198.1" y1="36.04" x2="294.27" y2="3.62"><stop offset="0" stop-color="#8461bf"/><stop offset="0.33" stop-color="#9676cb"/><stop offset="0.67" stop-color="#a889d7"/><stop offset="1" stop-color="#b38dde"/></linearGradient>
+<linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="236.28" y1="43.64" x2="330.36" y2="8.64"><stop offset="0" stop-color="#5b38aa"/><stop offset="0.33" stop-color="#6d4bb5"/><stop offset="0.67" stop-color="#7f5dbf"/><stop offset="1" stop-color="#906fca"/></linearGradient>
+<linearGradient id="g5" gradientUnits="userSpaceOnUse" x1="69.19" y1="200.33" x2="163.99" y2="166.18"><stop offset="0" stop-color="#148dcd"/><stop offset="0.33" stop-color="#21a4d9"/><stop offset="0.67" stop-color="#2dbfe3"/><stop offset="1" stop-color="#38d6ee"/></linearGradient>
+<linearGradient id="g6" gradientUnits="userSpaceOnUse" x1="106.36" y1="207.2" x2="200.57" y2="172.35"><stop offset="0" stop-color="#0767bf"/><stop offset="0.33" stop-color="#168fcf"/><stop offset="0.67" stop-color="#2ab8e1"/><stop offset="1" stop-color="#3be1f0"/></linearGradient>
+<linearGradient id="g7" gradientUnits="userSpaceOnUse" x1="160.12" y1="155.47" x2="293.59" y2="106.05"><stop offset="0" stop-color="#1186ca"/><stop offset="0.33" stop-color="#1c99d4"/><stop offset="0.67" stop-color="#26aedd"/><stop offset="1" stop-color="#2fc5e5"/></linearGradient>
+<linearGradient id="g8" gradientUnits="userSpaceOnUse" x1="252.86" y1="89.01" x2="347.43" y2="54.59"><stop offset="0" stop-color="#0469bd"/><stop offset="0.33" stop-color="#1a96d3"/><stop offset="0.67" stop-color="#31c6e7"/><stop offset="1" stop-color="#47f3f8"/></linearGradient>
+<linearGradient id="g9" gradientUnits="userSpaceOnUse" x1="289.74" y1="95.48" x2="384.35" y2="61.11"><stop offset="0" stop-color="#0468c0"/><stop offset="0.33" stop-color="#1489cd"/><stop offset="0.67" stop-color="#25addd"/><stop offset="1" stop-color="#36d1ea"/></linearGradient>
+<linearGradient id="g10" gradientUnits="userSpaceOnUse" x1="177.88" y1="163.36" x2="221.98" y2="45.73"><stop offset="0" stop-color="#6745ae"/><stop offset="0.33" stop-color="#4f64bd"/><stop offset="0.67" stop-color="#3984c9"/><stop offset="1" stop-color="#21a3d7"/></linearGradient>
+</defs>
+<path d="M0 104.6C7.5 120.12 24.05 156.9 53.55 156.9C83.05 156.9 99.6 120.12 107.1 104.6Z" fill="url(#g0)" stroke="url(#g0)" stroke-width=".5" stroke-linejoin="round"/>
+<path d="M53.55 156.9C83.05 156.9 99.6 120.12 107.1 104.6C114.6 120.12 131.15 156.9 160.65 156.9Z" fill="url(#g1)" stroke="url(#g1)" stroke-width=".5" stroke-linejoin="round"/>
+<path d="M107.1 104.6L132.4 52.3C139.9 36.77 156.45 0 185.95 0C215.45 0 232 36.77 239.5 52.3L214.2 104.6C206.7 120.12 190.15 156.9 160.65 156.9C131.15 156.9 114.6 120.12 107.1 104.6Z" fill="url(#g2)" stroke="url(#g2)" stroke-width=".5" stroke-linejoin="round"/>
+<path d="M185.95 0C215.45 0 232 36.77 239.5 52.3C247 36.77 263.55 0 293.05 0Z" fill="url(#g3)" stroke="url(#g3)" stroke-width=".5" stroke-linejoin="round"/>
+<path d="M239.5 52.3C247 36.77 263.55 0 293.05 0C322.55 0 339.1 36.77 346.6 52.3Z" fill="url(#g4)" stroke="url(#g4)" stroke-width=".5" stroke-linejoin="round"/>
+<path d="M53.55 156.9C61.05 172.42 77.6 209.2 107.1 209.2C136.6 209.2 153.15 172.42 160.65 156.9Z" fill="url(#g5)" stroke="url(#g5)" stroke-width=".5" stroke-linejoin="round"/>
+<path d="M107.1 209.2C136.6 209.2 153.15 172.42 160.65 156.9C168.15 172.42 184.7 209.2 214.2 209.2Z" fill="url(#g6)" stroke="url(#g6)" stroke-width=".5" stroke-linejoin="round"/>
+<path d="M160.65 156.9L185.95 104.6C193.45 89.07 210 52.3 239.5 52.3C269 52.3 285.55 89.07 293.05 104.6L267.75 156.9C260.25 172.42 243.7 209.2 214.2 209.2C184.7 209.2 168.15 172.43 160.65 156.9Z" fill="url(#g7)" stroke="url(#g7)" stroke-width=".5" stroke-linejoin="round"/>
+<path d="M239.5 52.3C269 52.3 285.55 89.07 293.05 104.6C300.55 89.07 317.1 52.3 346.6 52.3Z" fill="url(#g8)" stroke="url(#g8)" stroke-width=".5" stroke-linejoin="round"/>
+<path d="M293.05 104.6C300.55 89.07 317.1 52.3 346.6 52.3C376.1 52.3 392.65 89.07 400.15 104.6Z" fill="url(#g9)" stroke="url(#g9)" stroke-width=".5" stroke-linejoin="round"/>
+<path d="M160.65 156.9L185.95 104.6C193.45 89.07 210 52.3 239.5 52.3L214.2 104.6C206.7 120.12 190.15 156.9 160.65 156.9Z" fill="url(#g10)" stroke="url(#g10)" stroke-width=".5" stroke-linejoin="round"/>
+</g>
+<g fill="#603eae" transform="translate(120 398) scale(.33333)">
+<path fill-rule="evenodd" d="M51 218V41H98L145 191L190 41H236V218H207V72L161 218H127L81 72V218Z"/>
+<path fill-rule="evenodd" d="M303 218V41H425V63H333V118H418V141H333V195H428V218Z"/>
+<path fill-rule="evenodd" d="M483 218V41H547C592 41 615 58 615 88C615 110 603 126 584 132C600 138 606 151 608 172C610 197 613 210 619 218H587C583 211 581 197 579 178C576 153 568 143 545 143H513V218ZM513 122H546C572 122 585 111 585 91C585 71 572 63 547 63H513Z"/>
+<path fill-rule="evenodd" d="M747 36C799 36 833 73 833 129C833 185 799 222 747 222C694 222 660 185 660 129C660 73 694 36 747 36ZM747 59C713 59 692 86 692 129C692 172 713 199 747 199C780 199 802 172 802 129C802 86 780 59 747 59Z"/>
+<path fill-rule="evenodd" d="M890 41H920V218H890Z"/>
+<path fill-rule="evenodd" d="M987 218V41H1048C1107 41 1140 73 1140 128C1140 184 1107 218 1048 218ZM1016 195H1046C1089 195 1110 172 1110 129C1110 85 1089 63 1046 63H1016Z"/>
+<path fill-rule="evenodd" d="M1198 218V41H1320V63H1228V118H1312V141H1228V195H1322V218Z"/>
+<path fill-rule="evenodd" d="M1359 218L1423 41H1460L1522 218H1491L1471 160H1410L1390 218ZM1417 137H1464L1441 65Z"/>
+</g>
+</svg>
