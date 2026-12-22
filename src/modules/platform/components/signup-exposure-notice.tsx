@@ -3,9 +3,9 @@ import { ShieldAlert } from 'lucide-react';
 import type { SignupExposure } from '@/modules/platform/auth-settings';
 
 const STEPS =
-  'In the Supabase dashboard, open Authentication → Sign In / Providers and switch off “Allow new users to sign up”. Logins made from this console, staff invites and hires keep working (ADR-121).';
+  'In the Supabase dashboard, open Authentication → Sign In / Providers and switch off “Allow new users to sign up”. Logins made from this console, staff invites and hires keep working (ADR-123).';
 
-/** Shown to platform owners while strangers can make logins on the auth server (ADR-121). */
+/** Shown to platform owners while strangers can make logins on the auth server (ADR-123). */
 export function SignupExposureNotice({ exposure }: { exposure: SignupExposure }) {
   if (exposure === 'closed') return null;
 

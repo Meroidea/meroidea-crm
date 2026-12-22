@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Get started' };
 
 /**
  * Businesses are onboarded by Meroidea after a conversation, not by signing up here (ADR-029).
- * Nothing signs anyone up: the auth server refuses sign-up too (ADR-121).
+ * Nothing signs anyone up: the auth server refuses sign-up too (ADR-123).
  */
 export default async function SignupPage() {
   if (await getTenantContext()) redirect('/dashboard');

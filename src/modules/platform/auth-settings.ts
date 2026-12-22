@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { publicEnv } from '@/lib/env.public';
 
 /**
- * Whether strangers can make logins on the auth server itself (ADR-121). Closing sign-up in the
+ * Whether strangers can make logins on the auth server itself (ADR-123). Closing sign-up in the
  * app is not enough: the auth server's own sign-up endpoint answers anyone holding the public key,
  * which every browser has. Logins are only ever made on the server with the secret key, so sign-up
  * must be off there too. That switch lives in the Supabase dashboard, outside this code, so the

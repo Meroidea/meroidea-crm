@@ -5,7 +5,7 @@ import { publicEnv } from '@/lib/env.public';
 import { readSignupExposure } from '@/modules/platform/auth-settings';
 import { createSupabaseAdminClient } from '@/server/supabase/admin';
 
-// ADR-121: the auth server's own sign-up endpoint answers anyone holding the public key, which
+// ADR-123: the auth server's own sign-up endpoint answers anyone holding the public key, which
 // every browser has. Closing sign-up only in the app left it open; these run against the local
 // auth server, so they fail if supabase/config.toml opens it again.
 

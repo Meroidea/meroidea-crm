@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { signupExposure } from '@/modules/platform/auth-settings';
 
-// ADR-121: the platform console reads the auth server's public settings and warns while
+// ADR-123: the platform console reads the auth server's public settings and warns while
 // strangers can make logins there. Anything it cannot read must never count as closed.
 describe('sign-up exposure on the auth server', () => {
   it('is closed when the auth server refuses sign-up', () => {

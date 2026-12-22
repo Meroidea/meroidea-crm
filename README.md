@@ -56,7 +56,7 @@ Then set yourself up as the platform owner:
 
 1. Add your email to `PLATFORM_ADMIN_EMAILS` in `.env.local`.
 2. Run `npm run platform:owner -- you@example.com` and open the one-time link it prints to choose
-   your password. Nobody can sign up: sign-up is off on the auth server too (ADR-121), and
+   your password. Nobody can sign up: sign-up is off on the auth server too (ADR-123), and
    businesses are onboarded from the console.
 3. Open `/platform` to create businesses and choose their features.
 

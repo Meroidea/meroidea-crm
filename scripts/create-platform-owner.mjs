@@ -1,5 +1,5 @@
 // Creates a platform owner's login and prints a one-time link for them to choose their own
-// password (ADR-121). Sign-up is switched off on the auth server, so this, run by whoever holds
+// password (ADR-123). Sign-up is switched off on the auth server, so this, run by whoever holds
 // the secret key, is how the first owner (and any later one) gets in.
 //
 //   npm run platform:owner -- owner@example.com

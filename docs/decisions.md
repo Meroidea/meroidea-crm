@@ -246,7 +246,7 @@ first admin login, and switches on the features that business needs. Feature key
 `tenants.features`; the catalogue and the map from permission family to feature are in
 `src/lib/features.ts`. `loadTenantContext` drops any grant whose feature is off, so every page,
 menu and action already guarded by a permission follows the switch. Public sign-up is refused at
-the action *(and, since ADR-121, at the auth server itself)*. Platform owners are named by email
+the action *(and, since ADR-123, at the auth server itself)*. Platform owners are named by email
 in the server-only `PLATFORM_ADMIN_EMAILS`.
 To act inside a business, a platform owner starts support access: a real owner membership marked
 `is_support`, recorded in that business's audit log and visible in its team list, removed on
@@ -925,7 +925,7 @@ owners already receive platform email and own onboarding, so no new setting is n
 
 **Consequences.** Prices are discussed, not published. `/signup` still exists for the first
 platform owner's own account (`ALLOW_PUBLIC_SIGNUP`), but nothing on the site links to it.
-*(Superseded by ADR-121: sign-up is closed on the auth server, `ALLOW_PUBLIC_SIGNUP` is gone, and
+*(Superseded by ADR-123: sign-up is closed on the auth server, `ALLOW_PUBLIC_SIGNUP` is gone, and
 platform owners get their login from `npm run platform:owner`.)*
 
 ## ADR-053 — One email layout, in three looks, for everything Meroidea sends
@@ -4668,7 +4668,7 @@ and a record of who saw which figures that cannot be edited away. Reports are ge
 very large ledger is slower than a cached copy would be; the page shows at most 3,000 rows and says
 so. A new report is one catalogue entry and one generator.
 
-## ADR-121 — Sign-up is closed on the auth server, not only in the app
+## ADR-123 — Sign-up is closed on the auth server, not only in the app
 
 **Status:** Accepted (owner's request, 2026-12-20). Completes ADR-029 and ADR-047; supersedes the
 first-owner sign-up of ADR-052.
