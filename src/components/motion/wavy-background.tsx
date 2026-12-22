@@ -22,7 +22,7 @@ const DEFAULT_COLORS = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--i
 /** Resolves `--token` names against the page's theme so tenant/brand colours carry through. */
 function resolveColor(value: string): string {
   if (!value.startsWith('--')) return value;
-  return getComputedStyle(document.documentElement).getPropertyValue(value).trim() || '#603eae';
+  return getComputedStyle(document.documentElement).getPropertyValue(value).trim() || '#0b3f7a';
 }
 
 /** Small seeded PRNG, so each page load gets its own pattern. */
@@ -171,7 +171,7 @@ export function WavyBackground({
 
         context.globalAlpha = waveOpacity * line.alpha * (0.4 + 0.6 * edge) * (0.6 + 0.4 * gust);
         context.lineWidth = baseWidth * line.width;
-        context.strokeStyle = palette[index % palette.length] ?? '#603eae';
+        context.strokeStyle = palette[index % palette.length] ?? '#0b3f7a';
         context.beginPath();
         for (let x = -20; x <= width + 20; x += 10) {
           const envelope = pinch(x);

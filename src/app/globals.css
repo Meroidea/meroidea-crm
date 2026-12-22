@@ -66,9 +66,9 @@
 }
 
 /*
- * Skydash default theme with the logo's violet as its primary (docs/design-system.md, ADR-122). A tenant's brand colour overrides --primary
+ * Skydash default theme with navy, from the logo's blue, as its primary (docs/design-system.md, ADR-124). A tenant's brand colour overrides --primary
  * (and its readable foreground) at runtime; components use these semantic tokens, never hex.
- * Coral, cornflower and periwinkle fail AA as small text: use them for fills, icons and chart
+ * Coral, cornflower and ocean fail AA as small text: use them for fills, icons and chart
  * marks, and --destructive-text / --positive-text for words.
  */
 :root {
@@ -81,18 +81,18 @@
   --card-foreground: #1f2937;
   --popover: #ffffff;
   --popover-foreground: #1f2937;
-  --primary: #603eae;
+  --primary: #0b3f7a;
   --primary-foreground: #ffffff;
   --secondary: color-mix(in srgb, #98bdff 22%, #ffffff);
   --secondary-foreground: #1f2937;
   --muted: #eef1fa;
   --muted-foreground: #5b6474;
   --accent: color-mix(in srgb, #98bdff 22%, #ffffff);
-  --accent-foreground: #603eae;
+  --accent-foreground: #0b3f7a;
   --destructive: #f3797e;
   --destructive-text: #c2383f;
   --positive-text: #3159c9;
-  --info: #7978e9;
+  --info: #1489cd;
   /* Amber for alerts and stale records; text shade passes AA on the fill (7.9:1). */
   /* Dotted grid on the public website; decorative, never carries meaning. */
   --dot: #cfd4e6;
@@ -101,18 +101,18 @@
   --warning-text: #6b4200;
   --border: #e3e7f2;
   --input: #d5dbea;
-  --ring: #603eae;
-  --chart-1: #603eae;
+  --ring: #0b3f7a;
+  --chart-1: #0b3f7a;
   --chart-2: #98bdff;
   --chart-3: #7da0fa;
-  --chart-4: #7978e9;
+  --chart-4: #1489cd;
   --chart-5: #f3797e;
   /* Each inbox channel's own colour (ADR-073): marks and tints only, never text on a fill. */
   --channel-facebook: #0866ff;
   --channel-instagram: #ff0069;
   --channel-whatsapp: #25d366;
   --channel-tiktok: #111111;
-  --channel-livechat: #7978e9;
+  --channel-livechat: #1489cd;
   --channel-email: #7da0fa;
   /* File types (FileTypeIcon): icon and tag on a 12% tint of the same colour, AA at small sizes. */
   --file-word: #2b579a;
@@ -123,12 +123,12 @@
   --radius: 12px;
   --sidebar: #ffffff;
   --sidebar-foreground: #1f2937;
-  --sidebar-primary: #603eae;
+  --sidebar-primary: #0b3f7a;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: color-mix(in srgb, #98bdff 22%, #ffffff);
-  --sidebar-accent-foreground: #603eae;
+  --sidebar-accent-foreground: #0b3f7a;
   --sidebar-border: #e3e7f2;
-  --sidebar-ring: #603eae;
+  --sidebar-ring: #0b3f7a;
 }
 
 @layer base {
@@ -1140,7 +1140,7 @@
   }
 
   .meroai-launcher {
-    /* On the brand's violet the MeroAI mark is drawn in white ink: the same monochrome mark,
+    /* On the brand's navy the MeroAI mark is drawn in white ink: the same monochrome mark,
        inverted so it reads. */
     --meroai-ink: #ffffff;
     /* The character's colours: a sky-blue polo, coral cheeks and light thought dots from the theme's
@@ -1177,7 +1177,7 @@
     animation: meroai-launcher-in 760ms cubic-bezier(0.34, 1.56, 0.64, 1) 350ms backwards;
   }
 
-  /* Glass in the brand's colours: periwinkle to violet, frosted and lit from the top left, with no
+  /* Glass in the brand's colours: ocean to navy, frosted and lit from the top left, with no
      border; the shine and the shadow give it its edge. */
   .meroai-glass {
     position: relative;
@@ -1198,13 +1198,13 @@
         150deg,
         color-mix(in srgb, var(--chart-4) 92%, transparent) 0%,
         color-mix(in srgb, var(--primary) 94%, transparent) 55%,
-        color-mix(in srgb, var(--primary) 82%, #0d0b26) 100%
+        color-mix(in srgb, var(--primary) 82%, #04182f) 100%
       );
     -webkit-backdrop-filter: blur(14px) saturate(160%);
     backdrop-filter: blur(14px) saturate(160%);
     box-shadow:
       inset 0 1px 1px rgb(255 255 255 / 0.35),
-      inset 0 -6px 14px -6px color-mix(in srgb, var(--primary) 70%, #0d0b26),
+      inset 0 -6px 14px -6px color-mix(in srgb, var(--primary) 70%, #04182f),
       0 3px 8px -3px color-mix(in srgb, var(--primary) 45%, transparent),
       0 16px 32px -14px color-mix(in srgb, var(--primary) 70%, transparent);
     transition:
@@ -1232,7 +1232,7 @@
   .meroai-launcher:focus-visible .meroai-glass {
     box-shadow:
       inset 0 1px 1px rgb(255 255 255 / 0.4),
-      inset 0 -6px 14px -6px color-mix(in srgb, var(--primary) 70%, #0d0b26),
+      inset 0 -6px 14px -6px color-mix(in srgb, var(--primary) 70%, #04182f),
       0 5px 12px -4px color-mix(in srgb, var(--primary) 50%, transparent),
       0 22px 40px -16px color-mix(in srgb, var(--primary) 80%, transparent);
   }

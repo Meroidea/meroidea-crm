@@ -4699,7 +4699,8 @@ checks that the art file and the SVG files hold the same shapes.
 
 ## ADR-122 — Meroidea's logo is a business's default mark, and the logo's violet is the default colour
 
-**Status.** Accepted (2026-12-22, owner's request). Amends ADR-113 and ADR-121.
+**Status.** Accepted (2026-12-22, owner's request). Amends ADR-113 and ADR-121. Its default colour (point 3) is
+superseded by ADR-124.
 
 **Decision.**
 1. *Default mark.* Where a business's own people see its mark (the workspace menu, its sign-in and
@@ -4759,3 +4760,24 @@ person, because their address "already has a login".
 **Consequences.** Nobody can make a login without the secret key. Setting up the first owner is a
 command, not a web form. Reopening self-serve sign-up would mean switching it back on at the auth
 server and accepting the risk above.
+
+## ADR-124 — Navy, from the logo's blue, is the default colour
+
+**Status.** Accepted (2026-12-22, owner's request). Supersedes point 3 of ADR-122.
+
+**Context.** The owner did not like the violet as the colour of the whole system, and asked for the
+logo's navy blue. The logo's darkest blue, `#0468c0`, is a mid blue, so the default is a navy at the
+same hue.
+
+**Decision.**
+1. *Primary.* `--primary` and the tokens that follow it become navy `#0b3f7a`, along with platform
+   emails, the share card, the browser theme colour and the document editor's theme
+   (`editor-host/build.mjs`). A business's own colour still overrides it.
+2. *Periwinkle goes too.* `--info`, `--chart-4` and the live chat mark change from `#7978e9` to the
+   logo's ocean blue `#1489cd`, or gradients, charts and stages would still look purple.
+3. *The logo keeps its violet ribbon.* It is artwork, not a theme colour.
+
+**Consequences.** On white the navy reads at 10.5:1 (the violet was 7.5:1). Navy is darker than the
+chart lightness band, and the light blues of `--chart-2` and `--chart-3` are as close to each other
+as before, so charts keep their labels. Stages and teams that use `chart-4` change colour with the
+token; in the roster the first team colour is now called Navy and the fourth Ocean.

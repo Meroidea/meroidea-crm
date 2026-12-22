@@ -59,7 +59,7 @@ describe('email template', () => {
     expect(colour('#0f766e')).toContain('background:#0f766e');
     const injected = colour('red;background:url(https://evil.example/x)');
     expect(injected).not.toContain('evil.example');
-    expect(injected).toContain('background:#603eae');
+    expect(injected).toContain('background:#0b3f7a');
   });
 
   it('keeps a personal email plain and leaves the signature to the writer', () => {

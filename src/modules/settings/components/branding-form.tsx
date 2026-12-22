@@ -26,7 +26,7 @@ type Props = {
 };
 
 /** The colour picker's starting value when the business has none: Meroidea's own. */
-const DEFAULT_PICKER = '#603eae';
+const DEFAULT_PICKER = '#0b3f7a';
 
 export function BrandingForm({ name, slug, logoVersion, color, signInUrl }: Props) {
   const router = useRouter();
