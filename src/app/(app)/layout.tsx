@@ -2,13 +2,14 @@ import Link from 'next/link';
 import { after } from 'next/server';
 import type { ReactNode } from 'react';
 
-import { BrandTheme } from '@/components/brand/brand-mark';
+import { BrandMark, BrandTheme } from '@/components/brand/brand-mark';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { HeaderBackLink } from '@/components/layout/back-link';
 import { DotBackground } from '@/components/layout/dot-background';
 import { NotificationBell } from '@/components/layout/notification-bell';
 import { PrivacyBlurToggle } from '@/components/layout/privacy-blur-toggle';
 import { UserMenu } from '@/components/layout/user-menu';
+import { PageLoader } from '@/components/motion/page-loader';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -100,11 +101,23 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               under a full-screen page (the document editor), which hides the launcher. */}
           <main
             className={cn(
-              'min-w-0 flex-1 p-4 md:p-6',
+              'relative min-w-0 flex-1 p-4 md:p-6',
               showAssistant &&
                 'pb-24 has-[>[data-full-screen]]:pb-4 md:pb-28 md:has-[>[data-full-screen]]:pb-6',
             )}
           >
+            {/* A business with its own logo or colour sees its own mark, not Meroidea's (ADR-122). */}
+            <PageLoader shape="workspace">
+              {(brand.logoVersion || brand.color) && (
+                <BrandMark
+                  name={ctx.tenant.name}
+                  slug={ctx.tenant.slug}
+                  logoVersion={brand.logoVersion}
+                  color={brand.color}
+                  className="size-12 text-xl"
+                />
+              )}
+            </PageLoader>
             {children}
           </main>
           {showAssistant && (

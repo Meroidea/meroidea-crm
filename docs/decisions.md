@@ -4856,3 +4856,23 @@ the pointer, and stands still for people who ask for less motion.
 
 **Also.** Text that fades in on the website shows itself after three seconds if the page's scripts are
 blocked or fail, so the headline can never stay blank (`reveal.tsx`).
+
+## ADR-128 — The logo and a skeleton as the loading animation
+
+**Status.** Accepted (2026-12-22, owner's request). Adds to ADR-054 and ADR-121.
+
+**Decision.** While the next page is on its way, the page fades to a skeleton, Meroidea's ribbons fold
+open and closed above it, and a band of light crosses both on the same 1.4 s beat (`PageLoader`).
+
+1. *It must not feel slow.* The bar at the top answers each click at once. The loader waits 0.2 s, so a
+   page that is nearly there never flashes it, and it never holds back a page that is ready. The
+   light moves by `transform` only, which stays smooth while the browser is busy.
+2. *One source.* CSS shows it while the bar is loading; there is no second timer. Signing in and
+   choosing a password now announce their move to the dashboard, which had shown nothing.
+3. *Three skeletons:* a workspace page, the whole workspace (after signing in) and a website page.
+   They suggest the layout, they don't copy each page. The menu and header stay usable.
+4. *Whose mark.* As in ADR-122: a business with its own logo or colour sees that, and the shapes take
+   its colour. Pages for a business's customers show only the bar.
+5. *No `loading.tsx`.* It would start sending the page before permission and not-found checks finish,
+   so those answers would lose their status codes.
+6. With reduced motion the logo and skeleton stand still.

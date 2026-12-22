@@ -17,15 +17,17 @@ import { cn } from '@/lib/utils';
 /**
  * How the logo moves (globals.css, ADR-121). `still`: never. `once`: the ribbons unfold when it
  * appears, and a light passes over them on hover. `ambient`: the same, and the light keeps
- * passing now and then; for quiet pages where the logo stands alone. Nothing moves for people who
- * ask for less motion.
+ * passing now and then; for quiet pages where the logo stands alone. `loading`: the ribbons fold
+ * open and closed for as long as PageLoader shows them (ADR-128). Nothing moves for people who ask
+ * for less motion.
  */
-export type LogoMotion = 'still' | 'once' | 'ambient';
+export type LogoMotion = 'still' | 'once' | 'ambient' | 'loading';
 
 const MOTION_CLASS: Record<LogoMotion, string> = {
   still: '',
   once: 'mi-logo mi-logo-enter',
   ambient: 'mi-logo mi-logo-enter mi-logo-ambient',
+  loading: 'mi-logo-loading',
 };
 
 function MarkArt({ height, gleam }: { height?: number; gleam: boolean }) {
@@ -115,7 +117,7 @@ export function MeroideaMark({
 }) {
   return (
     <span aria-hidden className={cn('inline-flex shrink-0', MOTION_CLASS[motion], className)}>
-      <MarkArt height={height} gleam={motion !== 'still'} />
+      <MarkArt height={height} gleam={motion === 'once' || motion === 'ambient'} />
     </span>
   );
 }
