@@ -78,7 +78,8 @@ test('the logo folds while a slow page loads, and stays away when it is quick', 
   await expect(loader).toBeVisible();
   const face = loader.locator('.mi-face').first();
   await expect(face).toHaveCSS('animation-name', 'mi-fold-loop');
-  await expect(loader.locator('.page-loader-block').first()).toBeVisible();
+  // The last shape is a row of the page; the first ones are the menu, which phones do not show.
+  await expect(loader.locator('.page-loader-block').last()).toBeVisible();
 
   wait = 1_500;
   await page.getByRole('link', { name: 'Forgot your password?' }).click();
