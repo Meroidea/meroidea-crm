@@ -7,7 +7,7 @@ import { DotBackground } from '@/components/layout/dot-background';
 import { requirePlatformAdmin } from '@/server/platform';
 
 export const metadata: Metadata = {
-  title: { default: 'Platform', template: '%s · Meroidea platform' },
+  title: { default: 'Platform', template: '%s | Meroidea platform' },
 };
 
 export default async function PlatformLayout({ children }: { children: ReactNode }) {

@@ -148,9 +148,9 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
           ) : (
             <li key={category.id} className="flex items-center justify-between gap-2 text-sm">
               <span className="min-w-0 truncate">
-                {category.name}{' '}
+                {category.name}
                 <span className="text-muted-foreground">
-                  · {category.articles} {category.articles === 1 ? 'article' : 'articles'}
+                  , {category.articles} {category.articles === 1 ? 'article' : 'articles'}
                 </span>
               </span>
               <span className="flex shrink-0">

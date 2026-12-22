@@ -75,7 +75,7 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contact
     <div className="flex w-full max-w-7xl flex-col gap-5">
       <PageHeader
         title={label.plural}
-        description={`Everyone your team works with. ${counts.all.toLocaleString('en-AU')} in view.`}
+        description={`People your team works with.  ${counts.all.toLocaleString('en-AU')} in view.`}
         actions={
           <div className="flex flex-wrap gap-2">
             {hasPermission(ctx, 'contacts.merge') && hasPermission(ctx, 'contacts.edit') && (

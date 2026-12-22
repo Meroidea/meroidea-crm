@@ -170,7 +170,7 @@ export function describeWrite(
       `This is shorter than the ${number(minWords)} words you asked for. Ask me to lengthen it and I will develop it further.`,
     );
   }
-  return { written: `${where} · ${wordCount(words)}`, reply: lines.join('\n') };
+  return { written: `${where}, ${wordCount(words)}`, reply: lines.join('\n') };
 }
 
 /* ------------------------------------------------------------- step 1: what is asked for */

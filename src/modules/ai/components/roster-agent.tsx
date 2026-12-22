@@ -155,7 +155,7 @@ export function RosterAgent({
         replaceExisting ? 'delete existing shifts first' : null,
       ]
         .filter(Boolean)
-        .join(' · ');
+        .join(', ');
       push({
         id: newId(),
         role: 'user',
@@ -453,7 +453,7 @@ export function RosterAgent({
                 }
                 onClick={() => setPriority(key)}
                 className={cn(
-                  'rounded-full border px-3 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                  'rounded-md border px-3 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50',
                   priority === key
                     ? 'border-primary bg-accent font-medium text-accent-foreground'
                     : 'hover:bg-muted',
@@ -495,7 +495,7 @@ export function RosterAgent({
                   onClick={() =>
                     setInstructions((value) => (value ? `${value}\n${example}` : example))
                   }
-                  className="rounded-full bg-muted px-2.5 py-1 text-xs hover:bg-accent"
+                  className="rounded-md bg-muted px-2.5 py-1 text-xs hover:bg-accent"
                 >
                   {example}
                 </button>

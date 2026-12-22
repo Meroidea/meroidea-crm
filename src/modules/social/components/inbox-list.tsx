@@ -83,7 +83,7 @@ export function InboxList({
         : area.unread.total;
   const chip = (active: boolean) =>
     cn(
-      'rounded-full border px-2.5 py-0.5 text-sm text-muted-foreground hover:text-foreground',
+      'rounded-md border px-2.5 py-0.5 text-sm text-muted-foreground hover:text-foreground',
       active && 'border-primary bg-accent font-medium text-foreground',
     );
 
@@ -135,7 +135,7 @@ export function InboxList({
             >
               {FOLDER_LABELS[key]}
               {area.unread[key] > 0 && (
-                <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">
+                <span className="rounded-md bg-muted px-1.5 text-xs tabular-nums">
                   {area.unread[key]}
                 </span>
               )}
@@ -270,7 +270,7 @@ export function InboxList({
                       data-sensitive
                     >
                       {row.subject && (
-                        <span className="font-medium text-foreground">{row.subject} · </span>
+                        <span className="font-medium text-foreground">{row.subject}, </span>
                       )}
                       {row.lastMessagePreview ?? 'No messages yet'}
                     </p>
@@ -295,7 +295,7 @@ export function InboxList({
                         </span>
                       )}
                       {row.unreadCount > 0 && (
-                        <span className="ml-auto rounded-full bg-primary px-1.5 text-xs font-medium text-primary-foreground tabular-nums">
+                        <span className="ml-auto rounded-md bg-primary px-1.5 text-xs font-medium text-primary-foreground tabular-nums">
                           {row.unreadCount}
                         </span>
                       )}

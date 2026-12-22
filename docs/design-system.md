@@ -48,7 +48,7 @@ Checked against WCAG AA (4.5:1 for normal text on white):
 - **Tables**: density toggle, sticky header, column chooser, saved filters in URL.
 - **Status count bar** (from `research/selma-analysis.md`): above every list, one chip per
   status/stage/type with its count under the current search and filters; clicking filters the list
-  through the URL. Colour is a 3px side bar only — label and number carry the meaning.
+  through the URL. Colour is a small dot only — label and number carry the meaning.
   `src/components/data/status-count-bar.tsx`. Below `md` the list becomes stacked rows.
 - **Record header**: identity + status badge + one-line context (owner, source, added) → quick
   actions (Email, Call) → primary **Edit** → one **Actions** menu for everything else (delete with
@@ -115,3 +115,18 @@ Checked against WCAG AA (4.5:1 for normal text on white):
     `.meroai-surface`.
 - **Motion.** The mark pauses off screen and in background tabs. With reduced motion, it is the
   typed word, still, the glints don't move and the chip doesn't lift. The orb is `aria-hidden`; always pair it with words.
+
+## Plain design and wording (ADR-125)
+
+Rules for new screens, on the website and in the app:
+
+- **Separators.** No middots (·) between words. Use a comma, an en dash for a code and its name
+  ("469 – Rent"), or spacing between separate items. A long dash (—) only marks an empty value.
+- **Labels.** Sentence case in the app and on customer pages. No capital-letter labels.
+- **Badges and filters.** `rounded-md`, not pills. Circles are for avatars, dots and counts.
+- **Boxes.** One card per group. Inside a card, separate rows with a line, not another box. Keep an
+  inner box only for something that is itself a document, warning or control.
+- **Coloured left edges, trailing arrows, sparkles** and stock icons (rocket, shield, globe,
+  lightning) are not used. Pick an icon that shows the thing itself.
+- **Wording.** Say what the screen shows or what to do next. No taglines, no praise, no "quiet".
+  On the website, claim only what the product does today.

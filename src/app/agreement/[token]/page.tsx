@@ -37,7 +37,7 @@ export default async function AgreementPage({ params }: PageProps<'/agreement/[t
         ) : (
           <>
             <header>
-              <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
+              <p className="text-xs font-semibold text-muted-foreground">
                 {agreement.businessName}
               </p>
               <h1 className="mt-2 text-2xl font-semibold tracking-tight">
@@ -50,9 +50,9 @@ export default async function AgreementPage({ params }: PageProps<'/agreement/[t
             <Card>
               <CardHeader>
                 <CardTitle>
-                  {agreement.title}{' '}
+                  {agreement.title}
                   <span className="text-sm font-normal text-muted-foreground">
-                    · version {agreement.version}
+                    , version {agreement.version}
                   </span>
                 </CardTitle>
               </CardHeader>

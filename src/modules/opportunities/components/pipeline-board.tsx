@@ -277,7 +277,7 @@ export function PipelineBoard({ columns: initial, currency, lostReasons, canEdit
               onClick={() => setMobileStage(column.stageId)}
               aria-pressed={column.stageId === mobileColumn?.stageId}
               className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm',
+                'flex shrink-0 items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm',
                 column.stageId === mobileColumn?.stageId
                   ? 'border-primary bg-accent font-medium'
                   : 'bg-card',

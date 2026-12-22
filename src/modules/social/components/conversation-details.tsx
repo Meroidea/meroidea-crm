@@ -11,7 +11,7 @@ import { ContactLinker, StatusButton, SuggestedContacts } from './social-tools';
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2 border-b pb-4 last:border-b-0 last:pb-0">
-      <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h2>
+      <h2 className="text-xs font-medium text-muted-foreground">{title}</h2>
       {children}
     </section>
   );

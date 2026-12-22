@@ -19,7 +19,7 @@ export default async function PortalLayout({
       <header className="border-b bg-card">
         <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3 px-4 py-4">
           <Link href={`/help/${portal.slug}`} className="min-w-0">
-            <p className="truncate text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
+            <p className="truncate text-xs font-semibold text-muted-foreground">
               {portal.businessName}
             </p>
             <p className="truncate text-lg font-semibold">{portal.title}</p>

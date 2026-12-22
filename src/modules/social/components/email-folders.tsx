@@ -9,7 +9,7 @@ import {
   MailOpen,
   Send,
   Settings2,
-  Sparkles,
+  MessageSquareText,
   SquarePen,
   Star,
   Trash2,
@@ -174,7 +174,7 @@ export function EmailFolders({
               aria-current={inMeroAI ? 'page' : undefined}
               className={item(inMeroAI)}
             >
-              <Sparkles aria-hidden className="size-4 shrink-0" />
+              <MessageSquareText aria-hidden className="size-4 shrink-0" />
               <span className="flex-1 truncate">
                 Ask <span className="meroai-text">MeroAI</span>
               </span>
@@ -220,7 +220,7 @@ export function EmailFolders({
             href={withParams('/email', current, { folder: key === 'customers' ? undefined : key })}
             aria-current={folder === key ? 'page' : undefined}
             className={cn(
-              'shrink-0 rounded-full border px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
+              'shrink-0 rounded-md border px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
               folder === key && 'border-primary bg-accent font-medium text-foreground',
             )}
           >
@@ -233,7 +233,7 @@ export function EmailFolders({
             href="/email/drafts"
             aria-current={inDrafts ? 'page' : undefined}
             className={cn(
-              'shrink-0 rounded-full border px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
+              'shrink-0 rounded-md border px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
               inDrafts && 'border-primary bg-accent font-medium text-foreground',
             )}
           >
@@ -244,7 +244,7 @@ export function EmailFolders({
           href={withParams('/email', current, { folder: 'bin' })}
           aria-current={folder === 'bin' ? 'page' : undefined}
           className={cn(
-            'shrink-0 rounded-full border px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
+            'shrink-0 rounded-md border px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
             folder === 'bin' && 'border-primary bg-accent font-medium text-foreground',
           )}
         >
@@ -255,7 +255,7 @@ export function EmailFolders({
             href="/email/meroai"
             aria-current={inMeroAI ? 'page' : undefined}
             className={cn(
-              'shrink-0 rounded-full border px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
+              'shrink-0 rounded-md border px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
               inMeroAI && 'border-primary bg-accent font-medium text-foreground',
             )}
           >

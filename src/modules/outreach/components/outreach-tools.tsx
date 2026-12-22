@@ -167,7 +167,7 @@ export function SequencePanel({
                     : item.status === 'stopped'
                       ? 'Stopped'
                       : 'Completed'}
-                  {item.assignedName ? ` · ${item.assignedName}` : ''}
+                  {item.assignedName ? `, ${item.assignedName}` : ''}
                 </span>
               </span>
               {canManage && item.status === 'active' && (

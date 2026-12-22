@@ -66,7 +66,7 @@ export default async function MyPayslipsPage() {
                         {formatCalendarDate(payslip.periodEnd)}
                       </span>
                       <span className="block text-sm text-muted-foreground">
-                        {formatWorked(payslip.minutes)} · paid{' '}
+                        {formatWorked(payslip.minutes)}, paid{' '}
                         {formatCalendarDate(payslip.paymentDate)}
                       </span>
                     </span>

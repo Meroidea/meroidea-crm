@@ -527,8 +527,8 @@ export function ShiftEditor({
                         <span className="block text-xs">
                           {line.minutes === null
                             ? `${formatMoney(line.rate, currency)} each`
-                            : `${formatHours(line.minutes)} at ${formatMoney(line.rate, currency)}`}{' '}
-                          · cl {line.clause}
+                            : `${formatHours(line.minutes)} at ${formatMoney(line.rate, currency)}`}
+                          , cl {line.clause}
                         </span>
                       </dt>
                       <dd className="text-right tabular-nums" data-sensitive>

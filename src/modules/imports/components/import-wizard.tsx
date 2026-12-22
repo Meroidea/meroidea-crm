@@ -216,9 +216,8 @@ export function ImportWizard({
             <p className="font-medium">Upload finished</p>
             <p className="text-sm text-muted-foreground">
               {result.created + result.duplicatesCreated} created
-              {result.duplicatesCreated > 0 &&
-                ` (${result.duplicatesCreated} despite a duplicate)`}{' '}
-              · {result.merged} merged · {result.skippedDuplicates} duplicates skipped ·{' '}
+              {result.duplicatesCreated > 0 && ` (${result.duplicatesCreated} despite a duplicate)`}
+              , {result.merged} merged, {result.skippedDuplicates} duplicates skipped,{' '}
               {result.invalid.length} rows with problems
             </p>
           </div>
@@ -270,8 +269,9 @@ export function ImportWizard({
           </span>
           <span className="font-medium">Choose an Excel or CSV file</span>
           <span className="max-w-sm text-sm text-muted-foreground">
-            First row = column names. Up to {IMPORT_MAX_ROWS.toLocaleString('en-AU')} rows. The
-            first sheet of an .xlsx workbook is read.
+            The first row must hold the column names. Up to{' '}
+            {IMPORT_MAX_ROWS.toLocaleString('en-AU')} rows. The first sheet of an .xlsx workbook is
+            read.
           </span>
           <input
             type="file"
@@ -297,10 +297,10 @@ export function ImportWizard({
     <div className="flex flex-col gap-5">
       <div>
         <p className="font-medium">
-          {parsed.fileName} · {parsed.rows.length.toLocaleString('en-AU')} rows
+          {parsed.fileName}, {parsed.rows.length.toLocaleString('en-AU')} rows
         </p>
         <p className="text-sm text-muted-foreground">
-          Match each column to a field. We guessed where we could.
+          Match each column to a field. We filled in the ones we recognised.
         </p>
       </div>
 
@@ -461,8 +461,8 @@ export function ImportWizard({
           )}
         </div>
         <p className="text-xs text-muted-foreground">
-          Duplicates are matched on email, phone, or the same name at the same company — against
-          your workspace and earlier rows of this file.
+          Duplicates are matched on email, phone, or the same name at the same company, against your
+          workspace and earlier rows of this file.
         </p>
       </fieldset>
 

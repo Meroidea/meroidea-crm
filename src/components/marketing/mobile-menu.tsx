@@ -1,11 +1,10 @@
 'use client';
 
 import {
-  ArrowRight,
   ChevronRight,
   LayoutDashboard,
   Menu,
-  Sparkles,
+  LayoutGrid,
   MessageSquare,
   Users,
   X,
@@ -22,30 +21,30 @@ type MenuLink = { href: string; label: string; hint: string; icon: LucideIcon; t
 
 const MENU_LINKS: MenuLink[] = [
   {
-    href: '#product',
+    href: '/#product',
     label: 'Product',
-    hint: 'See the workspace in action',
+    hint: 'What it looks like',
     icon: LayoutDashboard,
     tint: 'var(--chart-1)',
   },
   {
-    href: '#features',
+    href: '/#features',
     label: 'Features',
-    hint: 'What the workspace includes',
-    icon: Sparkles,
+    hint: 'What it does',
+    icon: LayoutGrid,
     tint: 'var(--chart-4)',
   },
   {
-    href: '#about',
+    href: '/#about',
     label: 'About',
-    hint: 'Why we built it',
+    hint: 'Who makes it',
     icon: Users,
     tint: 'var(--chart-3)',
   },
   {
-    href: '#contact',
+    href: '/#contact',
     label: 'Contact',
-    hint: 'Talk to the Meroidea team',
+    hint: 'Send us a message',
     icon: MessageSquare,
     tint: 'var(--chart-5)',
   },
@@ -81,16 +80,6 @@ export function MobileMenu() {
           aria-describedby={undefined}
           className="fixed inset-y-3 right-3 z-50 flex w-[min(21rem,calc(100vw-1.5rem))] origin-top-right flex-col overflow-hidden rounded-3xl border border-white/70 bg-background/85 shadow-2xl shadow-primary/25 backdrop-blur-2xl duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none motion-reduce:animate-none sm:hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-90 data-open:slide-in-from-right-16 data-closed:animate-out data-closed:duration-200 data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:slide-out-to-right-16"
         >
-          {/* Soft brand glow behind the header; decorative only. */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-[radial-gradient(closest-side,var(--chart-2),transparent)] opacity-60"
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -bottom-28 -left-20 size-64 rounded-full bg-[radial-gradient(closest-side,var(--chart-4),transparent)] opacity-25"
-          />
-
           <div className="relative flex items-center justify-between px-5 pt-5">
             <Dialog.Title asChild>
               <Link href="/" onClick={close} className="flex">
@@ -144,23 +133,11 @@ export function MobileMenu() {
             className={`relative mt-auto px-4 pt-6 pb-5 ${ENTER}`}
             style={stagger(MENU_LINKS.length + 1)}
           >
-            <div className="rounded-2xl border bg-card/80 p-4 shadow-sm">
-              <p className="text-sm font-semibold">Ready to bring your business in?</p>
-              <p className="mt-0.5 text-sm text-muted-foreground">We set it up with you.</p>
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <Button asChild size="lg" variant="outline">
-                  <Link href="/login" onClick={close}>
-                    Sign in
-                  </Link>
-                </Button>
-                <Button asChild size="lg">
-                  <Link href="#contact" onClick={close}>
-                    Talk to us
-                    <ArrowRight className="size-4" />
-                  </Link>
-                </Button>
-              </div>
-            </div>
+            <Button asChild size="lg" variant="outline" className="w-full">
+              <Link href="/login" onClick={close}>
+                Sign in
+              </Link>
+            </Button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

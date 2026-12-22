@@ -1,4 +1,4 @@
-import { CalendarCheck, MessagesSquare, ShieldCheck } from 'lucide-react';
+import { CalendarCheck, ListChecks, MessagesSquare } from 'lucide-react';
 
 import { Reveal } from '@/components/motion/reveal';
 import { ContactForm } from '@/modules/enquiries/components/contact-form';
@@ -7,17 +7,17 @@ const STEPS = [
   {
     icon: MessagesSquare,
     title: 'Tell us about your business',
-    body: 'A few lines on how you work today and what slows you down.',
+    body: 'Say what you do, what you use now and what you want to fix.',
   },
   {
     icon: CalendarCheck,
-    title: 'We talk it through',
-    body: 'A short call to understand your team, so the workspace fits from day one.',
+    title: 'We call you',
+    body: 'We ask about your team and go through the features that would help.',
   },
   {
-    icon: ShieldCheck,
-    title: 'We set you up',
-    body: 'We prepare your workspace and switch on only what you need. No surprises.',
+    icon: ListChecks,
+    title: 'We set up your workspace',
+    body: 'You receive an email with the service agreement and a link to sign in.',
   },
 ];
 
@@ -32,31 +32,20 @@ export function ContactSection() {
       aria-labelledby="contact-heading"
       className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pb-24 sm:px-8 sm:pb-32"
     >
-      <div className="relative overflow-hidden rounded-3xl border bg-card shadow-sm">
-        {/* Soft brand glow behind the panel; decorative. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-32 -left-24 size-96 rounded-full bg-primary/15 blur-3xl"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-24 -bottom-32 size-96 rounded-full bg-info/15 blur-3xl"
-        />
-
-        <div className="relative grid gap-10 p-6 sm:p-10 lg:grid-cols-[1fr_1.15fr] lg:gap-14 lg:p-14">
+      <div className="rounded-3xl border bg-card shadow-sm">
+        <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-[1fr_1.15fr] lg:gap-14 lg:p-14">
           <Reveal>
             <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-              Let&rsquo;s talk
+              Contact
             </p>
             <h2
               id="contact-heading"
               className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
             >
-              Let&rsquo;s set up your workspace together
+              Ask us about Meroidea
             </h2>
             <p className="mt-4 max-w-md text-muted-foreground">
-              Every Meroidea workspace is set up with you, not by a sign-up form. Send us a note and
-              we&rsquo;ll be in touch soon.
+              Tell us about your business and we&rsquo;ll reply by email.
             </p>
 
             <ol className="mt-8 flex flex-col gap-5">
@@ -78,7 +67,7 @@ export function ContactSection() {
           </Reveal>
 
           <Reveal delay={120}>
-            <div className="rounded-2xl border bg-background/80 p-5 shadow-lg backdrop-blur sm:p-7">
+            <div className="rounded-2xl border bg-background p-5 sm:p-7">
               <ContactForm />
             </div>
           </Reveal>

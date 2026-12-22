@@ -179,7 +179,7 @@ export function OrderBuilder({
                     <span className="min-w-0 flex-1 basis-48">
                       <span className="block truncate text-sm font-medium">{item.name}</span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        {[item.code, item.unit].filter(Boolean).join(' · ') || '—'}
+                        {[item.code, item.unit].filter(Boolean).join(', ') || '—'}
                       </span>
                     </span>
                     <span className="w-20 text-right text-sm text-muted-foreground tabular-nums">
@@ -224,7 +224,7 @@ export function OrderBuilder({
           <div className="sticky bottom-3 flex flex-wrap items-center gap-4 rounded-xl border bg-card px-5 py-3 shadow-lg">
             <p className="text-sm">
               <span className="font-medium">{lines.length}</span>{' '}
-              {lines.length === 1 ? 'item' : 'items'} · estimated{' '}
+              {lines.length === 1 ? 'item' : 'items'}, estimated{' '}
               <span className="text-lg font-semibold tabular-nums">
                 {formatMoney(centsToMoney(total), currency)}
               </span>
@@ -282,7 +282,7 @@ export function OrderActions({
       !window.confirm(
         draft
           ? 'Discard this draft? Nothing was sent to the supplier.'
-          : 'Cancel this order here? This does not tell the supplier — contact them yourself.',
+          : 'Cancel this order here? This does not tell the supplier, so contact them yourself.',
       )
     )
       return;

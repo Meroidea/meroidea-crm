@@ -40,7 +40,7 @@ export default async function ConcernPage({ params }: PageProps<'/concerns/[id]'
           </Badge>
         </div>
         <p className="text-sm text-muted-foreground">
-          {CONCERN_CATEGORIES[concern.category]} · asked by{' '}
+          {CONCERN_CATEGORIES[concern.category]}, asked by{' '}
           <span data-sensitive>{mine ? 'you' : concern.raisedByName}</span> on{' '}
           {formatDateTime(ctx, concern.createdAt)}
         </p>
@@ -89,8 +89,8 @@ export default async function ConcernPage({ params }: PageProps<'/concerns/[id]'
               <p className="text-xs text-muted-foreground">
                 <span className="font-medium text-foreground" data-sensitive>
                   {own ? 'You' : message.authorName}
-                </span>{' '}
-                · {formatDateTime(ctx, message.createdAt)}
+                </span>
+                , {formatDateTime(ctx, message.createdAt)}
               </p>
               <p className="mt-2 text-sm whitespace-pre-wrap" data-sensitive>
                 {message.body}

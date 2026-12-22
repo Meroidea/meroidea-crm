@@ -83,7 +83,7 @@ export default async function PayrollPage({ searchParams }: PageProps<'/payroll'
                         Waiting to be authorised
                       </Badge>
                     ) : run.released === run.payslips && run.payslips > 0 ? (
-                      <Badge>Released · {run.payslips}</Badge>
+                      <Badge>Released, {run.payslips}</Badge>
                     ) : (
                       <Badge variant="secondary">
                         {run.payslips} draft {run.payslips === 1 ? 'payslip' : 'payslips'}

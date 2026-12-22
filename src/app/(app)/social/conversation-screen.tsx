@@ -285,7 +285,7 @@ export async function ConversationScreen({
                 {thread.messages.length} {thread.messages.length === 1 ? 'message' : 'messages'}
                 {conversation.contactId && thread.contactName ? (
                   <>
-                    {' · '}
+                    {', '}
                     {contactLabel}:{' '}
                     <Link
                       href={`/contacts/${conversation.contactId}`}
@@ -296,9 +296,7 @@ export async function ConversationScreen({
                     </Link>
                   </>
                 ) : null}
-                {snoozed
-                  ? ` · Snoozed until ${formatDateTime(ctx, conversation.snoozedUntil)}`
-                  : ''}
+                {snoozed ? `, snoozed until ${formatDateTime(ctx, conversation.snoozedUntil)}` : ''}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -463,16 +461,14 @@ export async function ConversationScreen({
             )}
             {repliesLeft !== null && (
               <span
-                className="rounded-full border px-2 py-0.5 text-xs tabular-nums"
+                className="rounded-md border px-2 py-0.5 text-xs tabular-nums"
                 title="TikTok allows ten replies in the 48 hours after the customer’s last message."
               >
                 {repliesLeft} of {TIKTOK_REPLY_LIMIT} replies left
               </span>
             )}
             {platform === 'livechat' && (
-              <span className="rounded-full border px-2 py-0.5 text-xs">
-                Visitor on your website
-              </span>
+              <span className="rounded-md border px-2 py-0.5 text-xs">Visitor on your website</span>
             )}
             {platform !== 'email' && platform !== 'livechat' && (
               <ReplyWindowBadge

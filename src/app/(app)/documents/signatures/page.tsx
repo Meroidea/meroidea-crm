@@ -53,7 +53,7 @@ export default async function SignatureRequestsPage({
             href={tab.value ? `/documents/signatures?status=${tab.value}` : '/documents/signatures'}
             aria-current={filters.status === tab.value ? 'page' : undefined}
             className={cn(
-              'rounded-full border px-3 py-1 text-sm',
+              'rounded-md border px-3 py-1 text-sm',
               filters.status === tab.value
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'bg-card hover:bg-muted',
@@ -81,7 +81,7 @@ export default async function SignatureRequestsPage({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{item.title}</span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {item.documentName} ·{' '}
+                    {item.documentName},{' '}
                     {item.status === 'draft'
                       ? `Started ${formatDate(ctx, item.createdAt)}`
                       : item.completedAt

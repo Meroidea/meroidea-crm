@@ -17,10 +17,11 @@ export default async function SignupPage() {
   return (
     <Card className="w-full max-w-sm">
       <CardContent className="flex flex-col gap-4 py-8 text-center">
-        <h1 className="text-xl font-semibold">We set it up with you</h1>
+        <h1 className="text-xl font-semibold">Contact us to get started</h1>
         <p className="text-sm text-muted-foreground">
-          Every business works differently, so we start with a short conversation and build your
-          workspace around what you need. You then receive your sign-in details from us.
+          Meroidea accounts are set up by our team. Contact us and we will ask what your business
+          does, then set up your workspace around what you need. You then receive your sign-in
+          details from us.
         </p>
         <p className="text-sm text-muted-foreground">
           Already have them?{' '}

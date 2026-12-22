@@ -83,7 +83,7 @@ export function TrainingOverview({
                 )}
               >
                 <span className="flex items-baseline justify-between gap-3">
-                  <span className="font-medium uppercase">{course.title}</span>
+                  <span className="font-medium">{course.title}</span>
                   <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                     {course.percent}%
                   </span>
@@ -97,7 +97,7 @@ export function TrainingOverview({
 
       <section className="flex min-w-0 flex-col gap-3">
         <div>
-          <h2 className="text-lg font-semibold uppercase">{selected.title}</h2>
+          <h2 className="text-lg font-semibold">{selected.title}</h2>
           {selected.description && (
             <p className="mt-1 text-sm text-muted-foreground">{selected.description}</p>
           )}

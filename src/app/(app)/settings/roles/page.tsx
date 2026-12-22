@@ -29,7 +29,7 @@ export default async function RolesPage() {
     <>
       <PageHeader
         title={SECTION.title}
-        description="What each role may do, and how far: their own records, their team’s, or everyone’s. Start from a template such as Sales rep or Read only, then adjust it."
+        description="Choose what each role can do, and whether it covers their own records, their team’s or everyone’s. Start from a template such as Sales rep or Read only, then adjust it."
       />
       <Card>
         <CardContent className="pt-6">

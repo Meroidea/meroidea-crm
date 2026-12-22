@@ -150,7 +150,7 @@ export default async function KioskPage() {
                   {(shift.breakMinutes > 0 || shift.note) && (
                     <span className="text-xs text-muted-foreground">
                       {shift.breakMinutes > 0 && `${shift.breakMinutes} min break`}
-                      {shift.breakMinutes > 0 && shift.note && ' · '}
+                      {shift.breakMinutes > 0 && shift.note && ', '}
                       {shift.note}
                     </span>
                   )}

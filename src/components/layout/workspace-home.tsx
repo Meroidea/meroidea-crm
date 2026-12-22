@@ -1,4 +1,3 @@
-import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -43,9 +42,7 @@ export function WorkspaceHome({
     <div className="flex w-full max-w-5xl flex-col gap-6">
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">{greeting}</h1>
-        <p className="text-sm text-muted-foreground">
-          Everything {businessName} runs here, in one place.
-        </p>
+        <p className="text-sm text-muted-foreground">Choose an area of {businessName} to open.</p>
       </header>
       {notice}
       {areas.length === 0 ? (
@@ -69,10 +66,6 @@ export function WorkspaceHome({
                     <span className="block font-medium">{navItemTitle(item, labels)}</span>
                     <span className="block text-xs text-muted-foreground">{group}</span>
                   </span>
-                  <ArrowRight
-                    aria-hidden
-                    className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                  />
                 </Link>
               </li>
             );

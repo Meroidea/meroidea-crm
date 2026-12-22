@@ -760,7 +760,7 @@ export async function conversationsForContact(
   return rows.map((row) => ({
     id: `conversation-${row.id}`,
     type: 'conversation',
-    subject: `${PLATFORM_LABELS[row.platform as SocialPlatform]} conversation with ${row.accountName} · ${row.messages} ${row.messages === 1 ? 'message' : 'messages'}`,
+    subject: `${PLATFORM_LABELS[row.platform as SocialPlatform]} conversation with ${row.accountName}, ${row.messages} ${row.messages === 1 ? 'message' : 'messages'}`,
     body: null,
     outcome: null,
     direction: null,

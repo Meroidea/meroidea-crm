@@ -370,6 +370,8 @@ Not legal advice — confirm with an advisor. What the design already supports:
   exemption applies today, resale to larger tenants will require APP-level handling, so build to it:
   collect only needed data, record consent (`marketing_consent`), restrict access by role and scope,
   let a contact's data be exported and deleted on request.
+- **Public policy:** `/privacy` tells people what the code collects and who receives it (ADR-125).
+  Update it in the same change as the contact form, cookies or a new sub-processor.
 - **Data location:** all personal data stored in Sydney (Supabase `ap-southeast-2`). Note which
   sub-processors (email provider, Meta, Google) receive data when integrations arrive.
 - **Notifiable Data Breaches scheme:** audit logs (who viewed/exported/downloaded what) make it

@@ -27,10 +27,10 @@ type SentResult = { emailed: boolean; emailFailed: boolean; link: string | null 
 
 function label(requirement: ChecklistRequirement, names: ChecklistNames, onOpportunity: boolean) {
   if (requirement.level === 'item' && requirement.itemTitle) {
-    return `${requirement.typeName} · ${requirement.itemTitle}`;
+    return `${requirement.typeName}, ${requirement.itemTitle}`;
   }
   if (requirement.level === 'contact' && onOpportunity) {
-    return `${requirement.typeName} · ${names.contact}`;
+    return `${requirement.typeName}, ${names.contact}`;
   }
   return requirement.typeName;
 }
@@ -187,15 +187,15 @@ function RequestRow({
           {request.emailed ? 'Emailed' : 'Link'} {day(request.createdAt)}
         </span>
         <span className="text-muted-foreground">
-          by {request.createdByName ?? 'a former member'} ·{' '}
+          by {request.createdByName ?? 'a former member'},{' '}
           {request.revokedAt
             ? `withdrawn ${day(request.revokedAt)}`
             : live
               ? `open until ${day(request.expiresAt)}`
               : `expired ${day(request.expiresAt)}`}
           {request.documents.length > 0
-            ? ` · ${arrived} of ${request.documents.length} in`
-            : ' · nothing still asked'}
+            ? `, ${arrived} of ${request.documents.length} in`
+            : ', nothing still asked'}
         </span>
         {live && canRevoke && (
           <Button
@@ -251,7 +251,7 @@ export function RequestDocuments({
 
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="flex items-center justify-between gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <h3 className="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground">
         <span>Asked of the customer</span>
         {canUpload && anyOpen && !open && (
           <Button

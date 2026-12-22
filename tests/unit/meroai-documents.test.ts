@@ -112,14 +112,14 @@ describe('checking what MeroAI writes into a document', () => {
     );
     if (!write) throw new Error('expected a write');
     const short = describeWrite(write, 2000);
-    expect(short.written).toBe('replaces the whole document · 8 words');
+    expect(short.written).toBe('replaces the whole document, 8 words');
     expect(short.reply).toContain('Ready: 8 words.');
     expect(short.reply).toContain('- Introduction\n- Conclusion');
     expect(short.reply).toContain('shorter than the 2,000 words you asked for');
     expect(describeWrite(write, 5).reply).not.toContain('shorter');
     const added = checkedWrite({ markdown: 'More', placement: 'end' }, 'docx', 'A1');
     if (!added) throw new Error('expected a write');
-    expect(describeWrite(added, null).written).toBe('added after the existing text · 1 word');
+    expect(describeWrite(added, null).written).toBe('added after the existing text, 1 word');
   });
 
   it('starts spreadsheet rows at the next free cell and caps how much is written', () => {

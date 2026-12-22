@@ -69,7 +69,7 @@ export async function submitReview(
       limit: SENDER_HOURLY_LIMIT,
       windowSeconds: 3600,
     },
-    'Thank you — you have already sent several reviews. Please try again later.',
+    'Thank you. You have already sent several reviews. Please try again later.',
   );
   const db = adminDb();
 

@@ -64,7 +64,7 @@ export default async function BusinessPage({ params }: PageProps<'/platform/[id]
           </Badge>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          {BUSINESS_TYPES.find((type) => type.key === business.industry)?.label ?? 'Type not set'} ·{' '}
+          {BUSINESS_TYPES.find((type) => type.key === business.industry)?.label ?? 'Type not set'},{' '}
           {business.members} {business.members === 1 ? 'person' : 'people'}
         </p>
       </div>

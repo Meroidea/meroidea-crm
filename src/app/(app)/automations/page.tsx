@@ -31,7 +31,7 @@ export default async function AutomationsPage() {
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Automations"
-        description="When something happens, Meroidea does the follow-up for you: tasks, projects, notices and draft orders."
+        description="Create tasks, projects, notices or draft orders automatically when something changes."
       />
       <Card>
         <CardHeader>

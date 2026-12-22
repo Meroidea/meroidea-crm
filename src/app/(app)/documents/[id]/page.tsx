@@ -43,7 +43,7 @@ export default async function DocumentPage({ params }: PageProps<'/documents/[id
             <div className="min-w-0">
               <h1 className="truncate text-2xl font-semibold tracking-tight">{document.name}</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                {DOCUMENT_FORMATS[document.extension].label} · {formatBytes(document.sizeBytes)} ·
+                {DOCUMENT_FORMATS[document.extension].label}, {formatBytes(document.sizeBytes)},
                 version {document.version}
               </p>
             </div>
@@ -89,7 +89,7 @@ export default async function DocumentPage({ params }: PageProps<'/documents/[id
               <span className="min-w-0 flex-1 text-muted-foreground">
                 {version.version === 1 ? 'Added' : 'Edited'}{' '}
                 {formatDateTime(ctx, version.createdAt)}
-                {version.createdByName ? ` by ${version.createdByName}` : ''} ·{' '}
+                {version.createdByName ? ` by ${version.createdByName}` : ''},{' '}
                 {formatBytes(version.sizeBytes)}
               </span>
               <DownloadButton id={document.id} version={version.version} compact />

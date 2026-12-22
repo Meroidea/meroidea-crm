@@ -36,7 +36,7 @@ test('an invoice is paid in two parts and credited, and shows what is still owed
   await section.getByLabel('Credit, including GST').fill('10');
   await section.getByLabel('Reason').fill('Goodwill');
   await section.getByRole('button', { name: 'Issue credit note' }).click();
-  await expect(section.getByText('CN-0001 · Goodwill')).toBeVisible({ timeout: 30_000 });
+  await expect(section.getByText('CN-0001, Goodwill')).toBeVisible({ timeout: 30_000 });
 
   await page.getByRole('button', { name: 'Mark as paid' }).click();
   await expect(section.getByText(/^Still owed/)).toContainText('$0', { timeout: 30_000 });

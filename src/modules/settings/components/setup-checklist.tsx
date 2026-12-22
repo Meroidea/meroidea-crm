@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, Circle, EyeOff, Rocket } from 'lucide-react';
+import { CheckCircle2, Circle, EyeOff, ListChecks } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
@@ -27,7 +27,7 @@ export function SetupChecklist({
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
         <div className="space-y-1.5">
           <CardTitle className="flex items-center gap-2">
-            <Rocket aria-hidden className="size-4 text-primary" /> Set up {businessName}
+            <ListChecks aria-hidden className="size-4 text-primary" /> Set up {businessName}
           </CardTitle>
           <CardDescription>
             {done} of {steps.length} done. Only admins see this.
@@ -67,7 +67,7 @@ export function SetupChecklist({
             <li key={step.key}>
               <Link
                 href={step.href}
-                className="flex h-full items-start gap-2.5 rounded-lg border bg-card px-3 py-2.5 text-sm transition-colors hover:border-primary/40"
+                className="flex h-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted"
               >
                 {step.done ? (
                   <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />

@@ -41,11 +41,7 @@ export function WorkspaceForm({ initial }: { initial: Workspace }) {
         });
       }}
     >
-      {field(
-        'timezone',
-        'Timezone',
-        'IANA name, e.g. Australia/Sydney — dates and "today" use it.',
-      )}
+      {field('timezone', 'Timezone', 'IANA name, e.g. Australia/Sydney. Dates and "today" use it.')}
       {field('currency', 'Default currency', '3-letter code, e.g. AUD')}
       {field('country', 'Country', '2-letter code, used to read local phone numbers')}
       <div className="flex items-center gap-3 sm:col-span-2">

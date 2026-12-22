@@ -43,7 +43,7 @@ export default async function BooksPage({ searchParams }: PageProps<'/books'>) {
       <div className="flex w-full max-w-5xl flex-col gap-5">
         <PageHeader
           title="Books"
-          description="A simple set of books underneath your invoices and payroll."
+          description="Your accounts, with entries posted from invoices and payroll."
         />
         <Card>
           <CardContent className="flex flex-col gap-4">
@@ -92,7 +92,7 @@ export default async function BooksPage({ searchParams }: PageProps<'/books'>) {
         description={
           settings.lockDate
             ? `Locked up to ${formatCalendarDate(settings.lockDate)}.`
-            : 'Money in and out, what is owed, and how the business is doing.'
+            : 'Money in and out, unpaid invoices and bills, and profit.'
         }
       />
       <div className="flex flex-wrap gap-2">
@@ -185,7 +185,7 @@ export default async function BooksPage({ searchParams }: PageProps<'/books'>) {
                       {payslip.employeeName}
                     </span>{' '}
                     <span className="text-sm text-muted-foreground">
-                      paid {formatCalendarDate(payslip.date)} · {money(payslip.net)}
+                      paid {formatCalendarDate(payslip.date)}, {money(payslip.net)}
                     </span>
                   </span>
                   {canRecord && (

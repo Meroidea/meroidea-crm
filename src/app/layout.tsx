@@ -13,13 +13,13 @@ const inter = Inter({ variable: '--font-inter', subsets: ['latin'] });
  * the fallback is production, so a build without it still never points at localhost.
  */
 const siteUrl = new URL(process.env.APP_URL ?? 'https://crm.meroidea.com');
-const title = 'Meroidea — One workspace to run your business';
+const title = 'Meroidea: one workspace to run your business';
 const description =
-  'People, sales, rosters, documents and the numbers behind them, in one workspace shaped around how your team already works.';
+  'Keep customers, sales, staff rosters, stock and invoices in the same system. Meroidea is set up for your business, with only the features you need.';
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
-  title: { default: title, template: '%s · Meroidea' },
+  title: { default: title, template: '%s | Meroidea' },
   description,
   applicationName: 'Meroidea',
   openGraph: {

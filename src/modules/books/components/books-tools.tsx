@@ -306,7 +306,7 @@ export function BooksSettingsForm({
         <NativeSelect {...fieldA11y('receiptsAccountId')} {...register('receiptsAccountId')}>
           {banks.map((bank) => (
             <option key={bank.id} value={bank.id}>
-              {bank.code} · {bank.name}
+              {bank.code} – {bank.name}
             </option>
           ))}
         </NativeSelect>
@@ -318,7 +318,7 @@ export function BooksSettingsForm({
         >
           {incomeAccounts.map((account) => (
             <option key={account.id} value={account.id}>
-              {account.code} · {account.name}
+              {account.code} – {account.name}
             </option>
           ))}
         </NativeSelect>

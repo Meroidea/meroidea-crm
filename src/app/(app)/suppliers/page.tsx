@@ -26,7 +26,7 @@ export default async function SuppliersPage() {
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Suppliers"
-        description="Who you buy from, their price lists, and when they deliver."
+        description="Your suppliers, their price lists and delivery days."
         actions={
           <>
             <Button asChild variant="outline">
@@ -50,7 +50,7 @@ export default async function SuppliersPage() {
             <EmptyState
               icon={Truck}
               title="No suppliers yet"
-              description="Add a supplier, upload their price list, and you can order from them in a few clicks."
+              description="Add a supplier and upload their price list to start ordering."
             />
           </CardContent>
         </Card>

@@ -79,7 +79,7 @@ export default async function InventoryPage({ searchParams }: PageProps<'/invent
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Inventory"
-        description="What you have on hand, what is running low, and every change that got it there."
+        description="Current stock, items running low and the history of each change."
         actions={
           <div className="flex flex-wrap gap-2">
             {canValue && (
@@ -162,7 +162,7 @@ export default async function InventoryPage({ searchParams }: PageProps<'/invent
                     <span className="block truncate text-sm text-muted-foreground">
                       {item.sku ?? 'No code'}
                       {item.stockValue &&
-                        ` · ${formatMoney(item.stockValue, item.currency)} on hand`}
+                        `, ${formatMoney(item.stockValue, item.currency)} on hand`}
                     </span>
                   </Link>
                   <span className="text-right">

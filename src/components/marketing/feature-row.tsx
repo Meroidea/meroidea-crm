@@ -7,23 +7,23 @@ type Feature = { icon: LucideIcon; title: string; body: string };
 const FEATURES: Feature[] = [
   {
     icon: Users,
-    title: 'Everyone you deal with',
-    body: 'Customers, companies and partners in one record, with the whole history attached.',
+    title: 'Customer records',
+    body: 'See a customer’s details, calls, notes, documents and quotes on one page.',
   },
   {
     icon: Workflow,
-    title: 'A pipeline that fits you',
-    body: 'Name your own stages and fields. No two businesses sell the same way.',
+    title: 'Sales pipeline',
+    body: 'Move each deal through stages you name, and see which ones have had no contact lately.',
   },
   {
     icon: FolderCheck,
-    title: 'Work and documents',
-    body: 'Follow-ups, checklists and files, so nothing waits on someone remembering.',
+    title: 'Tasks and documents',
+    body: 'Set follow-up dates, assign work, collect files and send documents for signature.',
   },
   {
     icon: BarChart3,
-    title: 'Answers without chasing',
-    body: 'Who is following up, where deals stall, and what is coming — at a glance.',
+    title: 'Reports',
+    body: 'Check sales, staff hours and unpaid invoices, then print or download the figures.',
   },
 ];
 

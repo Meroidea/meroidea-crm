@@ -42,7 +42,7 @@ export default async function LeavePage({ searchParams }: PageProps<'/payroll/le
       </nav>
       <PageHeader
         title="Leave and leave liability"
-        description={`${ctx.tenant.legalName ?? ctx.tenant.name} · balances as at ${formatCalendarDate(asAt)}`}
+        description={`${ctx.tenant.legalName ?? ctx.tenant.name}, balances as at ${formatCalendarDate(asAt)}`}
         actions={<PrintButton />}
       />
       <form

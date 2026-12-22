@@ -32,7 +32,7 @@ export default async function PartnersPage() {
     <div className="flex w-full max-w-6xl flex-col gap-5">
       <PageHeader
         title={label.plural}
-        description="The organizations that refer business to you, and how it converts."
+        description="Organizations that refer business to you, and how much of it you win."
         actions={addButton}
       />
       {partners.length === 0 ? (

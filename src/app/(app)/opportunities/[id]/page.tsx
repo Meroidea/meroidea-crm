@@ -159,8 +159,8 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
               ? `${daysInStage} ${daysInStage === 1 ? 'day' : 'days'} in ${opportunity.stageName}`
               : opportunity.status === 'won'
                 ? `Won ${formatDate(ctx, opportunity.closedAt)}`
-                : `Lost ${formatDate(ctx, opportunity.closedAt)}${opportunity.lostReasonName ? ` · ${opportunity.lostReasonName}` : ''}`}
-            {' · '}created {formatDate(ctx, opportunity.createdAt)}
+                : `Lost ${formatDate(ctx, opportunity.closedAt)}${opportunity.lostReasonName ? `, ${opportunity.lostReasonName}` : ''}`}
+            {', '}created {formatDate(ctx, opportunity.createdAt)}
           </p>
         </div>
         <div className="flex gap-2">
@@ -359,7 +359,7 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
               <Timeline
                 items={timeline}
                 timezone={ctx.tenant.timezone}
-                emptyText="No activity yet — log the first call or note above."
+                emptyText="No activity yet. Log the first call or note above."
               />
             </CardContent>
           </Card>
@@ -489,8 +489,7 @@ export default async function OpportunityPage({ params }: PageProps<'/opportunit
                         <span className="truncate">{visit.stageName}</span>
                       </span>
                       <span className="shrink-0 text-right text-xs text-muted-foreground">
-                        {formatDate(ctx, visit.enteredAt)} · {days}d
-                        {visit.exitedAt ? '' : ' so far'}
+                        {formatDate(ctx, visit.enteredAt)}, {days}d{visit.exitedAt ? '' : ' so far'}
                         {visit.enteredByName && (
                           <span className="block">by {visit.enteredByName}</span>
                         )}

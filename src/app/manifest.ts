@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Meroidea',
     short_name: 'Meroidea',
-    description: 'One workspace to run your business.',
+    description: 'Customers, sales, rosters, stock and invoices in the same system.',
     start_url: '/dashboard',
     scope: '/',
     display: 'standalone',

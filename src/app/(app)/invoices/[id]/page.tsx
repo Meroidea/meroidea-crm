@@ -108,9 +108,9 @@ export default async function InvoicePage({ params, searchParams }: PageProps<'/
                     >
                       <span className="w-28">{formatCalendarDate(payment.date)}</span>
                       <span className="flex-1">
-                        Payment{payment.reference ? ` · ${payment.reference}` : ''}
+                        Payment{payment.reference ? `, ${payment.reference}` : ''}
                         {payment.otherInvoices > 0 &&
-                          ` · part of ${formatMoney(payment.paymentTotal, invoice.currency)} across ${payment.otherInvoices + 1} invoices`}
+                          `, part of ${formatMoney(payment.paymentTotal, invoice.currency)} across ${payment.otherInvoices + 1} invoices`}
                       </span>
                       <span
                         className={payment.voided ? 'tabular-nums line-through' : 'tabular-nums'}
@@ -131,7 +131,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps<'/
                     >
                       <span className="w-28">{formatCalendarDate(credit.date)}</span>
                       <span className="flex-1">
-                        {creditNoteNumber(credit.number)} · {credit.reason}
+                        {creditNoteNumber(credit.number)}, {credit.reason}
                       </span>
                       <span
                         className={credit.voided ? 'tabular-nums line-through' : 'tabular-nums'}

@@ -112,10 +112,7 @@ export function OpportunityForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
-      <FormSection
-        title="What"
-        description={`Name the ${singular} so the team recognises it on the board.`}
-      >
+      <FormSection title="What" description={`The name your team will see on the board.`}>
         <Field
           name="name"
           label="Name"

@@ -43,8 +43,8 @@ describe('a response target’s state', () => {
 
 describe('the badge’s words', () => {
   it('counts down, and counts how far over', () => {
-    expect(slaLabel(base, now).text).toBe('On track · 2h 00m left');
-    expect(slaLabel(base, at('2026-11-23T13:05:00Z')).text).toBe('Breached · 1h 05m over');
+    expect(slaLabel(base, now).text).toBe('On track, 2h 00m left');
+    expect(slaLabel(base, at('2026-11-23T13:05:00Z')).text).toBe('Breached, 1h 05m over');
     expect(slaLabel({ ...base, pausedAt: now }, now).text).toBe('Paused');
   });
 

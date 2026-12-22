@@ -546,7 +546,7 @@ export function StageRulesList({
               <span className="min-w-0">
                 <span className="block text-sm font-medium">{stage.name}</span>
                 <span className="block text-xs text-muted-foreground">
-                  {notes.join(' · ') || 'No rules'}
+                  {notes.join(', ') || 'No rules'}
                 </span>
               </span>
               <Button size="sm" variant="ghost" onClick={() => setEditing(stage)}>

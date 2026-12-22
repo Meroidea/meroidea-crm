@@ -474,7 +474,10 @@ export function ModuleEditor({
         </div>
         <ol className="flex flex-col gap-4">
           {draft.questions.map((question, index) => (
-            <li key={index} className="flex flex-col gap-3 rounded-lg border p-4">
+            <li
+              key={index}
+              className="flex flex-col gap-3 border-t pt-4 first:border-t-0 first:pt-0"
+            >
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor={`question-${index}`}>Question {index + 1}</Label>

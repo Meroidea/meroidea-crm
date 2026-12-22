@@ -25,7 +25,7 @@ export default async function EnquiriesPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Enquiries"
-        description="Messages from the website's “Let's talk” form. Reply by email, then mark them contacted."
+        description="Messages from the website’s contact form. Reply by email, then mark them contacted."
       />
       {enquiries.length === 0 ? (
         <div className="rounded-xl border bg-card">
@@ -51,8 +51,8 @@ export default async function EnquiriesPage() {
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {enquiry.name}
-                    {enquiry.businessType ? ` · ${enquiry.businessType}` : ''}
-                    {enquiry.teamSize ? ` · team of ${enquiry.teamSize}` : ''} ·{' '}
+                    {enquiry.businessType ? `, ${enquiry.businessType}` : ''}
+                    {enquiry.teamSize ? `, team of ${enquiry.teamSize}` : ''},{' '}
                     {DATE.format(enquiry.createdAt)}
                   </p>
                 </div>

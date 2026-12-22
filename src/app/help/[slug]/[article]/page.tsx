@@ -18,7 +18,7 @@ export async function generateMetadata({
   if (!portal || !article) return { title: 'Not found', robots: { index: false } };
   const canonical = `${serverEnv().APP_URL}/help/${portal.slug}/${article.slug}`;
   return {
-    title: `${article.title} · ${portal.title}`,
+    title: `${article.title}, ${portal.title}`,
     description: article.summary ?? undefined,
     alternates: { canonical },
     openGraph: {

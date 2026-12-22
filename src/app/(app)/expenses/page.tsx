@@ -100,7 +100,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<'/expense
             href={withParams('/expenses', filters, { status: key })}
             aria-current={status === key ? 'page' : undefined}
             className={cn(
-              'rounded-full border px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
+              'rounded-md border px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
               status === key && 'border-primary bg-primary/5 font-medium text-foreground',
             )}
           >
@@ -131,18 +131,17 @@ export default async function ExpensesPage({ searchParams }: PageProps<'/expense
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">
-                    {view === 'team' && <span data-sensitive>{expense.personName} · </span>}
+                    {view === 'team' && <span data-sensitive>{expense.personName}, </span>}
                     {expense.category}
                     {expense.merchant && (
                       <span className="font-normal text-muted-foreground">
-                        {' '}
-                        · {expense.merchant}
+                        , {expense.merchant}
                       </span>
                     )}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {formatCalendarDate(expense.spentOn)}
-                    {expense.description && ` · ${expense.description}`}
+                    {expense.description && `, ${expense.description}`}
                   </p>
                   {expense.decisionNote && (
                     <p className="mt-1 text-sm text-muted-foreground">

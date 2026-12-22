@@ -226,7 +226,7 @@ export async function stockValuationReport(
         rows: report.rows.map((row) => ({
           key: row.id,
           cells: [
-            `${row.name}${row.sku ? ` (${row.sku})` : ''} · ${row.unit}`,
+            `${row.name}${row.sku ? ` (${row.sku})` : ''}, ${row.unit}`,
             row.category,
             row.opening,
             row.received,
@@ -313,7 +313,7 @@ export async function gstDetailReport(
       },
       ...detail.groups.map((group) => ({
         id: `code:${group.taxCode}`,
-        title: `${group.taxCode} · ${SIDE_TITLE[group.side]}`,
+        title: `${group.taxCode}, ${SIDE_TITLE[group.side]}`,
         columns: [
           { label: 'Date', kind: 'date' as const },
           { label: 'Entry', kind: 'text' as const },
@@ -762,7 +762,7 @@ export async function leadsReport(
         rows: report.bySource.map((row) => ({
           key: `${row.source}/${row.subSource ?? ''}`,
           cells: [
-            row.subSource ? `${row.source} · ${row.subSource}` : row.source,
+            row.subSource ? `${row.source}, ${row.subSource}` : row.source,
             row.created,
             row.contacted,
             row.qualified,

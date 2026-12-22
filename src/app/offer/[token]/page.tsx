@@ -37,15 +37,13 @@ export default async function OfferPage({ params }: PageProps<'/offer/[token]'>)
         ) : (
           <>
             <header>
-              <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-                {offer.employerName}
-              </p>
+              <p className="text-xs font-semibold text-muted-foreground">{offer.employerName}</p>
               <h1 className="mt-2 text-2xl font-semibold tracking-tight">
                 {offer.firstName}, here is your{' '}
                 {offer.employmentType === 'contractor' ? 'agreement' : 'offer'}
               </h1>
               <p className="mt-1 text-muted-foreground">
-                {offer.positionTitle} · {EMPLOYMENT_TYPE_LABELS[offer.employmentType]}
+                {offer.positionTitle}, {EMPLOYMENT_TYPE_LABELS[offer.employmentType]}
               </p>
             </header>
 

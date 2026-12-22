@@ -27,13 +27,11 @@ function Detail({
   );
 }
 
-const headCell = 'px-3 py-2 text-xs font-medium tracking-wide text-muted-foreground uppercase';
+const headCell = 'px-3 py-2 text-xs font-medium text-muted-foreground';
 const numberCell = 'px-3 py-2 text-right tabular-nums';
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return (
-    <h2 className="mb-2 text-xs font-semibold tracking-wider text-primary uppercase">{children}</h2>
-  );
+  return <h2 className="mb-2 text-xs font-semibold text-primary">{children}</h2>;
 }
 
 /** A payslip as the employee sees it; also what gets printed. */
@@ -271,7 +269,7 @@ export function PayslipDocument({
           </table>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          Basic hours {hours(worked - overtime)} · Additional hours {hours(overtime)} · Total hours{' '}
+          Basic hours {hours(worked - overtime)}, Additional hours {hours(overtime)}, Total hours{' '}
           {hours(worked)}
         </p>
       </section>
@@ -326,7 +324,7 @@ export function PayslipDocument({
                 <th scope="row" className="px-3 py-2 text-left font-normal">
                   Superannuation ({Number(payslip.superRate)}%)
                   <span className="block text-xs text-muted-foreground">
-                    {payslip.superFundName ?? 'Fund not recorded'} ·{' '}
+                    {payslip.superFundName ?? 'Fund not recorded'},{' '}
                     <span data-sensitive>{money(yearToDate.superAmount)} this year</span>
                   </span>
                 </th>
@@ -376,7 +374,7 @@ export function PayslipDocument({
           {payslip.shifts.map((shift, index) => (
             <li key={index} className="flex justify-between gap-3 tabular-nums">
               <span>
-                {formatCalendarDate(shift.date)} · {shift.start} – {shift.end}
+                {formatCalendarDate(shift.date)}, {shift.start} – {shift.end}
               </span>
               <span>{formatWorked(shift.minutes)}</span>
             </li>
@@ -385,7 +383,7 @@ export function PayslipDocument({
       </section>
 
       <footer className="border-t bg-muted/40 px-6 py-4 text-xs text-muted-foreground [print-color-adjust:exact] sm:px-10 print:py-2">
-        {contact.length > 0 && <p>Questions about this payslip: {contact.join(' · ')}</p>}
+        {contact.length > 0 && <p>Questions about this payslip: {contact.join(', ')}</p>}
         <p className={cn(contact.length > 0 && 'mt-1')}>
           Tax withheld is entered by your employer. Leave balances are not shown on this payslip.
         </p>

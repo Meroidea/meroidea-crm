@@ -41,7 +41,7 @@ export default async function BooksSettingsPage() {
     <>
       <PageHeader
         title={SECTION.title}
-        description={`${SECTION.description} Country pack ${settings.countryPack} · books start ${formatCalendarDate(settings.startDate)}.`}
+        description={`${SECTION.description} Country pack ${settings.countryPack}, books start ${formatCalendarDate(settings.startDate)}.`}
       />
       <Card>
         <CardContent className="flex flex-col gap-4">
@@ -131,7 +131,7 @@ export default async function BooksSettingsPage() {
                 <li key={code.id} className="flex justify-between py-2">
                   <span>{code.name}</span>
                   <span className="text-muted-foreground">
-                    {Number(code.rate)}% · {TAX_KIND_LABELS[code.kind as TaxKind]}
+                    {Number(code.rate)}%, {TAX_KIND_LABELS[code.kind as TaxKind]}
                   </span>
                 </li>
               ))}

@@ -67,7 +67,7 @@ export function StageChecklist({
         ))}
       </ul>
       <p className="text-xs text-muted-foreground">
-        {done.filter((id) => items.some((item) => item.id === id)).length} of {items.length} done ·
+        {done.filter((id) => items.some((item) => item.id === id)).length} of {items.length} done,
         needed before moving forward
       </p>
       <ErrorNote error={error} />
@@ -100,7 +100,7 @@ export function ApprovalBanner({
       </p>
       <p>
         Asked by {approval.requestedByName ?? 'a former member'} on {approval.when}
-        {approval.note ? ` — “${approval.note}”` : ''}
+        {approval.note ? `: “${approval.note}”` : ''}
       </p>
       {canDecide && (
         <div className="flex flex-wrap items-center gap-2">

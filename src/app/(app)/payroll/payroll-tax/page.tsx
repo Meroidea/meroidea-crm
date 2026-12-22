@@ -61,7 +61,7 @@ export default async function PayrollTaxPage({ searchParams }: PageProps<'/payro
       </nav>
       <PageHeader
         title="Payroll tax"
-        description={`${ctx.tenant.legalName ?? ctx.tenant.name} · financial year ${data.year.label}`}
+        description={`${ctx.tenant.legalName ?? ctx.tenant.name}, financial year ${data.year.label}`}
         actions={<PrintButton />}
       />
       <form
@@ -104,7 +104,7 @@ export default async function PayrollTaxPage({ searchParams }: PageProps<'/payro
           <h2 className="font-medium">Registrations</h2>
           <DefaultStateForm defaultState={data.defaultState} />
           {data.registrations.map((registration) => (
-            <div key={registration.id} className="rounded-lg border p-3">
+            <div key={registration.id} className="border-t py-3 first:border-t-0 first:pt-0">
               <p className="mb-2 text-sm font-medium">{STATE_NAMES[registration.state]}</p>
               <RegistrationForm
                 yearStart={data.year.start}
@@ -297,7 +297,7 @@ export default async function PayrollTaxPage({ searchParams }: PageProps<'/payro
                             {period.recorded ? (
                               <div className="flex flex-col gap-1">
                                 <span>
-                                  {formatCalendarDate(period.recorded.lodgedOn)} ·{' '}
+                                  {formatCalendarDate(period.recorded.lodgedOn)},{' '}
                                   {money(toCents(period.recorded.tax))}
                                 </span>
                                 <VoidReturnForm id={period.recorded.id} />

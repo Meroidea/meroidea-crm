@@ -51,7 +51,7 @@ export default async function BasPage() {
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Activity statements"
-        description={`${GST_FREQUENCY_LABELS[settings.gstFrequency]} · ${GST_BASIS_LABELS[settings.gstBasis]} · ${REPORTING_METHOD_LABELS[settings.reportingMethod]}`}
+        description={`${GST_FREQUENCY_LABELS[settings.gstFrequency]}, ${GST_BASIS_LABELS[settings.gstBasis]}, ${REPORTING_METHOD_LABELS[settings.reportingMethod]}`}
       />
       <BooksNav current="/books/bas" />
 
@@ -72,7 +72,7 @@ export default async function BasPage() {
                   Next to lodge: {statementName(nextDue.form, nextDue.frequency)} {nextDue.label}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Due {formatCalendarDate(nextDue.dueDate)} ·{' '}
+                  Due {formatCalendarDate(nextDue.dueDate)},{' '}
                   {nextDue.overdue ? (
                     <span className="font-medium text-destructive-text">
                       {daysBetween(nextDue.dueDate, today)} days overdue

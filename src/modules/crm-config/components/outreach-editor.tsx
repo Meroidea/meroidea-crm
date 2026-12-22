@@ -330,7 +330,7 @@ export function SequencesEditor({
                   <span className="block text-xs text-muted-foreground">
                     {sequence.steps
                       .map((step) => `Day ${step.day}: ${STEP_LABELS[step.type]}`)
-                      .join(' · ')}
+                      .join(', ')}
                   </span>
                 </span>
                 <span className="flex gap-1">

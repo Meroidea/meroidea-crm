@@ -65,7 +65,7 @@ export function TeamTable({
               </p>
               <p className="truncate text-xs text-muted-foreground">
                 {member.email}
-                {member.teamName && ` · ${member.teamName}`}
+                {member.teamName && `, ${member.teamName}`}
               </p>
             </div>
             {member.status !== 'active' && <Badge variant="outline">{member.status}</Badge>}

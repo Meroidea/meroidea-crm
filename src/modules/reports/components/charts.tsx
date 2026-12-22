@@ -108,7 +108,7 @@ export function TrendChart({
               fill="var(--primary)"
               opacity={0.35 + (index / Math.max(1, points.length - 1)) * 0.65}
             >
-              <title>{`${point.label}: ${point.barDisplay} · ${point.line} new`}</title>
+              <title>{`${point.label}: ${point.barDisplay}, ${point.line} new`}</title>
             </rect>
           );
         })}

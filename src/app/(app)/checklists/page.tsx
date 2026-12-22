@@ -110,7 +110,7 @@ export default async function ChecklistsPage({ searchParams }: PageProps<'/check
                   ? `/opportunities/${row.opportunityId}`
                   : `/contacts/${row.contactId}`;
                 const forWhat = row.itemTitle
-                  ? `${row.opportunityName ?? ''} · ${row.itemTitle}`
+                  ? `${row.opportunityName ?? ''}, ${row.itemTitle}`
                   : (row.opportunityName ?? 'Their own documents');
                 return (
                   <li key={row.id}>
@@ -127,7 +127,7 @@ export default async function ChecklistsPage({ searchParams }: PageProps<'/check
                           )}
                         </span>
                         <span className="truncate text-xs text-muted-foreground">
-                          {row.contactName} · {forWhat}
+                          {row.contactName}, {forWhat}
                         </span>
                       </span>
                       <span className="flex shrink-0 gap-3 text-xs text-muted-foreground sm:flex-col sm:items-end sm:gap-0">

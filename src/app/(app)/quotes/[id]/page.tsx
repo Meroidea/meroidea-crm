@@ -39,7 +39,7 @@ function QuoteDocument({ quote }: { quote: QuoteDetail }) {
         </dl>
       </header>
       <h2 className="text-lg font-semibold">{quote.title}</h2>
-      <ul className="divide-y rounded-lg border text-sm">
+      <ul className="divide-y border-y text-sm">
         {quote.lines.map((line) => (
           <li key={line.id} className="flex items-start justify-between gap-3 px-3 py-2">
             <span className="min-w-0">
@@ -122,7 +122,7 @@ export default async function QuotePage({ params, searchParams }: PageProps<'/qu
             </Link>
             {quote.opportunityId && quote.opportunityName && (
               <>
-                {' · '}
+                {', '}
                 {labels.opportunity.singular}:{' '}
                 <Link
                   href={`/opportunities/${quote.opportunityId}`}

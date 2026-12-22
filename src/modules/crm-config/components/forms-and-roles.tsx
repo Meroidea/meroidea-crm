@@ -272,9 +272,9 @@ export function RolesEditor({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0">
                   <span className="block text-sm font-medium">
-                    {role.name}{' '}
+                    {role.name}
                     <span className="text-xs font-normal text-muted-foreground">
-                      · {role.people} {role.people === 1 ? 'person' : 'people'}
+                      , {role.people} {role.people === 1 ? 'person' : 'people'}
                     </span>
                   </span>
                   {role.description && (

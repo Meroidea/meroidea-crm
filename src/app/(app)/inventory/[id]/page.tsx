@@ -41,7 +41,7 @@ export default async function InventoryItemPage({ params }: PageProps<'/inventor
     supplierItemRows?.map((row) => ({
       id: row.id,
       supplierName: row.supplierName,
-      label: `${row.name}${row.unit ? ` (${row.unit})` : ''} · ${formatMoney(row.unitPrice, ctx.tenant.currency)}`,
+      label: `${row.name}${row.unit ? ` (${row.unit})` : ''}, ${formatMoney(row.unitPrice, ctx.tenant.currency)}`,
     })) ?? null;
   const linked = supplierItems?.find((option) => option.id === item.supplierItemId);
 
@@ -100,9 +100,7 @@ export default async function InventoryItemPage({ params }: PageProps<'/inventor
 
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
         <section className="rounded-xl border bg-card p-5">
-          <p className="text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-            On hand
-          </p>
+          <p className="text-xs font-semibold text-muted-foreground">On hand</p>
           <p className="mt-2">
             <span className="text-4xl font-semibold tracking-tight tabular-nums">
               {formatQuantity(item.quantityOnHand)}

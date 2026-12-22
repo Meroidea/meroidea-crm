@@ -58,7 +58,7 @@ function RequestList({
         <li key={request.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">
-              {showPerson && <span data-sensitive>{request.personName} · </span>}
+              {showPerson && <span data-sensitive>{request.personName}, </span>}
               {request.leaveTypeName}
               {!request.isPaid && <span className="text-muted-foreground"> (unpaid)</span>}
             </p>
@@ -66,7 +66,7 @@ function RequestList({
               {request.startsOn === request.endsOn
                 ? formatCalendarDate(request.startsOn)
                 : `${formatCalendarDate(request.startsOn)} to ${formatCalendarDate(request.endsOn)}`}
-              {' · '}
+              {', '}
               {trimDays(request.days)}
             </p>
             {request.note && <p className="mt-1 text-sm">{request.note}</p>}

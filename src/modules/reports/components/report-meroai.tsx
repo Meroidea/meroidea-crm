@@ -1,6 +1,13 @@
 'use client';
 
-import { BarChart3, GitCompareArrows, ListChecks, Loader2, Send, Sparkles } from 'lucide-react';
+import {
+  BarChart3,
+  GitCompareArrows,
+  ListChecks,
+  Loader2,
+  Send,
+  MessageSquareText,
+} from 'lucide-react';
 import { useRef, useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -23,7 +30,7 @@ const ACTIONS: {
   mode: Exclude<ReportAiMode, 'question'>;
   label: string;
   ask: string;
-  icon: typeof Sparkles;
+  icon: typeof MessageSquareText;
 }[] = [
   { mode: 'summary', label: 'Summarise', ask: 'Summarise this report', icon: ListChecks },
   {
@@ -99,7 +106,7 @@ export function ReportMeroAI({
       className="no-print flex flex-col gap-3 rounded-xl border bg-card p-4"
     >
       <div className="flex items-center gap-2">
-        <Sparkles className="size-4 text-primary" aria-hidden />
+        <MessageSquareText className="size-4 text-primary" aria-hidden />
         <h2 id="report-meroai" className="text-base font-semibold">
           Ask MeroAI about this report
         </h2>

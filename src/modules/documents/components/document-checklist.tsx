@@ -128,8 +128,8 @@ function FileRow({
           {file.fileName}
         </span>
         <span className="text-muted-foreground">
-          {formatBytes(file.sizeBytes)} ·{' '}
-          {file.byCustomer ? 'The customer' : (file.uploadedByName ?? 'Someone')} ·{' '}
+          {formatBytes(file.sizeBytes)},{' '}
+          {file.byCustomer ? 'The customer' : (file.uploadedByName ?? 'Someone')},{' '}
           {formatDate({ tenant: { timezone } }, file.createdAt)}
         </span>
       </span>
@@ -451,7 +451,7 @@ function Group({
   const progress = checklistProgress(requirements.map((requirement) => requirement.status));
   return (
     <section className="flex flex-col">
-      <h3 className="flex items-center justify-between gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <h3 className="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground">
         <span className="truncate">{title}</span>
         <span className="shrink-0 font-normal normal-case">
           {progress.done} of {progress.total} done
@@ -667,9 +667,7 @@ export function DocumentChecklist({
 
       {(checklist.looseFiles.length > 0 || can.upload) && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            Other files
-          </h3>
+          <h3 className="text-xs font-semibold text-muted-foreground">Other files</h3>
           {checklist.looseFiles.length > 0 && (
             <ul className="flex flex-col gap-1">
               {checklist.looseFiles.map((file) => (

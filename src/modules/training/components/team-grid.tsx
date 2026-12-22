@@ -53,7 +53,7 @@ export function TeamGrid({ people }: { people: TeamMemberProgress[] }) {
                 <span className="text-xs text-muted-foreground">
                   {person.total === 0
                     ? 'Nothing assigned'
-                    : `${person.passed} of ${person.total} ${person.total === 1 ? 'module' : 'modules'} · ${person.roleName}`}
+                    : `${person.passed} of ${person.total} ${person.total === 1 ? 'module' : 'modules'}, ${person.roleName}`}
                 </span>
               </Link>
             </li>

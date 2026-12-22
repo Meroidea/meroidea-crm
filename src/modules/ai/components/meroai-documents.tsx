@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, FilePlus2, Loader2, Send, Sparkles, X } from 'lucide-react';
+import { Check, FilePlus2, Loader2, Send, PenLine, X } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 
 import { MeroOrb } from '@/components/motion/mero-orb';
@@ -375,7 +375,7 @@ export function MeroAIDocumentPanel({
                     type="button"
                     disabled={busy}
                     onClick={() => void send(text)}
-                    className="rounded-full border bg-background px-2.5 py-1 text-left text-xs hover:bg-muted"
+                    className="rounded-md border bg-background px-2.5 py-1 text-left text-xs hover:bg-muted"
                   >
                     {text}
                   </button>
@@ -446,7 +446,7 @@ export function MeroAIDocumentPanel({
             )}
             {busy && messages.at(-1)?.role === 'person' && (
               <li role="status" className="flex items-center gap-2 text-muted-foreground">
-                <Sparkles aria-hidden className="size-4 shrink-0" /> <Working />
+                <PenLine aria-hidden className="size-4 shrink-0" /> <Working />
               </li>
             )}
           </ol>

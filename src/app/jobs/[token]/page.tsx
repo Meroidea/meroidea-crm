@@ -30,9 +30,7 @@ export default async function JobPage({ params }: PageProps<'/jobs/[token]'>) {
         ) : (
           <>
             <header className="flex flex-col gap-2">
-              <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-                {job.businessName}
-              </p>
+              <p className="text-xs font-semibold text-muted-foreground">{job.businessName}</p>
               <h1 className="text-3xl font-semibold tracking-tight text-balance">{job.title}</h1>
               <div className="flex flex-wrap gap-2">
                 {type && <Badge variant="secondary">{JOB_TYPE_LABELS[type]}</Badge>}

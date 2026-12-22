@@ -55,10 +55,10 @@ export function slaLabel(target: SlaTarget, now: Date): { state: SlaState; text:
   if (!target.dueAt) return { state, text: label };
   const left = target.dueAt.getTime() - now.getTime();
   if (state === 'on_track' || state === 'at_risk') {
-    return { state, text: `${label} · ${formatSpan(left)} left` };
+    return { state, text: `${label}, ${formatSpan(left)} left` };
   }
   if (state === 'breached' && !target.pausedAt) {
-    return { state, text: `${label} · ${formatSpan(left)} over` };
+    return { state, text: `${label}, ${formatSpan(left)} over` };
   }
   return { state, text: label };
 }

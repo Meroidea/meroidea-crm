@@ -75,8 +75,7 @@ export function Attachment({
       {attachment.type === 'sticker' ? 'A sticker' : `A ${attachment.type}`} that could not be saved
       {attachment.url ? (
         <>
-          {' '}
-          ·{' '}
+          {', '}
           <a
             href={attachment.url}
             target="_blank"

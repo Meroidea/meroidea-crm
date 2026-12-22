@@ -161,7 +161,7 @@ export function ReviewLinkActions({
     const sign = window.open('', '_blank', 'width=520,height=720');
     if (!sign) return;
     const doc = sign.document;
-    doc.title = `Review sign — ${link.name}`;
+    doc.title = `Review sign: ${link.name}`;
     const style = doc.createElement('style');
     style.textContent =
       'body{font-family:system-ui,sans-serif;text-align:center;padding:48px 32px;color:#111}' +

@@ -4781,3 +4781,30 @@ same hue.
 chart lightness band, and the light blues of `--chart-2` and `--chart-3` are as close to each other
 as before, so charts keep their labels. Stages and teams that use `chart-4` change colour with the
 token; in the roster the first team colour is now called Navy and the fourth Ocean.
+
+## ADR-125 — Plainer design and wording, chosen from an audit
+
+**Status.** Accepted (2026-12-22, owner's request).
+
+**Context.** The owner asked for an audit of design and wording that looks machine-made, then chose
+what to change. The website also made claims the product does not meet: self-serve set-up (ADR-029
+says otherwise), an address on a domain that is not registered, and "every record is exportable".
+
+**Decision.**
+1. *Website.* The hero headline is one colour with no underline, the blurred glows and footer pills
+   are gone, and each call to action appears once per place: "Talk to us" in the hero, then the
+   header; "Sign in" in the header, the phone menu and the footer. The copy says what the product
+   does.
+2. *Legal pages.* `/privacy` and `/terms`, linked from the footer; the contact form links to the
+   privacy policy. The policy describes what the code does today, so changing the contact form,
+   cookies or a service that receives personal information means changing it too. Neither has been
+   reviewed by a lawyer.
+3. *App and customer pages.* The rules are in `design-system.md`, "Plain design and wording".
+4. *Kept on purpose, by the owner's choice:* the hero wave, tablet demo, website
+   section labels, feature icons, numbered steps, scroll fade-ins, dotted background, the
+   dashboard's gradient cards and MeroAI's look and motion.
+5. *The client-logo strip is hidden* until there are real clients to show: its ten companies were
+   invented. The component stays for then.
+
+**Consequences.** Text separators changed in screens, emails, PDFs and report rows. Saved records
+are unaffected. Account labels read "469 – Rent".

@@ -22,7 +22,7 @@ export function BooksNav({ current }: { current: (typeof TABS)[number]['href'] }
           href={tab.href}
           aria-current={current === tab.href ? 'page' : undefined}
           className={cn(
-            'shrink-0 rounded-full border px-3 py-1 text-sm text-muted-foreground hover:text-foreground',
+            'shrink-0 rounded-md border px-3 py-1 text-sm text-muted-foreground hover:text-foreground',
             current === tab.href && 'border-primary bg-primary/5 font-medium text-foreground',
           )}
         >

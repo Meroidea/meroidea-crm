@@ -181,7 +181,7 @@ export function ContactForm({
         </FormSection>
       )}
 
-      <FormSection title="Identity" description={`Who this ${label.singular.toLowerCase()} is.`}>
+      <FormSection title="Identity" description={'Name and personal details.'}>
         <Field name="firstName" label="First name" required error={errors.firstName?.message}>
           <Input
             autoComplete="off"
@@ -201,7 +201,7 @@ export function ContactForm({
             name="dateOfBirth"
             label="Date of birth"
             error={errors.dateOfBirth?.message}
-            hint="Sensitive — only visible to roles allowed to see personal details."
+            hint="Only visible to roles allowed to see personal details."
           >
             <Input
               type="date"
@@ -529,7 +529,7 @@ export function ContactForm({
                 className="flex flex-wrap items-center gap-x-2 gap-y-1"
               >
                 <span className="font-medium">{MATCH_LABEL[match.matchKind]}</span>
-                <span>· {match.ownerName ? `owned by ${match.ownerName}` : 'unassigned'}</span>
+                <span>{match.ownerName ? `owned by ${match.ownerName}` : 'unassigned'}</span>
                 {match.contact ? (
                   <>
                     <Link
@@ -560,8 +560,7 @@ export function ContactForm({
           {!contactId && (
             <p className="text-warning-text/80">
               Merge adds what you typed to the existing record without overwriting anything. Skip by
-              cancelling, or create a separate record anyway — families often share a phone or
-              email.
+              cancelling, or create a separate record anyway. Families often share a phone or email.
             </p>
           )}
         </div>

@@ -95,7 +95,7 @@ export function EmailList({
             href={withParams('/email', current, { view: key === 'open' ? undefined : key })}
             aria-current={view === key ? 'page' : undefined}
             className={cn(
-              'shrink-0 rounded-full border px-2.5 py-0.5 text-sm whitespace-nowrap text-muted-foreground',
+              'shrink-0 rounded-md border px-2.5 py-0.5 text-sm whitespace-nowrap text-muted-foreground',
               view === key && 'border-primary bg-accent font-medium text-foreground',
             )}
           >

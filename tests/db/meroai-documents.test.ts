@@ -274,7 +274,7 @@ describe('MeroAI writing into a document', () => {
         { kind: 'bullets', items: ['Great year'] },
       ],
     });
-    expect(answer.written).toBe('added after the existing text · 8 words');
+    expect(answer.written).toBe('added after the existing text, 8 words');
     expect(await lastAudit('ai_assist', wordId)).toMatchObject({
       action: 'write',
       placement: 'end',
@@ -294,7 +294,7 @@ describe('MeroAI writing into a document', () => {
     // The second try is given the draft and told how far short it fell.
     expect(sent()).toContain('<crm_data name="your_draft">');
     expect(sent()).toContain('has 10 words, but it must have at least 50');
-    expect(answer.written).toBe('replaces the whole document · 60 words');
+    expect(answer.written).toBe('replaces the whole document, 60 words');
     expect(answer.reply).not.toContain('shorter');
     expect(await lastAudit('ai_assist', wordId)).toMatchObject({ minWords: 50, passes: 1 });
   });
@@ -306,7 +306,7 @@ describe('MeroAI writing into a document', () => {
       ask(wordId, 'Make it at least 1000 words', filled(words(10))),
     );
     expect(model.calls).toHaveLength(4);
-    expect(answer.written).toBe('replaces the whole document · 30 words');
+    expect(answer.written).toBe('replaces the whole document, 30 words');
     expect(answer.reply).toContain('shorter than the 1,000 words you asked for');
   });
 
@@ -316,7 +316,7 @@ describe('MeroAI writing into a document', () => {
       owner,
       ask(wordId, 'Make it at least 50 words', filled(words(10))),
     );
-    expect(answer.written).toBe('replaces the whole document · 12 words');
+    expect(answer.written).toBe('replaces the whole document, 12 words');
     expect(answer.reply).toContain('shorter than the 50 words you asked for');
   });
 

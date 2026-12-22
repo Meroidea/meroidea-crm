@@ -82,7 +82,7 @@ function QuoteCard({
       <CardHeader className="gap-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-base">
-            {quote.number} · {quote.title}
+            {quote.number}, {quote.title}
           </CardTitle>
           <Badge
             variant="outline"
@@ -98,12 +98,12 @@ function QuoteCard({
           </Badge>
         </div>
         <p className="text-xs text-muted-foreground">
-          Dated {formatCalendarDate(quote.issueDate)} · valid until{' '}
+          Dated {formatCalendarDate(quote.issueDate)}, valid until{' '}
           {formatCalendarDate(quote.validUntil)}
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <ul className="flex flex-col divide-y rounded-lg border text-sm">
+        <ul className="flex flex-col divide-y border-y text-sm">
           {quote.lines.map((line, index) => (
             <li key={index} className="flex items-start justify-between gap-3 px-3 py-2">
               <span className="min-w-0">
@@ -195,7 +195,7 @@ export default async function PortalPage({ params }: PageProps<'/portal/[token]'
               <Section icon={Route} title="Where things are">
                 <ul className="flex flex-col gap-3">
                   {view.opportunities.map((deal) => (
-                    <li key={deal.id} className="rounded-lg border bg-card p-4">
+                    <li key={deal.id} className="border-t pt-4 first:border-t-0 first:pt-0">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="min-w-0 font-medium break-words">{deal.name}</span>
                         <Badge variant="outline">
@@ -218,7 +218,7 @@ export default async function PortalPage({ params }: PageProps<'/portal/[token]'
               <Section icon={FolderKanban} title="Work in progress">
                 <ul className="flex flex-col gap-3">
                   {view.projects.map((project) => (
-                    <li key={project.id} className="rounded-lg border bg-card p-4">
+                    <li key={project.id} className="border-t pt-4 first:border-t-0 first:pt-0">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="min-w-0 font-medium break-words">{project.name}</span>
                         <Badge variant="outline">

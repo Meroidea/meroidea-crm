@@ -118,16 +118,16 @@ export default async function DailySalesPage({ searchParams }: PageProps<'/sales
                   <div className="min-w-0">
                     <p className="text-sm font-medium">
                       {formatCalendarDate(day.businessDate)}
-                      {day.location ? ` · ${day.location}` : ''}
+                      {day.location ? `, ${day.location}` : ''}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {day.source === 'webhook'
                         ? `From ${day.sourceName ?? 'a point of sale'}`
                         : 'Typed in'}
-                      {day.transactions !== null ? ` · ${day.transactions} sales` : ''}
-                      {day.cash !== null ? ` · cash ${money(day.cash)}` : ''}
-                      {day.card !== null ? ` · card ${money(day.card)}` : ''}
-                      {day.other !== null ? ` · other ${money(day.other)}` : ''}
+                      {day.transactions !== null ? `, ${day.transactions} sales` : ''}
+                      {day.cash !== null ? `, cash ${money(day.cash)}` : ''}
+                      {day.card !== null ? `, card ${money(day.card)}` : ''}
+                      {day.other !== null ? `, other ${money(day.other)}` : ''}
                     </p>
                     {day.postingError && !day.posted && (
                       <p className="text-xs text-destructive-text">{day.postingError}</p>

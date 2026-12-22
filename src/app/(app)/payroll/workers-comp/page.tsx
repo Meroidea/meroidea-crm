@@ -68,7 +68,7 @@ export default async function WorkersCompPage() {
             </h2>
             <span className="text-sm text-muted-foreground">
               {policy.insurer ?? scheme.scheme}
-              {policy.policyNumber ? ` · policy ${policy.policyNumber}` : ''}
+              {policy.policyNumber ? `, policy ${policy.policyNumber}` : ''}
             </span>
             {scheme.confirmed ? (
               <Badge variant="secondary">Definition from {scheme.scheme}</Badge>
@@ -146,7 +146,7 @@ export default async function WorkersCompPage() {
                     Declared {formatCalendarDate(period.recorded.declaredOn)}: actual{' '}
                     {money(toCents(period.recorded.actualWages))}, estimate for next year{' '}
                     {money(toCents(period.recorded.estimatedWages))}
-                    {period.recorded.reference ? ` · ${period.recorded.reference}` : ''}
+                    {period.recorded.reference ? `, ${period.recorded.reference}` : ''}
                   </p>
                   <VoidDeclarationForm id={period.recorded.id} />
                 </div>

@@ -60,7 +60,7 @@ export default async function FbtPage({ searchParams }: PageProps<'/books/fbt'>)
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <ReportHeader
         title="Fringe benefits tax"
-        subtitle={`${ctx.tenant.legalName ?? ctx.tenant.name} · FBT year ${formatCalendarDate(report.dates.start)} to ${formatCalendarDate(report.dates.end)} · return due ${formatCalendarDate(report.due.self)} (${formatCalendarDate(report.due.agent)} through a tax agent)`}
+        subtitle={`${ctx.tenant.legalName ?? ctx.tenant.name}, FBT year ${formatCalendarDate(report.dates.start)} to ${formatCalendarDate(report.dates.end)}, return due ${formatCalendarDate(report.due.self)} (${formatCalendarDate(report.due.agent)} through a tax agent)`}
         actions={
           <FbtCsv
             fbtYear={year}
@@ -111,12 +111,11 @@ export default async function FbtPage({ searchParams }: PageProps<'/books/fbt'>)
         </p>
       ) : (
         <p className="rounded-md bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
-          FBT {rates.rateBasisPoints / 100}% · type 1 gross-up {rates.type1GrossUp / 10_000} · type
-          2 {rates.type2GrossUp / 10_000} · benchmark interest rate{' '}
-          {rates.benchmarkBasisPoints / 100}% · car parking threshold{' '}
-          {money(rates.carParkingThresholdCents)} a day. Leave out minor benefits under $300 and
-          exempt benefits; reportable amounts are for people whose benefits are more than $2,000 in
-          the year, excluding meal entertainment and car parking.
+          FBT {rates.rateBasisPoints / 100}%, type 1 gross-up {rates.type1GrossUp / 10_000}, type 2{' '}
+          {rates.type2GrossUp / 10_000}, benchmark interest rate {rates.benchmarkBasisPoints / 100}
+          %, car parking threshold {money(rates.carParkingThresholdCents)} a day. Leave out minor
+          benefits under $300 and exempt benefits; reportable amounts are for people whose benefits
+          are more than $2,000 in the year, excluding meal entertainment and car parking.
         </p>
       )}
 

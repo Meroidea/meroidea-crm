@@ -9,7 +9,7 @@ import {
   NotebookPen,
   Reply,
   Send,
-  Sparkles,
+  PenLine,
   Undo2,
   X,
 } from 'lucide-react';
@@ -379,7 +379,7 @@ export function MeroAIWriter({
                   aria-checked={intent === key}
                   onClick={() => setIntent(key)}
                   className={cn(
-                    'rounded-full border px-2.5 py-0.5 text-xs',
+                    'rounded-md border px-2.5 py-0.5 text-xs',
                     intent === key ? 'border-primary bg-accent font-medium' : 'hover:bg-muted',
                   )}
                 >
@@ -431,7 +431,7 @@ export function MeroAIWriter({
               disabled={busy || (mode === 'compose' && instruction.trim().length < 3)}
               onClick={write}
             >
-              <Sparkles aria-hidden />
+              <PenLine aria-hidden />
               {mode === 'compose' ? 'Write it' : 'Draft reply'}
             </Button>
             <span className="text-xs text-muted-foreground">
@@ -509,8 +509,8 @@ function FollowUp({
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1">
           {item.title}
-          {item.dueDate && <span className="text-muted-foreground"> · due {item.dueDate}</span>}
-          {item.priority === 'high' && <span className="text-destructive-text"> · high</span>}
+          {item.dueDate && <span className="text-muted-foreground">, due {item.dueDate}</span>}
+          {item.priority === 'high' && <span className="text-destructive-text">, high</span>}
         </span>
         {state === 'closed' && (
           <Button
@@ -640,7 +640,7 @@ export function MeroAIThreadPanel({
         <div role="tablist" aria-label="MeroAI" className="flex gap-1.5">
           {(
             [
-              ['summary', 'Summary', Sparkles],
+              ['summary', 'Summary', PenLine],
               ['ask', 'Ask a question', MessageSquareText],
             ] as const
           ).map(([key, label, Icon]) => (
@@ -673,7 +673,7 @@ export function MeroAIThreadPanel({
                 {pending ? (
                   <Loader2 aria-hidden className="animate-spin" />
                 ) : (
-                  <Sparkles aria-hidden />
+                  <PenLine aria-hidden />
                 )}
                 {pending
                   ? 'Reading the thread…'
@@ -817,7 +817,7 @@ export function MeroAIThreadPanel({
                     type="button"
                     disabled={pending}
                     onClick={() => ask(text)}
-                    className="rounded-full border bg-card px-2.5 py-0.5 text-xs hover:bg-muted"
+                    className="rounded-md border bg-card px-2.5 py-0.5 text-xs hover:bg-muted"
                   >
                     {text}
                   </button>
@@ -1002,7 +1002,7 @@ export function MeroAIInbox() {
             type="button"
             disabled={pending}
             onClick={() => ask(text)}
-            className="rounded-full border bg-card px-3 py-1 text-sm hover:bg-muted"
+            className="rounded-md border bg-card px-3 py-1 text-sm hover:bg-muted"
           >
             {text}
           </button>

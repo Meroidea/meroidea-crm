@@ -19,7 +19,7 @@ import {
  * are needed here because the image renderer has no access to the CSS theme.
  */
 
-export const alt = 'Meroidea — one workspace to run your business';
+export const alt = 'Meroidea: one workspace to run your business';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -85,35 +85,10 @@ export default function OpengraphImage() {
         height: '100%',
         display: 'flex',
         position: 'relative',
-        background: 'linear-gradient(135deg, #F5F7FF 0%, #EEF1FF 55%, #E4E9FF 100%)',
+        background: '#F5F7FF',
         fontFamily: 'sans-serif',
       }}
     >
-      {/* Brand glows */}
-      <div
-        style={{
-          position: 'absolute',
-          top: -220,
-          right: -140,
-          width: 640,
-          height: 640,
-          borderRadius: 640,
-          // Fades to the same colour, transparent: plain `transparent` is black here and greys the glow.
-          background: 'radial-gradient(circle, rgba(152,189,255,0.55) 0%, rgba(152,189,255,0) 70%)',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          bottom: -260,
-          left: -160,
-          width: 620,
-          height: 620,
-          borderRadius: 620,
-          background: 'radial-gradient(circle, rgba(20,137,205,0.33) 0%, rgba(20,137,205,0) 70%)',
-        }}
-      />
-
       {/* Left: brand, headline, promise */}
       <div
         style={{
@@ -138,18 +113,10 @@ export default function OpengraphImage() {
           }}
         >
           <span>One workspace to</span>
-          <span
-            style={{
-              backgroundImage: `linear-gradient(90deg, ${NAVY}, ${OCEAN})`,
-              backgroundClip: 'text',
-              color: 'transparent',
-            }}
-          >
-            run your business
-          </span>
+          <span style={{ color: NAVY }}>run your business</span>
         </div>
         <span style={{ marginTop: 28, fontSize: 27, lineHeight: 1.4, color: MUTED }}>
-          People, sales, rosters, documents and the numbers behind them — in one place.
+          Customers, sales, rosters, stock and invoices in the same system.
         </span>
       </div>
 

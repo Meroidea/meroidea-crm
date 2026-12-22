@@ -42,7 +42,7 @@ type ManualField = {
 /** Every reason code on the form (G24 and T4) applies to PAYG instalments. */
 const PAYG_REASONS = VARIATION_REASONS.map((reason) => ({
   value: reason.code,
-  label: `${reason.code} · ${reason.label}`,
+  label: `${reason.code} – ${reason.label}`,
 }));
 import { isAiConfigured } from '@/server/ai';
 import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
@@ -138,7 +138,7 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
       </Link>
       <PageHeader
         title={`${name} ${statement.period.label}`}
-        description={`${formatCalendarDate(statement.period.start)} – ${formatCalendarDate(statement.period.end)}${carries.gst ? ` · ${GST_BASIS_LABELS[statement.basis]}` : ''} · due ${formatCalendarDate(statement.period.dueDate)}`}
+        description={`${formatCalendarDate(statement.period.start)} – ${formatCalendarDate(statement.period.end)}${carries.gst ? `, ${GST_BASIS_LABELS[statement.basis]}` : ''}, due ${formatCalendarDate(statement.period.dueDate)}`}
       />
       <div className="no-print flex flex-wrap items-center gap-2">
         <Badge variant={lodged ? 'default' : statement.saved ? 'secondary' : 'outline'}>
@@ -222,10 +222,7 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
             <h2 className="font-medium">The statement</h2>
             {settings.gstRegistered && (
               <section aria-labelledby="gst-heading">
-                <h3
-                  id="gst-heading"
-                  className="text-xs font-semibold text-muted-foreground uppercase"
-                >
+                <h3 id="gst-heading" className="text-xs font-semibold text-muted-foreground">
                   Goods and services tax
                 </h3>
                 <dl className="divide-y">
@@ -243,10 +240,7 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
             )}
             {settings.paygWithholding && (
               <section aria-labelledby="payg-heading">
-                <h3
-                  id="payg-heading"
-                  className="text-xs font-semibold text-muted-foreground uppercase"
-                >
+                <h3 id="payg-heading" className="text-xs font-semibold text-muted-foreground">
                   PAYG tax withheld
                 </h3>
                 {partialWithholding && carries.withholdingFrom && (
@@ -268,10 +262,7 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
             )}
             {settings.paygInstalments !== 'none' && (
               <section aria-labelledby="pi-heading">
-                <h3
-                  id="pi-heading"
-                  className="text-xs font-semibold text-muted-foreground uppercase"
-                >
+                <h3 id="pi-heading" className="text-xs font-semibold text-muted-foreground">
                   PAYG income tax instalment
                 </h3>
                 <dl className="divide-y">
@@ -295,10 +286,7 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
               </section>
             )}
             <section aria-labelledby="summary-heading">
-              <h3
-                id="summary-heading"
-                className="text-xs font-semibold text-muted-foreground uppercase"
-              >
+              <h3 id="summary-heading" className="text-xs font-semibold text-muted-foreground">
                 Summary
               </h3>
               <dl className="divide-y">
@@ -568,20 +556,19 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
               <p className="text-sm text-muted-foreground">No taxed transactions in this period.</p>
             ) : (
               groups.map((group) => (
-                <details key={group.key} className="rounded-lg border">
+                <details key={group.key} className="border-t first:border-t-0">
                   <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-2 px-3 py-2">
                     <span className="font-medium">
-                      {group.title}{' '}
+                      {group.title}
                       <span className="text-sm font-normal text-muted-foreground">
-                        · {group.items.length}
+                        , {group.items.length}
                       </span>
                     </span>
                     <span className="text-sm tabular-nums">
                       {money(formatCentsLocal(group.gross))}
                       {group.gst !== 0n && (
                         <span className="text-muted-foreground">
-                          {' '}
-                          · GST {money(formatCentsLocal(group.gst))}
+                          , GST {money(formatCentsLocal(group.gst))}
                         </span>
                       )}
                     </span>
@@ -618,7 +605,7 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
                               </Link>
                             </td>
                             <td className="px-3 py-1.5 whitespace-nowrap">
-                              {item.accountCode} · {item.accountName}
+                              {item.accountCode}, {item.accountName}
                             </td>
                             <td className="px-3 py-1.5">{item.taxCode ?? '—'}</td>
                             <td className="px-3 py-1.5 text-right tabular-nums">

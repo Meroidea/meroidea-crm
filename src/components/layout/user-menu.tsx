@@ -65,7 +65,7 @@ export function UserMenu({
             <span className="block truncate text-xs text-muted-foreground" data-sensitive>
               {email}
             </span>
-            <span className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+            <span className="mt-1 inline-block rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
               {roleName}
             </span>
           </span>

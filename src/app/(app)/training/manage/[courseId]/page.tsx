@@ -72,7 +72,7 @@ export default async function ManageCoursePage({
             No modules yet. A module is something to read or watch, with an optional quiz.
           </p>
         ) : (
-          <ol className="flex flex-col divide-y rounded-lg border">
+          <ol className="flex flex-col divide-y border-y">
             {course.modules.map((lesson, index) => (
               <li key={lesson.id}>
                 <Link

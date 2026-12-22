@@ -66,7 +66,7 @@ export default async function TparPage({ searchParams }: PageProps<'/books/tpar'
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <ReportHeader
         title="Taxable payments annual report"
-        subtitle={`${ctx.tenant.legalName ?? ctx.tenant.name} · payments made 1 July ${report.year.start.slice(0, 4)} to 30 June ${report.year.end.slice(0, 4)} · due ${formatCalendarDate(report.dueDate)}`}
+        subtitle={`${ctx.tenant.legalName ?? ctx.tenant.name}, payments made 1 July ${report.year.start.slice(0, 4)} to 30 June ${report.year.end.slice(0, 4)}, due ${formatCalendarDate(report.dueDate)}`}
         actions={
           <TparCsv
             yearStart={report.year.start}

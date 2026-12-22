@@ -58,8 +58,8 @@ export function MeroAIBasReview({
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            A second pair of eyes on coding: GST claimed where there is usually none, capital items
-            as expenses, swings against earlier statements. It suggests; you decide.
+            Looks for GST claimed where there is usually none, capital items recorded as expenses,
+            and large changes from earlier statements. Check each suggestion yourself.
           </p>
           <Button onClick={run} disabled={pending} className="meroai-button self-start" size="sm">
             {pending ? 'MeroAI is reviewing…' : review ? 'Review again' : 'Review this statement'}

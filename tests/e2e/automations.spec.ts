@@ -41,7 +41,7 @@ test('an admin sets up an automation, switches it off and on, and removes it', a
   const row = page.getByRole('listitem').filter({ hasText: 'Kick off delivery' });
   await expect(row).toContainText('start a project, notify people');
   await expect(row).toContainText('Runs as Robin Admin');
-  await expect(row).toContainText('Not run yet');
+  await expect(row).toContainText('not run yet');
 
   await row.getByRole('button', { name: 'Turn off' }).click();
   await expect(row.getByText('Off', { exact: true })).toBeVisible();

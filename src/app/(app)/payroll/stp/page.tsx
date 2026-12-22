@@ -189,7 +189,7 @@ export default async function StpPage({ searchParams }: PageProps<'/payroll/stp'
       </nav>
       <PageHeader
         title="Single Touch Payroll"
-        description={`${report.payer.name} · financial year ${report.year.label} (${formatCalendarDate(report.year.start)} to ${formatCalendarDate(report.year.end)})`}
+        description={`${report.payer.name}, financial year ${report.year.label} (${formatCalendarDate(report.year.start)} to ${formatCalendarDate(report.year.end)})`}
         actions={<PrintButton />}
       />
       <form
@@ -376,7 +376,7 @@ export default async function StpPage({ searchParams }: PageProps<'/payroll/stp'
                     {payee.payslips} payslip{payee.payslips === 1 ? '' : 's'},{' '}
                     {formatCalendarDate(payee.firstPaid)} to {formatCalendarDate(payee.lastPaid)}
                     {payee.status?.taxTreatment
-                      ? ` · tax treatment ${payee.status.taxTreatment}`
+                      ? `, tax treatment ${payee.status.taxTreatment}`
                       : ''}
                   </span>
                 </summary>

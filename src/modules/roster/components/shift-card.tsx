@@ -45,7 +45,7 @@ export function ShiftCard({
             : 'bg-[color-mix(in_srgb,var(--tone)_30%,var(--card))]',
         )}
       >
-        {vacant ? <UserRoundPlus className="size-3.5" /> : code || '·'}
+        {vacant ? <UserRoundPlus className="size-3.5" /> : code || '–'}
       </span>
       <span className="min-w-0 flex-1 px-2 py-1.5 text-left">
         <span className="flex items-center gap-1.5 text-xs font-medium tabular-nums">
@@ -60,7 +60,7 @@ export function ShiftCard({
           {warnings > 0 && <TriangleAlert aria-hidden className="size-3 text-warning-text" />}
         </span>
         <span className="block truncate text-[11px] text-muted-foreground" data-sensitive>
-          {title} · {formatHours(shift.paidMinutes)}
+          {title}, {formatHours(shift.paidMinutes)}
         </span>
       </span>
       {shift.unpublishedChanges && (

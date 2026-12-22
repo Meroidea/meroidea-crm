@@ -33,7 +33,7 @@ export type AccountOption = {
 };
 export type TaxOption = { id: string; code: string; name: string; rate: string; appliesTo: string };
 
-const label = (account: AccountOption) => `${account.code} · ${account.name}`;
+const label = (account: AccountOption) => `${account.code} – ${account.name}`;
 
 function firstError(errors: FieldErrors): string | null {
   for (const value of Object.values(errors)) {

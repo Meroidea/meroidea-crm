@@ -40,7 +40,7 @@ export default async function PayBillsPage() {
           currency={ctx.tenant.currency}
           banks={accounts
             .filter((account) => account.isBank)
-            .map((account) => ({ id: account.id, label: `${account.code} · ${account.name}` }))}
+            .map((account) => ({ id: account.id, label: `${account.code} – ${account.name}` }))}
         />
       )}
     </div>

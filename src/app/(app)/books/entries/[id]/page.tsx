@@ -81,9 +81,9 @@ export default async function EntryPage({
             {entry.reversedBy && <Badge variant="destructive">Voided</Badge>}
           </div>
           <p className="text-sm text-muted-foreground">
-            #{entry.number} · {formatCalendarDate(entry.date)}
-            {entry.contactName && <> · {entry.contactName}</>}
-            {entry.reference && <> · Ref {entry.reference}</>}
+            #{entry.number}, {formatCalendarDate(entry.date)}
+            {entry.contactName && <>, {entry.contactName}</>}
+            {entry.reference && <>, Ref {entry.reference}</>}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 text-sm">

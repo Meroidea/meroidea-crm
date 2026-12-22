@@ -1,4 +1,4 @@
-import { ArrowLeft, Globe, Paperclip } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Paperclip } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -38,7 +38,7 @@ export default async function OpeningPage({ params }: PageProps<'/recruitment/[i
       </Link>
       <PageHeader
         title={opening.title}
-        description={`${JOB_TYPE_LABELS[opening.employmentType]}${opening.location ? ` · ${opening.location}` : ''}`}
+        description={`${JOB_TYPE_LABELS[opening.employmentType]}${opening.location ? `, ${opening.location}` : ''}`}
         actions={
           <>
             <AddApplicantButton jobOpeningId={opening.id} />
@@ -87,7 +87,7 @@ export default async function OpeningPage({ params }: PageProps<'/recruitment/[i
                         </Link>
                         <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
                           {applicant.source === 'website' && (
-                            <Globe
+                            <ExternalLink
                               aria-label="Applied through the apply page"
                               className="size-3.5"
                             />

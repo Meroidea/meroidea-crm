@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDown, ArrowUp, Plus, Trash2, Zap } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2, Repeat2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -54,7 +54,7 @@ type Labels = { opportunity: string; opportunities: string };
 const triggerLabel = (trigger: Trigger, labels: Labels) =>
   ({
     'opportunity.stage_changed': `${labels.opportunity} moves to a stage`,
-    'opportunity.stale': `${labels.opportunity} goes quiet in a stage`,
+    'opportunity.stale': `${labels.opportunity} has no activity in a stage`,
     'inventory.low_stock': 'Stock item runs low',
   })[trigger];
 
@@ -602,7 +602,7 @@ function AutomationSheet({
           )}
           {trigger === 'opportunity.stale' && (
             <p className="text-xs text-muted-foreground">
-              “Quiet” uses each stage’s own “stale after” days (Settings → Pipelines). A{' '}
+              “No activity” uses each stage’s own “stale after” days (Settings → Pipelines). A{' '}
               {labels.opportunity.toLowerCase()} is checked once a day.
             </p>
           )}
@@ -787,12 +787,12 @@ export function AutomationsEditor({
                     !rule.isActive && 'text-muted-foreground',
                   )}
                 >
-                  <Zap aria-hidden className="size-4 text-primary" />
+                  <Repeat2 aria-hidden className="size-4 text-primary" />
                   {rule.name}
                   {!rule.isActive && <Badge variant="outline">Off</Badge>}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  When: {triggerLabel(rule.trigger, labels).toLowerCase()} · Then:{' '}
+                  When: {triggerLabel(rule.trigger, labels).toLowerCase()}, Then:{' '}
                   {rule.actions
                     .map((action) => ACTION_LABELS[action.type].toLowerCase())
                     .join(', ')}
@@ -801,11 +801,10 @@ export function AutomationsEditor({
                   Runs as {rule.runAsName}
                   {rule.lastRun ? (
                     <>
-                      {' '}
-                      · Last run {rule.lastRun.at}: {STATUS_LABELS[rule.lastRun.status] ?? '—'}
+                      , last run {rule.lastRun.at}: {STATUS_LABELS[rule.lastRun.status] ?? '—'}
                     </>
                   ) : (
-                    ' · Not run yet'
+                    ', not run yet'
                   )}
                 </p>
               </div>
@@ -882,7 +881,7 @@ export function AutomationsEditor({
                     <li key={index}>
                       {ACTION_LABELS[step.type as ActionType] ?? 'Check'}:{' '}
                       {STATUS_LABELS[step.status] ?? step.status}
-                      {step.message ? ` — ${step.message}` : ''}
+                      {step.message ? `: ${step.message}` : ''}
                     </li>
                   ))}
                 </ul>

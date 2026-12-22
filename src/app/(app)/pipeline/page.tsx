@@ -47,8 +47,8 @@ export default async function PipelinePage({ searchParams }: PageProps<'/pipelin
           <>
             {openCount} open {label.plural.toLowerCase()}
             {board.openTotal !== null &&
-              ` · ${formatMoney(board.openTotal, board.currency)} in play`}{' '}
-            <span className="hidden md:inline">· drag a card to move it</span>
+              `, ${formatMoney(board.openTotal, board.currency)} in total`}
+            <span className="hidden md:inline">. Drag a card to move it.</span>
           </>
         }
         actions={

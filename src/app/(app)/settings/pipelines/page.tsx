@@ -135,7 +135,7 @@ export default async function PipelinesSettingsPage({
             <CardTitle>{pipeline.name}: stages</CardTitle>
             <CardDescription>
               Rename and reorder stages, set win probability (drives the weighted forecast) and how
-              many quiet days make a deal “stale”. Hidden stages keep their history.
+              many days without activity make a deal “stale”. Hidden stages keep their history.
             </CardDescription>
           </CardHeader>
           <CardContent>

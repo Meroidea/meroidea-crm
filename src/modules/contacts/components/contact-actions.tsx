@@ -1,6 +1,6 @@
 'use client';
 
-import { ShieldOff } from 'lucide-react';
+import { UserX } from 'lucide-react';
 import { useState } from 'react';
 
 import { RecordActionsMenu } from '@/components/data/record-actions-menu';
@@ -42,7 +42,7 @@ export function ContactActions({
         items={
           canErase ? (
             <DropdownMenuItem onSelect={() => setErasing(true)}>
-              <ShieldOff aria-hidden /> Erase personal data
+              <UserX aria-hidden /> Erase personal data
             </DropdownMenuItem>
           ) : undefined
         }
