@@ -90,6 +90,12 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   beside small print. Below 20 use the mark with the name in text, not the lettering.
 - `motion`: `once` in headers, `ambient` where the logo stands alone on a quiet page, `still` in
   footers and small print.
+- Loading: `PageLoader` (`src/components/motion/page-loader.tsx`) shows a skeleton with the ribbons
+  folding above it while a page is on its way, after 0.2 s (ADR-129). It is in the website, sign-in,
+  console and workspace layouts; a business with its own logo or colour sees its own mark, and
+  pages for a business's customers have only the bar. Inside buttons and fields keep the small
+  `Loader2`: the ribbons can't be read at 16 px. Code that changes page itself calls
+  `announceNavigation()` first.
 - Colours: a warm orange ribbon over a navy one, lettering MERO in orange
   `#E8690F` and IDEA in navy `#0B3F7A` (ADR-126).
 - On the website, navy (`text-primary`) is for headings, buttons and step numbers. Orange

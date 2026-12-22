@@ -57,3 +57,47 @@ test('text further down still waits to be scrolled to', async ({ page }) => {
   await title.scrollIntoViewIfNeeded();
   await expect(title).toHaveCSS('opacity', '1');
 });
+
+test('the logo folds while a slow page loads, and stays away when it is quick', async ({
+  page,
+}) => {
+  let wait = 0;
+  // Only the visit itself is slowed, not the pages Next.js fetches ahead.
+  await page.route('**/forgot-password**', async (route) => {
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+    await route.continue();
+  });
+  const loader = page.locator('.page-loader');
+  await page.goto('/login');
+  await page.waitForLoadState('networkidle');
+  await expect(loader).toBeHidden();
+
+  await page.evaluate(() => window.dispatchEvent(new Event('meroidea:navigation-start')));
+  await page.waitForTimeout(100);
+  await expect(loader).toBeHidden();
+  await expect(loader).toBeVisible();
+  const face = loader.locator('.mi-face').first();
+  await expect(face).toHaveCSS('animation-name', 'mi-fold-loop');
+  // The last shape is a row of the page; the first ones are the menu, which phones do not show.
+  await expect(loader.locator('.page-loader-block').last()).toBeVisible();
+
+  wait = 1_500;
+  await page.getByRole('link', { name: 'Forgot your password?' }).click();
+  await expect(page).toHaveURL(/\/forgot-password$/, { timeout: 10_000 });
+  await expect(loader).toBeHidden();
+});
+
+test('a link that downloads a file does not bring up the loader', async ({ page }) => {
+  await page.goto('/login');
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => {
+    const link = document.createElement('a');
+    link.href = '/api/example?download=1';
+    link.textContent = 'Get the file';
+    link.addEventListener('click', (event) => event.preventDefault());
+    document.querySelector('form')!.append(link);
+  });
+  await page.getByText('Get the file').click();
+  await page.waitForTimeout(500);
+  await expect(page.locator('.page-loader')).toBeHidden();
+});

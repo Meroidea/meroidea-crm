@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { announceNavigation } from '@/components/motion/navigation-progress';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,6 +32,7 @@ export function SetPasswordForm() {
               Object.values(result.error.fieldErrors ?? {})[0]?.[0] ?? result.error.message,
             );
           }
+          announceNavigation();
           router.replace('/dashboard');
           router.refresh();
         });

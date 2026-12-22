@@ -3,13 +3,20 @@
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
+const NAVIGATION_START = 'meroidea:navigation-start';
+
+/** For code that moves to another page itself, such as after signing in: call it just before. */
+export function announceNavigation() {
+  window.dispatchEvent(new Event(NAVIGATION_START));
+}
+
 type Phase = 'idle' | 'loading' | 'done';
 
 /**
  * A thin bar along the top of the window from the moment a link is followed until the next page
  * is on screen, so every click answers at once even on a slow connection. It starts on clicks of
- * same-site links (not new tabs, downloads or links to the page already open) and on Back and
- * Forward. It is finished once the address differs from the one it started on, or after ten
+ * same-site links (not new tabs, downloads or links to the page already open), on Back and
+ * Forward, and on announceNavigation(). It is finished once the address differs from the one it started on, or after ten
  * seconds at most.
  */
 function ProgressBar() {
@@ -43,6 +50,8 @@ function ProgressBar() {
       if (!anchor?.href || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
       const url = new URL(anchor.href, window.location.href);
       if (url.origin !== window.location.origin) return;
+      // These answer with a file, so no page would follow and the loader would stay up.
+      if (url.pathname.startsWith('/api/')) return;
       if (url.pathname === window.location.pathname && url.search === window.location.search) {
         return;
       }
@@ -50,9 +59,11 @@ function ProgressBar() {
     };
     document.addEventListener('click', onClick);
     window.addEventListener('popstate', start);
+    window.addEventListener(NAVIGATION_START, start);
     return () => {
       document.removeEventListener('click', onClick);
       window.removeEventListener('popstate', start);
+      window.removeEventListener(NAVIGATION_START, start);
       window.clearTimeout(safety);
     };
   }, []);

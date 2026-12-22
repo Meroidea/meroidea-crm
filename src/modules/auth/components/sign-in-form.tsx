@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { announceNavigation } from '@/components/motion/navigation-progress';
 import { Button } from '@/components/ui/button';
 import { signInAction } from '@/modules/auth/actions';
 import { signInSchema, type SignInInput } from '@/modules/auth/schemas';
@@ -28,6 +29,7 @@ export function SignInForm({ workspace }: { workspace?: string } = {}) {
       setFormError(result.error.message);
       return;
     }
+    announceNavigation();
     router.replace('/dashboard');
     router.refresh();
   });

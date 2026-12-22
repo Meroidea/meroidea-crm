@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { MeroideaLogo, MeroideaMark } from '@/components/brand/meroidea-logo';
 import { DotBackground } from '@/components/layout/dot-background';
+import { PageLoader } from '@/components/motion/page-loader';
 import { requirePlatformAdmin } from '@/server/platform';
 
 export const metadata: Metadata = {
@@ -40,7 +41,10 @@ export default async function PlatformLayout({ children }: { children: ReactNode
           My workspace
         </Link>
       </header>
-      <main className="mx-auto w-full max-w-5xl p-4 sm:p-8">{children}</main>
+      <main className="relative mx-auto w-full max-w-5xl p-4 sm:p-8">
+        <PageLoader shape="workspace" />
+        {children}
+      </main>
     </div>
   );
 }
