@@ -37,3 +37,23 @@ test('motion switches off for people who ask for less of it', async ({ browser }
   );
   await context.close();
 });
+
+test('the headline still appears when the scripts cannot load', async ({ page }) => {
+  await page.route(/\.js(\?|$)/, (route) => route.abort());
+  await page.goto('/');
+  const reveal = page.locator('.reveal', { has: page.getByRole('heading', { level: 1 }) });
+  await expect(reveal).toHaveCSS('opacity', '1', { timeout: 8_000 });
+});
+
+test('text further down still waits to be scrolled to', async ({ page }) => {
+  await page.goto('/');
+  const title = page.locator('.reveal', {
+    has: page.getByRole('heading', { name: /How we get your/ }),
+  });
+  await expect(title).toHaveAttribute('data-visible', 'false');
+  // Longer than the wait for missing scripts, which must not play once the page is running.
+  await page.waitForTimeout(4_500);
+  await expect(title).toHaveCSS('opacity', '0');
+  await title.scrollIntoViewIfNeeded();
+  await expect(title).toHaveCSS('opacity', '1');
+});

@@ -4836,17 +4836,23 @@ of ADR-124 and amends points 1 and 3 of ADR-125 for the website.
 
 **Consequences.** Browsers and email programs may show the old icon until their cache expires.
 
-## ADR-127 — Client logos: a moving strip, shown once there are real clients
+## ADR-127 — A moving strip: kinds of business now, client logos once they are real
 
-**Status.** Accepted (2026-12-22, owner's request for the strip). Replaces point 5 of ADR-125.
+**Status.** Accepted (2026-12-22, owner's request). Replaces point 5 of ADR-125.
 
-**Decision.** The home page has a strip of client logos between "About us" and "How it works"
-(`logo-cloud.tsx`). Logos keep their own colours, sit in boxes of the same size with the same gap,
-and move sideways at a steady speed. The strip pauses under the pointer, and stands still for people who ask for less motion.
+**Decision.** The home page has a strip between "About us" and "How it works" (`logo-cloud.tsx`).
+Its tiles have the same gap (logos also the same size) and move sideways at a steady speed. It pauses under
+the pointer, and stands still for people who ask for less motion.
 
-1. *Real clients only.* `CLIENTS` lists businesses that use Meroidea and agreed in writing to be
-   shown. While it is empty the built site shows nothing; `npm run dev` shows invented sample logos. Naming a business that is not a client is a false testimonial or endorsement
-   under the Australian Consumer Law, and using its logo without permission is a trade mark risk.
-2. *Title.* "25+ Businesses with 300+ active employees trust us", the owner's wording. Both numbers
-   must be true, and provable, before the first logo is added, because that is what makes it public.
-3. *Adding one.* Put the logo file in `public/logos/clients` and add its name and path to `CLIENTS`.
+1. *For now* it names the kinds of business Meroidea is for, each with an icon, under "Built for
+   businesses like yours". It claims no customers.
+2. *Real clients only.* Once `CLIENTS` lists a business, the strip shows client logos in their own
+   colours instead. Each must use Meroidea and have agreed in writing to be shown. Naming a business
+   that is not a client is a false testimonial or endorsement under the Australian Consumer Law, and
+   using its logo without permission is a trade mark risk.
+3. *Title with logos.* "25+ Businesses with 300+ active employees trust us", the owner's wording. Both
+   numbers must be true, and provable, before the first logo is added.
+4. *Adding one.* Put the logo file in `public/logos/clients` and add its name and path to `CLIENTS`.
+
+**Also.** Text that fades in on the website shows itself after three seconds if the page's scripts are
+blocked or fail, so the headline can never stay blank (`reveal.tsx`).
