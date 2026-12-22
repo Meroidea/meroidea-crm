@@ -5,6 +5,7 @@ import { ContactSection } from '@/components/marketing/contact-section';
 import { FeatureRow } from '@/components/marketing/feature-row';
 import { HowItWorks } from '@/components/marketing/how-it-works';
 import { HeroCta } from '@/components/marketing/hero-cta';
+import { LogoCloud } from '@/components/marketing/logo-cloud';
 import { WorkspacePreview } from '@/components/marketing/workspace-preview';
 import { Reveal } from '@/components/motion/reveal';
 import { WavyBackground } from '@/components/motion/wavy-background';
@@ -47,6 +48,7 @@ export default function HomePage() {
 
       <WorkspacePreview />
       <AboutSection />
+      <LogoCloud />
       <HowItWorks />
       <FeatureRow />
       <ContactSection />
