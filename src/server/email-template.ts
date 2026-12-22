@@ -19,7 +19,7 @@ import { serverEnv } from '@/server/env';
  * - personal: a person writing to a contact from the CRM, which should read like their own email.
  */
 
-const BRAND = '#4b49ac';
+const BRAND = '#603eae';
 const INK = '#1f2937';
 const MUTED = '#6b7280';
 const LINE = '#e5e7eb';

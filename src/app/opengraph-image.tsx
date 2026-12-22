@@ -23,7 +23,7 @@ export const alt = 'Meroidea — one workspace to run your business';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-const INDIGO = '#4B49AC';
+const VIOLET = '#603EAE';
 const PERIWINKLE = '#7978E9';
 const SKY = '#98BDFF';
 const CORNFLOWER = '#7DA0FA';
@@ -74,7 +74,7 @@ function Logo({ height }: { height: number }) {
 const COLUMNS = [
   { title: 'New', color: CORNFLOWER, cards: [78, 56] },
   { title: 'Meeting', color: PERIWINKLE, cards: [64, 82, 48] },
-  { title: 'Won', color: INDIGO, cards: [70] },
+  { title: 'Won', color: VIOLET, cards: [70] },
 ];
 
 export default function OpengraphImage() {
@@ -140,7 +140,7 @@ export default function OpengraphImage() {
           <span>One workspace to</span>
           <span
             style={{
-              backgroundImage: `linear-gradient(90deg, ${INDIGO}, ${PERIWINKLE})`,
+              backgroundImage: `linear-gradient(90deg, ${VIOLET}, ${PERIWINKLE})`,
               backgroundClip: 'text',
               color: 'transparent',
             }}
@@ -170,8 +170,8 @@ export default function OpengraphImage() {
             width: 450,
             borderRadius: 28,
             background: 'rgba(255,255,255,0.92)',
-            border: '1px solid rgba(75,73,172,0.14)',
-            boxShadow: '0 30px 80px rgba(75,73,172,0.25)',
+            border: '1px solid rgba(96,62,174,0.14)',
+            boxShadow: '0 30px 80px rgba(96,62,174,0.25)',
             padding: 26,
             transform: 'rotate(-3deg)',
           }}
@@ -252,11 +252,11 @@ export default function OpengraphImage() {
           alignItems: 'center',
           gap: 12,
           fontSize: 21,
-          color: INDIGO,
+          color: VIOLET,
           fontWeight: 600,
         }}
       >
-        <div style={{ width: 36, height: 3, borderRadius: 3, background: INDIGO }} />
+        <div style={{ width: 36, height: 3, borderRadius: 3, background: VIOLET }} />
         crm.meroidea.com
       </div>
     </div>,

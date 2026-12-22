@@ -28,7 +28,7 @@ const MOTION_CLASS: Record<LogoMotion, string> = {
   ambient: 'mi-logo mi-logo-enter mi-logo-ambient',
 };
 
-function MarkArt({ height, gleam }: { height: number; gleam: boolean }) {
+function MarkArt({ height, gleam }: { height?: number; gleam: boolean }) {
   // The gradients need ids of their own: several logos can be on one page, some of them hidden.
   const id = useId();
   return (
@@ -37,8 +37,8 @@ function MarkArt({ height, gleam }: { height: number; gleam: boolean }) {
       focusable="false"
       viewBox={MARK_VIEW_BOX}
       height={height}
-      width={Math.round((height * MARK_WIDTH) / MARK_HEIGHT)}
-      className="shrink-0"
+      width={height && Math.round((height * MARK_WIDTH) / MARK_HEIGHT)}
+      className={height ? 'shrink-0' : 'h-auto w-full'}
     >
       <defs>
         {LOGO_FACES.map(({ line: [x1, y1, x2, y2], stops }, index) => (
@@ -100,13 +100,16 @@ function MarkArt({ height, gleam }: { height: number; gleam: boolean }) {
   );
 }
 
-/** The ribbons on their own, beside words that already say "Meroidea" or where space is short. */
+/**
+ * The ribbons on their own, beside words that already say "Meroidea" or where space is short.
+ * Without a height they fill the width that `className` gives them.
+ */
 export function MeroideaMark({
   height,
   motion = 'still',
   className,
 }: {
-  height: number;
+  height?: number;
   motion?: LogoMotion;
   className?: string;
 }) {
@@ -150,8 +153,8 @@ export function MeroideaWordmark({
 }
 
 /**
- * Meroidea's logo (ADR-121). For Meroidea's own pages only: inside a business and on the pages it
- * shares, the business's own mark leads (BrandMark, ADR-113). `height` is the ribbons' height in
+ * Meroidea's logo (ADR-121). For Meroidea's own pages: inside a business and on the pages it
+ * shares use BrandMark, where the business's own mark leads (ADR-113, ADR-122). `height` is the ribbons' height in
  * pixels; the lettering is sized from it. Screen readers hear `label`.
  */
 export function MeroideaLogo({

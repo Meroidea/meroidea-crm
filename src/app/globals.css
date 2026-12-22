@@ -66,7 +66,7 @@
 }
 
 /*
- * Skydash default theme (docs/design-system.md). A tenant's brand colour overrides --primary
+ * Skydash default theme with the logo's violet as its primary (docs/design-system.md, ADR-122). A tenant's brand colour overrides --primary
  * (and its readable foreground) at runtime; components use these semantic tokens, never hex.
  * Coral, cornflower and periwinkle fail AA as small text: use them for fills, icons and chart
  * marks, and --destructive-text / --positive-text for words.
@@ -81,14 +81,14 @@
   --card-foreground: #1f2937;
   --popover: #ffffff;
   --popover-foreground: #1f2937;
-  --primary: #4b49ac;
+  --primary: #603eae;
   --primary-foreground: #ffffff;
   --secondary: color-mix(in srgb, #98bdff 22%, #ffffff);
   --secondary-foreground: #1f2937;
   --muted: #eef1fa;
   --muted-foreground: #5b6474;
   --accent: color-mix(in srgb, #98bdff 22%, #ffffff);
-  --accent-foreground: #4b49ac;
+  --accent-foreground: #603eae;
   --destructive: #f3797e;
   --destructive-text: #c2383f;
   --positive-text: #3159c9;
@@ -101,8 +101,8 @@
   --warning-text: #6b4200;
   --border: #e3e7f2;
   --input: #d5dbea;
-  --ring: #4b49ac;
-  --chart-1: #4b49ac;
+  --ring: #603eae;
+  --chart-1: #603eae;
   --chart-2: #98bdff;
   --chart-3: #7da0fa;
   --chart-4: #7978e9;
@@ -123,12 +123,12 @@
   --radius: 12px;
   --sidebar: #ffffff;
   --sidebar-foreground: #1f2937;
-  --sidebar-primary: #4b49ac;
+  --sidebar-primary: #603eae;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: color-mix(in srgb, #98bdff 22%, #ffffff);
-  --sidebar-accent-foreground: #4b49ac;
+  --sidebar-accent-foreground: #603eae;
   --sidebar-border: #e3e7f2;
-  --sidebar-ring: #4b49ac;
+  --sidebar-ring: #603eae;
 }
 
 @layer base {
@@ -1140,7 +1140,7 @@
   }
 
   .meroai-launcher {
-    /* On the brand's indigo the MeroAI mark is drawn in white ink: the same monochrome mark,
+    /* On the brand's violet the MeroAI mark is drawn in white ink: the same monochrome mark,
        inverted so it reads. */
     --meroai-ink: #ffffff;
     /* The character's colours: a sky-blue polo, coral cheeks and light thought dots from the theme's
@@ -1177,7 +1177,7 @@
     animation: meroai-launcher-in 760ms cubic-bezier(0.34, 1.56, 0.64, 1) 350ms backwards;
   }
 
-  /* Glass in the brand's colours: periwinkle to indigo, frosted and lit from the top left, with no
+  /* Glass in the brand's colours: periwinkle to violet, frosted and lit from the top left, with no
      border; the shine and the shadow give it its edge. */
   .meroai-glass {
     position: relative;

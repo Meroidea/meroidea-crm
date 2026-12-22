@@ -4689,7 +4689,29 @@ everywhere possible, animated. Amends the image rule of ADR-053; keeps ADR-113.
 6. *Emails.* Platform emails show the ribbons from `/brand/email-mark.png` on our own https
    address, beside the name in text. With pictures blocked the email still says who sent it.
 
-**Consequences.** The interface palette (`--primary` and the rest) is unchanged: the logo's violet
-(#603eae) sits near the indigo but is not the same colour. A change to the logo means changing the
+**Consequences.** The interface palette was left unchanged here; ADR-122 then moved `--primary` to
+the logo's violet. A change to the logo means changing the
 art file, `icon.svg` and the files in `public/icons` and `public/brand` together; a unit test
 checks that the art file and the SVG files hold the same shapes.
+
+## ADR-122 — Meroidea's logo is a business's default mark, and the logo's violet is the default colour
+
+**Status.** Accepted (2026-12-22, owner's request). Amends ADR-113 and ADR-121.
+
+**Decision.**
+1. *Default mark.* Where a business's own people see its mark (the workspace menu, its sign-in and
+   forgot-password pages, the branding settings), the order is: its logo; its initial on its brand
+   colour; Meroidea's ribbons when it has set neither. Uploading a logo or saving a colour replaces
+   the ribbons at once.
+2. *Customers.* The client portal, and the emails and documents a business sends, keep the
+   business's initial. Its customers deal with the business, and a stranger's logo beside its name
+   would confuse them.
+3. *Default colour.* `--primary` and the tokens that follow it change from indigo `#4b49ac` to the
+   logo's violet `#603eae`, along with platform emails, the share card, the browser theme colour
+   and the document editor's theme (`editor-host/build.mjs`). A business's own colour still
+   overrides it. The supporting palette is unchanged. On white the violet reads at 7.5:1 (the
+   indigo was 7.4:1), and it separates from periwinkle as well as before for colour-blind readers.
+
+**Consequences.** Every business without its own colour changes to violet. Team colours in the
+roster keep their tokens; the first is now called Violet and the fourth Periwinkle. The document
+editor is a separate site, so it shows the violet only after it is next deployed.

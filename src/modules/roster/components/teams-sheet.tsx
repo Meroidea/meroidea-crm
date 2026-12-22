@@ -22,10 +22,10 @@ import { TEAM_COLORS, type TeamColor } from '@/modules/roster/rules';
 import type { RosterPerson, RosterTeam } from '@/modules/roster/types';
 
 const COLOR_NAME: Record<TeamColor, string> = {
-  'chart-1': 'Indigo',
+  'chart-1': 'Violet',
   'chart-2': 'Sky',
   'chart-3': 'Blue',
-  'chart-4': 'Violet',
+  'chart-4': 'Periwinkle',
   'chart-5': 'Coral',
 };
 
