@@ -69,7 +69,7 @@ function Detail({
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-sm break-words" data-sensitive={sensitive ? '' : undefined}>
+      <dd className="text-sm wrap-anywhere" data-sensitive={sensitive ? '' : undefined}>
         {children}
       </dd>
     </div>

@@ -70,7 +70,7 @@ const STAGES: { name: string; count: number; total: string; tint: string; cards:
     total: '$128k',
     tint: 'var(--chart-2)',
     cards: [
-      { name: 'Kestrel Freight', value: '$18k', who: 'AK', tint: 'var(--chart-5)', days: 2 },
+      { name: 'Kestrel Freight', value: '$18k', who: 'AK', tint: 'var(--logo-orange)', days: 2 },
       { name: 'Northwind Dental', value: '$9.5k', who: 'JB', tint: 'var(--chart-3)', days: 4 },
     ],
   },
@@ -85,7 +85,7 @@ const STAGES: { name: string; count: number; total: string; tint: string; cards:
         name: 'Lumen Studio',
         value: '$14k',
         who: 'AK',
-        tint: 'var(--chart-5)',
+        tint: 'var(--logo-orange)',
         days: 11,
         stale: true,
       },
@@ -143,14 +143,19 @@ const ACTIONS: { icon: LucideIcon; title: string; why: string; cta: string; hot?
 const ACTIVITY: { who: string; tint: string; text: string; when: string }[] = [
   { who: 'PR', tint: 'var(--chart-1)', text: 'Beacon Health moved to Negotiation', when: '2m' },
   { who: 'JB', tint: 'var(--chart-3)', text: 'Logged a call with Harbour Logistics', when: '18m' },
-  { who: 'AK', tint: 'var(--chart-5)', text: 'Verified contract for Kestrel Freight', when: '1h' },
+  {
+    who: 'AK',
+    tint: 'var(--logo-orange)',
+    text: 'Verified contract for Kestrel Freight',
+    when: '1h',
+  },
   { who: 'SM', tint: 'var(--chart-4)', text: 'New lead from website · Vantage', when: '2h' },
 ];
 
 const TEAM: { who: string; name: string; tint: string; won: string; quota: number }[] = [
   { who: 'PR', name: 'Priya R.', tint: 'var(--chart-1)', won: '$96k', quota: 88 },
   { who: 'JB', name: 'Jordan B.', tint: 'var(--chart-3)', won: '$81k', quota: 74 },
-  { who: 'AK', name: 'Alex K.', tint: 'var(--chart-5)', won: '$64k', quota: 58 },
+  { who: 'AK', name: 'Alex K.', tint: 'var(--logo-orange)', won: '$64k', quota: 58 },
 ];
 
 function Avatar({ who, tint, className = '' }: { who: string; tint: string; className?: string }) {
@@ -509,7 +514,7 @@ export function AdminPortalDemo() {
         </div>
 
         {/* Phones: pipeline and actions only. */}
-        <div className="flex min-h-0 flex-1 flex-col gap-2 sm:hidden">
+        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden *:shrink-0 sm:hidden">
           <PipelineBoard stages={STAGES.slice(1, 4)} />
           <NextActions items={ACTIONS.slice(0, 2)} />
         </div>

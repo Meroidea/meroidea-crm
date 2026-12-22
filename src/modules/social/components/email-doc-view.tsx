@@ -64,7 +64,7 @@ export function EmailDocView({
   imageSrc?: (path: string) => string | null;
 }) {
   return (
-    <div className="email-rich text-sm leading-relaxed break-words" data-sensitive>
+    <div className="email-rich text-sm leading-relaxed wrap-anywhere" data-sensitive>
       {doc.map((block, index) => {
         const align =
           'align' in block && block.align && block.align !== 'left'

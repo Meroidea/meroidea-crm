@@ -28,7 +28,6 @@ const ORANGE = '#E8690F';
 const OCEAN = '#1489CD';
 const SKY = '#98BDFF';
 const CORNFLOWER = '#7DA0FA';
-const CORAL = '#F3797E';
 const INK = '#1F2937';
 const MUTED = '#6B7280';
 
@@ -73,8 +72,8 @@ function Logo({ height }: { height: number }) {
 }
 
 const COLUMNS = [
-  { title: 'New', color: CORNFLOWER, cards: [78, 56] },
-  { title: 'Meeting', color: OCEAN, cards: [64, 82, 48] },
+  { title: 'New', color: OCEAN, cards: [78, 56] },
+  { title: 'Meeting', color: ORANGE, cards: [64, 82, 48] },
   { title: 'Won', color: NAVY, cards: [70] },
 ];
 
@@ -110,7 +109,7 @@ export default function OpengraphImage() {
             fontWeight: 700,
             lineHeight: 1.05,
             letterSpacing: -2.5,
-            color: INK,
+            color: NAVY,
           }}
         >
           <span>One workspace to</span>
@@ -148,7 +147,7 @@ export default function OpengraphImage() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ width: 12, height: 12, borderRadius: 12, background: CORAL }} />
+            <div style={{ width: 12, height: 12, borderRadius: 12, background: ORANGE }} />
             <div style={{ width: 12, height: 12, borderRadius: 12, background: SKY }} />
             <div style={{ width: 12, height: 12, borderRadius: 12, background: CORNFLOWER }} />
             <span style={{ marginLeft: 12, fontSize: 18, fontWeight: 600, color: INK }}>

@@ -124,7 +124,7 @@ export default async function AuditPage({ searchParams }: PageProps<'/settings/a
                       {changes.map((change) => (
                         <div key={change.field} className="flex flex-wrap gap-x-2">
                           <dt className="text-muted-foreground">{change.field}</dt>
-                          <dd className="min-w-0 break-words">
+                          <dd className="min-w-0 wrap-anywhere">
                             <span className="text-muted-foreground line-through decoration-1">
                               {change.before}
                             </span>{' '}

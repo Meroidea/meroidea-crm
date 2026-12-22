@@ -17,7 +17,7 @@ import { useState } from 'react';
 import { MeroideaLogo } from '@/components/brand/meroidea-logo';
 import { Button } from '@/components/ui/button';
 
-type MenuLink = { href: string; label: string; hint: string; icon: LucideIcon; tint: string };
+type MenuLink = { href: string; label: string; hint: string; icon: LucideIcon };
 
 const MENU_LINKS: MenuLink[] = [
   {
@@ -25,28 +25,24 @@ const MENU_LINKS: MenuLink[] = [
     label: 'Product',
     hint: 'What it looks like',
     icon: LayoutDashboard,
-    tint: 'var(--chart-1)',
   },
   {
     href: '/#features',
     label: 'Features',
     hint: 'What it does',
     icon: LayoutGrid,
-    tint: 'var(--chart-4)',
   },
   {
     href: '/#about',
     label: 'About',
     hint: 'Who makes it',
     icon: Users,
-    tint: 'var(--chart-3)',
   },
   {
     href: '/#contact',
     label: 'Contact',
     hint: 'Send us a message',
     icon: MessageSquare,
-    tint: 'var(--chart-5)',
   },
 ];
 
@@ -106,7 +102,7 @@ export function MobileMenu() {
           </p>
 
           <nav aria-label="Main" className="relative mt-3 flex flex-col gap-1.5 px-3">
-            {MENU_LINKS.map(({ href, label, hint, icon: Icon, tint }, index) => (
+            {MENU_LINKS.map(({ href, label, hint, icon: Icon }, index) => (
               <Link
                 key={href}
                 href={href}
@@ -114,10 +110,7 @@ export function MobileMenu() {
                 style={stagger(index + 1)}
                 className={`group flex items-center gap-3.5 rounded-2xl border border-transparent px-2.5 py-2.5 transition-colors hover:border-border hover:bg-card/80 active:bg-card ${ENTER}`}
               >
-                <span
-                  className="flex size-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
-                  style={{ background: tint }}
-                >
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
                   <Icon className="size-5" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -133,12 +126,7 @@ export function MobileMenu() {
             className={`relative mt-auto px-4 pt-6 pb-5 ${ENTER}`}
             style={stagger(MENU_LINKS.length + 1)}
           >
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="w-full font-bold tracking-wide uppercase"
-            >
+            <Button asChild size="lg" variant="outline" className="w-full">
               <Link href="/login" onClick={close}>
                 Sign in
               </Link>

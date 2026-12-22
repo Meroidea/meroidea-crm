@@ -33,7 +33,7 @@ export function FeatureRow() {
       <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
         {FEATURES.map(({ icon: Icon, title, body }, index) => (
           <Reveal key={title} delay={index * 90}>
-            <Icon aria-hidden className="size-5 text-primary" />
+            <Icon aria-hidden className="size-6 text-logo-orange" />
             <h3 className="mt-3 font-medium">{title}</h3>
             <p className="mt-2 text-sm text-muted-foreground">{body}</p>
           </Reveal>

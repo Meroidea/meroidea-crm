@@ -276,7 +276,7 @@ export async function ConversationScreen({
           <header className="flex flex-wrap items-start gap-3">
             <div className="min-w-0 flex-1 basis-60">
               <h2
-                className="text-lg font-semibold tracking-tight break-words sm:text-xl"
+                className="text-lg font-semibold tracking-tight wrap-anywhere sm:text-xl"
                 data-sensitive
               >
                 {conversation.subject ?? '(no subject)'}

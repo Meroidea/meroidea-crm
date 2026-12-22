@@ -92,6 +92,9 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   footers and small print.
 - Colours: a warm orange ribbon over a navy one, lettering MERO in orange
   `#E8690F` and IDEA in navy `#0B3F7A` (ADR-126).
+- On the website, navy (`text-primary`) is for headings, buttons and step numbers. Orange
+  (`text-logo-orange`) is for "your business", section icons and small highlights, never for buttons
+  or small text (3:1). Neither rule applies inside a business, which has its own colour (ADR-126).
 - The hex colours in `meroidea-logo-art.ts` are artwork, the one exception to "tokens only".
 
 ## MeroAI (ADR-078, ADR-080, ADR-085, ADR-086)
@@ -125,7 +128,7 @@ Rules for new screens, on the website and in the app:
 - **Separators.** No middots (·) between words. Use a comma, an en dash for a code and its name
   ("469 – Rent"), or spacing between separate items. A long dash (—) only marks an empty value.
 - **Labels.** Sentence case in the app and on customer pages. No capital-letter labels. The
-  website's navigation links are the exception: bold capitals (ADR-126).
+  website's navigation links are the exception: bold capitals, except "Sign in" (ADR-126).
 - **Badges and filters.** `rounded-md`, not pills. Circles are for avatars, dots and counts.
 - **Boxes.** One card per group. Inside a card, separate rows with a line, not another box. Keep an
   inner box only for something that is itself a document, warning or control.

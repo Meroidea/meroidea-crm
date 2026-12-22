@@ -38,7 +38,7 @@ export function SiteHeader() {
             <Link
               key={link.href}
               href={link.href}
-              className="rounded-md px-3 py-2 text-sm font-bold tracking-wide text-muted-foreground uppercase transition-colors hover:text-foreground"
+              className="relative rounded-md px-3 py-2 text-sm font-bold tracking-wide text-muted-foreground uppercase transition-colors after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-logo-orange after:transition-transform after:duration-300 hover:text-primary hover:after:scale-x-100 focus-visible:text-primary focus-visible:after:scale-x-100 motion-reduce:after:transition-none"
             >
               {link.label}
             </Link>
@@ -62,12 +62,7 @@ export function SiteHeader() {
             </Button>
           </div>
 
-          <Button
-            asChild
-            variant="ghost"
-            size="lg"
-            className="hidden font-bold tracking-wide uppercase lg:inline-flex"
-          >
+          <Button asChild variant="ghost" size="lg" className="hidden font-semibold lg:inline-flex">
             <Link href="/login">Sign in</Link>
           </Button>
 

@@ -24,7 +24,7 @@ export default function HomePage() {
           className="mx-auto max-w-6xl px-4 pt-8 pb-4 sm:px-8 sm:pt-10 sm:pb-6"
         >
           <Reveal>
-            <h1 className="mx-auto max-w-4xl text-4xl leading-[1.08] font-semibold tracking-[-0.035em] max-[359px]:text-3xl sm:text-6xl sm:leading-[1.1]">
+            <h1 className="mx-auto max-w-4xl text-4xl leading-[1.08] font-semibold tracking-[-0.035em] text-primary max-[359px]:text-3xl sm:text-6xl sm:leading-[1.1]">
               One workspace to
               <br />
               run{' '}

@@ -4775,7 +4775,7 @@ same hue.
    (`editor-host/build.mjs`). A business's own colour still overrides it.
 2. *Periwinkle goes too.* `--info`, `--chart-4` and the live chat mark change from `#7978e9` to the
    logo's ocean blue `#1489cd`, or gradients, charts and stages would still look purple.
-3. *The logo keeps its violet ribbon.* It is artwork, not a theme colour.
+3. *The logo keeps its violet ribbon.* It is artwork, not a theme colour in the app.
 
 **Consequences.** On white the navy reads at 10.5:1 (the violet was 7.5:1). Navy is darker than the
 chart lightness band, and the light blues of `--chart-2` and `--chart-3` are as close to each other
@@ -4817,13 +4817,21 @@ of ADR-124 and amends points 1 and 3 of ADR-125 for the website.
 **Decision.**
 1. *Logo.* The violet ribbon becomes warm orange and the sky ribbon navy; in the lettering
    MERO is orange, `#e8690f`, and IDEA the default navy, `#0b3f7a`. The shapes and motion are unchanged. Icons, the share card and the
-   picture in platform emails change with it. It stays artwork: orange is not a theme colour.
+   picture in platform emails change with it. It stays artwork: orange is not a theme colour in the app.
 2. *Headline.* "your business" on the home page is set in Rouge Script (`next/font/google`, served
    from our own address and loaded on that page only), in the logo's orange (`--logo-orange`). The
    font has a single weight, so a thin outline in the same colour makes it bold. The
-   orange is 3:1 on the page background: enough for large words, too low for small text, so nothing
-   else uses it.
+   orange is 3:1 on the page background: enough for large words and icons, too low for small text.
 3. *Navigation.* The website's menu links are bold capitals, done in CSS so screen readers still
-   read words.
+   read words. "Sign in" keeps normal case. Below 1024 px the links are behind the menu button,
+   because the capitals don't fit a small tablet.
+4. *Two brand colours, one job each, on the website.* Navy is for headings, buttons and step
+   numbers. Orange is for "your business", section icons, the line under a menu link and small
+   highlights in the pictures. Orange is never a button or small text, and stays out of the signed-in
+   app apart from the logo, because each business has its own colour there.
+5. *Nothing is wider than the screen.* In `globals.css`, a grid without its own columns gets one that
+   can shrink, and long emails and links break onto the next line. Settings shows its side menu, and
+   the top bar its search box and name, from 1024 px. `tests/e2e/no-overflow.spec.ts` checks widths
+   from 320 to 1280 px.
 
 **Consequences.** Browsers and email programs may show the old icon until their cache expires.

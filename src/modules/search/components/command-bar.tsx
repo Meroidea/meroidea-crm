@@ -353,13 +353,13 @@ export function CommandBar({
         variant="outline"
         size="sm"
         onClick={() => setOpen(true)}
-        className="h-8 gap-2 text-muted-foreground md:w-56 md:justify-start"
+        className="h-8 gap-2 text-muted-foreground lg:w-56 lg:justify-start"
         aria-label="Search and commands"
         aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'}
       >
         <Search aria-hidden />
-        <span className="hidden md:inline">Search…</span>
-        <kbd className="ml-auto hidden rounded border px-1 text-[10px] md:inline">
+        <span className="hidden lg:inline">Search…</span>
+        <kbd className="ml-auto hidden rounded border px-1 text-[10px] lg:inline">
           {mac ? '⌘K' : 'Ctrl K'}
         </kbd>
       </Button>
