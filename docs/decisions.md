@@ -4819,7 +4819,8 @@ of ADR-124 and amends points 1 and 3 of ADR-125 for the website.
    MERO is orange, `#e8690f`, and IDEA the default navy, `#0b3f7a`. The shapes and motion are unchanged. Icons, the share card and the
    picture in platform emails change with it. It stays artwork: orange is not a theme colour.
 2. *Headline.* "your business" on the home page is set in Rouge Script (`next/font/google`, served
-   from our own address and loaded on that page only), in the logo's orange (`--logo-orange`). That
+   from our own address and loaded on that page only), in the logo's orange (`--logo-orange`). The
+   font has a single weight, so a thin outline in the same colour makes it bold. The
    orange is 3:1 on the page background: enough for large words, too low for small text, so nothing
    else uses it.
 3. *Navigation.* The website's menu links are bold capitals, done in CSS so screen readers still

@@ -9,7 +9,8 @@ import { WorkspacePreview } from '@/components/marketing/workspace-preview';
 import { Reveal } from '@/components/motion/reveal';
 import { WavyBackground } from '@/components/motion/wavy-background';
 
-// Loaded on this page only, for two words of the headline (ADR-126).
+// Loaded on this page only, for two words of the headline (ADR-126). The font has one weight, so a
+// thin outline in the same colour makes it bold.
 const rougeScript = Rouge_Script({ weight: '400', subsets: ['latin'] });
 
 export default function HomePage() {
@@ -23,12 +24,12 @@ export default function HomePage() {
           className="mx-auto max-w-6xl px-4 pt-8 pb-4 sm:px-8 sm:pt-10 sm:pb-6"
         >
           <Reveal>
-            <h1 className="mx-auto max-w-4xl text-4xl leading-[1.08] font-semibold tracking-[-0.035em] sm:text-6xl sm:leading-[1.05]">
+            <h1 className="mx-auto max-w-4xl text-4xl leading-[1.08] font-semibold tracking-[-0.035em] max-[359px]:text-3xl sm:text-6xl sm:leading-[1.1]">
               One workspace to
               <br />
               run{' '}
               <span
-                className={`${rougeScript.className} ml-[0.08em] text-[1.45em] leading-[0.8] tracking-normal whitespace-nowrap text-logo-orange`}
+                className={`${rougeScript.className} ml-[0.08em] text-[1.65em] leading-[0.8] tracking-normal whitespace-nowrap text-logo-orange [-webkit-text-stroke:0.025em_currentColor]`}
               >
                 your business
               </span>
