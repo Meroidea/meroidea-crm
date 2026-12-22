@@ -1,7 +1,7 @@
 # Design System (implementation notes)
 
 Visual source: `../blanxer_ui_design.md` (Skydash palette), except that its indigo `#4B49AC` is
-replaced by the logo's violet `#603EAE` (ADR-122). This file says how to apply it in
+replaced by navy `#0B3F7A`, from the logo's blue (ADR-124). This file says how to apply it in
 a white-label CRM built on shadcn/ui + Tailwind.
 
 ## Tokens
@@ -15,11 +15,11 @@ tokens only (`bg-primary`, `text-muted-foreground`, `border-destructive`) — ne
 | `--background` | `#F5F7FF` | page ground |
 | `--card`, `--popover` | `#FFFFFF` | surfaces |
 | `--foreground` | `#1F2937` | primary text |
-| `--primary` | `#603EAE` | CTAs, active nav, key figures; the logo's violet (ADR-122) |
+| `--primary` | `#0B3F7A` | CTAs, active nav, key figures; navy, from the logo's blue (ADR-124) |
 | `--primary-foreground` | `#FFFFFF` | |
 | `--secondary` / `--accent` | `#98BDFF` at low opacity | hover, selected rows, active nav tint |
-| `--info` (custom) | `#7978E9` | badges, counters |
-| `--chart-1…5` | `#603EAE`, `#98BDFF`, `#7DA0FA`, `#7978E9`, `#F3797E` | charts (validate with the dataviz skill before shipping) |
+| `--info` (custom) | `#1489CD` | badges, counters |
+| `--chart-1…5` | `#0B3F7A`, `#98BDFF`, `#7DA0FA`, `#1489CD`, `#F3797E` | charts (validate with the dataviz skill before shipping) |
 | `--destructive` | `#F3797E` fill; darker shade for text | delete, errors, negative trends |
 | `--radius` | `12px` cards, `8px` inputs/buttons | |
 
@@ -27,8 +27,8 @@ tokens only (`bg-primary`, `text-muted-foreground`, `border-destructive`) — ne
 
 Checked against WCAG AA (4.5:1 for normal text on white):
 
-- `#603EAE` on white ≈ 7.5:1 — fine for text.
-- `#F3797E` (coral) on white ≈ 2.7:1, `#7DA0FA` ≈ 2.5:1, `#7978E9` ≈ 3.7:1 — **not readable as
+- `#0B3F7A` on white ≈ 10.5:1 — fine for text.
+- `#F3797E` (coral) on white ≈ 2.7:1, `#7DA0FA` ≈ 2.5:1, `#1489CD` ≈ 3.8:1 — **not readable as
   small text** (and white text on them fails too). Use them for fills, icons, and chart marks.
   For text (error messages, trend labels, badge text) use darker shades — coral → `#C2383F`
   (5.3:1), blue → `#3159C9` (6.2:1) — defined as `--destructive-text` / `--positive-text`.
