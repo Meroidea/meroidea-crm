@@ -112,6 +112,9 @@ const nextConfig: NextConfig = {
         /^\/portal\//,
         // A calendar feed's address is its owner's credential (ADR-117).
         /^\/api\/calendar\//,
+        // A help article link sent to a customer carries a read token in `r` until the page
+        // drops it (ADR-071). Matched on the query, so ordinary help pages are still logged.
+        /^\/help\/[^?]*\?(?:[^#]*&)?r=/,
       ],
     },
   },

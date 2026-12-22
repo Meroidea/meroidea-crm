@@ -246,7 +246,8 @@ first admin login, and switches on the features that business needs. Feature key
 `tenants.features`; the catalogue and the map from permission family to feature are in
 `src/lib/features.ts`. `loadTenantContext` drops any grant whose feature is off, so every page,
 menu and action already guarded by a permission follows the switch. Public sign-up is refused at
-the action. Platform owners are named by email in the server-only `PLATFORM_ADMIN_EMAILS`.
+the action *(and, since ADR-123, at the auth server itself)*. Platform owners are named by email
+in the server-only `PLATFORM_ADMIN_EMAILS`.
 To act inside a business, a platform owner starts support access: a real owner membership marked
 `is_support`, recorded in that business's audit log and visible in its team list, removed on
 leaving. Businesses remain isolated from each other exactly as before.
@@ -924,6 +925,8 @@ owners already receive platform email and own onboarding, so no new setting is n
 
 **Consequences.** Prices are discussed, not published. `/signup` still exists for the first
 platform owner's own account (`ALLOW_PUBLIC_SIGNUP`), but nothing on the site links to it.
+*(Superseded by ADR-123: sign-up is closed on the auth server, `ALLOW_PUBLIC_SIGNUP` is gone, and
+platform owners get their login from `npm run platform:owner`.)*
 
 ## ADR-053 — One email layout, in three looks, for everything Meroidea sends
 
@@ -4715,3 +4718,44 @@ checks that the art file and the SVG files hold the same shapes.
 **Consequences.** Every business without its own colour changes to violet. Team colours in the
 roster keep their tokens; the first is now called Violet and the fourth Periwinkle. The document
 editor is a separate site, so it shows the violet only after it is next deployed.
+
+## ADR-123 — Sign-up is closed on the auth server, not only in the app
+
+**Status:** Accepted (owner's request, 2026-12-20). Completes ADR-029 and ADR-047; supersedes the
+first-owner sign-up of ADR-052.
+
+**Context.** Public sign-up was closed only in the app: `signUpAction` refused unless
+`ALLOW_PUBLIC_SIGNUP` was set. The auth server's own sign-up endpoint stayed open, and it answers
+anyone holding the publishable key, which every browser has. Locally, with sign-up open and email
+auto-confirmed, a stranger made a working login for any address and was signed in at once. Since
+platform owners are recognised by email (`PLATFORM_ADMIN_EMAILS`), a listed owner address with no
+login yet opened the platform console to whoever registered it first; this was reproduced against
+a production build. With confirmation on (Supabase's hosted default) a stranger cannot use an
+address they do not receive mail for, but can still hold one, and a business then cannot add that
+person, because their address "already has a login".
+
+**Decision.**
+1. *Sign-up is off on the auth server.* `[auth] enable_signup = false` in `supabase/config.toml`,
+   and "Allow new users to sign up" off in the production project (Authentication → Sign In /
+   Providers). Logins are only made on the server with the secret key (the platform console, staff
+   invites, hires), which this does not block. `[auth.email] enable_signup` stays on: the CLI reads
+   it as "email provider enabled", and off it stops every password sign-in.
+2. *The app's sign-up path is removed*: `signUpAction`, its schema and form, and
+   `ALLOW_PUBLIC_SIGNUP`. `/signup` only explains that Meroidea sets businesses up.
+3. *Platform owners get their login from a script.* `npm run platform:owner -- <email>`
+   (`scripts/create-platform-owner.mjs`) needs the address in `PLATFORM_ADMIN_EMAILS` and the
+   secret key, makes the login with a random password nobody keeps, and prints a one-time
+   `/auth/confirm` link to choose their own: the same path as every staff invite (ADR-031). Run
+   again for a fresh link.
+4. *The console checks production.* The switch lives in the Supabase dashboard, outside the code,
+   so `/platform` reads the auth server's public settings (`disable_signup`,
+   `mailer_autoconfirm`; `src/modules/platform/auth-settings.ts`) each time it opens and warns
+   while sign-up is open: as critical when addresses need no confirming. A failed check is shown
+   as unknown, never as closed.
+5. *Tests:* `tests/db/auth-signup.test.ts` runs against the local auth server and fails if a
+   stranger can sign up (by password or one-time code) or if server-made logins and password
+   links stop working.
+
+**Consequences.** Nobody can make a login without the secret key. Setting up the first owner is a
+command, not a web form. Reopening self-serve sign-up would mean switching it back on at the auth
+server and accepting the risk above.

@@ -2,7 +2,7 @@
 
 import { headers } from 'next/headers';
 
-import { AppError, toActionError, type ActionResult } from '@/lib/errors';
+import { isExpectedActionError, toActionError, type ActionResult } from '@/lib/errors';
 import { createPasswordLink } from '@/modules/access/service';
 import { clientAddress } from '@/server/request';
 
@@ -28,7 +28,7 @@ export async function acceptAgreementAction(
     // Null only if the auth server could not issue it; the page then points to "Forgot password".
     return { ok: true, data: { passwordLink: await createPasswordLink(email) } };
   } catch (error) {
-    if (!(error instanceof AppError) && !(error instanceof Error && error.name === 'ZodError')) {
+    if (!isExpectedActionError(error)) {
       console.error('[agreement] failed', {
         name: error instanceof Error ? error.name : typeof error,
       });

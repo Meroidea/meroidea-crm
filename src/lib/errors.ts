@@ -37,6 +37,20 @@ export type ActionError = { code: AppErrorCode; message: string; fieldErrors?: F
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: ActionError };
 
 /**
+ * Whether an action failed in a way it is meant to: a rule it enforced (AppError) or input that
+ * did not pass its schema (ZodError, which `toActionError` answers as VALIDATION). Every action
+ * wrapper logs only the other kind, so the error log holds real faults, not people's typing. A
+ * ZodError is also recognised by name, in case a dependency's own copy of Zod threw it.
+ */
+export function isExpectedActionError(error: unknown): boolean {
+  return (
+    error instanceof AppError ||
+    error instanceof z.ZodError ||
+    (error instanceof Error && error.name === 'ZodError')
+  );
+}
+
+/**
  * Maps anything thrown inside an action to a client-safe error. Unknown errors become INTERNAL
  * with a generic message: their text can contain SQL, stack details or personal data.
  */

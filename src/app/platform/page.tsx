@@ -9,17 +9,20 @@ import { BUSINESS_TYPES, FEATURES } from '@/lib/features';
 import { formatCalendarDate } from '@/lib/format';
 import { payrollKeyStatus } from '@/modules/hiring/key-rotation';
 import { socialCredentialsPending } from '@/modules/social/key-rotation';
+import { readSignupExposure } from '@/modules/platform/auth-settings';
 import { EncryptionKeyPanel } from '@/modules/platform/components/platform-tools';
+import { SignupExposureNotice } from '@/modules/platform/components/signup-exposure-notice';
 import { listBusinesses } from '@/modules/platform/service';
 import { businessStatus } from '@/modules/platform/status';
 import { requirePlatformAdmin } from '@/server/platform';
 
 export default async function PlatformPage() {
   const admin = await requirePlatformAdmin();
-  const [businesses, payrollKeys, socialPending] = await Promise.all([
+  const [businesses, payrollKeys, socialPending, signupExposure] = await Promise.all([
     listBusinesses(admin),
     payrollKeyStatus(admin),
     socialCredentialsPending(admin),
+    readSignupExposure(),
   ]);
   // Social account tokens share the payroll key (ADR-064); one re-encryption moves both.
   const keys = { ...payrollKeys, pending: payrollKeys.pending + socialPending };
@@ -39,6 +42,7 @@ export default async function PlatformPage() {
           </Button>
         }
       />
+      <SignupExposureNotice exposure={signupExposure} />
       {businesses.length === 0 ? (
         <div className="rounded-xl border bg-card">
           <EmptyState

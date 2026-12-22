@@ -1,6 +1,8 @@
 # Sign-up, Provisioning & Onboarding
 
-> **How it works today (ADR-029, ADR-047).** Self-serve sign-up is closed. The platform owner
+> **How it works today (ADR-029, ADR-047, ADR-123).** Self-serve sign-up is closed, in the app
+> and on the auth server itself; platform owners get their own login from
+> `npm run platform:owner`. The platform owner
 > onboards each business from `/platform/new`: name, legal name, ABN, type, primary contact,
 > the admin's name and email, optional clock-in location, and features. Those identity details
 > are locked to the platform console. The business starts as `awaiting_agreement`; its admin is

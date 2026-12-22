@@ -62,3 +62,35 @@ describe('security headers (ADR-059)', () => {
     expect(policy).toContain('microphone=()');
   });
 });
+
+// Next.js matches these against the request's path and query, in development only: production's
+// own request logs are the host's (Next.js `logging.incomingRequests`).
+describe('request log in development', () => {
+  const ignored = (url: string) => {
+    const requests = nextConfig.logging ? nextConfig.logging.incomingRequests : undefined;
+    const patterns = typeof requests === 'object' ? (requests.ignore ?? []) : [];
+    return patterns.some((pattern) => pattern.test(url));
+  };
+
+  it('leaves out addresses that carry a one-time secret', () => {
+    for (const url of ['/offer/t', '/portal/t', '/sign/t', '/auth/confirm?token_hash=x']) {
+      expect(ignored(url), url).toBe(true);
+    }
+  });
+
+  it('leaves out a help article link while it carries its read token (ADR-071)', () => {
+    expect(ignored('/help/acme/returns?r=abc')).toBe(true);
+    expect(ignored('/help/acme/returns?utm=mail&r=abc')).toBe(true);
+  });
+
+  it('still logs ordinary help pages', () => {
+    for (const url of [
+      '/help/acme',
+      '/help/acme/returns',
+      '/help/acme?q=refund',
+      '/help/acme?ref=x',
+    ]) {
+      expect(ignored(url), url).toBe(false);
+    }
+  });
+});

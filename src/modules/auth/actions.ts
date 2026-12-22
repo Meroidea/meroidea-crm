@@ -5,57 +5,12 @@ import { cookies, headers } from 'next/headers';
 import { AppError, toActionError, type ActionResult } from '@/lib/errors';
 import { frontDoorPath } from '@/lib/tenant/brand';
 import { frontDoorTenantId } from '@/modules/settings/public';
-import { findWorkspaceForUser, provisionTenant } from '@/modules/tenants/provision';
 import { ACTIVE_TENANT_COOKIE, getTenantContext } from '@/server/context';
 import { consumeRateLimit, enforceRateLimit, rateLimitReached } from '@/server/rate-limit';
 import { clientAddress } from '@/server/request';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
-import { signInSchema, signUpSchema } from './schemas';
-
-/**
- * Creates the account and provisions its workspace. Sign-up is open on the marketing site
- * (ADR-021); inside an existing workspace, people join by invitation instead.
- */
-export async function signUpAction(raw: unknown): Promise<ActionResult<{ slug: string }>> {
-  try {
-    // Businesses are onboarded from the platform console now (ADR-029). The action stays so the
-    // rule is enforced at the endpoint, not just by removing the form.
-    if (process.env.ALLOW_PUBLIC_SIGNUP !== 'true') {
-      throw new AppError(
-        'FORBIDDEN',
-        'New workspaces are set up by Meroidea. Please get in touch.',
-      );
-    }
-    const input = signUpSchema.parse(raw);
-    const supabase = await createSupabaseServerClient();
-
-    const { data, error } = await supabase.auth.signUp({
-      email: input.email,
-      password: input.password,
-      options: { data: { full_name: input.fullName } },
-    });
-
-    if (error) {
-      // Never reveal whether an address is already registered beyond what Supabase already says.
-      const code = error.status === 429 ? 'CONFLICT' : 'VALIDATION';
-      throw new AppError(code, error.message);
-    }
-    if (!data.user) throw new AppError('INTERNAL', 'Could not create your account.');
-
-    // Idempotent: a repeated submission must not provision a second workspace.
-    if (await findWorkspaceForUser(data.user.id)) return { ok: true, data: { slug: '' } };
-
-    const workspace = await provisionTenant({
-      userId: data.user.id,
-      companyName: input.companyName,
-    });
-
-    return { ok: true, data: { slug: workspace.slug } };
-  } catch (error) {
-    return { ok: false, error: toActionError(error) };
-  }
-}
+import { signInSchema } from './schemas';
 
 /**
  * Sign-in limits. Supabase's own per-address limit sees this server, not the person, so it would

@@ -55,9 +55,14 @@ npm run dev                 # http://localhost:3000
 Then set yourself up as the platform owner:
 
 1. Add your email to `PLATFORM_ADMIN_EMAILS` in `.env.local`.
-2. Set `ALLOW_PUBLIC_SIGNUP=true` once, sign up at `/signup` with that email, then remove the
-   setting again. Public sign-up is off by default: businesses are onboarded from the console.
+2. Run `npm run platform:owner -- you@example.com` and open the one-time link it prints to choose
+   your password. Nobody can sign up: sign-up is off on the auth server too (ADR-123), and
+   businesses are onboarded from the console.
 3. Open `/platform` to create businesses and choose their features.
+
+In production, run the same command with production's values, and switch off "Allow new users
+to sign up" in the Supabase dashboard (Authentication → Sign In / Providers). `/platform` warns
+while it is on.
 
 Optional pieces, each described in `.env.example`:
 

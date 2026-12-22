@@ -81,7 +81,7 @@ erDiagram
 ## 3. Tenancy, identity & access 🟢
 
 ### tenants
-Not tenant-owned (it *is* the tenant). Created by self-serve sign-up — see `onboarding.md`.
+Not tenant-owned (it *is* the tenant). Created by the platform owner from `/platform` (ADR-029) — see `onboarding.md`.
 ```sql
 id               uuid pk
 name             text not null

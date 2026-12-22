@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 
-import { AppError, toActionError, type ActionResult } from '@/lib/errors';
+import { isExpectedActionError, toActionError, type ActionResult } from '@/lib/errors';
 import { assertPlatformAdmin } from '@/server/platform';
 import { clientAddress } from '@/server/request';
 
@@ -18,7 +18,7 @@ export async function submitEnquiryAction(raw: unknown): Promise<ActionResult<nu
     await submitEnquiry(input, clientAddress(await headers()));
     return { ok: true, data: null };
   } catch (error) {
-    if (!(error instanceof AppError) && !(error instanceof Error && error.name === 'ZodError')) {
+    if (!isExpectedActionError(error)) {
       console.error('[enquiry] failed', { name: error instanceof Error ? error.name : 'unknown' });
     }
     return { ok: false, error: toActionError(error) };

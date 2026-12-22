@@ -2,7 +2,7 @@
 
 import { headers } from 'next/headers';
 
-import { AppError, toActionError, type ActionResult } from '@/lib/errors';
+import { isExpectedActionError, toActionError, type ActionResult } from '@/lib/errors';
 import { clientAddress } from '@/server/request';
 
 import { acceptOffer, declineOffer, submitPayrollDetails } from './public';
@@ -26,7 +26,7 @@ async function run(work: () => Promise<void>): Promise<ActionResult<null>> {
     await work();
     return { ok: true, data: null };
   } catch (error) {
-    if (!(error instanceof AppError) && !(error instanceof Error && error.name === 'ZodError')) {
+    if (!isExpectedActionError(error)) {
       console.error('[offer] failed', { name: error instanceof Error ? error.name : typeof error });
     }
     return { ok: false, error: toActionError(error) };
