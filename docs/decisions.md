@@ -4845,8 +4845,7 @@ of ADR-124 and amends points 1 and 3 of ADR-125 for the website.
 and move sideways at a steady speed. The strip pauses under the pointer, and stands still for people who ask for less motion.
 
 1. *Real clients only.* `CLIENTS` lists businesses that use Meroidea and agreed in writing to be
-   shown. While it is empty the built site shows nothing; `npm run dev` shows invented sample logos,
-   labelled as samples. Naming a business that is not a client is a false testimonial or endorsement
+   shown. While it is empty the built site shows nothing; `npm run dev` shows invented sample logos. Naming a business that is not a client is a false testimonial or endorsement
    under the Australian Consumer Law, and using its logo without permission is a trade mark risk.
 2. *Title.* "25+ Businesses with 300+ active employees trust us", the owner's wording. Both numbers
    must be true, and provable, before the first logo is added, because that is what makes it public.

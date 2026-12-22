@@ -36,9 +36,8 @@ export function LogoCloud({
   clients?: ClientLogo[];
   showSamples?: boolean;
 }) {
-  const samples = clients.length === 0;
-  if (samples && !showSamples) return null;
-  const logos = samples ? SAMPLES : clients;
+  const logos = clients.length === 0 && showSamples ? SAMPLES : clients;
+  if (logos.length === 0) return null;
 
   const repeats = Math.ceil(MIN_TILES / logos.length);
   const loop = Array.from({ length: repeats }, () => logos).flat();
@@ -53,11 +52,6 @@ export function LogoCloud({
       <h2 id="clients-title" className="text-center text-xl font-semibold text-primary">
         25+ Businesses with 300+ active employees trust us
       </h2>
-      {samples && (
-        <p className="mt-2 text-center text-sm text-muted-foreground">
-          Sample logos, not shown on the live site
-        </p>
-      )}
       <div className="group mt-8 overflow-hidden mask-[linear-gradient(to_right,transparent,#000_7%,#000_93%,transparent)]">
         <ul
           className="marquee flex w-max"

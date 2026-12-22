@@ -10,7 +10,7 @@ const render = (props: Parameters<typeof LogoCloud>[0]) =>
 test('invented companies are never presented as clients', () => {
   expect(render({ clients: [], showSamples: false })).toBe('');
   expect(render({ clients: [] })).toBe('');
-  expect(render({ clients: [], showSamples: true })).toContain('not shown on the live site');
+  expect(render({ clients: [], showSamples: true })).toContain('Lumen Studio');
   const invented = SAMPLES.map((sample) => sample.src);
   expect(CLIENTS.filter((client) => invented.includes(client.src))).toEqual([]);
 });
