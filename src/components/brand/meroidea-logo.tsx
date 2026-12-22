@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
  * How the logo moves (globals.css, ADR-121). `still`: never. `once`: the ribbons unfold when it
  * appears, and a light passes over them on hover. `ambient`: the same, and the light keeps
  * passing now and then; for quiet pages where the logo stands alone. `loading`: the ribbons fold
- * open and closed for as long as PageLoader shows them (ADR-128). Nothing moves for people who ask
+ * open and closed for as long as PageLoader shows them (ADR-129). Nothing moves for people who ask
  * for less motion.
  */
 export type LogoMotion = 'still' | 'once' | 'ambient' | 'loading';

@@ -419,7 +419,7 @@
 }
 
 /* ---------------------------------------------------------------------------------------------
-   The page loader (ADR-128, src/components/motion/page-loader.tsx): shown while the navigation bar
+   The page loader (ADR-129, src/components/motion/page-loader.tsx): shown while the navigation bar
    above is loading. It waits a fifth of a second, so a page that is nearly there never flashes it,
    then fades in. Everything shares one beat (--beat): the ribbons open along their creases from
    left to right and close in the same order while a band of light crosses the skeleton. Each beat

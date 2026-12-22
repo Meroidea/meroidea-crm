@@ -726,7 +726,10 @@ describe('a WhatsApp Business app number', () => {
         revoke: { original_message_id: `wamid.E1${stamp}` },
       }),
     );
-    expect((await message(`wamid.E1${stamp}`))?.body).toBe('This message was deleted.');
+    const [revoked] = await rows<{ body: string | null; unsent: boolean }>(sql`
+      select body, unsent_at is not null as unsent from social_messages
+      where external_id = ${`wamid.E1${stamp}`}`);
+    expect(revoked).toEqual({ body: null, unsent: true });
 
     await metaWebhook(
       signed(

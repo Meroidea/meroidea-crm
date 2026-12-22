@@ -75,7 +75,7 @@ const SHAPES = {
 };
 
 /**
- * What people see while the next page is on its way, if it takes longer than a blink (ADR-128): the
+ * What people see while the next page is on its way, if it takes longer than a blink (ADR-129): the
  * page fades to a skeleton, the logo folds open and closed above it, and one band of light crosses
  * both in time with the ribbons. NavigationProgress knows when a page is coming; globals.css shows
  * this while its bar is loading, so there is no second timer to keep in step.

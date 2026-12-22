@@ -383,6 +383,10 @@ export type ThreadMessage = {
   status: string;
   error: string | null;
   sentByName: string | null;
+  /** Emoji put on it in the platform's app, at most one a side (ADR-128). */
+  reactions: { by: 'customer' | 'business'; emoji: string }[];
+  /** Set when its sender took it back: there is nothing left to show but that. */
+  unsentAt: Date | null;
   /** Email: whether the sender passed DKIM or DMARC, and whether a machine sent it. */
   emailMeta: { verified?: boolean; automated?: boolean; to?: string[]; cc?: string[] } | null;
   /** Email written in Compose (ADR-090): recipients and formatting, checked again here. */
@@ -430,6 +434,8 @@ export async function getConversation(ctx: TenantContext, id: string) {
         sentAt: socialMessages.sentAt,
         status: socialMessages.status,
         error: socialMessages.error,
+        reactions: socialMessages.reactions,
+        unsentAt: socialMessages.unsentAt,
         sentByName: repliers.fullName,
         emailMeta: socialMessages.emailMeta,
         emailOutbound: socialMessages.emailOutbound,

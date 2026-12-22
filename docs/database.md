@@ -2274,6 +2274,18 @@ messages, name, handle and picture.
 - `app.erase_contact_traces` also clears `participant_phone` and, on WhatsApp, replaces
   `participant_id` with `erased:<conversation id>`.
 
+**Reactions, unsent messages and sources (migrations `0128`, `0129`, ADR-128).** Written only by
+verified webhooks: in no update grant, and restrictive insert policies
+`social_messages_provider_columns` and `social_conversations_provider_columns` refuse them.
+- `social_messages.reactions jsonb not null default '[]'`: `[{by: customer | business, emoji, at}]`,
+  at most one a side.
+- `social_messages.unsent_at timestamptz`: the sender took it back; `body` is then null and
+  `attachments` and `reactions` are empty.
+- `social_conversations.referral jsonb`: `{kind: ad | post | link | product, id, title, url, ref, at}`,
+  the latest one.
+- `app.erase_contact_traces` also clears both, and deletes the `conversation_message` notices that
+  name the customer (`dedupe_key = 'conversation_message:<conversation id>'`).
+
 **Bin and Important (migrations `0089`, `0090`, ADR-093).** Email threads only.
 - `social_conversations.deleted_at timestamptz`: in the Bin since then. Partial index
   `social_conversations_bin_idx (tenant_id, deleted_at) where deleted_at is not null`. Every

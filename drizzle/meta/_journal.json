@@ -897,6 +897,20 @@
       "when": 1797812659072,
       "tag": "0127_report_library_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1797938772282,
+      "tag": "0128_social_reactions_referrals",
+      "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1797938779133,
+      "tag": "0129_social_reactions_rules",
+      "breakpoints": true
     }
   ]
 }

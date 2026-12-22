@@ -67,6 +67,7 @@ describe('Meta webhook messages', () => {
           attachments: [],
           sentAt: new Date(1_700_000_000_000),
         },
+        referral: null,
       },
     ]);
 

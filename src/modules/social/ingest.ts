@@ -1,16 +1,28 @@
 import 'server-only';
 
-import { and, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
 
-import { socialAccounts, socialConversations, socialMessages } from '@/db/schema';
+import {
+  rolePermissions,
+  socialAccounts,
+  socialConversations,
+  socialMessages,
+  tenantMemberships,
+  tenants,
+} from '@/db/schema';
+import { permissionAvailable } from '@/lib/features';
+import { isTenantOpen } from '@/lib/tenant/status';
 import { ticketForInboundMessage } from '@/modules/helpdesk/customer';
 import { CHANNEL_NAMES, matchChannelSender } from '@/modules/leads/channel-intake';
+import { notifyRepeating } from '@/modules/notifications/service';
 import type { Tx } from '@/server/db/with-rls';
 
 import {
   previewOf,
   type ProviderConversation,
   type ProviderMessage,
+  type ProviderReaction,
+  type ProviderReferral,
   type SocialPlatform,
 } from './providers/types';
 import { readAccountSettings } from './settings';
@@ -192,6 +204,119 @@ export async function recordMessage(
 }
 
 /**
+ * Puts an emoji on a message, changes it, or takes it off (ADR-128). Each side has at most one
+ * per message, and an older event arriving late never replaces a newer one. A reaction is not a
+ * message: it counts as nothing unread and opens no reply window.
+ */
+export async function recordReaction(
+  db: Pick<Tx, 'update'>,
+  scope: AccountScope,
+  reaction: ProviderReaction,
+): Promise<boolean> {
+  const at = reaction.at.toISOString();
+  const others = sql`(select coalesce(jsonb_agg(r), '[]'::jsonb)
+    from jsonb_array_elements(${socialMessages.reactions}) r where r ->> 'by' <> ${reaction.by})`;
+  const own = reaction.emoji
+    ? sql` || ${JSON.stringify([{ by: reaction.by, emoji: reaction.emoji, at }])}::jsonb`
+    : sql``;
+  const rows = await db
+    .update(socialMessages)
+    .set({ reactions: sql`${others}${own}` })
+    .where(
+      and(
+        eq(socialMessages.tenantId, scope.tenantId),
+        eq(socialMessages.accountId, scope.accountId),
+        eq(socialMessages.externalId, reaction.messageId),
+        isNull(socialMessages.unsentAt),
+        sql`not exists (select 1 from jsonb_array_elements(${socialMessages.reactions}) r
+          where r ->> 'by' = ${reaction.by} and (r ->> 'at')::timestamptz > ${at}::timestamptz)`,
+      ),
+    )
+    .returning({ id: socialMessages.id });
+  return rows.length > 0;
+}
+
+/** What the inbox list says in place of a message that was taken back. */
+export const UNSENT_PREVIEW = 'Message unsent';
+
+/**
+ * A message its sender took back (ADR-128): the words, files and reactions go, and only the fact
+ * that there was one stays. Returns the saved files, for the caller to delete from storage once
+ * this is committed.
+ */
+export async function recordUnsent(
+  tx: Tx,
+  scope: AccountScope,
+  unsent: { messageId: string; at: Date; direction?: 'inbound' | 'outbound' },
+): Promise<string[]> {
+  const [message] = await tx
+    .select({
+      id: socialMessages.id,
+      conversationId: socialMessages.conversationId,
+      attachments: socialMessages.attachments,
+    })
+    .from(socialMessages)
+    .where(
+      and(
+        eq(socialMessages.tenantId, scope.tenantId),
+        eq(socialMessages.accountId, scope.accountId),
+        eq(socialMessages.externalId, unsent.messageId),
+        unsent.direction ? eq(socialMessages.direction, unsent.direction) : undefined,
+        isNull(socialMessages.unsentAt),
+      ),
+    )
+    .limit(1)
+    // Waits for a copy of its files that is under way, so what that saved is deleted too.
+    .for('update');
+  if (!message) return [];
+  await tx
+    .update(socialMessages)
+    .set({ body: null, attachments: [], reactions: [], unsentAt: unsent.at })
+    .where(and(eq(socialMessages.tenantId, scope.tenantId), eq(socialMessages.id, message.id)));
+  // The list shows the latest message's words: they go too when it was this one.
+  await tx
+    .update(socialConversations)
+    .set({ lastMessagePreview: UNSENT_PREVIEW, updatedAt: new Date() })
+    .where(
+      and(
+        eq(socialConversations.tenantId, scope.tenantId),
+        eq(socialConversations.id, message.conversationId),
+        sql`not exists (select 1 from social_messages later, social_messages gone
+          where gone.id = ${message.id} and later.tenant_id = gone.tenant_id
+            and later.conversation_id = gone.conversation_id and later.id <> gone.id
+            and later.direction <> 'note' and later.sent_at > gone.sent_at)`,
+      ),
+    );
+  return (message.attachments as { storagePath?: unknown }[])
+    .map((attachment) => attachment.storagePath)
+    .filter((path): path is string => typeof path === 'string');
+}
+
+/** Remembers the latest ad or link that brought this customer here (ADR-128). */
+export async function recordReferral(
+  db: Pick<Tx, 'update'>,
+  scope: AccountScope,
+  customer: { conversationId: string } | { participantId: string },
+  referral: ProviderReferral,
+): Promise<void> {
+  const at = referral.at.toISOString();
+  await db
+    .update(socialConversations)
+    .set({ referral: { ...referral, at }, updatedAt: new Date() })
+    .where(
+      and(
+        eq(socialConversations.tenantId, scope.tenantId),
+        eq(socialConversations.accountId, scope.accountId),
+        'conversationId' in customer
+          ? eq(socialConversations.id, customer.conversationId)
+          : eq(socialConversations.participantId, customer.participantId),
+        sql`(${socialConversations.referral} is null
+          or (${socialConversations.referral} ->> 'at')::timestamptz <= ${at}::timestamptz)`,
+      ),
+    );
+}
+
+/**
  * A whole conversation from an import: the thread, then each message in order. Returns how many
  * messages were new and which of them have media still to copy into storage.
  */
@@ -316,6 +441,93 @@ export async function afterInboundMessage(
       name: error instanceof Error ? error.name : typeof error,
     });
   }
+  // Apart from the rest, so a problem in one never costs the other.
+  try {
+    await tx.transaction((savepoint) => tellTeam(savepoint, scope));
+  } catch (error) {
+    console.error('[social] could not tell the team about a message', {
+      name: error instanceof Error ? error.name : typeof error,
+    });
+  }
+}
+
+/**
+ * Tells the team a customer wrote (ADR-128): the colleague looking after the conversation, or,
+ * when nobody is, everyone who can reply. The notice names the customer and the channel, never
+ * what was said. Email has its own folders and unread counts, and is left out.
+ */
+async function tellTeam(tx: Tx, scope: AccountScope & { conversationId: string }): Promise<void> {
+  const [row] = await tx
+    .select({
+      assignedUserId: socialConversations.assignedUserId,
+      name: socialConversations.participantName,
+      username: socialConversations.participantUsername,
+      phone: socialConversations.participantPhone,
+      platform: socialAccounts.platform,
+      status: tenants.status,
+      features: tenants.features,
+    })
+    .from(socialConversations)
+    .innerJoin(
+      socialAccounts,
+      and(
+        eq(socialAccounts.tenantId, socialConversations.tenantId),
+        eq(socialAccounts.id, socialConversations.accountId),
+        ne(socialAccounts.platform, 'email'),
+      ),
+    )
+    .innerJoin(tenants, eq(tenants.id, socialConversations.tenantId))
+    .where(
+      and(
+        eq(socialConversations.tenantId, scope.tenantId),
+        eq(socialConversations.id, scope.conversationId),
+      ),
+    )
+    .limit(1);
+  if (!row || !isTenantOpen(row.status) || !permissionAvailable('social.reply', row.features)) {
+    return;
+  }
+  const people = await tx
+    .select({ userId: tenantMemberships.userId, permission: rolePermissions.permission })
+    .from(tenantMemberships)
+    .innerJoin(
+      rolePermissions,
+      and(
+        eq(rolePermissions.tenantId, tenantMemberships.tenantId),
+        eq(rolePermissions.roleId, tenantMemberships.roleId),
+        inArray(rolePermissions.permission, ['social.view', 'social.reply']),
+      ),
+    )
+    .where(
+      and(
+        eq(tenantMemberships.tenantId, scope.tenantId),
+        eq(tenantMemberships.status, 'active'),
+        eq(tenantMemberships.isSupport, false),
+      ),
+    );
+  // Opening the conversation needs social.view, whoever is told.
+  const readers = new Set(
+    people.filter((person) => person.permission === 'social.view').map((person) => person.userId),
+  );
+  const repliers = people
+    .filter((person) => person.permission === 'social.reply' && readers.has(person.userId))
+    .map((person) => person.userId);
+  // A colleague who has left, or lost the inbox, no longer looks after it: the team is told.
+  const told =
+    row.assignedUserId && readers.has(row.assignedUserId) ? [row.assignedUserId] : repliers;
+  const channel = CHANNEL_NAMES[row.platform as SocialPlatform];
+  const name = row.name ?? (row.username ? `@${row.username}` : row.phone ? `+${row.phone}` : null);
+  await notifyRepeating(
+    tx,
+    scope.tenantId,
+    told.map((userId) => ({
+      userId,
+      type: 'conversation_message',
+      title: name ? `New message from ${name} on ${channel}` : `New message on ${channel}`,
+      url: `/social/${scope.conversationId}`,
+      dedupeKey: `conversation_message:${scope.conversationId}`,
+    })),
+  );
 }
 
 async function followUpInbound(

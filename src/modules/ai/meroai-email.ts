@@ -166,7 +166,8 @@ async function threadForModel(
   const customer =
     withoutAddresses(thread.contactName ?? thread.conversation.participantName) ?? 'The customer';
   const messages = thread.messages
-    .filter((message: ThreadMessage) => message.direction !== 'note')
+    // Not colleagues' notes, nor what the sender took back (ADR-128).
+    .filter((message: ThreadMessage) => message.direction !== 'note' && !message.unsentAt)
     .slice(-take)
     .map((message: ThreadMessage) => ({
       from:

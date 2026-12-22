@@ -4857,7 +4857,44 @@ the pointer, and stands still for people who ask for less motion.
 **Also.** Text that fades in on the website shows itself after three seconds if the page's scripts are
 blocked or fail, so the headline can never stay blank (`reveal.tsx`).
 
-## ADR-128 — The logo and a skeleton as the loading animation
+## ADR-128 — Social inbox: notices for new messages, reactions, unsent messages, button taps and ad sources
+
+**Status.** Accepted (2026-12-22, owner's choice of the next piece).
+
+**Context.** Staff learned of a customer's message only by looking at the inbox. Reactions, tapped
+buttons and the ad a chat came from were dropped, and a message a customer unsent stayed in
+Meroidea. From Meta's documentation, read on 22 December 2026:
+- Messenger and Instagram send `message_reactions`, `messaging_postbacks` and referrals. Ad details
+  on a message need the referral subscription as well.
+- Instagram sends `message.is_deleted`. No equivalent is documented for Messenger.
+- WhatsApp sends reactions (removal is the same event without an emoji) and ad referrals to every
+  number, but a customer's `revoke` and `edit` only to numbers also used in the Business app.
+- TikTok's pages render only in a browser and were not read. Nothing is assumed about it.
+
+**Decision.**
+1. *Notices.* A customer's message on a chat channel (live chat included, email not) tells the
+   assigned colleague, or everyone with `social.reply` when nobody is assigned or the assignee can no
+   longer read the inbox. It is one row per person and conversation, brought back as new once read, so
+   a long chat never fills the list. The title names the customer and channel, never the words; there
+   is no email. Opening the conversation answers the person's own notice.
+2. *The bell* asks `/api/notifications/unread` (a number) once a minute while the tab is in view.
+   Realtime stays approved for the inbox only (ADR-065), so it is not used for this.
+3. *Reactions* are kept on the message, one a side, newest wins. They are not messages: nothing is
+   counted unread and no reply window opens. Only emoji are accepted.
+4. *Unsending* removes the words, reactions and saved files, in the thread, the list and search.
+   A retry of the original webhook does not bring it back.
+5. *A tapped button* is stored as the customer's message. Its developer payload is not kept.
+6. *Where they came from* is the latest referral on the conversation, shown in its details. WhatsApp's
+   click tracking id is not kept. A visit without a message starts no conversation.
+7. *Only webhooks write these* (database.md). Erasing a person clears them.
+8. *Reading while open.* Messages that arrive in an open conversation are now marked read as they
+   come, and only while the tab is in view, because the customer is told they were read.
+
+**Consequences.** Accounts already connected must be connected again to subscribe to the new events.
+An unsend that arrives before its message is ignored. Staff cannot react from Meroidea yet, and
+there is no per-person switch for these notices.
+
+## ADR-129 — The logo and a skeleton as the loading animation
 
 **Status.** Accepted (2026-12-22, owner's request). Adds to ADR-054 and ADR-121.
 

@@ -1,4 +1,4 @@
-import { Mail, Phone } from 'lucide-react';
+import { Mail, Megaphone, Phone } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -38,6 +38,8 @@ export function ConversationDetails(props: {
   status: string;
   snoozedLabel: string | null;
   snoozeOptions: { label: string; until: string }[];
+  /** The ad or link that brought the customer here (ADR-128). */
+  cameFrom?: { label: string; url: string | null } | null;
   assignedUserId: string | null;
   members: { userId: string; fullName: string }[];
   myUserId: string;
@@ -91,6 +93,26 @@ export function ConversationDetails(props: {
           Writing to {props.accountName}{' '}
           {props.accountBadge && <Badge variant="destructive">{props.accountBadge}</Badge>}
         </p>
+        {props.cameFrom && (
+          <p className="flex items-start gap-1.5 text-sm wrap-anywhere">
+            <Megaphone aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+            <span>
+              Came from{' '}
+              {props.cameFrom.url ? (
+                <a
+                  href={props.cameFrom.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-4"
+                >
+                  {props.cameFrom.label}
+                </a>
+              ) : (
+                props.cameFrom.label
+              )}
+            </span>
+          </p>
+        )}
         {props.window && (
           <ReplyWindowBadge normalEndsAt={props.window.normal} humanEndsAt={props.window.human} />
         )}

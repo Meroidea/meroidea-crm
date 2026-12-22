@@ -91,7 +91,7 @@ Checked against WCAG AA (4.5:1 for normal text on white):
 - `motion`: `once` in headers, `ambient` where the logo stands alone on a quiet page, `still` in
   footers and small print.
 - Loading: `PageLoader` (`src/components/motion/page-loader.tsx`) shows a skeleton with the ribbons
-  folding above it while a page is on its way, after 0.2 s (ADR-128). It is in the website, sign-in,
+  folding above it while a page is on its way, after 0.2 s (ADR-129). It is in the website, sign-in,
   console and workspace layouts; a business with its own logo or colour sees its own mark, and
   pages for a business's customers have only the bar. Inside buttons and fields keep the small
   `Loader2`: the ribbons can't be read at 16 px. Code that changes page itself calls

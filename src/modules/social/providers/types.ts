@@ -29,6 +29,27 @@ export type ProviderAttachment = {
   placeholder?: boolean;
 };
 
+/** The ad or link a customer came from, as Meta reports it (ADR-128). */
+export type ProviderReferral = {
+  kind: 'ad' | 'post' | 'link' | 'product';
+  /** The ad's, post's or product's id on the platform. */
+  id: string | null;
+  /** The ad's headline. */
+  title: string | null;
+  url: string | null;
+  /** The word the business put in its own m.me or ig.me link. */
+  ref: string | null;
+  at: Date;
+};
+
+/** An emoji put on, or (null) taken off, a message in the platform's app. */
+export type ProviderReaction = {
+  messageId: string;
+  by: 'customer' | 'business';
+  emoji: string | null;
+  at: Date;
+};
+
 /** A message as a provider reports it, before it is stored. */
 export type ProviderMessage = {
   externalId: string;
@@ -102,6 +123,18 @@ export class ProviderError extends Error {
     this.retryAfterMinutes = options.retryAfterMinutes ?? null;
     this.code = options.code ?? null;
   }
+}
+
+/** One emoji as a provider sends it: short, and never letters, digits or markup. */
+export function emojiOf(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const emoji = value.trim();
+  return emoji.length > 0 &&
+    emoji.length <= 32 &&
+    /\p{Extended_Pictographic}|\p{RI}|\u20e3/u.test(emoji) &&
+    !/[\p{L}<>&\s]/u.test(emoji)
+    ? emoji
+    : null;
 }
 
 /** First 140 characters, for the inbox list. */
