@@ -1,6 +1,5 @@
 import { Layers, LockKeyhole, MapPin } from 'lucide-react';
 
-import { LogoCloud } from '@/components/marketing/logo-cloud';
 import { Reveal } from '@/components/motion/reveal';
 
 const PRINCIPLES = [
@@ -63,8 +62,6 @@ export function AboutSection() {
           ))}
         </div>
       </div>
-
-      <LogoCloud />
     </section>
   );
 }

@@ -20,6 +20,10 @@ const LOGOS = [
 
 const HEIGHT = 171;
 
+/*
+ * Not shown anywhere (ADR-125): these companies are invented. Swap in real clients, with their
+ * permission, before rendering it in the About section again.
+ */
 export function LogoCloud() {
   return (
     <div className="mt-16 sm:mt-20">

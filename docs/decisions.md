@@ -4800,9 +4800,11 @@ says otherwise), an address on a domain that is not registered, and "every recor
    cookies or a service that receives personal information means changing it too. Neither has been
    reviewed by a lawyer.
 3. *App and customer pages.* The rules are in `design-system.md`, "Plain design and wording".
-4. *Kept on purpose, by the owner's choice:* the client-logo strip, hero wave, tablet demo, website
+4. *Kept on purpose, by the owner's choice:* the hero wave, tablet demo, website
    section labels, feature icons, numbered steps, scroll fade-ins, dotted background, the
    dashboard's gradient cards and MeroAI's look and motion.
+5. *The client-logo strip is hidden* until there are real clients to show: its ten companies were
+   invented. The component stays for then.
 
 **Consequences.** Text separators changed in screens, emails, PDFs and report rows. Saved records
 are unaffected. Account labels read "469 – Rent".
