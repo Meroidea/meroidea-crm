@@ -18,10 +18,10 @@ import { useScrollProgress, type TiltFrame } from '@/components/motion/use-scrol
 
 const DOCK_APPS: { icon: LucideIcon; tint: string }[] = [
   { icon: Users, tint: 'var(--chart-1)' },
-  { icon: Workflow, tint: 'var(--chart-3)' },
+  { icon: Workflow, tint: 'var(--logo-orange)' },
   { icon: CalendarCheck, tint: 'var(--chart-4)' },
-  { icon: FolderCheck, tint: 'var(--chart-2)' },
-  { icon: BarChart3, tint: 'var(--chart-5)' },
+  { icon: FolderCheck, tint: 'var(--chart-1)' },
+  { icon: BarChart3, tint: 'var(--logo-orange)' },
   { icon: Settings, tint: 'var(--muted-foreground)' },
 ];
 
@@ -76,7 +76,7 @@ export function WorkspacePreview() {
         <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
           Product
         </p>
-        <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+        <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance text-primary sm:text-3xl">
           See today’s sales, tasks and staff when you sign in
         </h2>
       </div>
@@ -106,7 +106,7 @@ export function WorkspacePreview() {
 
           <div
             aria-hidden
-            className="relative aspect-[2/3] w-full overflow-hidden rounded-[1.4rem] bg-[radial-gradient(120%_120%_at_15%_0%,#dfe6ff_0%,#eceaff_38%,#f7f0ff_68%,#e3edff_100%)] sm:aspect-[4/3] sm:rounded-[1.6rem]"
+            className="relative aspect-[2/3] w-full overflow-hidden rounded-[1.4rem] bg-[radial-gradient(120%_120%_at_15%_0%,#dfe8f8_0%,#eef3fc_45%,#fdf3ea_100%)] sm:aspect-[4/3] sm:rounded-[1.6rem]"
           >
             <div className="flex h-full w-full flex-col px-3 pt-1.5 pb-2 sm:px-4 sm:pt-2">
               <div className="flex items-center justify-between px-1 text-[9px] font-semibold text-foreground/75 sm:text-[11px]">

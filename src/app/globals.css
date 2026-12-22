@@ -25,6 +25,7 @@
   --color-destructive-text: var(--destructive-text);
   --color-positive-text: var(--positive-text);
   --color-info: var(--info);
+  --color-logo-orange: var(--logo-orange);
   --color-warning: var(--warning);
   --color-warning-border: var(--warning-border);
   --color-warning-text: var(--warning-text);
@@ -93,6 +94,9 @@
   --destructive-text: #c2383f;
   --positive-text: #3159c9;
   --info: #1489cd;
+  /* The logo's orange, for large words, icons and small highlights on the website (ADR-126).
+     3:1 on the page, so never for small text or buttons. */
+  --logo-orange: #e8690f;
   /* Amber for alerts and stale records; text shade passes AA on the fill (7.9:1). */
   /* Dotted grid on the public website; decorative, never carries meaning. */
   --dot: #cfd4e6;
@@ -140,6 +144,16 @@
   }
   body {
     @apply bg-background leading-normal text-foreground;
+    /* A long email or link breaks onto the next line instead of leaving the screen (ADR-126). */
+    overflow-wrap: break-word;
+  }
+  /* A grid without its own columns gets one that can shrink, and a details list breaks anywhere,
+     so long content never pushes a page wider than the screen. */
+  :where(.grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  dd {
+    overflow-wrap: anywhere;
   }
   button:not(:disabled),
   [role='button']:not(:disabled) {

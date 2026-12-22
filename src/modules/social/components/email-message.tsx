@@ -150,7 +150,10 @@ export function EmailMessage({
           />
         ) : (
           message.body && (
-            <div className="text-sm leading-relaxed break-words whitespace-pre-wrap" data-sensitive>
+            <div
+              className="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap"
+              data-sensitive
+            >
               {message.body}
             </div>
           )

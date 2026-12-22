@@ -107,7 +107,7 @@ function QuoteCard({
           {quote.lines.map((line, index) => (
             <li key={index} className="flex items-start justify-between gap-3 px-3 py-2">
               <span className="min-w-0">
-                <span className="break-words">{line.description}</span>
+                <span className="wrap-anywhere">{line.description}</span>
                 <span className="block text-xs text-muted-foreground">
                   {Number(line.quantity)} × {money(line.unitPrice)}
                 </span>
@@ -197,7 +197,7 @@ export default async function PortalPage({ params }: PageProps<'/portal/[token]'
                   {view.opportunities.map((deal) => (
                     <li key={deal.id} className="border-t pt-4 first:border-t-0 first:pt-0">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="min-w-0 font-medium break-words">{deal.name}</span>
+                        <span className="min-w-0 font-medium wrap-anywhere">{deal.name}</span>
                         <Badge variant="outline">
                           {deal.status === 'won' ? 'Complete' : deal.stageName}
                         </Badge>
@@ -220,7 +220,7 @@ export default async function PortalPage({ params }: PageProps<'/portal/[token]'
                   {view.projects.map((project) => (
                     <li key={project.id} className="border-t pt-4 first:border-t-0 first:pt-0">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="min-w-0 font-medium break-words">{project.name}</span>
+                        <span className="min-w-0 font-medium wrap-anywhere">{project.name}</span>
                         <Badge variant="outline">
                           {PROJECT_STATUS[project.status] ?? project.status}
                         </Badge>

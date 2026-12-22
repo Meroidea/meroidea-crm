@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { LOGO_FACES, LOGO_LETTERS } from '@/components/brand/meroidea-logo-art';
+import { LOGO_FACES, LOGO_LETTERS, letterColor } from '@/components/brand/meroidea-logo-art';
 
 const env = { APP_URL: 'https://crm.example.com' };
 vi.mock('@/server/env', () => ({ serverEnv: () => env }));
@@ -21,6 +21,16 @@ describe('the Meroidea logo', () => {
       for (const color of stops) expect(icon).toContain(color);
     }
     for (const d of LOGO_LETTERS) expect(logo).toContain(`d="${d}"`);
+  });
+
+  it('writes MERO in the orange the website uses, and IDEA in navy', () => {
+    const css = file('src/app/globals.css');
+    const colors = LOGO_LETTERS.map((_, index) => letterColor(index));
+    expect(new Set(colors.slice(0, 4)).size).toBe(1);
+    expect(css).toContain(`--logo-orange: ${colors[0]};`);
+    expect(css).toContain(`--primary: ${colors[4]};`);
+    const logo = file('public/brand/meroidea-logo.svg');
+    expect(logo.split(`<path fill="${colors[0]}"`)).toHaveLength(5);
   });
 });
 

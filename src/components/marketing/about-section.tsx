@@ -28,7 +28,7 @@ export function AboutSection() {
           <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
             About us
           </p>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance text-primary sm:text-3xl">
             We built Meroidea for our own business first
           </h2>
           <div className="mt-5 space-y-4 text-muted-foreground">
@@ -51,7 +51,7 @@ export function AboutSection() {
               delay={120 + index * 110}
               className="flex gap-4 border-b pb-6 last:border-b-0 last:pb-0"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--logo-orange)_10%,var(--card))] text-logo-orange">
                 <Icon aria-hidden className="size-5" />
               </span>
               <div>

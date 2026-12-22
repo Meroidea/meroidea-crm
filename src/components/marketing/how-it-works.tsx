@@ -21,19 +21,20 @@ function WorkspaceSketch() {
 }
 
 function StagesSketch() {
-  const stages = ['Qualified', 'Meeting', 'Proposal'];
+  const stages = [
+    { stage: 'Qualified', dot: 'var(--chart-4)' },
+    { stage: 'Meeting', dot: 'var(--logo-orange)' },
+    { stage: 'Proposal', dot: 'var(--primary)' },
+  ];
   return (
     <div className="flex w-full flex-col gap-1.5">
-      {stages.map((stage, index) => (
+      {stages.map(({ stage, dot }) => (
         <div
           key={stage}
           className="flex items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-xs text-foreground/80"
         >
           <GripVertical aria-hidden className="size-3 shrink-0 text-muted-foreground/60" />
-          <span
-            className="size-2 shrink-0 rounded-full"
-            style={{ background: `var(--chart-${index + 2})` }}
-          />
+          <span className="size-2 shrink-0 rounded-full" style={{ background: dot }} />
           {stage}
         </div>
       ))}
@@ -69,7 +70,7 @@ function TeamSketch() {
   const people = [
     { initials: 'JR', role: 'Owner', tint: 'var(--chart-1)' },
     { initials: 'AK', role: 'Manager', tint: 'var(--chart-4)' },
-    { initials: 'PS', role: 'Sales', tint: 'var(--chart-3)' },
+    { initials: 'PS', role: 'Sales', tint: 'var(--logo-orange)' },
   ];
   return (
     <div className="flex w-full flex-col gap-1.5">
@@ -124,7 +125,7 @@ export function HowItWorks() {
         <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
           How it works
         </p>
-        <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+        <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance text-primary sm:text-3xl">
           How we get your business started
         </h2>
         <p className="mt-4 text-muted-foreground">

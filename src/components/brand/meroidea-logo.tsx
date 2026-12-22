@@ -7,7 +7,7 @@ import {
   MARK_VIEW_BOX,
   MARK_WIDTH,
   STOP_OFFSETS,
-  WORD_COLOR,
+  letterColor,
   WORD_HEIGHT,
   WORD_VIEW_BOX,
   WORD_WIDTH,
@@ -81,7 +81,7 @@ function MarkArt({ height, gleam }: { height?: number; gleam: boolean }) {
           strokeWidth="0.5"
           strokeLinejoin="round"
           className={`mi-face mi-fold-${fold}`}
-          style={{ '--mi-step': ribbon === 'sky' ? index - 3 : index } as CSSProperties}
+          style={{ '--mi-step': ribbon === 'navy' ? index - 3 : index } as CSSProperties}
         />
       ))}
       {gleam && (
@@ -123,11 +123,9 @@ export function MeroideaMark({
 /** The lettering on its own. Decorative: whatever shows it also says the name in text. */
 export function MeroideaWordmark({
   className,
-  color = WORD_COLOR,
   style,
 }: {
   className?: string;
-  color?: string;
   style?: CSSProperties;
 }) {
   return (
@@ -135,7 +133,6 @@ export function MeroideaWordmark({
       aria-hidden
       focusable="false"
       viewBox={WORD_VIEW_BOX}
-      fill={color}
       className={cn('shrink-0', className)}
       style={style}
     >
@@ -143,6 +140,7 @@ export function MeroideaWordmark({
         <path
           key={index}
           d={d}
+          fill={letterColor(index)}
           fillRule="evenodd"
           className="mi-letter"
           style={{ '--mi-step': index } as CSSProperties}

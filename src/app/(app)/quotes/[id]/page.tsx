@@ -43,7 +43,7 @@ function QuoteDocument({ quote }: { quote: QuoteDetail }) {
         {quote.lines.map((line) => (
           <li key={line.id} className="flex items-start justify-between gap-3 px-3 py-2">
             <span className="min-w-0">
-              <span className="break-words">{line.description}</span>
+              <span className="wrap-anywhere">{line.description}</span>
               <span className="block text-xs text-muted-foreground">
                 {Number(line.quantity)} × {money(line.unitPrice)}
               </span>

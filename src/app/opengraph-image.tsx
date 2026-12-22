@@ -7,7 +7,7 @@ import {
   MARK_VIEW_BOX,
   MARK_WIDTH,
   STOP_OFFSETS,
-  WORD_COLOR,
+  letterColor,
   WORD_HEIGHT,
   WORD_VIEW_BOX,
   WORD_WIDTH,
@@ -24,10 +24,10 @@ export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
 const NAVY = '#0B3F7A';
+const ORANGE = '#E8690F';
 const OCEAN = '#1489CD';
 const SKY = '#98BDFF';
 const CORNFLOWER = '#7DA0FA';
-const CORAL = '#F3797E';
 const INK = '#1F2937';
 const MUTED = '#6B7280';
 
@@ -64,7 +64,7 @@ function Logo({ height }: { height: number }) {
         viewBox={WORD_VIEW_BOX}
       >
         {LOGO_LETTERS.map((d, index) => (
-          <path key={index} d={d} fill={WORD_COLOR} fillRule="evenodd" />
+          <path key={index} d={d} fill={letterColor(index)} fillRule="evenodd" />
         ))}
       </svg>
     </div>
@@ -72,8 +72,8 @@ function Logo({ height }: { height: number }) {
 }
 
 const COLUMNS = [
-  { title: 'New', color: CORNFLOWER, cards: [78, 56] },
-  { title: 'Meeting', color: OCEAN, cards: [64, 82, 48] },
+  { title: 'New', color: OCEAN, cards: [78, 56] },
+  { title: 'Meeting', color: ORANGE, cards: [64, 82, 48] },
   { title: 'Won', color: NAVY, cards: [70] },
 ];
 
@@ -109,11 +109,14 @@ export default function OpengraphImage() {
             fontWeight: 700,
             lineHeight: 1.05,
             letterSpacing: -2.5,
-            color: INK,
+            color: NAVY,
           }}
         >
           <span>One workspace to</span>
-          <span style={{ color: NAVY }}>run your business</span>
+          <div style={{ display: 'flex' }}>
+            <span>run</span>
+            <span style={{ marginLeft: 16, color: ORANGE }}>your business</span>
+          </div>
         </div>
         <span style={{ marginTop: 28, fontSize: 27, lineHeight: 1.4, color: MUTED }}>
           Customers, sales, rosters, stock and invoices in the same system.
@@ -144,7 +147,7 @@ export default function OpengraphImage() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ width: 12, height: 12, borderRadius: 12, background: CORAL }} />
+            <div style={{ width: 12, height: 12, borderRadius: 12, background: ORANGE }} />
             <div style={{ width: 12, height: 12, borderRadius: 12, background: SKY }} />
             <div style={{ width: 12, height: 12, borderRadius: 12, background: CORNFLOWER }} />
             <span style={{ marginLeft: 12, fontSize: 18, fontWeight: 600, color: INK }}>

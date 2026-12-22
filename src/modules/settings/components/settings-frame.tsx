@@ -37,8 +37,8 @@ export function SettingsFrame({
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
-    <div className="grid w-full max-w-6xl gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
-      <div className="md:hidden">
+    <div className="grid w-full max-w-6xl gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+      <div className="lg:hidden">
         <Link
           href="/settings"
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -46,7 +46,7 @@ export function SettingsFrame({
           <ChevronLeft aria-hidden className="size-4" /> All settings
         </Link>
       </div>
-      <nav aria-label="Settings" className="hidden md:block">
+      <nav aria-label="Settings" className="hidden lg:block">
         <Link
           href="/settings"
           className="mb-3 block px-3 text-sm font-semibold text-foreground hover:underline"

@@ -40,7 +40,7 @@ export function ContactSection() {
             </p>
             <h2
               id="contact-heading"
-              className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
+              className="mt-3 text-3xl font-semibold tracking-tight text-balance text-primary sm:text-4xl"
             >
               Ask us about Meroidea
             </h2>
@@ -51,7 +51,7 @@ export function ContactSection() {
             <ol className="mt-8 flex flex-col gap-5">
               {STEPS.map((step, index) => (
                 <li key={step.title} className="flex gap-4">
-                  <span className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <span className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-logo-orange/10 text-logo-orange">
                     <step.icon aria-hidden className="size-5" />
                     <span className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
                       {index + 1}

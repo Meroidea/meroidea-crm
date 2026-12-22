@@ -42,19 +42,19 @@ export function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Account menu for ${name}`}
-        className="group ml-1 flex items-center gap-2 rounded-full p-0.5 pr-1.5 transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:bg-accent sm:pr-2"
+        className="group ml-1 flex items-center gap-2 rounded-full p-0.5 pr-1.5 transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:bg-accent lg:pr-2"
       >
         <Avatar
           name={name}
           className="size-8 text-xs ring-2 ring-background transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
         />
-        <span className="hidden max-w-40 text-left leading-tight sm:block">
+        <span className="hidden max-w-40 text-left leading-tight lg:block">
           <span className="block truncate text-sm font-medium">{name}</span>
           <span className="block truncate text-xs text-muted-foreground">{roleName}</span>
         </span>
         <ChevronDown
           aria-hidden
-          className="hidden size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none sm:block"
+          className="hidden size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none lg:block"
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-64 p-1.5">

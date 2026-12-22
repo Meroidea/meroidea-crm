@@ -4775,7 +4775,7 @@ same hue.
    (`editor-host/build.mjs`). A business's own colour still overrides it.
 2. *Periwinkle goes too.* `--info`, `--chart-4` and the live chat mark change from `#7978e9` to the
    logo's ocean blue `#1489cd`, or gradients, charts and stages would still look purple.
-3. *The logo keeps its violet ribbon.* It is artwork, not a theme colour.
+3. *The logo keeps its violet ribbon.* It is artwork, not a theme colour in the app.
 
 **Consequences.** On white the navy reads at 10.5:1 (the violet was 7.5:1). Navy is darker than the
 chart lightness band, and the light blues of `--chart-2` and `--chart-3` are as close to each other
@@ -4808,3 +4808,45 @@ says otherwise), an address on a domain that is not registered, and "every recor
 
 **Consequences.** Text separators changed in screens, emails, PDFs and report rows. Saved records
 are unaffected. Account labels read "469 – Rent".
+
+## ADR-126 — The logo in warm orange and navy; script and capitals on the website
+
+**Status.** Accepted (2026-12-22, owner's request). Changes the colours in ADR-121, replaces point 3
+of ADR-124 and amends points 1 and 3 of ADR-125 for the website.
+
+**Decision.**
+1. *Logo.* The violet ribbon becomes warm orange and the sky ribbon navy; in the lettering
+   MERO is orange, `#e8690f`, and IDEA the default navy, `#0b3f7a`. The shapes and motion are unchanged. Icons, the share card and the
+   picture in platform emails change with it. It stays artwork: orange is not a theme colour in the app.
+2. *Headline.* "your business" on the home page is set in Rouge Script (`next/font/google`, served
+   from our own address and loaded on that page only), in the logo's orange (`--logo-orange`). The
+   font has a single weight, so a thin outline in the same colour makes it bold. The
+   orange is 3:1 on the page background: enough for large words and icons, too low for small text.
+3. *Navigation.* The website's menu links are bold capitals, done in CSS so screen readers still
+   read words. "Sign in" keeps normal case. Below 1024 px the links are behind the menu button,
+   because the capitals don't fit a small tablet.
+4. *Two brand colours, one job each, on the website.* Navy is for headings, buttons and step
+   numbers. Orange is for "your business", section icons, the line under a menu link and small
+   highlights in the pictures. Orange is never a button or small text, and stays out of the signed-in
+   app apart from the logo, because each business has its own colour there.
+5. *Nothing is wider than the screen.* In `globals.css`, a grid without its own columns gets one that
+   can shrink, and long emails and links break onto the next line. Settings shows its side menu, and
+   the top bar its search box and name, from 1024 px. `tests/e2e/no-overflow.spec.ts` checks widths
+   from 320 to 1280 px.
+
+**Consequences.** Browsers and email programs may show the old icon until their cache expires.
+
+## ADR-127 — Client logos: a moving strip, shown once there are real clients
+
+**Status.** Accepted (2026-12-22, owner's request for the strip). Replaces point 5 of ADR-125.
+
+**Decision.** The home page has a strip of client logos between "About us" and "How it works"
+(`logo-cloud.tsx`). Logos keep their own colours, sit in boxes of the same size with the same gap,
+and move sideways at a steady speed. The strip pauses under the pointer, and stands still for people who ask for less motion.
+
+1. *Real clients only.* `CLIENTS` lists businesses that use Meroidea and agreed in writing to be
+   shown. While it is empty the built site shows nothing; `npm run dev` shows invented sample logos. Naming a business that is not a client is a false testimonial or endorsement
+   under the Australian Consumer Law, and using its logo without permission is a trade mark risk.
+2. *Title.* "25+ Businesses with 300+ active employees trust us", the owner's wording. Both numbers
+   must be true, and provable, before the first logo is added, because that is what makes it public.
+3. *Adding one.* Put the logo file in `public/logos/clients` and add its name and path to `CLIENTS`.

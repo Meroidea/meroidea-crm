@@ -259,7 +259,12 @@ export function NewBusinessForm() {
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" disabled={isPending} className="self-start">
+      <Button
+        type="submit"
+        size="lg"
+        disabled={isPending}
+        className="h-auto min-h-9 max-w-full self-start py-1.5 whitespace-normal"
+      >
         {isPending ? 'Setting up…' : 'Create business and send the agreement'}
       </Button>
     </form>

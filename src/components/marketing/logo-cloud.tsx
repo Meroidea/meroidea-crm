@@ -1,61 +1,83 @@
 import Image from 'next/image';
 
+export type ClientLogo = { name: string; src: string };
+
 /*
- * Placeholder logos for invented companies, generated as transparent PNGs. Swap the files in
- * public/logos and the names below for real client logos once workspaces are live — and only
- * claim a company as a client when it actually is one.
+ * The businesses shown on the home page, each a real client that has agreed in writing to be shown.
+ * To add one, put its own logo file (SVG, or PNG with a clear background) in public/logos/clients
+ * and add a line: { name: 'Business name', src: '/logos/clients/business-name.svg' }.
+ * The numbers in the title must be true on the day the first logo is added.
+ * While the list is empty the live site shows no strip (ADR-127).
  */
-const LOGOS = [
-  { slug: 'acme', name: 'Acme Group', width: 756 },
-  { slug: 'northwind', name: 'Northwind', width: 657 },
-  { slug: 'lumen', name: 'Lumen Studio', width: 819 },
-  { slug: 'harbour', name: 'Harbour Logistics', width: 990 },
-  { slug: 'beacon', name: 'Beacon Health', width: 852 },
-  { slug: 'cedarline', name: 'Cedarline', width: 618 },
-  { slug: 'vantage', name: 'Vantage Partners', width: 960 },
-  { slug: 'kestrel', name: 'Kestrel Freight', width: 846 },
-  { slug: 'orbit', name: 'Orbit Labs', width: 657 },
-  { slug: 'meridian', name: 'Meridian Group', width: 894 },
+export const CLIENTS: ClientLogo[] = [];
+
+/** Invented companies, to see the strip while developing. Never shown on a built site. */
+export const SAMPLES: ClientLogo[] = [
+  { name: 'Acme Group', src: '/logos/acme.png' },
+  { name: 'Northwind', src: '/logos/northwind.png' },
+  { name: 'Lumen Studio', src: '/logos/lumen.png' },
+  { name: 'Harbour Logistics', src: '/logos/harbour.png' },
+  { name: 'Beacon Health', src: '/logos/beacon.png' },
+  { name: 'Cedarline', src: '/logos/cedarline.png' },
+  { name: 'Vantage Partners', src: '/logos/vantage.png' },
+  { name: 'Kestrel Freight', src: '/logos/kestrel.png' },
+  { name: 'Orbit Labs', src: '/logos/orbit.png' },
+  { name: 'Meridian Group', src: '/logos/meridian.png' },
 ];
 
-const HEIGHT = 171;
+// One loop is always wider than the page, so a short list repeats instead of leaving a gap.
+const MIN_TILES = 12;
+const SECONDS_PER_TILE = 4;
 
-/*
- * Not shown anywhere (ADR-125): these companies are invented. Swap in real clients, with their
- * permission, before rendering it in the About section again.
- */
-export function LogoCloud() {
+export function LogoCloud({
+  clients = CLIENTS,
+  showSamples = process.env.NODE_ENV === 'development',
+}: {
+  clients?: ClientLogo[];
+  showSamples?: boolean;
+}) {
+  const logos = clients.length === 0 && showSamples ? SAMPLES : clients;
+  if (logos.length === 0) return null;
+
+  const repeats = Math.ceil(MIN_TILES / logos.length);
+  const loop = Array.from({ length: repeats }, () => logos).flat();
+  // The loop is drawn twice, so moving by half its width ends exactly where it began.
+  const tiles = [...loop, ...loop];
+
   return (
-    <div className="mt-16 sm:mt-20">
-      <p className="text-center text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-        Placeholder client logos
-      </p>
-
-      <div
-        className="group relative mt-7 overflow-hidden"
-        style={{
-          maskImage: 'linear-gradient(to right, transparent, #000 7%, #000 93%, transparent)',
-          WebkitMaskImage: 'linear-gradient(to right, transparent, #000 7%, #000 93%, transparent)',
-        }}
-      >
-        {/* The list is rendered twice so the strip can loop seamlessly at -50%. */}
-        <div className="marquee flex w-max items-center gap-12 sm:gap-16">
-          {[0, 1].map((pass) =>
-            LOGOS.map((logo) => (
-              <Image
-                key={`${pass}-${logo.slug}`}
-                src={`/logos/${logo.slug}.png`}
-                alt={pass === 0 ? logo.name : ''}
-                aria-hidden={pass === 1}
-                width={logo.width}
-                height={HEIGHT}
-                className="h-6 w-auto opacity-55 grayscale transition-opacity duration-300 sm:h-7"
-                priority={false}
-              />
-            )),
-          )}
-        </div>
+    <section
+      aria-labelledby="clients-title"
+      className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-8 sm:pb-32"
+    >
+      <h2 id="clients-title" className="text-center text-xl font-semibold text-primary">
+        25+ Businesses with 300+ active employees trust us
+      </h2>
+      <div className="group mt-8 overflow-hidden mask-[linear-gradient(to_right,transparent,#000_7%,#000_93%,transparent)]">
+        <ul
+          className="marquee flex w-max"
+          style={{ animationDuration: `${loop.length * SECONDS_PER_TILE}s` }}
+        >
+          {tiles.map((logo, index) => {
+            const repeated = index >= logos.length;
+            return (
+              // The gap is padding on every tile, so the space where the loop joins is the same too.
+              <li
+                key={index}
+                aria-hidden={repeated || undefined}
+                className={`shrink-0 px-5 sm:px-7 ${repeated ? 'motion-reduce:hidden' : ''}`}
+              >
+                <Image
+                  src={logo.src}
+                  alt={repeated ? '' : logo.name}
+                  width={320}
+                  height={112}
+                  className="h-12 w-34 object-contain sm:h-14 sm:w-40"
+                />
+              </li>
+            );
+          })}
+        </ul>
       </div>
-    </div>
+    </section>
   );
 }

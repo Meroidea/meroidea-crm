@@ -1,13 +1,14 @@
 /*
- * The Meroidea logo as vector art (ADR-121): two folded ribbons, violet over sky, and the
- * lettering. Rebuilt from the owner's picture, so it is sharp at any size. The colours belong to
+ * The Meroidea logo as vector art (ADR-121): two folded ribbons, warm orange over navy, and the
+ * lettering. Rebuilt from the owner's picture, so it is sharp at any size, and
+ * recoloured at the owner's request (ADR-126). The colours belong to
  * the artwork and never follow a business's theme. `src/app/icon.svg` and the files in
  * `public/icons` and `public/brand` are drawn from the same shapes: change them together.
  */
 
 export type LogoFace = {
-  /** Which ribbon the face belongs to; `blend` is where the violet shows through the sky. */
-  ribbon: 'violet' | 'sky' | 'blend';
+  /** Which ribbon the face belongs to; `blend` is where the two ribbons overlap. */
+  ribbon: 'orange' | 'navy' | 'blend';
   /** The part of the fold, which decides the edge it opens from when animated. */
   fold: 'bowl' | 'floor' | 'ribbon' | 'roof' | 'cap' | 'lens';
   d: string;
@@ -21,7 +22,11 @@ export const MARK_WIDTH = 400;
 export const MARK_HEIGHT = 209;
 export const MARK_VIEW_BOX = '-1 -1 402.2 211.2';
 
-export const WORD_COLOR = '#603eae';
+/** The lettering: MERO in the ribbon's orange, IDEA in navy. `--logo-orange` is the same orange. */
+const WORD_ORANGE = '#e8690f';
+const WORD_NAVY = '#0b3f7a';
+export const letterColor = (index: number) => (index < 4 ? WORD_ORANGE : WORD_NAVY);
+
 export const WORD_WIDTH = 1471;
 export const WORD_HEIGHT = 186;
 export const WORD_VIEW_BOX = '51 36 1471 186';
@@ -31,81 +36,81 @@ export const STOP_OFFSETS = [0, 0.33, 0.67, 1] as const;
 /** Back to front. */
 export const LOGO_FACES: readonly LogoFace[] = [
   {
-    ribbon: 'violet',
+    ribbon: 'orange',
     fold: 'bowl',
     d: 'M0 104.6C7.5 120.12 24.05 156.9 53.55 156.9C83.05 156.9 99.6 120.12 107.1 104.6Z',
     line: [16.06, 148.19, 110.36, 113.45],
-    stops: ['#8465c2', '#9271c8', '#a081d1', '#ad8cdb'],
+    stops: ['#ef7718', '#f4831f', '#f8952e', '#faa339'],
   },
   {
-    ribbon: 'violet',
+    ribbon: 'orange',
     fold: 'floor',
     d: 'M53.55 156.9C83.05 156.9 99.6 120.12 107.1 104.6C114.6 120.12 131.15 156.9 160.65 156.9Z',
     line: [93.8, 171.5, 116.78, 108.11],
-    stops: ['#603ead', '#7857bc', '#9372cb', '#ab8cd7'],
+    stops: ['#d4530b', '#e96b10', '#f58420', '#faa239'],
   },
   {
-    ribbon: 'violet',
+    ribbon: 'orange',
     fold: 'ribbon',
     d: 'M107.1 104.6L132.4 52.3C139.9 36.77 156.45 0 185.95 0C215.45 0 232 36.77 239.5 52.3L214.2 104.6C206.7 120.12 190.15 156.9 160.65 156.9C131.15 156.9 114.6 120.12 107.1 104.6Z',
     line: [106.5, 102.96, 240.11, 53.96],
-    stops: ['#704fb4', '#8564c2', '#9b7bce', '#af8fdc'],
+    stops: ['#e2630e', '#ef7718', '#f78e28', '#fba63c'],
   },
   {
-    ribbon: 'violet',
+    ribbon: 'orange',
     fold: 'roof',
     d: 'M185.95 0C215.45 0 232 36.77 239.5 52.3C247 36.77 263.55 0 293.05 0Z',
     line: [198.1, 36.04, 294.27, 3.62],
-    stops: ['#8461bf', '#9676cb', '#a889d7', '#b38dde'],
+    stops: ['#ed7416', '#f68823', '#fa9f36', '#fba53c'],
   },
   {
-    ribbon: 'violet',
+    ribbon: 'orange',
     fold: 'cap',
     d: 'M239.5 52.3C247 36.77 263.55 0 293.05 0C322.55 0 339.1 36.77 346.6 52.3Z',
     line: [236.28, 43.64, 330.36, 8.64],
-    stops: ['#5b38aa', '#6d4bb5', '#7f5dbf', '#906fca'],
+    stops: ['#cf4d0a', '#df5f0d', '#ec7014', '#f4811e'],
   },
   {
-    ribbon: 'sky',
+    ribbon: 'navy',
     fold: 'bowl',
     d: 'M53.55 156.9C61.05 172.42 77.6 209.2 107.1 209.2C136.6 209.2 153.15 172.42 160.65 156.9Z',
     line: [69.19, 200.33, 163.99, 166.18],
-    stops: ['#148dcd', '#21a4d9', '#2dbfe3', '#38d6ee'],
+    stops: ['#0a3b73', '#0f4580', '#15508c', '#1e5c9b'],
   },
   {
-    ribbon: 'sky',
+    ribbon: 'navy',
     fold: 'floor',
     d: 'M107.1 209.2C136.6 209.2 153.15 172.42 160.65 156.9C168.15 172.42 184.7 209.2 214.2 209.2Z',
     line: [106.36, 207.2, 200.57, 172.35],
-    stops: ['#0767bf', '#168fcf', '#2ab8e1', '#3be1f0'],
+    stops: ['#072b57', '#0a3c74', '#144d89', '#2361a3'],
   },
   {
-    ribbon: 'sky',
+    ribbon: 'navy',
     fold: 'ribbon',
     d: 'M160.65 156.9L185.95 104.6C193.45 89.07 210 52.3 239.5 52.3C269 52.3 285.55 89.07 293.05 104.6L267.75 156.9C260.25 172.42 243.7 209.2 214.2 209.2C184.7 209.2 168.15 172.43 160.65 156.9Z',
     line: [160.12, 155.47, 293.59, 106.05],
-    stops: ['#1186ca', '#1c99d4', '#26aedd', '#2fc5e5'],
+    stops: ['#0a386d', '#0c407b', '#114985', '#17528f'],
   },
   {
-    ribbon: 'sky',
+    ribbon: 'navy',
     fold: 'roof',
     d: 'M239.5 52.3C269 52.3 285.55 89.07 293.05 104.6C300.55 89.07 317.1 52.3 346.6 52.3Z',
     line: [252.86, 89.01, 347.43, 54.59],
-    stops: ['#0469bd', '#1a96d3', '#31c6e7', '#47f3f8'],
+    stops: ['#072b58', '#0b3f7a', '#185390', '#2b6cb0'],
   },
   {
-    ribbon: 'sky',
+    ribbon: 'navy',
     fold: 'cap',
     d: 'M293.05 104.6C300.55 89.07 317.1 52.3 346.6 52.3C376.1 52.3 392.65 89.07 400.15 104.6Z',
     line: [289.74, 95.48, 384.35, 61.11],
-    stops: ['#0468c0', '#1489cd', '#25addd', '#36d1ea'],
+    stops: ['#072b57', '#0a3970', '#114884', '#1c5998'],
   },
   {
     ribbon: 'blend',
     fold: 'lens',
     d: 'M160.65 156.9L185.95 104.6C193.45 89.07 210 52.3 239.5 52.3L214.2 104.6C206.7 120.12 190.15 156.9 160.65 156.9Z',
     line: [177.88, 163.36, 221.98, 45.73],
-    stops: ['#6745ae', '#4f64bd', '#3984c9', '#21a3d7'],
+    stops: ['#8f3a12', '#5f3530', '#2f3a5c', '#0b3f7a'],
   },
 ];
 
