@@ -46,8 +46,8 @@ export default async function PublicTicketPage({ params }: PageProps<'/support/t
         ) : (
           <>
             <header className="flex flex-col gap-2">
-              <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-                {ticket.businessName} · Request #{ticket.number}
+              <p className="text-xs font-semibold text-muted-foreground">
+                {ticket.businessName}, Request #{ticket.number}
               </p>
               <h1 className="text-2xl font-semibold tracking-tight text-balance">
                 {ticket.subject}
@@ -69,9 +69,9 @@ export default async function PublicTicketPage({ params }: PageProps<'/support/t
                 >
                   <p className="text-xs text-muted-foreground">
                     <span className="font-medium text-foreground">
-                      {message.fromStaff ? `${message.authorName} · ${ticket.businessName}` : 'You'}
-                    </span>{' '}
-                    · {when(message.createdAt, ticket.timezone)}
+                      {message.fromStaff ? `${message.authorName}, ${ticket.businessName}` : 'You'}
+                    </span>
+                    , {when(message.createdAt, ticket.timezone)}
                   </p>
                   <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap">{message.body}</p>
                 </li>

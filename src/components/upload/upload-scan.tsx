@@ -1,6 +1,6 @@
 'use client';
 
-import { ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { FileX2, Check, TriangleAlert } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 
 import { FileTypeIcon } from '@/components/data/file-type-icon';
@@ -194,7 +194,7 @@ function ScanDocument({ phase }: { phase: Phase }) {
       </div>
       {phase === 'clean' && (
         <span className="absolute -right-1.5 -bottom-1.5 grid size-6 animate-in place-items-center rounded-full bg-primary text-primary-foreground shadow-sm duration-300 zoom-in-50">
-          <ShieldCheck className="size-3.5" />
+          <Check className="size-3.5" />
         </span>
       )}
     </div>
@@ -214,7 +214,7 @@ function RefusalDialog({ refusals, onClose }: { refusals: Refusal[]; onClose: ()
   const summary = allBlocked
     ? `We scanned ${many ? 'them' : 'it'} before saving and found something that could harm your computer or this system. ${many ? 'They were' : 'It was'} deleted and not saved.`
     : `${many ? 'These files were' : 'It was'} not added. The reason is below.`;
-  const Icon = allBlocked ? ShieldAlert : TriangleAlert;
+  const Icon = allBlocked ? FileX2 : TriangleAlert;
 
   return (
     <Dialog open={refusals.length > 0} onOpenChange={(open) => !open && onClose()}>

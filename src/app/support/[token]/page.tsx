@@ -27,9 +27,7 @@ export default async function SupportPage({ params }: PageProps<'/support/[token
           ) : (
             <>
               <CardHeader>
-                <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-                  {form.businessName}
-                </p>
+                <p className="text-xs font-semibold text-muted-foreground">{form.businessName}</p>
                 <CardTitle className="text-2xl">How can we help?</CardTitle>
               </CardHeader>
               <CardContent>

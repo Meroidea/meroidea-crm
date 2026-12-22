@@ -62,8 +62,8 @@ export default async function PlatformPage() {
                 <span className="min-w-0 flex-1 basis-56">
                   <span className="block truncate font-medium">{business.name}</span>
                   <span className="block truncate text-sm text-muted-foreground">
-                    {typeLabel(business.industry)} · {business.members}{' '}
-                    {business.members === 1 ? 'person' : 'people'} · since{' '}
+                    {typeLabel(business.industry)}, {business.members}{' '}
+                    {business.members === 1 ? 'person' : 'people'}, since{' '}
                     {formatCalendarDate(business.createdAt.toISOString().slice(0, 10))}
                   </span>
                 </span>

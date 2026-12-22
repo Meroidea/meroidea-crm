@@ -363,8 +363,7 @@ export function RequestEditor({ request }: { request: SignRequestDetail }) {
               <li
                 key={signer.key}
                 className={cn(
-                  'flex flex-col gap-2 rounded-lg border-l-4 bg-muted/40 p-2.5',
-                  signerColour(index).split(' ')[0],
+                  'flex flex-col gap-2 rounded-lg bg-muted/40 p-2.5',
                   activeSigner === signer.key && 'ring-2 ring-ring/40',
                 )}
                 onFocusCapture={() => setActiveSigner(signer.key)}
@@ -372,9 +371,16 @@ export function RequestEditor({ request }: { request: SignRequestDetail }) {
               >
                 <div className="flex items-center justify-between gap-2 text-xs font-medium">
                   <span>
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'mr-1.5 inline-block size-2 rounded-full border-4',
+                        signerColour(index).split(' ')[0],
+                      )}
+                    />
                     {signingOrder === 'sequential' ? `${index + 1}. ` : ''}Signer {index + 1}
-                    <span className="ml-1 font-normal text-muted-foreground">
-                      · {fields.filter((field) => field.signerKey === signer.key).length} fields
+                    <span className="font-normal text-muted-foreground">
+                      , {fields.filter((field) => field.signerKey === signer.key).length} fields
                     </span>
                   </span>
                   <span className="flex">

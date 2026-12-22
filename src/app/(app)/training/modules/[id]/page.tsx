@@ -36,7 +36,7 @@ export default async function ModulePage({ params }: PageProps<'/training/module
         </div>
         {lesson.result && lesson.questions.length > 0 && lesson.result.bestScore !== null && (
           <p className="text-sm text-muted-foreground">
-            Best score {lesson.result.bestScore}% · {lesson.result.attempts}{' '}
+            Best score {lesson.result.bestScore}%, {lesson.result.attempts}{' '}
             {lesson.result.attempts === 1 ? 'attempt' : 'attempts'}
           </p>
         )}

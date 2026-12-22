@@ -7,7 +7,7 @@ test('the homepage is public and offers sign in and a way to get in touch', asyn
   await expect(page.getByRole('link', { name: 'Talk to us' }).first()).toBeVisible();
   await expect(page.getByText('per person / month')).toHaveCount(0);
 
-  await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click();
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/login$/, { timeout: 20_000 });
 });
 
@@ -22,7 +22,7 @@ test('the homepage shows the workspace preview and four features', async ({ page
 });
 
 test('public pages never scroll sideways', async ({ page }) => {
-  for (const path of ['/', '/login', '/signup']) {
+  for (const path of ['/', '/privacy', '/terms', '/login', '/signup']) {
     await page.goto(path);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

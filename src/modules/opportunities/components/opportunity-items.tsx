@@ -77,7 +77,7 @@ function itemSummary(item: ItemRow, fallbackCurrency: string, canViewRevenue: bo
     parts.push(`Expected ${formatMoney(item.expectedRevenue, currency)}${basis}`);
   }
   if (item.status === 'lost' && item.lostReasonName) parts.push(`Lost: ${item.lostReasonName}`);
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 function ItemForm({
@@ -412,8 +412,8 @@ export function OpportunityItems({
                       >
                         {item.organizationName}
                       </Link>
-                      {item.externalReference && ` · Ref ${item.externalReference}`}
-                      {item.ownerName && ` · ${item.ownerName}`}
+                      {item.externalReference && `, Ref ${item.externalReference}`}
+                      {item.ownerName && `, ${item.ownerName}`}
                     </p>
                   </div>
                   {canEdit ? (

@@ -83,7 +83,7 @@ export default async function OpportunitiesPage({ searchParams }: PageProps<'/op
     <div className="flex w-full max-w-7xl flex-col gap-5">
       <PageHeader
         title={label.plural}
-        description="Every deal, case and journey — in one list."
+        description="Search and filter every deal and case."
         actions={
           <>
             <Button asChild variant="outline">

@@ -205,7 +205,7 @@ export default async function ReportLogPage({ searchParams }: PageProps<'/report
                       <td className="px-4 py-2">
                         <div>{entry.periodLabel}</div>
                         {extra.length > 0 && (
-                          <div className="text-xs text-muted-foreground">{extra.join(' · ')}</div>
+                          <div className="text-xs text-muted-foreground">{extra.join(', ')}</div>
                         )}
                       </td>
                       <td className="px-4 py-2 text-right tabular-nums">

@@ -27,9 +27,7 @@ export function InvoiceDocument({
 
       <div className="mt-8 grid gap-6 text-sm sm:grid-cols-2">
         <div>
-          <p className="text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-            Billed to
-          </p>
+          <p className="text-xs font-semibold text-muted-foreground">Billed to</p>
           <p className="mt-1.5 font-medium" data-sensitive>
             {invoice.customerName}
           </p>

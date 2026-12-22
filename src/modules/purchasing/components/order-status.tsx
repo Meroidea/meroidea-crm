@@ -12,7 +12,7 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex h-5 items-center rounded-full border px-2 text-xs font-medium whitespace-nowrap',
+        'inline-flex h-5 items-center rounded-md border px-2 text-xs font-medium whitespace-nowrap',
         STATUS[status].className,
       )}
     >

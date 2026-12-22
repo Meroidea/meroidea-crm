@@ -77,7 +77,7 @@ export async function searchEverything(
           label: row.label,
           hint: [row.contactName, row.status === 'open' ? row.stageName : STATUS_WORDS[row.status]]
             .filter(Boolean)
-            .join(' · '),
+            .join(', '),
           href: `/opportunities/${row.value}`,
         })),
       })),
@@ -121,7 +121,7 @@ export async function searchEverything(
           return {
             id: row.id,
             label: row.title,
-            hint: [row.opportunityName ?? row.contactName, due].filter(Boolean).join(' · ') || null,
+            hint: [row.opportunityName ?? row.contactName, due].filter(Boolean).join(', ') || null,
             // A task has no page of its own: it opens where it belongs, or in the task list. Never
             // the title in the address: it can name a person (rules/security.md).
             href: row.opportunityId

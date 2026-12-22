@@ -68,8 +68,8 @@ export default async function ReportPage({ params, searchParams }: PageProps<'/r
           <h1 className="text-2xl font-semibold tracking-tight">{report.title}</h1>
           <p className="text-sm text-muted-foreground">
             {document
-              ? `${ctx.tenant.legalName ?? ctx.tenant.name} · ${document.periodLabel}${
-                  document.comparedWith ? ` · compared with ${document.comparedWith.label}` : ''
+              ? `${ctx.tenant.legalName ?? ctx.tenant.name}, ${document.periodLabel}${
+                  document.comparedWith ? `, compared with ${document.comparedWith.label}` : ''
                 }`
               : report.description}
           </p>

@@ -359,10 +359,10 @@ function KeyRow({ webhookKey, posting }: { webhookKey: KeyView; posting: Posting
           {webhookKey.revoked && <Badge variant="destructive">Revoked</Badge>}
         </p>
         <p className="text-sm text-muted-foreground">
-          {kind?.label ?? webhookKey.kind} ·{' '}
+          {kind?.label ?? webhookKey.kind},{' '}
           <span className="font-mono">{webhookKey.keyPrefix}…</span>
-          {webhookKey.actsAs && ` · acts as ${webhookKey.actsAs}`}
-          {` · ${webhookKey.lastUsed ? `last used ${webhookKey.lastUsed}` : 'not used yet'}`}
+          {webhookKey.actsAs && `, acts as ${webhookKey.actsAs}`}
+          {`, ${webhookKey.lastUsed ? `last used ${webhookKey.lastUsed}` : 'not used yet'}`}
         </p>
         {kind && (
           <p className="font-mono text-xs break-all text-muted-foreground">
@@ -569,12 +569,12 @@ function EndpointRow({
           </p>
           <p className="text-sm break-all text-muted-foreground">{endpoint.url}</p>
           <p className="text-xs text-muted-foreground">
-            {endpoint.events.map(webhookEventLabel).join(' · ')}
+            {endpoint.events.map(webhookEventLabel).join(', ')}
           </p>
           <p className="text-xs text-muted-foreground">
             {endpoint.actsAs && `Acts as ${endpoint.actsAs}`}
-            {endpoint.lastSuccess && ` · last delivered ${endpoint.lastSuccess}`}
-            {endpoint.lastFailure && ` · last failed ${endpoint.lastFailure}`}
+            {endpoint.lastSuccess && `, last delivered ${endpoint.lastSuccess}`}
+            {endpoint.lastFailure && `, last failed ${endpoint.lastFailure}`}
           </p>
           {endpoint.pausedReason && (
             <p className="text-sm text-destructive-text">{endpoint.pausedReason}</p>
@@ -738,8 +738,8 @@ export function DeliveryList({ deliveries }: { deliveries: DeliveryView[] }) {
               </p>
               <p className="text-xs text-muted-foreground">
                 {delivery.at}
-                {delivery.attempts > 1 && ` · ${delivery.attempts} tries`}
-                {delivery.error && ` · ${delivery.error}`}
+                {delivery.attempts > 1 && `, ${delivery.attempts} tries`}
+                {delivery.error && `, ${delivery.error}`}
               </p>
             </div>
             {(delivery.status === 'failed' || delivery.status === 'abandoned') && (
@@ -774,7 +774,7 @@ export function ReceiptList({ receipts }: { receipts: ReceiptView[] }) {
           </p>
           <p className="text-xs text-muted-foreground">
             {receipt.at}
-            {receipt.message && ` · ${receipt.message}`}
+            {receipt.message && `, ${receipt.message}`}
           </p>
         </li>
       ))}

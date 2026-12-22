@@ -55,7 +55,7 @@ export default async function KnowledgeBasePage({ searchParams }: PageProps<'/kb
               <EmptyState
                 icon={BookOpen}
                 title={q ? 'No article matches that search' : 'No articles yet'}
-                description="Write answers to the questions customers ask most."
+                description="Start with a question customers often ask."
               />
             </div>
           ) : (
@@ -71,14 +71,14 @@ export default async function KnowledgeBasePage({ searchParams }: PageProps<'/kb
                       <div className="min-w-0 flex-1 basis-60">
                         <p className="truncate font-medium">{article.title}</p>
                         <p className="truncate text-sm text-muted-foreground">
-                          {article.categoryName ?? 'No category'} · changed{' '}
+                          {article.categoryName ?? 'No category'}, changed{' '}
                           {formatRelative(article.updatedAt)}
                         </p>
                       </div>
                       <span className="text-xs text-muted-foreground tabular-nums">
                         {article.viewCount} {article.viewCount === 1 ? 'read' : 'reads'}
                         {votes > 0 &&
-                          ` · ${Math.round((article.helpfulCount / votes) * 100)}% found it helpful`}
+                          `, ${Math.round((article.helpfulCount / votes) * 100)}% found it helpful`}
                       </span>
                       <Badge variant={article.status === 'published' ? 'secondary' : 'outline'}>
                         {ARTICLE_STATUS_LABELS[article.status]}

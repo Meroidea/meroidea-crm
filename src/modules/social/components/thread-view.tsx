@@ -410,12 +410,12 @@ export function ThreadView({
                   data-sensitive
                 >
                   <span className="flex items-center gap-1 text-xs font-medium text-warning-text">
-                    <Lock aria-hidden className="size-3" /> Private note · not sent to the customer
+                    <Lock aria-hidden className="size-3" /> Private note, not sent to the customer
                   </span>
                   <span>{message.body}</span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {message.sentByName ?? 'A colleague'} · {message.sentAtLabel}
+                  {message.sentByName ?? 'A colleague'}, {message.sentAtLabel}
                 </p>
               </li>
             );
@@ -451,14 +451,14 @@ export function ThreadView({
               </div>
               <p
                 className={cn(
-                  'flex flex-wrap items-center gap-1 text-xs text-muted-foreground',
+                  'flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground',
                   outbound && 'justify-end text-right',
                 )}
               >
                 {outbound ? (
-                  <span>{message.sentByName ?? `from the ${platformLabel} app`} ·</span>
+                  <span>{message.sentByName ?? `from the ${platformLabel} app`}</span>
                 ) : (
-                  <span>{platformLabel} ·</span>
+                  <span>{platformLabel}</span>
                 )}
                 <span>{message.sentAtLabel}</span>
                 {message.unverified && (
@@ -469,10 +469,9 @@ export function ThreadView({
                     Sender not verified
                   </span>
                 )}
-                {message.automated && <span>· automatic message</span>}
+                {message.automated && <span>automatic message</span>}
                 {statusLabel && StatusIcon && (
                   <span className="flex items-center gap-0.5">
-                    ·{' '}
                     <StatusIcon
                       aria-hidden
                       className={cn('size-3', message.status === 'read' && 'text-primary')}

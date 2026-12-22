@@ -88,7 +88,7 @@ export default async function BillsPage({ searchParams }: PageProps<'/books/bill
               )}
               aria-current={status === key ? 'page' : undefined}
               className={cn(
-                'rounded-full border px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
+                'rounded-md border px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
                 status === key && 'border-primary bg-primary/5 font-medium text-foreground',
               )}
             >
@@ -130,8 +130,8 @@ export default async function BillsPage({ searchParams }: PageProps<'/books/bill
                     <span className="min-w-0 flex-1 basis-48">
                       <span className="block truncate font-medium">{bill.supplierName}</span>
                       <span className="block text-sm text-muted-foreground">
-                        {formatCalendarDate(bill.date)} · due {formatCalendarDate(bill.dueDate)}
-                        {bill.supplierReference && ` · ${bill.supplierReference}`}
+                        {formatCalendarDate(bill.date)}, due {formatCalendarDate(bill.dueDate)}
+                        {bill.supplierReference && `, ${bill.supplierReference}`}
                       </span>
                     </span>
                     <span className="text-right tabular-nums">

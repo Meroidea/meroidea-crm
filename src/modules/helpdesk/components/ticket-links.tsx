@@ -84,7 +84,7 @@ export function TicketLinks({
                 >
                   {item.name}
                   {item.status !== 'open' && (
-                    <span className="text-muted-foreground"> · {item.status}</span>
+                    <span className="text-muted-foreground">, {item.status}</span>
                   )}
                 </Link>
                 <Button

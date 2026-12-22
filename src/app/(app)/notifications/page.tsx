@@ -25,7 +25,7 @@ export default async function NotificationsPage() {
         {items.length === 0 ? (
           <EmptyState
             icon={Bell}
-            title="You’re all caught up"
+            title="No unread notifications"
             description="New notices show up here."
           />
         ) : (

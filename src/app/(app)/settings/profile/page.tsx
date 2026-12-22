@@ -31,7 +31,7 @@ export default async function MyDetailsPage() {
         <div className="min-w-0">
           <p className="truncate text-lg font-semibold">{profile.fullName}</p>
           <p className="truncate text-sm text-muted-foreground">
-            {profile.roleName} · {profile.businessName}
+            {profile.roleName}, {profile.businessName}
           </p>
         </div>
       </section>

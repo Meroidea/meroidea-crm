@@ -42,7 +42,7 @@ export default async function TeamTrainingPage({ searchParams }: PageProps<'/tra
             href={href}
             aria-current={view === key ? 'page' : undefined}
             className={cn(
-              'rounded-full border px-3 py-1 text-sm text-muted-foreground hover:text-foreground',
+              'rounded-md border px-3 py-1 text-sm text-muted-foreground hover:text-foreground',
               view === key && 'border-primary bg-accent font-medium text-foreground',
             )}
           >
@@ -76,11 +76,11 @@ export default async function TeamTrainingPage({ searchParams }: PageProps<'/tra
           {team.courses.map((course) => (
             <li key={course.id} className="flex flex-col gap-2 px-4 py-3">
               <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="font-medium uppercase">{course.title}</span>
+                <span className="font-medium">{course.title}</span>
                 <span className="shrink-0 text-muted-foreground tabular-nums">
                   {course.people === 0
                     ? 'Assigned to nobody'
-                    : `${course.percent}% average · ${course.people} ${course.people === 1 ? 'person' : 'people'}`}
+                    : `${course.percent}% average, ${course.people} ${course.people === 1 ? 'person' : 'people'}`}
                 </span>
               </div>
               <ProgressBar percent={course.people === 0 ? 0 : course.percent} />

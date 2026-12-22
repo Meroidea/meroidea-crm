@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import {
-  ArrowRight,
   CheckCircle2,
   Circle,
   Coins,
@@ -8,7 +7,6 @@ import {
   KanbanSquare,
   ListChecks,
   Plus,
-  Sparkles,
   Target,
   TrendingUp,
   Trophy,
@@ -195,7 +193,7 @@ export default async function DashboardPage() {
           </h1>
           <p className="text-sm text-muted-foreground">
             {dueNow.length > 0
-              ? `${dueNow.length} ${dueNow.length === 1 ? 'task needs' : 'tasks need'} you today${day?.overdue.length ? ` — ${day.overdue.length} overdue` : ''}.`
+              ? `${dueNow.length} ${dueNow.length === 1 ? 'task needs' : 'tasks need'} you today${day?.overdue.length ? `, ${day.overdue.length} overdue` : ''}.`
               : 'Nothing overdue. Here is how the business is doing.'}
           </p>
         </div>
@@ -225,7 +223,7 @@ export default async function DashboardPage() {
         <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-accent to-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Sparkles aria-hidden className="size-4 text-primary" /> Get your workspace running
+              <ListChecks aria-hidden className="size-4 text-primary" /> Get your workspace running
             </CardTitle>
             <CardDescription>
               {setup.length - setupLeft} of {setup.length} done
@@ -236,7 +234,7 @@ export default async function DashboardPage() {
               <Link
                 key={step.label}
                 href={step.href}
-                className="flex items-center gap-2.5 rounded-lg border bg-card px-3 py-2.5 text-sm transition-colors hover:border-primary/40"
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-card"
               >
                 {step.done ? (
                   <CheckCircle2 aria-hidden className="size-4 shrink-0 text-primary" />
@@ -262,7 +260,7 @@ export default async function DashboardPage() {
                 ? money(dashboard.kpis.openValue)
                 : String(dashboard.kpis.openCount)
             }
-            sub={`${dashboard.kpis.openCount} open · ${dashboard.kpis.newOpportunities30d} new in 30 days`}
+            sub={`${dashboard.kpis.openCount} open, ${dashboard.kpis.newOpportunities30d} new in 30 days`}
             href={hasFeature(ctx, 'pipeline') ? '/pipeline' : '/opportunities'}
           />
           <Kpi
@@ -280,7 +278,7 @@ export default async function DashboardPage() {
                 ? money(dashboard.kpis.wonThisMonthValue)
                 : String(dashboard.kpis.wonThisMonthCount)
             }
-            sub={`${dashboard.kpis.wonThisMonthCount} won · ${dashboard.kpis.newContacts30d} new ${labels.contact.plural.toLowerCase()} in 30 days`}
+            sub={`${dashboard.kpis.wonThisMonthCount} won, ${dashboard.kpis.newContacts30d} new ${labels.contact.plural.toLowerCase()} in 30 days`}
             href="/opportunities?status=won"
           />
           <Kpi
@@ -305,9 +303,7 @@ export default async function DashboardPage() {
                 </div>
                 {reportsHref && (
                   <Button asChild variant="ghost" size="sm">
-                    <Link href={reportsHref}>
-                      Reports <ArrowRight aria-hidden />
-                    </Link>
+                    <Link href={reportsHref}>Reports</Link>
                   </Button>
                 )}
               </CardHeader>
@@ -398,13 +394,11 @@ export default async function DashboardPage() {
                 <div>
                   <CardTitle>My tasks today</CardTitle>
                   <CardDescription>
-                    {day.overdue.length} overdue · {day.today.length} today · {day.doneToday} done
+                    {day.overdue.length} overdue, {day.today.length} today, {day.doneToday} done
                   </CardDescription>
                 </div>
                 <Button asChild variant="ghost" size="sm">
-                  <Link href="/my-day">
-                    My Day <ArrowRight aria-hidden />
-                  </Link>
+                  <Link href="/my-day">My Day</Link>
                 </Button>
               </CardHeader>
               <CardContent>
@@ -412,7 +406,7 @@ export default async function DashboardPage() {
                   canManage={canManageTasks}
                   tasks={dueNow.slice(0, 6)}
                   timezone={ctx.tenant.timezone}
-                  emptyText="You're all caught up for today."
+                  emptyText="No tasks left for today."
                 />
               </CardContent>
             </Card>
@@ -422,7 +416,7 @@ export default async function DashboardPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <span className="size-2 rounded-full bg-warning-border" /> Going quiet
+                  <span className="size-2 rounded-full bg-warning-border" /> No recent activity
                 </CardTitle>
                 <CardDescription>
                   Open deals with no activity past their stage’s limit
@@ -443,7 +437,7 @@ export default async function DashboardPage() {
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium">{deal.name}</span>
                             <span className="block truncate text-xs text-muted-foreground">
-                              {deal.contactName} · {deal.stageName}
+                              {deal.contactName}, {deal.stageName}
                             </span>
                           </span>
                           <span className="shrink-0 rounded bg-warning px-1.5 py-0.5 text-xs font-medium text-warning-text tabular-nums">

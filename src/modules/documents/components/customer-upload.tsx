@@ -113,7 +113,7 @@ function ItemRow({ token, item, honeypot }: { token: string; item: Item; honeypo
         <span className="min-w-0 font-medium">
           {item.name}
           {item.itemTitle && (
-            <span className="font-normal text-muted-foreground"> · {item.itemTitle}</span>
+            <span className="font-normal text-muted-foreground">, {item.itemTitle}</span>
           )}
         </span>
         <Badge variant="outline" className={cn('border-transparent', STATE_STYLE[state])}>

@@ -56,9 +56,7 @@ export function SettingsFrame({
         <div className="flex flex-col gap-4">
           {groups.map((group) => (
             <div key={group.key}>
-              <p className="mb-1 px-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                {group.title}
-              </p>
+              <p className="mb-1 px-3 text-xs font-medium text-muted-foreground">{group.title}</p>
               <ul className="flex flex-col gap-0.5">
                 {group.sections.map((section) => {
                   const Icon = settingsSection(section.key).icon;

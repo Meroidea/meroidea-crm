@@ -18,7 +18,7 @@ export const MODULES = [
         key: 'contacts',
         label: 'Contacts',
         description:
-          'The people the business deals with: their details, history, custom fields, lead sources, and email templates and sequences.',
+          'Customers and other people: their details, history, custom fields, lead sources, and email templates and sequences.',
       },
       {
         key: 'leads',

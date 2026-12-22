@@ -250,7 +250,7 @@ export function MailboxStatus({
   return (
     <div className="flex flex-col gap-2 text-sm">
       <p className="text-muted-foreground">
-        {mailbox.imapHost} ·{' '}
+        {mailbox.imapHost},{' '}
         {mailbox.lastChecked ? `last checked ${mailbox.lastChecked}` : 'not checked yet'}
       </p>
       {mailbox.lastError && <p className="text-destructive-text">{mailbox.lastError}</p>}

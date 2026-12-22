@@ -72,7 +72,7 @@ export default async function ProjectPage({ params }: PageProps<'/projects/[id]'
             }`,
         ]
           .filter(Boolean)
-          .join(' · ')}
+          .join(', ')}
         actions={
           canManage && (
             <>
@@ -213,9 +213,9 @@ export default async function ProjectPage({ params }: PageProps<'/projects/[id]'
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{entry.taskTitle}</span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {canManage && `${entry.personName} · `}
+                    {canManage && `${entry.personName}, `}
                     {formatDateTime(ctx, entry.startedAt)}
-                    {entry.note && ` · ${entry.note}`}
+                    {entry.note && `, ${entry.note}`}
                   </span>
                 </span>
                 <span className="tabular-nums">{formatHours(entry.minutes)}</span>

@@ -35,10 +35,10 @@ export default async function AgreementPage() {
       {current ? (
         <section className="rounded-xl border bg-card p-5">
           <h2 className="font-medium">
-            Current: {current.title} · version {current.version}
+            Current: {current.title}, version {current.version}
           </h2>
           <p className="mt-1 mb-4 text-sm text-muted-foreground">
-            Published {published(current.publishedAt)} · accepted by {current.accepted}{' '}
+            Published {published(current.publishedAt)}, accepted by {current.accepted}{' '}
             {current.accepted === 1 ? 'business' : 'businesses'}
           </p>
           <details>
@@ -72,8 +72,8 @@ export default async function AgreementPage() {
           <ul className="mt-3 divide-y">
             {older.map((version) => (
               <li key={version.id} className="py-2 text-sm">
-                {version.title} · version {version.version} · published{' '}
-                {published(version.publishedAt)} · accepted by {version.accepted}
+                {version.title}, version {version.version}, published{' '}
+                {published(version.publishedAt)}, accepted by {version.accepted}
               </li>
             ))}
           </ul>

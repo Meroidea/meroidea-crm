@@ -273,7 +273,7 @@ export function WebForm({
       </Button>
       <p className="text-center text-xs text-muted-foreground">
         {preview
-          ? 'Preview — this form cannot be sent from here.'
+          ? 'Preview: this form cannot be sent from here.'
           : `Your details go only to ${businessName}.`}
       </p>
     </form>

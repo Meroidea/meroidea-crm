@@ -37,7 +37,7 @@ export default async function ConcernsPage({ searchParams }: PageProps<'/concern
     <div className="flex w-full max-w-4xl flex-col gap-5">
       <PageHeader
         title="Questions & concerns"
-        description="Ask a manager or the admin about your pay, hours, shifts, leave or anything else, and keep the conversation in one place."
+        description="Ask a manager or the admin about your pay, hours, shifts, leave or anything else."
         actions={<RaiseConcernButton />}
       />
 
@@ -85,9 +85,9 @@ export default async function ConcernsPage({ searchParams }: PageProps<'/concern
                 <span className="min-w-0 flex-1 basis-56">
                   <span className="block truncate text-sm font-medium">{row.subject}</span>
                   <span className="block truncate text-sm text-muted-foreground">
-                    {view === 'raised' && <span data-sensitive>{row.raisedByName} · </span>}
-                    {CONCERN_CATEGORIES[row.category]} · to{' '}
-                    {RAISED_WITH_LABELS[row.raisedWith].toLowerCase()} ·{' '}
+                    {view === 'raised' && <span data-sensitive>{row.raisedByName}, </span>}
+                    {CONCERN_CATEGORIES[row.category]}, to{' '}
+                    {RAISED_WITH_LABELS[row.raisedWith].toLowerCase()},{' '}
                     {formatDateTime(ctx, row.lastActivityAt)}
                   </span>
                 </span>

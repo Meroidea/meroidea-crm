@@ -66,7 +66,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/invoice
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Invoices"
-        description="Bill your customers and keep track of what is owed."
+        description="Send invoices, record payments and see what customers owe."
         actions={
           <>
             <Button asChild variant="outline">
@@ -120,7 +120,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/invoice
             href={withParams('/invoices', {}, { status: key === 'all' ? undefined : key })}
             aria-current={status === key ? 'page' : undefined}
             className={cn(
-              'rounded-full border px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
+              'rounded-md border px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
               status === key && 'border-primary bg-primary/5 font-medium text-foreground',
             )}
           >
@@ -156,7 +156,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/invoice
                         {invoice.customerName}
                       </span>
                       <span className="block text-sm text-muted-foreground">
-                        {formatCalendarDate(invoice.issueDate)} · due{' '}
+                        {formatCalendarDate(invoice.issueDate)}, due{' '}
                         {formatCalendarDate(invoice.dueDate)}
                       </span>
                     </span>

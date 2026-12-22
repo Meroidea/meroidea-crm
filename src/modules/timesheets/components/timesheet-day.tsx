@@ -147,16 +147,13 @@ function DayRow({
           style={tone}
           className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--tone)_22%,var(--card))] text-sm font-semibold"
         >
-          {teamCode(row.team?.name) || '·'}
+          {teamCode(row.team?.name) || '–'}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold" data-sensitive>
             {row.fullName}
           </p>
-          <p
-            style={tone}
-            className="mt-1.5 truncate rounded-md border border-l-4 border-l-(--tone) bg-card px-2 py-1 text-xs"
-          >
+          <p className="mt-1 truncate text-xs text-muted-foreground">
             {row.team?.name ?? (shift ? 'No team' : 'Not rostered this day')}
           </p>
           {entry && (
@@ -223,7 +220,7 @@ function DayRow({
               />
               <span>
                 {Number(breakMinutes || 0) > 0 ? `${breakMinutes} min unpaid break` : 'No break'}
-                {shift ? ` · R ${shift.breakMinutes}m` : ''}
+                {shift ? `, R ${shift.breakMinutes}m` : ''}
               </span>
             </label>
           </div>
@@ -271,11 +268,11 @@ function DayRow({
                 {row.lines.map((line) => (
                   <div key={`${line.kind}|${line.label}`} className="contents">
                     <dt className="text-muted-foreground">
-                      {line.label} ·{' '}
+                      {line.label},{' '}
                       {line.minutes === null
                         ? `${formatMoney(line.rate, currency)} each`
-                        : `${formatHours(line.minutes)} at ${formatMoney(line.rate, currency)}`}{' '}
-                      · cl {line.clause}
+                        : `${formatHours(line.minutes)} at ${formatMoney(line.rate, currency)}`}
+                      , cl {line.clause}
                     </dt>
                     <dd className="text-right tabular-nums" data-sensitive>
                       {money(line.cents, currency)}

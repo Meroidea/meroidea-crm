@@ -292,18 +292,18 @@ export default async function ConnectedAccountsPage({
                   <p className="truncate text-sm text-muted-foreground">
                     {account.username
                       ? account.platform === 'whatsapp' || account.platform === 'email'
-                        ? `${account.username} · `
-                        : `@${account.username} · `
+                        ? `${account.username}, `
+                        : `@${account.username}, `
                       : ''}
                     {account.conversations}{' '}
-                    {account.conversations === 1 ? 'conversation' : 'conversations'} · connected{' '}
+                    {account.conversations === 1 ? 'conversation' : 'conversations'}, connected{' '}
                     {formatDateTime(ctx, account.connectedAt)}
                   </p>
                   {account.platform === 'whatsapp' && account.coexistence && (
                     <p className="text-sm text-muted-foreground">
                       Also used in the WhatsApp Business app
                       {account.historySync && HISTORY_SYNC_LABELS[account.historySync]
-                        ? ` · ${HISTORY_SYNC_LABELS[account.historySync]}${
+                        ? `, ${HISTORY_SYNC_LABELS[account.historySync]}${
                             account.historySync === 'in_progress' &&
                             account.historyProgress !== null
                               ? ` (${account.historyProgress}%)`

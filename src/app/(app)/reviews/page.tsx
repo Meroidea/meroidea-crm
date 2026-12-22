@@ -62,7 +62,7 @@ export default async function ReviewsPage({ searchParams }: PageProps<'/reviews'
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Reviews"
-        description="What customers say, from the links and QR codes you hand out."
+        description="Reviews customers left through your links and QR codes."
         actions={canManage && <ReviewLinkButton />}
       />
 
@@ -168,7 +168,7 @@ export default async function ReviewsPage({ searchParams }: PageProps<'/reviews'
                       <p className="text-sm text-muted-foreground">“{link.prompt}”</p>
                       <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                         {link.reviews} {link.reviews === 1 ? 'review' : 'reviews'}
-                        {link.average && ` · ${link.average} average`}
+                        {link.average && `, ${link.average} average`}
                       </p>
                       <p className="mt-1 truncate text-xs text-muted-foreground">{url}</p>
                     </div>
@@ -208,7 +208,7 @@ export default async function ReviewsPage({ searchParams }: PageProps<'/reviews'
                 href={filterHref({ status })}
                 aria-current={params.status === status ? 'true' : undefined}
                 className={cn(
-                  'rounded-full border px-3 py-1 text-muted-foreground hover:text-foreground',
+                  'rounded-md border px-3 py-1 text-muted-foreground hover:text-foreground',
                   params.status === status &&
                     'border-primary bg-accent font-medium text-foreground',
                 )}
@@ -219,7 +219,7 @@ export default async function ReviewsPage({ searchParams }: PageProps<'/reviews'
             {params.rating && (
               <Link
                 href={filterHref({ rating: undefined })}
-                className="rounded-full border px-3 py-1"
+                className="rounded-md border px-3 py-1"
               >
                 {params.rating} stars ✕
               </Link>
@@ -250,7 +250,7 @@ export default async function ReviewsPage({ searchParams }: PageProps<'/reviews'
                       {REVIEW_STATUS_LABELS[review.status]}
                     </Badge>
                     <p className="ml-auto text-xs text-muted-foreground">
-                      {review.linkName} · {formatDateTime(ctx, review.createdAt)}
+                      {review.linkName}, {formatDateTime(ctx, review.createdAt)}
                     </p>
                   </div>
                   {review.comment && (
@@ -269,11 +269,11 @@ export default async function ReviewsPage({ searchParams }: PageProps<'/reviews'
                           </a>
                         </>
                       ) : (
-                        <>{review.customerEmail} · did not ask to be contacted</>
+                        <>{review.customerEmail}, did not ask to be contacted</>
                       )}
                       {review.contactId && hasPermission(ctx, 'contacts.view') && (
                         <>
-                          {' · '}
+                          {', '}
                           <Link
                             href={`/contacts/${review.contactId}`}
                             className="text-primary underline-offset-4 hover:underline"

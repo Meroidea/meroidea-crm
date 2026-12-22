@@ -10,10 +10,10 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const NAV_LINKS = [
-  { href: '#product', label: 'Product' },
-  { href: '#features', label: 'Features' },
-  { href: '#about', label: 'About' },
-  { href: '#contact', label: 'Contact' },
+  { href: '/#product', label: 'Product' },
+  { href: '/#features', label: 'Features' },
+  { href: '/#about', label: 'About' },
+  { href: '/#contact', label: 'Contact' },
 ];
 
 export function SiteHeader() {
@@ -46,7 +46,10 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-1">
-          {/* Handed over from the hero: the calls to action fly up here once the reader scrolls. */}
+          <Button asChild variant="ghost" size="lg" className="hidden sm:inline-flex">
+            <Link href="/login">Sign in</Link>
+          </Button>
+          {/* Handed over from the hero: the call to action flies up here once the reader scrolls. */}
           <div
             inert={!scrolled}
             aria-hidden={!scrolled}
@@ -57,11 +60,8 @@ export function SiteHeader() {
                 : 'pointer-events-none -translate-y-3 scale-95 opacity-0',
             )}
           >
-            <Button asChild variant="ghost" size="lg" className="hidden sm:inline-flex">
-              <Link href="/login">Sign in</Link>
-            </Button>
             <Button asChild size="lg">
-              <Link href="#contact">Talk to us</Link>
+              <Link href="/#contact">Talk to us</Link>
             </Button>
           </div>
 

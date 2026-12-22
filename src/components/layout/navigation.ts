@@ -40,7 +40,7 @@ import {
   Smartphone,
   FileSignature,
   Receipt,
-  Zap,
+  Repeat2,
   Send,
   ReceiptText,
   Target,
@@ -450,12 +450,12 @@ export const NAVIGATION: NavGroup[] = [
   {
     // A main module of its own (ADR-119): what runs by itself is work, not a setting.
     title: 'Automations',
-    icon: Zap,
+    icon: Repeat2,
     pinned: true,
     items: [
       {
         href: '/automations',
-        icon: Zap,
+        icon: Repeat2,
         label: { title: 'Automations' },
         permission: 'automations.manage',
         feature: 'automations',

@@ -94,8 +94,8 @@ export default async function DocumentBinPage({ searchParams }: PageProps<'/docu
                     <div className="min-w-0">
                       <p className="truncate font-medium">{item.name}</p>
                       <p className="truncate text-sm text-muted-foreground">
-                        {DOCUMENT_FORMATS[item.extension].label} · {formatBytes(item.sizeBytes)}
-                        {item.folder ? ` · ${item.folder}` : ''}
+                        {DOCUMENT_FORMATS[item.extension].label}, {formatBytes(item.sizeBytes)}
+                        {item.folder ? `, ${item.folder}` : ''}
                       </p>
                       <p className="text-sm text-muted-foreground">
                         Deleted by{' '}

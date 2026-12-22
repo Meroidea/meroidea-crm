@@ -50,7 +50,7 @@ export function PossibleDuplicates({
               <span className="block truncate text-sm font-medium">{duplicate.name}</span>
               <span className="text-xs text-muted-foreground">
                 {MATCH[duplicate.matchKind] ?? 'Similar'}
-                {duplicate.email ? ` · ${duplicate.email}` : ''}
+                {duplicate.email ? `, ${duplicate.email}` : ''}
               </span>
             </Link>
             {canMerge && (

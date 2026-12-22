@@ -153,11 +153,11 @@ function describe(field: FormField, custom: BuilderCustomField[]) {
   if (field.target.startsWith('custom.')) {
     const definition = custom.find((item) => `custom.${item.key}` === field.target);
     return definition
-      ? `Your field “${definition.label}” · ${KIND_WORDS[CUSTOM_KIND[definition.fieldType]]}`
-      : 'A field that was switched off — remove it';
+      ? `Your field “${definition.label}”, ${KIND_WORDS[CUSTOM_KIND[definition.fieldType]]}`
+      : 'A field that was switched off. Remove it.';
   }
   const standard = standardField(field.target);
-  return standard ? `${standard.group} · ${KIND_WORDS[standard.kind]}` : 'Unknown field';
+  return standard ? `${standard.group}, ${KIND_WORDS[standard.kind]}` : 'Unknown field';
 }
 
 /**
@@ -399,7 +399,7 @@ export function WebFormBuilder({
               <Input
                 id="wf-thanks"
                 maxLength={300}
-                placeholder="Thanks — we’ll be in touch shortly."
+                placeholder="Thanks. We’ll be in touch shortly."
                 value={details.thankYouMessage}
                 onChange={(e) => set({ thankYouMessage: e.target.value })}
               />
@@ -421,7 +421,7 @@ export function WebFormBuilder({
               {fields.map((field, index) => {
                 const locked = field.target === 'firstName';
                 return (
-                  <li key={field.id} className="rounded-lg border bg-card p-3">
+                  <li key={field.id} className="border-t py-3 first:border-t-0 first:pt-0">
                     <div className="flex flex-wrap items-start gap-2">
                       <div className="flex min-w-48 flex-1 flex-col gap-1.5">
                         <Input
@@ -637,13 +637,11 @@ export function WebFormBuilder({
 
       <div className="flex flex-col gap-3 lg:sticky lg:top-20 lg:self-start">
         <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-          <Eye aria-hidden className="size-4" /> Preview — how visitors will see it
+          <Eye aria-hidden className="size-4" /> Preview for visitors
         </p>
         <Card>
           <CardHeader className="text-center">
-            <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-              {businessName}
-            </p>
+            <p className="text-xs font-semibold text-muted-foreground">{businessName}</p>
             <CardTitle role="heading" aria-level={2} className="text-xl text-balance">
               {details.heading || details.name || 'Get in touch'}
             </CardTitle>

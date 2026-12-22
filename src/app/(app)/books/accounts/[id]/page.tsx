@@ -61,7 +61,7 @@ export default async function AccountPage({
             {account.name}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {SUBTYPE_LABELS[account.subtype]} · {formatCalendarDate(from)} to{' '}
+            {SUBTYPE_LABELS[account.subtype]}, {formatCalendarDate(from)} to{' '}
             {formatCalendarDate(to)}
           </p>
         </div>
@@ -73,7 +73,7 @@ export default async function AccountPage({
               Date: row.date,
               Entry: row.number,
               Description: row.lineDescription
-                ? `${row.description} — ${row.lineDescription}`
+                ? `${row.description}: ${row.lineDescription}`
                 : row.description,
               Reference: row.reference,
               Debit: row.debit,

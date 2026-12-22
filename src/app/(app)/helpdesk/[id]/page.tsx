@@ -101,13 +101,13 @@ export default async function TicketPage({ params }: PageProps<'/helpdesk/[id]'>
       </Link>
       <header className="flex flex-col gap-2">
         <p className="text-sm text-muted-foreground tabular-nums">
-          Ticket #{ticket.number} ·{' '}
+          Ticket #{ticket.number},{' '}
           {ticket.source === 'web_form'
             ? 'from the contact form'
             : ticket.source === 'conversation'
               ? `from ${channel ? `a ${channel}` : 'an inbox'} conversation`
-              : 'logged by your team'}{' '}
-          · {formatDateTime(ctx, ticket.createdAt)}
+              : 'logged by your team'}
+          , {formatDateTime(ctx, ticket.createdAt)}
         </p>
         <h1 className="text-2xl font-semibold tracking-tight text-balance">{ticket.subject}</h1>
         <div className="flex flex-wrap gap-1.5">
@@ -135,18 +135,18 @@ export default async function TicketPage({ params }: PageProps<'/helpdesk/[id]'>
                   item.kind === 'reply' && 'border-primary/30 bg-accent',
                 )}
               >
-                <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   {item.kind === 'note' && <Lock aria-hidden className="size-3" />}
                   <span className="font-medium text-foreground" data-sensitive>
                     {item.author}
                   </span>
                   {item.kind === 'note'
-                    ? '· private note'
+                    ? 'private note'
                     : item.kind === 'customer'
-                      ? '· customer'
-                      : '· reply'}
-                  {item.where && <span>· on {item.where}</span>}
-                  <span>· {formatDateTime(ctx, item.at)}</span>
+                      ? 'customer'
+                      : 'reply'}
+                  {item.where && <span>on {item.where}</span>}
+                  <span>{formatDateTime(ctx, item.at)}</span>
                 </p>
                 <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap" data-sensitive>
                   {item.body}

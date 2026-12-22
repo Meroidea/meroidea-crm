@@ -16,7 +16,7 @@ import {
 
 const PLACEHOLDER: Record<InteractionType, string> = {
   note: 'Write a note for the team…',
-  call: 'What was discussed? What happens next? (optional — the outcome is enough)',
+  call: 'What was discussed? What happens next? (Optional if you record the outcome.)',
   email: 'Summary of the email…',
   meeting: 'Who was there and what was agreed?',
   message: 'Summary of the WhatsApp/SMS conversation…',

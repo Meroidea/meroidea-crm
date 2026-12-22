@@ -1,4 +1,4 @@
-import { ArrowLeft, Building2, Globe, Mail, Pencil, Phone } from 'lucide-react';
+import { ArrowLeft, Building2, ExternalLink, Mail, Pencil, Phone } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -72,14 +72,14 @@ export default async function OrganizationPage({ params }: PageProps<'/organizat
           <p className="text-sm text-muted-foreground">
             {org.contacts.length + org.hiddenContactCount} linked{' '}
             {labels.contact.plural.toLowerCase()}
-            {address && ` · ${address}`}
+            {address && `, ${address}`}
           </p>
         </div>
         <div className="flex w-full gap-2 sm:w-auto">
           {org.website && (
             <Button asChild variant="outline" className="flex-1 sm:flex-none">
               <a href={org.website} target="_blank" rel="noopener noreferrer">
-                <Globe aria-hidden /> Website
+                <ExternalLink aria-hidden /> Website
               </a>
             </Button>
           )}
@@ -206,7 +206,7 @@ export default async function OrganizationPage({ params }: PageProps<'/organizat
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{item.title}</span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        {item.contactName} · {item.opportunityName} · added{' '}
+                        {item.contactName}, {item.opportunityName}, added{' '}
                         {formatDate(ctx, item.createdAt)}
                       </span>
                     </span>

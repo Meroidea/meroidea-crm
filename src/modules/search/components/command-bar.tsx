@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  ArrowRight,
   Briefcase,
   Building2,
   FolderKanban,
@@ -10,7 +9,7 @@ import {
   Loader2,
   Plus,
   Search,
-  Sparkles,
+  MessageSquareText,
   Target,
   Users,
   type LucideIcon,
@@ -270,7 +269,7 @@ export function CommandBar({
           id: 'ask-meroai',
           section: 'MeroAI',
           label: `Ask MeroAI: “${trimmed.slice(0, 80)}${trimmed.length > 80 ? '…' : ''}”`,
-          icon: Sparkles,
+          icon: MessageSquareText,
           run: () => {
             onOpenChange(false);
             window.dispatchEvent(
@@ -467,12 +466,6 @@ export function CommandBar({
                             {item.hint}
                           </span>
                         )}
-                        {index === current && !item.hint && (
-                          <ArrowRight
-                            aria-hidden
-                            className="ml-auto size-3.5 text-muted-foreground"
-                          />
-                        )}
                       </div>
                     </div>
                   );
@@ -492,7 +485,7 @@ export function CommandBar({
                 )}
               </div>
               <p className="hidden border-t px-3 py-2 text-xs text-muted-foreground sm:block">
-                ↑ ↓ to choose · Enter to open · Esc to close
+                ↑ ↓ to choose, Enter to open, Esc to close
               </p>
             </>
           )}

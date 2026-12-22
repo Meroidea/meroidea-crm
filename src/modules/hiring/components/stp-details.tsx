@@ -94,7 +94,7 @@ export function StpDetailsForm({
           <option value="">As the contract says</option>
           {Object.entries(EMPLOYMENT_BASIS).map(([code, label]) => (
             <option key={code} value={code}>
-              {code} · {label}
+              {code} – {label}
             </option>
           ))}
         </NativeSelect>
@@ -107,7 +107,7 @@ export function StpDetailsForm({
         >
           {Object.entries(INCOME_TYPES).map(([code, label]) => (
             <option key={code} value={code}>
-              {code} · {label}
+              {code} – {label}
             </option>
           ))}
         </NativeSelect>

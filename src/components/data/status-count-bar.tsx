@@ -13,7 +13,7 @@ export type CountItem = {
   tone?: CountTone;
 };
 
-const TONE_BAR: Record<CountTone, string> = {
+const TONE_DOT: Record<CountTone, string> = {
   primary: 'bg-primary',
   info: 'bg-info',
   muted: 'bg-muted-foreground/40',
@@ -25,7 +25,7 @@ const TONE_BAR: Record<CountTone, string> = {
 /**
  * The shape of the population before anyone searches (docs/research/selma-analysis.md §4):
  * one chip per status with its count; clicking filters the list through the URL. Colour is a
- * side bar only — the label and number always carry the meaning.
+ * small dot only — the label and number always carry the meaning.
  */
 export function StatusCountBar({ items, label }: { items: CountItem[]; label: string }) {
   return (
@@ -42,18 +42,17 @@ export function StatusCountBar({ items, label }: { items: CountItem[]; label: st
               scroll={false}
               aria-current={item.active ? 'true' : undefined}
               className={cn(
-                'relative flex min-w-28 flex-col gap-0.5 overflow-hidden rounded-lg border bg-card py-2 pr-4 pl-4 text-left transition-colors hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                'flex min-w-28 flex-col gap-0.5 rounded-lg border bg-card px-3.5 py-2 text-left transition-colors hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
                 item.active && 'border-primary bg-accent',
               )}
             >
-              <span
-                aria-hidden
-                className={cn(
-                  'absolute inset-y-0 left-0 w-[3px]',
-                  TONE_BAR[item.tone ?? 'primary'],
-                )}
-              />
-              <span className="text-xs text-muted-foreground">{item.label}</span>
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span
+                  aria-hidden
+                  className={cn('size-1.5 rounded-full', TONE_DOT[item.tone ?? 'primary'])}
+                />
+                {item.label}
+              </span>
               <span
                 className={cn(
                   'text-lg leading-tight font-semibold tabular-nums',

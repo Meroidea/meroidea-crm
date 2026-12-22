@@ -347,7 +347,7 @@ export function LeadPanel(props: LeadPanelProps) {
           {lead.type && <Badge variant="outline">{lead.type === 'b2b' ? 'B2B' : 'B2C'}</Badge>}
         </CardTitle>
         <span
-          className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-medium"
+          className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-sm font-medium"
           style={{ borderColor: stageColorVar(lead.statusColor) }}
         >
           <span
@@ -435,7 +435,7 @@ export function LeadPanel(props: LeadPanelProps) {
           </div>
         )}
         {kind === 'returned' && lead.rejectedReasonName && (
-          <div className="flex flex-col gap-1 rounded-lg border p-3 text-sm">
+          <div className="flex flex-col gap-1 border-t pt-3 text-sm">
             <p className="flex items-center gap-2 font-medium">
               <Undo2 aria-hidden className="size-4" /> Returned: {lead.rejectedReasonName}
             </p>

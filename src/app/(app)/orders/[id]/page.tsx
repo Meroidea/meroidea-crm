@@ -45,8 +45,8 @@ export default async function OrderPage({ params }: PageProps<'/orders/[id]'>) {
         <p className="mt-1 text-muted-foreground">
           <Link href={`/suppliers/${order.supplierId}`} className="underline underline-offset-4">
             {order.supplierName}
-          </Link>{' '}
-          · delivery {formatCalendarDate(order.deliveryDate)}
+          </Link>
+          , delivery {formatCalendarDate(order.deliveryDate)}
           {order.status === 'draft' && ' (until you choose)'}
         </p>
       </div>
@@ -111,7 +111,7 @@ export default async function OrderPage({ params }: PageProps<'/orders/[id]'>) {
                   <td className="px-4 py-2.5">
                     {line.name}
                     <span className="block text-xs text-muted-foreground">
-                      {[line.code, line.unit].filter(Boolean).join(' · ')}
+                      {[line.code, line.unit].filter(Boolean).join(', ')}
                     </span>
                   </td>
                   <td className="px-4 py-2.5 text-right tabular-nums">

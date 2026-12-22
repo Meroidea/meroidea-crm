@@ -1,6 +1,6 @@
 'use client';
 
-import { Sparkles } from 'lucide-react';
+import { Bell } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 
@@ -31,7 +31,7 @@ export function FeatureNotice({
     <Card className="border-primary/20 bg-gradient-to-br from-accent to-card" role="status">
       <CardHeader>
         <CardTitle className="flex items-start gap-2">
-          <Sparkles aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+          <Bell aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
           <span className="flex flex-col gap-1">
             {notices.map((notice) => (
               <span key={notice.id}>{notice.title}</span>

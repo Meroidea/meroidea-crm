@@ -179,8 +179,8 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
               ? `Owned by ${contact.ownerUserId === ctx.userId ? 'you' : contact.ownerName}`
               : 'Unassigned'}
             {contact.sourceName &&
-              ` · via ${contact.sourceName}${contact.subSourceName ? ` – ${contact.subSourceName}` : ''}`}{' '}
-            · added {formatDate(ctx, contact.createdAt)}
+              `, via ${contact.sourceName}${contact.subSourceName ? ` – ${contact.subSourceName}` : ''}`}
+            , added {formatDate(ctx, contact.createdAt)}
           </p>
         </div>
         <div className="flex w-full gap-2 sm:w-auto">
@@ -287,8 +287,7 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
                   {contact.consentSource && ` via ${contact.consentSource}`}
                   {contact.consentUpdatedAt && (
                     <span className="text-muted-foreground">
-                      {' '}
-                      · {formatDate(ctx, contact.consentUpdatedAt)}
+                      , {formatDate(ctx, contact.consentUpdatedAt)}
                     </span>
                   )}
                 </Detail>
@@ -304,7 +303,7 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
                   <Detail label="Web tracking (UTM)">
                     {Object.entries(contact.utm)
                       .map(([key, value]) => `${key.replace('utm_', '')}: ${value}`)
-                      .join(' · ')}
+                      .join(', ')}
                   </Detail>
                 )}
                 <Detail label="Last activity">{formatDateTime(ctx, contact.lastActivityAt)}</Detail>
@@ -439,7 +438,7 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
                 items={mergeTimeline(timeline, [...conversations, ...articleReads])}
                 timezone={ctx.tenant.timezone}
                 showRecord
-                emptyText="No activity yet — log the first call or note above."
+                emptyText="No activity yet. Log the first call or note above."
               />
             </CardContent>
           </Card>
@@ -590,7 +589,7 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
                   {contact.importBatch &&
                     (hasPermission(ctx, 'contacts.import') ? (
                       <>
-                        {' · '}
+                        {', '}
                         <Link
                           href={`/imports/${contact.importBatch.id}`}
                           className="text-primary hover:underline"
@@ -599,7 +598,7 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
                         </Link>
                       </>
                     ) : (
-                      ` · upload ${contact.importBatch.fileName}`
+                      `, upload ${contact.importBatch.fileName}`
                     ))}
                 </Detail>
                 <Detail label="Last updated">{formatDateTime(ctx, contact.updatedAt)}</Detail>

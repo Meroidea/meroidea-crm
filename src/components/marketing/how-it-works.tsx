@@ -1,4 +1,4 @@
-import { Check, FileSpreadsheet, Globe, GripVertical, Plus } from 'lucide-react';
+import { Check, FileSpreadsheet, GripVertical, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Reveal } from '@/components/motion/reveal';
@@ -13,8 +13,7 @@ function WorkspaceSketch() {
         Harbour Logistics
       </div>
       <div className="flex items-center gap-1.5 rounded-md border border-primary/30 bg-accent px-2.5 py-1.5 text-xs font-medium text-primary">
-        <Globe aria-hidden className="size-3.5 shrink-0" />
-        <span className="truncate">harbour.meroidea.app</span>
+        <span className="truncate">Workspace ready</span>
         <Check aria-hidden className="ml-auto size-3.5 shrink-0" />
       </div>
     </div>
@@ -58,7 +57,7 @@ function ImportSketch() {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
         <span className="whitespace-nowrap text-muted-foreground">1,212 added</span>
-        <span className="rounded-full border border-warning-border bg-warning px-1.5 py-0.5 font-medium whitespace-nowrap text-warning-text">
+        <span className="rounded-md border border-warning-border bg-warning px-1.5 py-0.5 font-medium whitespace-nowrap text-warning-text">
           28 possible duplicates
         </span>
       </div>
@@ -86,7 +85,7 @@ function TeamSketch() {
             {initials}
           </span>
           <span className="h-1.5 w-12 rounded-full bg-border" />
-          <span className="ml-auto rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-medium text-primary">
+          <span className="ml-auto rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-medium text-primary">
             {role}
           </span>
         </div>
@@ -97,23 +96,23 @@ function TeamSketch() {
 
 const STEPS: { title: string; body: string; sketch: ReactNode }[] = [
   {
-    title: 'Create your workspace',
-    body: 'Tell us your company name and answer a short profile. Your workspace gets its own address and branding.',
+    title: 'We create your workspace',
+    body: 'We enter your business details and switch on the features you asked for. You get an email to set your password.',
     sketch: <WorkspaceSketch />,
   },
   {
-    title: 'Shape it to your business',
-    body: 'Rename the pipeline stages, add your lead sources and lost reasons. They are settings, not a development project.',
+    title: 'Set your stages',
+    body: 'Name the steps a sale goes through in your business, and list where your enquiries come from.',
     sketch: <StagesSketch />,
   },
   {
-    title: 'Bring your records in',
-    body: 'Import your contacts from a spreadsheet. Likely duplicates are flagged for you instead of piling up.',
+    title: 'Import your contacts',
+    body: 'Upload your customer spreadsheet. Meroidea checks for people you already have, so they are not added twice.',
     sketch: <ImportSketch />,
   },
   {
-    title: 'Invite your team',
-    body: 'Give each person a role that decides what they can see: their own records, their team’s, or everything.',
+    title: 'Add your staff',
+    body: 'Invite people by email and choose a role for each one, such as manager or sales.',
     sketch: <TeamSketch />,
   },
 ];
@@ -126,10 +125,11 @@ export function HowItWorks() {
           How it works
         </p>
         <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-          From sign-up to a working workspace in an afternoon
+          How we get your business started
         </h2>
         <p className="mt-4 text-muted-foreground">
-          No consultants and no installation. Four steps, and you can do every one of them yourself.
+          We set up the workspace. You then add your stages, contacts and staff, and we help if you
+          get stuck.
         </p>
       </Reveal>
 

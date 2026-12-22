@@ -45,9 +45,7 @@ export default async function WebFormPage({ params, searchParams }: PageProps<'/
         ) : (
           <Card>
             <CardHeader className="text-center">
-              <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-                {form.businessName}
-              </p>
+              <p className="text-xs font-semibold text-muted-foreground">{form.businessName}</p>
               <CardTitle role="heading" aria-level={1} className="text-2xl text-balance">
                 {form.heading}
               </CardTitle>

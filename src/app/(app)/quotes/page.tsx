@@ -52,7 +52,7 @@ export default async function QuotesPage({ searchParams }: PageProps<'/quotes'>)
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Quotes"
-        description="Priced offers your customers can accept online, ready to become invoices."
+        description="Quotes customers can accept online. Turn an accepted quote into an invoice."
         actions={
           hasPermission(ctx, 'quotes.manage') ? (
             <Button asChild>
@@ -70,7 +70,7 @@ export default async function QuotesPage({ searchParams }: PageProps<'/quotes'>)
             href={withParams('/quotes', {}, { status: key === 'all' ? undefined : key })}
             aria-current={status === key ? 'page' : undefined}
             className={cn(
-              'rounded-full border px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
+              'rounded-md border px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
               status === key && 'border-primary bg-primary/5 font-medium text-foreground',
             )}
           >
@@ -100,9 +100,9 @@ export default async function QuotesPage({ searchParams }: PageProps<'/quotes'>)
                     <span className="min-w-0 flex-1 basis-48">
                       <span className="block truncate font-medium">{quote.title}</span>
                       <span className="block truncate text-sm text-muted-foreground">
-                        <span data-sensitive>{quote.customerName}</span> · valid until{' '}
+                        <span data-sensitive>{quote.customerName}</span>, valid until{' '}
                         {formatCalendarDate(quote.validUntil)}
-                        {quote.ownerName ? ` · ${quote.ownerName}` : ''}
+                        {quote.ownerName ? `, ${quote.ownerName}` : ''}
                       </span>
                     </span>
                     <span className="text-right tabular-nums">

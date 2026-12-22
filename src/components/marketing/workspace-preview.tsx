@@ -74,10 +74,10 @@ export function WorkspacePreview() {
         style={{ transform: 'translate3d(0, 24px, 0)', opacity: 0.4 }}
       >
         <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-          One platform, one login
+          Product
         </p>
         <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-          Everything the business runs on, in one place
+          See today’s sales, tasks and staff when you sign in
         </h2>
       </div>
 

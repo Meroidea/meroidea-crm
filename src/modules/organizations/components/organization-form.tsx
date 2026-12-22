@@ -88,7 +88,7 @@ export function OrganizationForm({
         <Field
           name="type"
           label="Type"
-          hint="e.g. partner, supplier, client — your own words"
+          hint="e.g. partner, supplier, client. Use your own words."
           error={errors.type?.message}
         >
           <Input

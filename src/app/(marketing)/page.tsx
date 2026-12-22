@@ -21,30 +21,11 @@ export default function HomePage() {
             <h1 className="mx-auto max-w-4xl text-4xl leading-[1.08] font-semibold tracking-[-0.035em] sm:text-6xl sm:leading-[1.05]">
               One workspace to
               <br />
-              <span className="relative inline-block whitespace-nowrap">
-                <span className="bg-gradient-to-r from-primary via-info to-primary bg-clip-text text-transparent">
-                  run your business
-                </span>
-                {/* Hand-drawn underline: decorative, so it stays out of the accessibility tree. */}
-                <svg
-                  aria-hidden
-                  viewBox="0 0 300 12"
-                  preserveAspectRatio="none"
-                  className="absolute -bottom-1.5 left-0 h-2 w-full text-chart-2 sm:-bottom-2 sm:h-3"
-                >
-                  <path
-                    d="M3 8.5C52 3 118 2 168 4.5s92 2.5 129-1"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
+              run your business
             </h1>
             <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">
-              People, sales, work, documents and the numbers behind them — in one place, shaped
-              around how your team already works.
+              Keep your customers, sales, staff rosters, stock and invoices in the same system. We
+              switch on the parts your business needs and leave out the rest.
             </p>
           </Reveal>
           <Reveal delay={140} className="mt-8">

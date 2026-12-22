@@ -319,9 +319,9 @@ export function PriceListImport({
             {parsed.items.slice(0, 5).map((item, index) => (
               <li key={index} className="flex justify-between gap-3 px-3 py-1.5">
                 <span className="min-w-0 truncate">
-                  {item.code && <span className="text-muted-foreground">{item.code} · </span>}
+                  {item.code && <span className="text-muted-foreground">{item.code} – </span>}
                   {item.name}
-                  {item.unit && <span className="text-muted-foreground"> · {item.unit}</span>}
+                  {item.unit && <span className="text-muted-foreground">, {item.unit}</span>}
                 </span>
                 <span className="shrink-0 tabular-nums">
                   {formatMoney(item.unitPrice, currency)}

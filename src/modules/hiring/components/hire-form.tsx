@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Search, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { Search, LockKeyhole, TriangleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -485,7 +485,7 @@ export function HireForm({
             {below ? (
               <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
             ) : (
-              <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+              <LockKeyhole aria-hidden className="mt-0.5 size-4 shrink-0" />
             )}
             <span>
               Minimum for this classification

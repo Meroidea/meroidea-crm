@@ -112,11 +112,11 @@ export default async function SignatureRequestPage({
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
               Sent {formatDateTime(ctx, request.sentAt)}
-              {request.sentByName ? ` by ${request.sentByName}` : ''} ·{' '}
-              {request.signingOrder === 'sequential' ? 'One after another' : 'Everyone at once'} ·{' '}
+              {request.sentByName ? ` by ${request.sentByName}` : ''},{' '}
+              {request.signingOrder === 'sequential' ? 'One after another' : 'Everyone at once'},{' '}
               {request.verifyEmail ? 'Emailed code required' : 'Link only'}
               {request.expiresAt && request.status === 'sent'
-                ? ` · ${request.expired ? 'Expired' : 'Open until'} ${formatDateTime(ctx, request.expiresAt)}`
+                ? `, ${request.expired ? 'Expired' : 'Open until'} ${formatDateTime(ctx, request.expiresAt)}`
                 : ''}
             </p>
           </div>
@@ -177,7 +177,7 @@ export default async function SignatureRequestPage({
           <h2 className="mb-2 text-sm font-medium">
             Document{' '}
             <span className="font-normal text-muted-foreground">
-              as sent ·{' '}
+              as sent,{' '}
               <Link
                 href={`/documents/${request.documentId}`}
                 className="underline underline-offset-4"

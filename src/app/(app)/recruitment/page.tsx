@@ -47,7 +47,7 @@ export default async function RecruitmentPage() {
                   <p className="truncate font-medium">{opening.title}</p>
                   <p className="text-sm text-muted-foreground">
                     {JOB_TYPE_LABELS[opening.employmentType]}
-                    {opening.location && ` · ${opening.location}`} · created{' '}
+                    {opening.location && `, ${opening.location}`}, created{' '}
                     {formatDate(ctx, opening.createdAt)}
                   </p>
                 </div>
@@ -56,8 +56,7 @@ export default async function RecruitmentPage() {
                   {opening.applicants === 1 ? 'applicant' : 'applicants'}
                   {opening.inProgress > 0 && (
                     <span className="text-muted-foreground">
-                      {' '}
-                      · {opening.inProgress} in progress
+                      , {opening.inProgress} in progress
                     </span>
                   )}
                 </p>

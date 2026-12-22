@@ -4,7 +4,7 @@ import {
   CalendarDays,
   CircleCheckBig,
   Inbox,
-  Sparkles,
+  Clock,
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -65,15 +65,13 @@ function QuietDeals({ deals }: { deals: QuietDeal[] }) {
     <Card>
       <CardHeader className="flex flex-row items-center gap-2">
         <span className="flex size-7 items-center justify-center rounded-lg bg-warning text-warning-text">
-          <Sparkles aria-hidden className="size-4" />
+          <Clock aria-hidden className="size-4" />
         </span>
-        <CardTitle>Going quiet</CardTitle>
+        <CardTitle>No recent activity</CardTitle>
       </CardHeader>
       <CardContent>
         {deals.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Every open deal has recent activity. Nice.
-          </p>
+          <p className="text-sm text-muted-foreground">Every open deal has recent activity.</p>
         ) : (
           <ul className="flex flex-col divide-y">
             {deals.map((deal) => (
@@ -81,7 +79,7 @@ function QuietDeals({ deals }: { deals: QuietDeal[] }) {
                 <Link href={`/opportunities/${deal.id}`} className="block hover:text-primary">
                   <span className="block truncate text-sm font-medium">{deal.name}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {deal.contactName} · {deal.stageName} · quiet for {deal.days} days
+                    {deal.contactName}, {deal.stageName}, no activity for {deal.days} days
                   </span>
                 </Link>
               </li>
@@ -182,8 +180,8 @@ export default async function MyDayPage() {
         title="My Day"
         description={
           total === 0
-            ? `${now} · You're all caught up.`
-            : `${now} · ${total} ${total === 1 ? 'thing needs' : 'things need'} you today${day.overdue.length ? `, ${day.overdue.length} overdue` : ''}.`
+            ? `${now}, Nothing is due today.`
+            : `${now}, ${total} ${total === 1 ? 'thing needs' : 'things need'} you today${day.overdue.length ? `, ${day.overdue.length} overdue` : ''}.`
         }
         actions={
           <CalendarSubscribe

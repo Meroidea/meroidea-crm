@@ -37,7 +37,7 @@ export function OrganizationsTable({
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{row.name}</span>
                 <span className="block truncate text-xs text-muted-foreground">
-                  {[row.city, row.country].filter(Boolean).join(', ') || 'No location'} ·{' '}
+                  {[row.city, row.country].filter(Boolean).join(', ') || 'No location'},{' '}
                   {row.contactCount} {peopleLabel.toLowerCase()}
                 </span>
               </span>

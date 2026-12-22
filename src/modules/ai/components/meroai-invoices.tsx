@@ -59,11 +59,11 @@ function ReminderCard({ reminder }: { reminder: ReminderDraft }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-medium">
-            {reminder.reference} · <span className="font-normal">{reminder.customerName}</span>
+            {reminder.reference}, <span className="font-normal">{reminder.customerName}</span>
           </p>
           <p className="text-xs text-muted-foreground">
-            {formatMoney(reminder.balance, reminder.currency)} owed · due{' '}
-            {formatCalendarDate(reminder.dueDate)} · {reminder.daysOverdue} day
+            {formatMoney(reminder.balance, reminder.currency)} owed, due{' '}
+            {formatCalendarDate(reminder.dueDate)}, {reminder.daysOverdue} day
             {reminder.daysOverdue === 1 ? '' : 's'} overdue
           </p>
         </div>
@@ -195,7 +195,7 @@ export function MeroAIInvoicesPanel({
               [
                 'chase',
                 hasOverdue
-                  ? `Chase overdue · ${formatMoney(overdueTotal, currency)}`
+                  ? `Chase overdue, ${formatMoney(overdueTotal, currency)}`
                   : 'Chase overdue',
               ],
             ] as const

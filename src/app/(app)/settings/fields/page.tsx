@@ -50,8 +50,8 @@ export default async function FieldsSettingsPage({ searchParams }: PageProps<'/s
         <CardHeader>
           <CardTitle>What you call things</CardTitle>
           <CardDescription>
-            Rename records to fit your business, e.g. Opportunity → Deal or Application,
-            Organization → Account or Company.
+            Change what records are called, e.g. Opportunity → Deal or Application, Organization →
+            Account or Company.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -1,4 +1,4 @@
-import { AlertTriangle, Forward, Reply, ReplyAll, RotateCcw, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, Forward, Reply, ReplyAll, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
@@ -113,7 +113,7 @@ export function EmailMessage({
           )}
           <span className="block text-xs text-muted-foreground tabular-nums sm:hidden">
             {message.sentAtLabel}
-            {status ? ` · ${status}` : ''}
+            {status ? `, ${status}` : ''}
           </span>
         </span>
         <span className="hidden shrink-0 flex-col items-end gap-1 sm:flex">
@@ -124,8 +124,8 @@ export function EmailMessage({
 
       <div className="flex flex-col gap-3 px-3 pb-3 sm:px-4 sm:pb-4 sm:pl-[4.25rem]">
         {message.unverified && (
-          <p className="flex gap-2 rounded-r-lg border-l-4 border-warning-border bg-warning px-3 py-2.5 text-sm text-warning-text">
-            <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <p className="flex gap-2 rounded-lg bg-warning px-3 py-2.5 text-sm text-warning-text">
+            <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
             <span>
               <strong>Caution:</strong> this email did not pass the sender checks (DKIM or DMARC),
               so the address it came from may be forged. Do not open its links or files unless you

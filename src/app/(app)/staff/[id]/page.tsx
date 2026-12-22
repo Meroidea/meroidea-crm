@@ -57,7 +57,7 @@ const LATER: { label: string; icon: LucideIcon }[] = [
 ];
 
 const CONTRACT_STATUS: Record<ContractStatus, string> = {
-  draft: 'Draft — not sent',
+  draft: 'Draft, not sent',
   sent: 'Awaiting acceptance',
   accepted: 'Accepted',
   declined: 'Declined',
@@ -225,9 +225,7 @@ export default async function StaffProfilePage({ params, searchParams }: PagePro
               className="flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-muted-foreground/60"
             >
               <Icon aria-hidden className="size-4" /> {label}
-              <span className="ml-auto hidden text-[10px] tracking-wide uppercase lg:inline">
-                Later
-              </span>
+              <span className="ml-auto hidden text-[10px] lg:inline">Later</span>
             </span>
           ))}
         </nav>
@@ -459,17 +457,17 @@ export default async function StaffProfilePage({ params, searchParams }: PagePro
                 {employee.contracts.length > 1 && (
                   <section>
                     <h3 className="text-sm font-medium">History</h3>
-                    <ul className="mt-2 divide-y rounded-lg border text-sm">
+                    <ul className="mt-2 divide-y border-y text-sm">
                       {employee.contracts.map((item) => (
                         <li
                           key={item.id}
                           className="flex flex-wrap justify-between gap-2 px-3 py-2"
                         >
                           <span>
-                            {item.positionTitle} · {EMPLOYMENT_TYPE_LABELS[item.employmentType]}
+                            {item.positionTitle}, {EMPLOYMENT_TYPE_LABELS[item.employmentType]}
                           </span>
                           <span className="text-muted-foreground">
-                            {CONTRACT_STATUS[item.status]} · from{' '}
+                            {CONTRACT_STATUS[item.status]}, from{' '}
                             {formatCalendarDate(item.startDate)}
                           </span>
                         </li>
@@ -479,7 +477,7 @@ export default async function StaffProfilePage({ params, searchParams }: PagePro
                 )}
 
                 <section className="rounded-xl border bg-muted/30 p-5">
-                  <p className="mb-4 text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+                  <p className="mb-4 text-xs font-semibold text-muted-foreground">
                     {contract.status === 'draft' ? 'Preview' : 'Wording as sent'}
                   </p>
                   <ContractBody body={contract.body} />
@@ -499,8 +497,8 @@ export default async function StaffProfilePage({ params, searchParams }: PagePro
                 </h2>
                 <p className="text-sm text-muted-foreground">
                   What payroll reports to the ATO about {displayName}
-                  {stp.status.basis ? ` · basis ${stp.status.basis}` : ''}
-                  {stp.status.taxTreatment ? ` · tax treatment ${stp.status.taxTreatment}` : ''}.
+                  {stp.status.basis ? `, basis ${stp.status.basis}` : ''}
+                  {stp.status.taxTreatment ? `, tax treatment ${stp.status.taxTreatment}` : ''}.
                 </p>
               </div>
               {stp.status.missing.length > 0 && (

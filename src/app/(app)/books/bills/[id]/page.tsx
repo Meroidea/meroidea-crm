@@ -54,8 +54,8 @@ export default async function BillPage({ params }: PageProps<'/books/bills/[id]'
           </div>
           <p className="text-sm text-muted-foreground">
             {billNumber(bill.number)}
-            {bill.supplierReference && ` · their ref ${bill.supplierReference}`} · dated{' '}
-            {formatCalendarDate(bill.date)} · due {formatCalendarDate(bill.dueDate)}
+            {bill.supplierReference && `, their ref ${bill.supplierReference}`}, dated{' '}
+            {formatCalendarDate(bill.date)}, due {formatCalendarDate(bill.dueDate)}
           </p>
         </div>
         {canRecord && live && !hasLiveMoney && <VoidBillThing id={bill.id} kind="bill" />}
@@ -126,9 +126,9 @@ export default async function BillPage({ params }: PageProps<'/books/bills/[id]'
                   <span className="w-28">{formatCalendarDate(payment.date)}</span>
                   <span className="flex-1">
                     Paid from {payment.accountName}
-                    {payment.reference ? ` · ${payment.reference}` : ''}
+                    {payment.reference ? `, ${payment.reference}` : ''}
                     {payment.otherBills > 0 &&
-                      ` · part of ${money(payment.paymentTotal)} across ${payment.otherBills + 1} bills`}
+                      `, part of ${money(payment.paymentTotal)} across ${payment.otherBills + 1} bills`}
                   </span>
                   <span className={payment.voided ? 'tabular-nums line-through' : 'tabular-nums'}>
                     {money(payment.amount)}
@@ -144,8 +144,8 @@ export default async function BillPage({ params }: PageProps<'/books/bills/[id]'
                 <li key={credit.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                   <span className="w-28">{formatCalendarDate(credit.date)}</span>
                   <span className="flex-1">
-                    Supplier credit · {credit.reason}
-                    {credit.supplierReference ? ` · ${credit.supplierReference}` : ''}
+                    Supplier credit, {credit.reason}
+                    {credit.supplierReference ? `, ${credit.supplierReference}` : ''}
                   </span>
                   <span className={credit.voided ? 'tabular-nums line-through' : 'tabular-nums'}>
                     {money(credit.total)}
@@ -170,7 +170,7 @@ export default async function BillPage({ params }: PageProps<'/books/bills/[id]'
                   .filter((account) => account.isBank)
                   .map((account) => ({
                     id: account.id,
-                    label: `${account.code} · ${account.name}`,
+                    label: `${account.code} – ${account.name}`,
                   }))}
               />
               <details>

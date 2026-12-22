@@ -43,7 +43,7 @@ test('an admin sets up the books, records money in, and sees it in the reports',
   await page.goto('/books/entries/new?kind=money_in');
   await page.waitForLoadState('networkidle');
   await page.getByLabel('What was it for?').fill('Weekend takings');
-  await page.getByRole('combobox', { name: 'Account' }).selectOption({ label: '200 · Sales' });
+  await page.getByRole('combobox', { name: 'Account' }).selectOption({ label: '200 – Sales' });
   await page.getByLabel('Amount', { exact: true }).fill('110');
   await expect(page.getByText('Total received')).toBeVisible();
   await page.getByRole('button', { name: 'Record money in' }).click();

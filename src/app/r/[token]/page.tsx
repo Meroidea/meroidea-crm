@@ -31,9 +31,7 @@ export default async function ReviewPage({ params }: PageProps<'/r/[token]'>) {
         ) : (
           <Card>
             <CardHeader className="text-center">
-              <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-                {link.businessName}
-              </p>
+              <p className="text-xs font-semibold text-muted-foreground">{link.businessName}</p>
               <CardTitle className="text-2xl text-balance">{link.prompt}</CardTitle>
             </CardHeader>
             <CardContent>

@@ -69,7 +69,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
                 <Link href="/documents/bin">
                   <Trash2 aria-hidden /> Bin
                   {inBin > 0 && (
-                    <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
+                    <span className="rounded-md bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
                       {inBin}
                     </span>
                   )}
@@ -155,8 +155,8 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
                           {document.name}
                         </span>
                         <span className="block truncate text-sm text-muted-foreground">
-                          {DOCUMENT_FORMATS[document.extension].label} ·{' '}
-                          {formatBytes(document.sizeBytes)} · version {document.version} ·{' '}
+                          {DOCUMENT_FORMATS[document.extension].label},{' '}
+                          {formatBytes(document.sizeBytes)}, version {document.version},{' '}
                           {formatDate(ctx, document.updatedAt)}
                           {document.updatedByName ? ` by ${document.updatedByName}` : ''}
                         </span>

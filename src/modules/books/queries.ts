@@ -728,5 +728,5 @@ export async function listBankOptions(
   if (!(await getBooksSettings(ctx))) return null;
   return (await listAccounts(ctx))
     .filter((account) => account.isBank)
-    .map((account) => ({ id: account.id, label: `${account.code} · ${account.name}` }));
+    .map((account) => ({ id: account.id, label: `${account.code} – ${account.name}` }));
 }

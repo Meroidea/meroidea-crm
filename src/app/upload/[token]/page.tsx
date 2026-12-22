@@ -27,9 +27,7 @@ export default async function UploadPage({ params }: PageProps<'/upload/[token]'
         {view ? (
           <>
             <header>
-              <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-                {view.businessName}
-              </p>
+              <p className="text-xs font-semibold text-muted-foreground">{view.businessName}</p>
               <h1 className="mt-2 flex items-start gap-2 text-2xl font-semibold tracking-tight">
                 <FileUp aria-hidden className="mt-1 size-6 shrink-0 text-primary" />
                 Upload your documents

@@ -227,8 +227,8 @@ export function renderEmail(content: EmailContent): { html: string; text: string
   const host = siteHost();
   const footerLine =
     sender.kind === 'platform'
-      ? `Meroidea · ${host}`
-      : `Sent by ${sender.kind === 'business' ? sender.name : sender.business} with Meroidea · ${host}`;
+      ? `Meroidea, ${host}`
+      : `Sent by ${sender.kind === 'business' ? sender.name : sender.business} with Meroidea, ${host}`;
 
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(content.heading ?? content.preheader)}</title></head>

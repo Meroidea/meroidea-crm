@@ -79,7 +79,7 @@ export default async function LeadsPage({ searchParams }: PageProps<'/leads'>) {
     <div className="flex w-full max-w-7xl flex-col gap-5">
       <PageHeader
         title="Leads"
-        description="New enquiries and the people your team is qualifying, from first contact to handover."
+        description="New enquiries, who is following them up, and which are ready for a sales rep."
         actions={
           <>
             {hasPermission(ctx, 'contacts.export') && (

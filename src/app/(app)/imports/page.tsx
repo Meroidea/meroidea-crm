@@ -1,4 +1,4 @@
-import { FileSpreadsheet, ShieldCheck, Users } from 'lucide-react';
+import { FileSpreadsheet, CopyCheck, Users } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -31,10 +31,10 @@ export default async function ImportsPage() {
           [
             FileSpreadsheet,
             'Map your columns',
-            'Name, email, phone, company and your own fields — we suggest matches.',
+            'Name, email, phone, company and your own fields. We suggest matches.',
           ],
           [
-            ShieldCheck,
+            CopyCheck,
             'Duplicates handled',
             'Skip them, merge into the existing record, or create anyway.',
           ],
@@ -87,21 +87,21 @@ export default async function ImportsPage() {
                       <span className="block truncate text-sm font-medium">{batch.fileName}</span>
                       <span className="text-xs text-muted-foreground">
                         {formatDateTime(ctx, batch.createdAt)}
-                        {batch.createdByName ? ` · ${batch.createdByName}` : ''}
+                        {batch.createdByName ? `, ${batch.createdByName}` : ''}
                         {batch.asLeads
-                          ? ` · Leads${batch.leadType ? `, ${LEAD_TYPE_LABELS[batch.leadType]}` : ''}`
+                          ? `, Leads${batch.leadType ? `, ${LEAD_TYPE_LABELS[batch.leadType]}` : ''}`
                           : ''}
                         {batch.sourceName
-                          ? ` · ${batch.sourceName}${batch.subSourceName ? ` – ${batch.subSourceName}` : ''}`
+                          ? `, ${batch.sourceName}${batch.subSourceName ? ` – ${batch.subSourceName}` : ''}`
                           : ''}
-                        {batch.campaignName ? ` · ${batch.campaignName}` : ''}
+                        {batch.campaignName ? `, ${batch.campaignName}` : ''}
                       </span>
                     </span>
                     <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {batch.createdCount + batch.duplicateCreatedCount} created ·{' '}
-                      {batch.mergedCount} merged · {batch.skippedCount} skipped · {batch.errorCount}{' '}
+                      {batch.createdCount + batch.duplicateCreatedCount} created,{' '}
+                      {batch.mergedCount} merged, {batch.skippedCount} skipped, {batch.errorCount}{' '}
                       problems
-                      {!batch.completedAt && ' · unfinished'}
+                      {!batch.completedAt && ', unfinished'}
                     </span>
                   </Link>
                 </li>

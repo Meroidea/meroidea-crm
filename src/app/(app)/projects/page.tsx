@@ -40,7 +40,7 @@ export default async function ProjectsPage() {
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Projects"
-        description="Work with an end: who is doing what, by when, and how long it is taking."
+        description="Projects, with their tasks, due dates and time logged."
         actions={canManage && <ProjectButton people={people} />}
       />
       {timer && (
@@ -81,12 +81,12 @@ export default async function ProjectsPage() {
                       <span
                         className={cn(task.dueOn < today && 'font-medium text-destructive-text')}
                       >
-                        {' · '}
+                        {', '}
                         {task.dueOn < today ? 'Overdue since' : 'Due'}{' '}
                         {formatCalendarDate(task.dueOn)}
                       </span>
                     )}
-                    {task.loggedMinutes > 0 && ` · ${formatHours(task.loggedMinutes)} logged`}
+                    {task.loggedMinutes > 0 && `, ${formatHours(task.loggedMinutes)} logged`}
                   </p>
                 </div>
                 <TaskTime taskId={task.id} running={timer?.taskId === task.id} today={today} />
@@ -145,8 +145,8 @@ export default async function ProjectsPage() {
                       </div>
                       <p className="mt-1.5 text-xs text-muted-foreground">
                         {project.done} of {project.tasks} tasks done
-                        {project.dueOn && ` · due ${formatCalendarDate(project.dueOn)}`}
-                        {project.leadName && ` · ${project.leadName}`}
+                        {project.dueOn && `, due ${formatCalendarDate(project.dueOn)}`}
+                        {project.leadName && `, ${project.leadName}`}
                       </p>
                     </div>
                   </Link>

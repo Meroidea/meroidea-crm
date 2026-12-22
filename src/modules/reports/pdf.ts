@@ -246,7 +246,7 @@ export async function renderReportPdf(
   { generatedAtText }: { generatedAtText: string },
 ): Promise<{ bytes: Uint8Array; rowsLeftOut: number }> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`${document.title} — ${document.periodLabel}`);
+  pdf.setTitle(`${document.title}, ${document.periodLabel}`);
   pdf.setAuthor(document.business.legalName ?? document.business.name);
   pdf.setCreator('Meroidea');
   pdf.setProducer('Meroidea');
@@ -349,7 +349,7 @@ export async function renderReportPdf(
 
   const total = writer.pages.length;
   writer.pages.forEach((page, index) => {
-    const footer = safe(fonts, `${business} · ${document.title} · ${document.periodLabel}`);
+    const footer = safe(fonts, `${business}, ${document.title}, ${document.periodLabel}`);
     const width = writer.width - 80;
     page.drawText(fit(regular, footer, 7.5, width), {
       x: MARGIN,

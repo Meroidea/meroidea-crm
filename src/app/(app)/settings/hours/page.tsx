@@ -20,7 +20,7 @@ export default async function OpeningHoursPage() {
     <>
       <PageHeader
         title={SECTION.title}
-        description="When you are open and how many staff you need on. MeroAI builds rosters to cover these hours, so it never has to ask when your day starts or ends."
+        description="When you are open and how many staff you need on.  MeroAI uses these hours when it builds a roster."
       />
       <Card>
         <CardContent className="pt-6">

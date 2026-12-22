@@ -40,7 +40,7 @@ export default async function PayslipPage({ params }: PageProps<'/payslips/[id]'
         </nav>
         <div className="flex items-center gap-2">
           {payslip.status === 'draft' && (
-            <Badge variant="outline">Draft — not visible to staff</Badge>
+            <Badge variant="outline">Draft, not visible to staff</Badge>
           )}
           {canAsk && (
             <RaiseConcernButton

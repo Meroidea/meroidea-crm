@@ -221,7 +221,7 @@ export function PublishSheet({
                       </span>
                       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                         {count(person.shifts, 'shift')}
-                        {person.changed > 0 && ` · ${person.changed} changed`}
+                        {person.changed > 0 && `, ${person.changed} changed`}
                       </span>
                     </label>
                   </li>

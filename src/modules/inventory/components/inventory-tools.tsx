@@ -283,7 +283,7 @@ export function AddItemButton({
         open={open}
         onClose={() => setOpen(false)}
         title="Add an item"
-        description="Something you keep in stock and want to keep count of."
+        description="An item you keep in stock and count."
       >
         {open && (
           <ItemForm categories={categories} currency={currency} onDone={() => setOpen(false)} />

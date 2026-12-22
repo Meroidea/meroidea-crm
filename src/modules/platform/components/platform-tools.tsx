@@ -155,7 +155,7 @@ export function NewBusinessForm() {
           <h2 className="text-lg font-semibold">{values.companyName} is set up</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Their workspace opens once their admin accepts the service agreement. They then choose
-            their own password; nobody else ever knows it.
+            their own password, which nobody else can see.
           </p>
         </div>
         <LinkHandover delivery={created} to={created.adminEmail} />
@@ -668,7 +668,7 @@ export function EncryptionKeyPanel({
       const { reencrypted, failed } = result.data;
       setNote(
         failed > 0
-          ? `Re-encrypted ${reencrypted}. ${failed} could not be opened with any configured key and were left unchanged — keep the previous keys set until they are resolved.`
+          ? `Re-encrypted ${reencrypted}. ${failed} could not be opened with any configured key and were left unchanged. Keep the previous keys set until they are resolved.`
           : `Re-encrypted ${reencrypted}. Nothing is left on an old key, so the previous keys can now be removed.`,
       );
       router.refresh();
@@ -689,8 +689,8 @@ export function EncryptionKeyPanel({
           <p className="mt-1 text-sm text-muted-foreground">
             Current key <code>{currentKeyId}</code>
             {previousKeys > 0 &&
-              ` · ${previousKeys} previous ${previousKeys === 1 ? 'key' : 'keys'} still readable`}
-            {' · '}
+              `, ${previousKeys} previous ${previousKeys === 1 ? 'key' : 'keys'} still readable`}
+            {', '}
             {pending === 0
               ? 'every stored value uses the current key.'
               : `${pending} ${pending === 1 ? 'record' : 'records'} (staff payroll details or social account tokens) still on an older key.`}

@@ -24,7 +24,7 @@ test('a supplier bill is entered, flagged when entered twice, part paid, and sho
     await page.waitForLoadState('networkidle');
     await page.getByRole('combobox', { name: 'Supplier', exact: true }).fill('Harbour Properties');
     await page.getByLabel('Their invoice number').fill('HP-1001');
-    await page.getByRole('combobox', { name: 'Account' }).selectOption({ label: '469 · Rent' });
+    await page.getByRole('combobox', { name: 'Account' }).selectOption({ label: '469 – Rent' });
     await page.getByLabel('Amount', { exact: true }).fill('1100');
     await expect(page.getByText('Bill total')).toBeVisible();
     await page.getByRole('button', { name: 'Enter bill' }).click();

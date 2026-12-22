@@ -1,4 +1,4 @@
-import { ShieldAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 
 import type { SignupExposure } from '@/modules/platform/auth-settings';
 
@@ -29,7 +29,7 @@ export function SignupExposureNotice({ exposure }: { exposure: SignupExposure })
       }
     >
       <h2 className="flex items-center gap-2 font-medium">
-        <ShieldAlert aria-hidden className="size-4" /> Sign-up is open on the auth server
+        <TriangleAlert aria-hidden className="size-4" /> Sign-up is open on the auth server
       </h2>
       <p className="mt-1 text-sm">
         {critical

@@ -39,10 +39,10 @@ function optionLabel(
   onOpportunity: boolean,
 ) {
   if (requirement.level === 'item' && requirement.itemTitle) {
-    return `${requirement.typeName} · ${requirement.itemTitle}`;
+    return `${requirement.typeName}, ${requirement.itemTitle}`;
   }
   if (requirement.level === 'contact' && onOpportunity) {
-    return `${requirement.typeName} · ${names.contact}`;
+    return `${requirement.typeName}, ${names.contact}`;
   }
   return requirement.typeName;
 }

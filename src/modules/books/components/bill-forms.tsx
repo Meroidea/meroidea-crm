@@ -25,7 +25,7 @@ import { formatCents, parseCents, rateBasisPoints, taxInInclusive, taxOnExclusiv
 import { billSchema, type BillFormValues } from '../schemas';
 import type { AccountOption, TaxOption } from './entry-forms';
 
-const label = (account: AccountOption) => `${account.code} · ${account.name}`;
+const label = (account: AccountOption) => `${account.code} – ${account.name}`;
 
 export type SupplierDefault = { supplierName: string; accountId: string; taxCodeId: string | null };
 

@@ -91,9 +91,9 @@ export async function getSalesPostingChoices(ctx: TenantContext): Promise<{
     banks,
     incomeAccounts: accounts
       .filter((account) => account.type === 'income')
-      .map((account) => ({ id: account.id, label: `${account.code} · ${account.name}` })),
+      .map((account) => ({ id: account.id, label: `${account.code} – ${account.name}` })),
     taxCodes: taxCodes
       .filter((code) => code.appliesTo !== 'purchases')
-      .map((code) => ({ id: code.id, label: `${code.code} · ${code.name} (${code.rate}%)` })),
+      .map((code) => ({ id: code.id, label: `${code.code} – ${code.name} (${code.rate}%)` })),
   };
 }

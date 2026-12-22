@@ -35,8 +35,8 @@ export default async function EmailTemplatesSettingsPage() {
         <CardHeader>
           <CardTitle>Sequences</CardTitle>
           <CardDescription>
-            A cadence of outreach steps. Enrolling a lead turns each step into a task on its day for
-            the person working it.
+            A set of follow-up steps. When you enrol a lead, each step becomes a task on its due day
+            for the person handling that lead.
           </CardDescription>
         </CardHeader>
         <CardContent>

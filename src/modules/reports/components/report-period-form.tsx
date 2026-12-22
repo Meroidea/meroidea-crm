@@ -59,7 +59,7 @@ export function ReportPeriodForm({
                   run: '1',
                 })}
                 className={cn(
-                  'rounded-full border px-3 py-1 text-sm',
+                  'rounded-md border px-3 py-1 text-sm',
                   isCurrent(preset.query)
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'hover:bg-muted',

@@ -30,13 +30,13 @@ function LinkRow({ link, timezone }: { link: PortalLinkRow; timezone: string }) 
           {link.emailed ? 'Emailed' : 'Link'} {day(link.createdAt)}
         </span>
         <span className="text-muted-foreground">
-          by {link.createdByName ?? 'a former member'} ·{' '}
+          by {link.createdByName ?? 'a former member'},{' '}
           {link.revokedAt
             ? `closed ${day(link.revokedAt)}`
             : link.live
               ? `open until ${day(link.expiresAt)}`
               : `expired ${day(link.expiresAt)}`}
-          {link.lastViewedAt ? ` · last opened ${day(link.lastViewedAt)}` : ' · not opened yet'}
+          {link.lastViewedAt ? `, last opened ${day(link.lastViewedAt)}` : ', not opened yet'}
         </span>
         {link.live && (
           <Button

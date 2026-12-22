@@ -61,7 +61,7 @@ export default async function HelpdeskPage({ searchParams }: PageProps<'/helpdes
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Helpdesk"
-        description="Customer requests in one queue: who has them, how urgent they are, and what was said."
+        description="Customer requests, with who is handling each one and when a reply is due."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {hasPermission(ctx, 'tickets.manage') && (
@@ -151,7 +151,7 @@ export default async function HelpdeskPage({ searchParams }: PageProps<'/helpdes
                     <p className="truncate text-sm font-medium">{ticket.subject}</p>
                     <p className="truncate text-sm text-muted-foreground" data-sensitive>
                       {ticket.requesterName}
-                      {ticket.category && ` · ${ticket.category}`} · last activity{' '}
+                      {ticket.category && `, ${ticket.category}`}, last activity{' '}
                       {formatRelative(ticket.lastActivityAt, now)}
                     </p>
                   </div>

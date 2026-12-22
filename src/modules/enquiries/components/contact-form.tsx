@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, Send } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -68,7 +69,7 @@ export function ContactForm() {
         </span>
         <h3 className="text-xl font-semibold">Thanks{sentTo ? `, ${sentTo}` : ''}!</h3>
         <p className="max-w-sm text-sm text-muted-foreground">
-          Your message is with the Meroidea team. We&rsquo;ll reply by email soon.
+          Your message is with the Meroidea team. We&rsquo;ll reply by email.
         </p>
         <Button variant="outline" className="mt-2" onClick={() => setSentTo(null)}>
           Send another message
@@ -122,7 +123,7 @@ export function ContactForm() {
       >
         <Textarea
           rows={4}
-          placeholder="What do you use today, and what would you like to run more smoothly?"
+          placeholder="What do you use now, and what isn’t working?"
           {...input('message')}
         />
       </Field>
@@ -144,7 +145,11 @@ export function ContactForm() {
 
       <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-muted-foreground">
-          We use your details only to reply to you. No newsletters.
+          We use your details to reply to you. Read our{' '}
+          <Link href="/privacy" className="underline underline-offset-4">
+            privacy policy
+          </Link>
+          .
         </p>
         <Button type="submit" size="lg" disabled={isSubmitting} className="group">
           {isSubmitting ? 'Sending…' : 'Send message'}

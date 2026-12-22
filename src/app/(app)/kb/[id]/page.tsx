@@ -33,7 +33,7 @@ export default async function ArticlePage({ params }: PageProps<'/kb/[id]'>) {
       <PageHeader
         title={article.title}
         description={`${article.viewCount} ${article.viewCount === 1 ? 'read' : 'reads'} on the portal${
-          votes > 0 ? ` · ${article.helpfulCount} of ${votes} found it helpful` : ''
+          votes > 0 ? `, ${article.helpfulCount} of ${votes} found it helpful` : ''
         }`}
       />
       <ArticleEditor
@@ -58,9 +58,9 @@ export default async function ArticlePage({ params }: PageProps<'/kb/[id]'>) {
               <li key={index} className="flex gap-2">
                 <ThumbsDown aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <span>
-                  <span className="whitespace-pre-wrap">{item.comment}</span>{' '}
+                  <span className="whitespace-pre-wrap">{item.comment}</span>
                   <span className="text-xs text-muted-foreground">
-                    · {formatDateTime(ctx, item.createdAt)}
+                    , {formatDateTime(ctx, item.createdAt)}
                   </span>
                 </span>
               </li>

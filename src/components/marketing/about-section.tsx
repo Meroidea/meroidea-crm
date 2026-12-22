@@ -1,4 +1,4 @@
-import { Layers, MapPin, ShieldCheck } from 'lucide-react';
+import { Layers, LockKeyhole, MapPin } from 'lucide-react';
 
 import { LogoCloud } from '@/components/marketing/logo-cloud';
 import { Reveal } from '@/components/motion/reveal';
@@ -6,18 +6,18 @@ import { Reveal } from '@/components/motion/reveal';
 const PRINCIPLES = [
   {
     icon: Layers,
-    title: 'Configured, not customised',
-    body: 'Stages, fields, labels and roles are settings a manager can change — not a quote from a developer.',
+    title: 'You can change it yourself',
+    body: 'A manager can rename stages, add fields and set staff roles in Settings, without paying a developer.',
   },
   {
-    icon: ShieldCheck,
-    title: 'Your data stays yours',
-    body: 'Every record is exportable, every access is logged, and nothing is locked behind a proprietary format.',
+    icon: LockKeyhole,
+    title: 'You control who sees what',
+    body: 'Give each person access to their own records, their team’s, or everyone’s. Important changes are logged with who made them.',
   },
   {
     icon: MapPin,
-    title: 'Built and hosted in Sydney',
-    body: 'Personal data is stored in Australia, close to the people whose business depends on it.',
+    title: 'Stored in Sydney',
+    body: 'Our database and uploaded files are kept in an Australian data centre.',
   },
 ];
 
@@ -30,18 +30,17 @@ export function AboutSection() {
             About us
           </p>
           <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-            We built the system we needed ourselves
+            We built Meroidea for our own business first
           </h2>
           <div className="mt-5 space-y-4 text-muted-foreground">
             <p>
-              Meroidea began inside a consulting business in Sydney that was run on spreadsheets,
-              shared inboxes and memory. Work got done, but nobody could answer the simple
-              questions: who is following up, where things are stuck, what is coming next month.
+              We run a consulting business in Sydney. We needed to see which clients were waiting
+              for a call, which deals had stopped moving and what each person was working on.
             </p>
             <p>
-              The software on offer was either too general to fit how the business actually worked,
-              or so tied to one industry that it could never fit anyone else. So we built a platform
-              a business shapes to itself — and kept it industry-neutral at its core.
+              We now offer it to other businesses, such as restaurants, shops and consultancies. A
+              cafe can use rosters and supplier orders, while a consultancy tracks clients and
+              documents.
             </p>
           </div>
         </Reveal>

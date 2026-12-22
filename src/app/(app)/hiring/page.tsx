@@ -85,11 +85,11 @@ export default async function HiringPage() {
                         {person.fullName}
                       </span>
                       <span className="block truncate text-sm text-muted-foreground">
-                        <span className="tabular-nums">ID {person.employeeNumber}</span> ·{' '}
+                        <span className="tabular-nums">ID {person.employeeNumber}</span>,{' '}
                         {person.positionTitle ?? '—'}
                         {person.employmentType &&
-                          ` · ${EMPLOYMENT_TYPE_LABELS[person.employmentType]}`}
-                        {person.startDate && ` · starts ${formatCalendarDate(person.startDate)}`}
+                          `, ${EMPLOYMENT_TYPE_LABELS[person.employmentType]}`}
+                        {person.startDate && `, starts ${formatCalendarDate(person.startDate)}`}
                       </span>
                     </span>
                     {person.contractStatus && (

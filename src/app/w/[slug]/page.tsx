@@ -12,7 +12,7 @@ import { getTenantContext } from '@/server/context';
 
 export async function generateMetadata({ params }: PageProps<'/w/[slug]'>): Promise<Metadata> {
   const door = await findFrontDoor((await params).slug);
-  return { title: door ? `Sign in · ${door.name}` : 'Sign in' };
+  return { title: door ? `Sign in, ${door.name}` : 'Sign in' };
 }
 
 export default async function FrontDoorPage({ params }: PageProps<'/w/[slug]'>) {

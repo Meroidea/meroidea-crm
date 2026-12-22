@@ -11,7 +11,7 @@ import {
   Send,
   UserRoundPlus,
   Wallet,
-  Zap,
+  CalendarCheck2,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -365,7 +365,7 @@ export function RosterBoard({
                   className="flex-col items-start gap-0"
                 >
                   <span className="flex items-center gap-2">
-                    <Zap aria-hidden /> Instant build
+                    <CalendarCheck2 aria-hidden /> Instant build
                   </span>
                   <span className="pl-6 text-xs text-muted-foreground">
                     Fill vacant shifts, or build an empty roster, from your patterns and who is free
@@ -405,7 +405,7 @@ export function RosterBoard({
               <Button onClick={() => setPanel('publish')}>
                 <Send aria-hidden /> Review and publish
                 {pendingCount > 0 && (
-                  <span className="rounded-full bg-primary-foreground/20 px-1.5 text-xs tabular-nums">
+                  <span className="rounded-md bg-primary-foreground/20 px-1.5 text-xs tabular-nums">
                     {pendingCount}
                   </span>
                 )}
@@ -494,7 +494,7 @@ export function RosterBoard({
                     </span>
                   )}
                   {rates && (
-                    <span data-sensitive> · {money(figures.money.day.get(day.date) ?? 0)}</span>
+                    <span data-sensitive>, {money(figures.money.day.get(day.date) ?? 0)}</span>
                   )}
                 </span>
                 {holidayOf.has(day.date) && (
@@ -580,8 +580,7 @@ export function RosterBoard({
                           {formatHours(figures.minutes.person.get(person.userId) ?? 0)}
                           {rates && personId !== null && (
                             <span data-sensitive>
-                              {' '}
-                              · {money(figures.money.person.get(person.userId) ?? 0)}
+                              , {money(figures.money.person.get(person.userId) ?? 0)}
                             </span>
                           )}
                         </span>

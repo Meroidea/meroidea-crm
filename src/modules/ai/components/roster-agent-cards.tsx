@@ -53,7 +53,7 @@ function Shell({
     >
       <p
         className={cn(
-          'text-[0.7rem] font-semibold tracking-wider uppercase',
+          'text-[0.7rem] font-semibold',
           status === 'applied' ? 'text-primary' : 'text-muted-foreground',
         )}
       >
@@ -170,12 +170,12 @@ export function PlanCard({
     >
       <div>
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
-          {artifact.shifts.length} shifts · {formatHours(totalMinutes)}
+          {artifact.shifts.length} shifts, {formatHours(totalMinutes)}
         </p>
         <p className="text-sm text-muted-foreground">
-          {teams.length} {teams.length === 1 ? 'team' : 'teams'} covered · {filled} filled
+          {teams.length} {teams.length === 1 ? 'team' : 'teams'} covered, {filled} filled
           {artifact.unfilled > 0 && `, ${artifact.unfilled} vacant`}
-          {replacing > 0 && ` · replaces ${replacing} existing`}
+          {replacing > 0 && `, replaces ${replacing} existing`}
         </p>
       </div>
 
@@ -191,7 +191,7 @@ export function PlanCard({
               {team.name}
             </span>
             <span className="text-xs text-muted-foreground tabular-nums">
-              {team.shifts} {team.shifts === 1 ? 'shift' : 'shifts'} · {formatHours(team.minutes)}
+              {team.shifts} {team.shifts === 1 ? 'shift' : 'shifts'}, {formatHours(team.minutes)}
             </span>
           </li>
         ))}
@@ -273,8 +273,9 @@ export function PlanCard({
                     <li
                       key={`${shift.startTime}-${index}`}
                       style={tone(shift.teamId ? teamColors[shift.teamId] : undefined)}
-                      className="flex items-center gap-2 rounded-md border-l-[3px] border-(--tone) bg-muted/60 px-2 py-1 text-xs"
+                      className="flex items-center gap-2 rounded-md bg-muted/60 px-2 py-1 text-xs"
                     >
+                      <span aria-hidden className="size-2 shrink-0 rounded-full bg-(--tone)" />
                       <span className="tabular-nums">
                         {shift.startTime}–{shift.endTime}
                       </span>

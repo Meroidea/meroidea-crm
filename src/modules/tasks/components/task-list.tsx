@@ -121,7 +121,7 @@ export function TaskList({
                     )}
                   >
                     <CalendarClock aria-hidden className="size-3" />
-                    {!done && due.overdue ? `Overdue · ${due.text}` : due.text}
+                    {!done && due.overdue ? `Overdue, ${due.text}` : due.text}
                   </span>
                   <span>{TASK_TYPE_LABELS[task.type]}</span>
                   {task.priority === 'high' && (
@@ -129,13 +129,13 @@ export function TaskList({
                       <Flag aria-hidden className="size-3" /> High
                     </span>
                   )}
-                  {showAssignee && task.assigneeName && <span>· {task.assigneeName}</span>}
+                  {showAssignee && task.assigneeName && <span>{task.assigneeName}</span>}
                   {showRecord && task.opportunityId && (
                     <Link
                       href={`/opportunities/${task.opportunityId}`}
                       className="truncate hover:text-primary hover:underline"
                     >
-                      · {task.opportunityName}
+                      {task.opportunityName}
                     </Link>
                   )}
                   {showRecord && !task.opportunityId && task.contactId && (
@@ -143,7 +143,7 @@ export function TaskList({
                       href={`/contacts/${task.contactId}`}
                       className="truncate hover:text-primary hover:underline"
                     >
-                      · {task.contactName}
+                      {task.contactName}
                     </Link>
                   )}
                 </p>

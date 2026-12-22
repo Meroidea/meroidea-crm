@@ -25,7 +25,7 @@ export default async function OrdersPage() {
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Orders"
-        description="Everything you have ordered from suppliers, newest first."
+        description="Orders placed with suppliers, newest first."
         actions={
           <Button asChild>
             <Link href="/orders/new">
@@ -56,7 +56,7 @@ export default async function OrdersPage() {
                     <span className="min-w-0 flex-1 basis-48">
                       <span className="block truncate font-medium">{order.supplierName}</span>
                       <span className="block text-sm text-muted-foreground">
-                        Placed {formatDate(ctx, order.createdAt)} · delivery{' '}
+                        Placed {formatDate(ctx, order.createdAt)}, delivery{' '}
                         {formatCalendarDate(order.deliveryDate)}
                       </span>
                     </span>

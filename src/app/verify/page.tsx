@@ -1,4 +1,4 @@
-import { ShieldCheck } from 'lucide-react';
+import { FileCheck2 } from 'lucide-react';
 import type { Metadata } from 'next';
 
 import { MeroideaLogo } from '@/components/brand/meroidea-logo';
@@ -19,7 +19,7 @@ export default function VerifyPage() {
       <Card className="w-full max-w-xl">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
-            <ShieldCheck aria-hidden className="size-6 text-primary" />
+            <FileCheck2 aria-hidden className="size-6 text-primary" />
             Check a signed document
           </CardTitle>
           <p className="text-sm text-muted-foreground">

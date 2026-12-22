@@ -39,7 +39,7 @@ export default async function ApplicantPage({ params }: PageProps<'/recruitment/
       </Link>
       <PageHeader
         title={applicant.fullName}
-        description={`Applied ${formatDateTime(ctx, applicant.createdAt)} · ${
+        description={`Applied ${formatDateTime(ctx, applicant.createdAt)}, ${
           applicant.source === 'website' ? 'through the apply page' : 'added by your team'
         }`}
         actions={applicant.hasResume && <ResumeButton id={applicant.id} />}
@@ -103,7 +103,7 @@ export default async function ApplicantPage({ params }: PageProps<'/recruitment/
               <li key={note.id} className="px-4 py-3">
                 <p className="text-sm whitespace-pre-wrap">{note.body}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {note.author ?? 'Someone'} · {formatDateTime(ctx, note.createdAt)}
+                  {note.author ?? 'Someone'}, {formatDateTime(ctx, note.createdAt)}
                 </p>
               </li>
             ))}

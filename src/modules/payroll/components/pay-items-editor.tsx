@@ -173,7 +173,7 @@ export function PayItemsEditor({
                 >
                   {Object.entries(ALLOWANCE_TYPES).map(([code, type]) => (
                     <option key={code} value={code}>
-                      {code} · {type.label}
+                      {code} – {type.label}
                     </option>
                   ))}
                 </NativeSelect>
@@ -184,7 +184,7 @@ export function PayItemsEditor({
       )}
 
       {items.map((item, index) => (
-        <div key={index} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-6">
+        <div key={index} className="grid gap-2 border-t py-3 first:border-t-0 sm:grid-cols-6">
           <p className="text-sm font-medium sm:col-span-5">{KIND_LABELS[item.kind]}</p>
           <div className="sm:text-right">
             <Button
@@ -225,7 +225,7 @@ export function PayItemsEditor({
               >
                 {Object.entries(PAID_LEAVE_TYPES).map(([code, type]) => (
                   <option key={code} value={code}>
-                    {code} · {type.label}
+                    {code} – {type.label}
                   </option>
                 ))}
               </NativeSelect>
@@ -269,7 +269,7 @@ export function PayItemsEditor({
                         : DEDUCTION_TYPES,
                   ).map(([code, label]) => (
                     <option key={code} value={code}>
-                      {code} · {label}
+                      {code} – {label}
                     </option>
                   ))}
                 </NativeSelect>

@@ -295,7 +295,7 @@ export function MeroAITimesheets({
                               <p className="font-medium text-foreground">{row.fullName}</p>
                               <p className="flex items-center gap-1 text-xs text-muted-foreground">
                                 <Basis aria-hidden className="size-3" /> {BASIS[row.basis].label}
-                                {row.team && <span>· {row.team}</span>}
+                                {row.team && <span className="ml-2">{row.team}</span>}
                               </p>
                             </td>
                             <td className="px-3 py-2 whitespace-nowrap tabular-nums">
@@ -402,7 +402,7 @@ export function MeroAITimesheets({
             <p className="text-sm text-muted-foreground">
               {formatHours(chosen.reduce((sum, row) => sum + row.workedMinutes, 0))} to pay
               {chosen.some((row) => row.edited) &&
-                ` · ${chosen.filter((row) => row.edited).length} changed by you`}
+                `, ${chosen.filter((row) => row.edited).length} changed by you`}
             </p>
           </div>
 

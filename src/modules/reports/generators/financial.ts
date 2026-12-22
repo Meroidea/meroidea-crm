@@ -459,7 +459,7 @@ export async function generalLedgerReport(
             cells: [
               row.date,
               `#${row.number}`,
-              [row.lineDescription ?? row.description, row.reference].filter(Boolean).join(' · '),
+              [row.lineDescription ?? row.description, row.reference].filter(Boolean).join(', '),
               row.debit === '0.00' ? null : row.debit,
               row.credit === '0.00' ? null : row.credit,
               row.balance,
@@ -509,7 +509,7 @@ export async function agedReport(
       rows.push({
         key: `document:${document.id}`,
         cells: [
-          `${document.reference} · due ${document.dueDate}`,
+          `${document.reference}, due ${document.dueDate}`,
           ...AGEING_BUCKETS.map((bucket) => (bucket === document.bucket ? document.balance : null)),
           document.balance,
         ],

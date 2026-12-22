@@ -339,7 +339,7 @@ export function RosterCard({
                   <span className={shift.userId ? 'truncate' : 'text-destructive-text'}>
                     {shift.personName ?? 'Vacant'}
                     {shift.teamName && (
-                      <span className="text-muted-foreground"> · {shift.teamName}</span>
+                      <span className="text-muted-foreground">, {shift.teamName}</span>
                     )}
                   </span>
                 </li>
@@ -559,8 +559,8 @@ function DocumentCard({ artifact }: { artifact: DocumentSummaryArtifact }) {
                 <span>
                   <span className="font-medium">
                     {item.date ? formatCalendarDate(item.date) : 'Undated'}
-                  </span>{' '}
-                  · {item.label}
+                  </span>
+                  , {item.label}
                   {item.description && (
                     <span className="block text-muted-foreground">{item.description}</span>
                   )}
@@ -671,7 +671,7 @@ function TaskDraftCard({
           contactId={artifact.contactId}
           opportunityId={artifact.opportunityId}
           linkedTo={
-            [artifact.contactName, artifact.opportunityName].filter(Boolean).join(' · ') || null
+            [artifact.contactName, artifact.opportunityName].filter(Boolean).join(', ') || null
           }
           assignees={artifact.assignees}
           currentUserId={currentUserId}
@@ -873,7 +873,7 @@ function TaskReviewCard({
                     <span className="flex items-center gap-1">
                       <CalendarClock className="size-3" aria-hidden />
                       {formatCalendarDate(task.dueDate)}
-                      {task.daysOverdue ? ` · ${task.daysOverdue}d late` : ''}
+                      {task.daysOverdue ? `, ${task.daysOverdue}d late` : ''}
                     </span>
                   )}
                   {task.linkedLabel && <span data-sensitive>{task.linkedLabel}</span>}
