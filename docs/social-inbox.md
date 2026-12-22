@@ -28,9 +28,13 @@ choose which Pages and Instagram accounts to share; Instagram needs no Facebook 
 4. **Redirect address.** Valid OAuth redirect URI: `https://<your domain>/api/social/oauth/meta`.
 5. **Webhooks.** Callback `https://<your domain>/api/webhooks/meta`, verify token =
    `META_WEBHOOK_VERIFY_TOKEN` (any long random string). Subscribe the Page object to `messages`,
-   `message_echoes`, `message_deliveries` and `message_reads`, and Instagram to `messages` and
-   `messaging_seen` (for "delivered" and "read" on replies). Meroidea subscribes each account
-   itself when a business connects it.
+   `message_echoes`, `message_deliveries`, `message_reads`, `message_reactions`,
+   `messaging_postbacks` and `messaging_referrals`, and Instagram to `messages`,
+   `messaging_seen` (for "delivered" and "read" on replies), `message_reactions`,
+   `messaging_postbacks` and `messaging_referral` (Meta's Instagram page writes it in the
+   singular: check the spelling in the App Dashboard). Meroidea subscribes each account itself
+   when a business connects it. An account connected before ADR-128 must be connected again
+   (**Connect** in Connected accounts) to get reactions, button taps and ad sources.
 6. **App Review for Advanced Access** to the permissions above. Meta asks for a screencast of the
    whole flow: connecting from Settings › Connected accounts (`/settings/channels`), a message arriving in `/social`, and a reply
    sent from the thread. Use a test Page and Instagram account you own; in development mode,
@@ -175,3 +179,16 @@ What the business needs:
   - Each account can open a ticket for every new conversation (Connected accounts). This is off
     by default.
   - A customer writing again reopens a ticket that was waiting on them or solved.
+- Notices, reactions and unsent messages (ADR-128):
+  - A customer's message puts a notice on the bell: for the colleague the conversation is
+    assigned to, or for everyone who can reply when nobody is. There is one per conversation until
+    it is opened, it never shows what was said, and it is not emailed. The bell checks every minute
+    on any page.
+  - Reactions show under the message on Messenger, Instagram and WhatsApp.
+  - A message the customer unsends loses its words and files in Meroidea too. Instagram reports
+    this for every account. WhatsApp reports it only for a number also used in the WhatsApp
+    Business app. Meta documents no such event for Messenger, and TikTok's documentation could
+    not be read, so there the message stays.
+  - A tapped button shows as a message with the button's words.
+  - The details panel says which ad or link the customer last came from, on Messenger, Instagram
+    and WhatsApp.

@@ -164,11 +164,12 @@ export async function discoverMetaAccounts(token: string): Promise<DiscoveredAcc
 
 /** Ask Meta to send this account's messages to our webhook. */
 export async function subscribeMetaAccount(account: AccountRef, token: string): Promise<void> {
-  // Messages, our own echoes and the customer's delivery and read receipts.
+  // Messages, our own echoes, receipts, and (ADR-128) reactions, tapped buttons and the ad or
+  // link a customer came from. Meta names the last one in the singular for Instagram.
   const fields =
     account.platform === 'facebook'
-      ? 'messages,message_echoes,message_deliveries,message_reads'
-      : 'messages,messaging_seen';
+      ? 'messages,message_echoes,message_deliveries,message_reads,message_reactions,messaging_postbacks,messaging_referrals'
+      : 'messages,messaging_seen,message_reactions,messaging_postbacks,messaging_referral';
   await providerFetch('meta', graph(`/${encodeURIComponent(account.externalId)}/subscribed_apps`), {
     method: 'POST',
     headers: { ...authorized(token), 'content-type': 'application/x-www-form-urlencoded' },

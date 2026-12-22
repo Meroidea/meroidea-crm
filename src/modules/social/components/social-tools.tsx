@@ -9,6 +9,7 @@ import { SearchSelect, type SearchOption } from '@/components/forms/search-selec
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { searchContactOptionsAction } from '@/modules/contacts/actions';
+import { NOTICES_CHANGED } from '@/modules/notifications/events';
 import {
   accountSettingsAction,
   disconnectAccountAction,
@@ -215,14 +216,38 @@ export function StatusButton({
 }
 
 /** Opening a conversation with unread messages marks it read, once. */
-export function MarkRead({ conversationId, unread }: { conversationId: string; unread: number }) {
+export function MarkRead({
+  conversationId,
+  unread,
+  notices = false,
+}: {
+  conversationId: string;
+  unread: number;
+  /**
+   * The person may have a notice about it (chat channels, ADR-128): opening it answers that, even
+   * when a colleague had read the messages already.
+   */
+  notices?: boolean;
+}) {
   const router = useRouter();
-  const sent = useRef(false);
+  const opened = useRef<string | null>(null);
   useEffect(() => {
-    if (unread === 0 || sent.current) return;
-    sent.current = true;
-    void markReadAction({ conversationId }).then(() => router.refresh());
-  }, [conversationId, unread, router]);
+    // Also for each message that arrives while the conversation is open, but only once somebody
+    // is looking: the customer is told it was read.
+    const read = () => {
+      const first = notices && opened.current !== conversationId;
+      if (document.visibilityState !== 'visible' || (unread === 0 && !first)) return;
+      opened.current = conversationId;
+      void markReadAction({ conversationId }).then((result) => {
+        if (!result.ok) return;
+        window.dispatchEvent(new Event(NOTICES_CHANGED));
+        if (unread > 0) router.refresh();
+      });
+    };
+    read();
+    document.addEventListener('visibilitychange', read);
+    return () => document.removeEventListener('visibilitychange', read);
+  }, [conversationId, unread, notices, router]);
   return null;
 }
 

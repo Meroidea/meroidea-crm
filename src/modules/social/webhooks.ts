@@ -15,6 +15,7 @@ import { adminDb } from '@/server/db/admin';
 import type { Tx } from '@/server/db/with-rls';
 import { serverEnv } from '@/server/env';
 import { consumeRateLimit } from '@/server/rate-limit';
+import { removeSocialMedia } from '@/server/storage';
 
 import { openCredentials, sealCredentials, usableToken, type Credentials } from './credentials';
 import {
@@ -32,6 +33,9 @@ import {
   recordConversation,
   recordImportedConversation,
   recordMessage,
+  recordReaction,
+  recordReferral,
+  recordUnsent,
 } from './ingest';
 import { fetchMetaProfile } from './providers/meta';
 import {
@@ -41,7 +45,7 @@ import {
   type MediaAccess,
   type StoredAttachment,
 } from './media';
-import type { MetaMessageEvent, MetaReceiptEvent } from './providers/meta-webhook';
+import type { MetaChangeEvent, MetaMessageEvent, MetaReceiptEvent } from './providers/meta-webhook';
 import {
   fetchReceivedEmail,
   inboxDomain,
@@ -167,6 +171,9 @@ export async function ingestMetaEvents(events: MetaMessageEvent[]): Promise<numb
         event.message,
         { countUnread: true },
       );
+      if (event.referral) {
+        await recordReferral(tx, scope, { conversationId: conversation.id }, event.referral);
+      }
       // A new conversation is followed up once the customer's name is known (below).
       if (message && !conversation.created && event.message.direction === 'inbound') {
         await afterInboundMessage(tx, { ...scope, conversationId: conversation.id });
@@ -200,6 +207,49 @@ export async function ingestMetaEvents(events: MetaMessageEvent[]): Promise<numb
   return stored;
 }
 
+/**
+ * Takes back a message its sender unsent, and deletes its saved files once that is committed.
+ * Best effort for the files: nothing points at them any more, and a failure is logged.
+ */
+async function unsend(
+  account: LiveAccount,
+  unsent: { messageId: string; at: Date; direction?: 'inbound' | 'outbound' },
+) {
+  const scope = { tenantId: account.tenantId, accountId: account.id };
+  const paths = await adminDb().transaction((tx) => recordUnsent(tx, scope, unsent));
+  if (paths.length === 0) return;
+  await afterResponse(async () => {
+    const removed = await removeSocialMedia(paths);
+    if (removed < paths.length) {
+      console.error('[social] an unsent message’s files were not all deleted', {
+        left: paths.length - removed,
+      });
+    }
+  });
+}
+
+/** Reactions, unsent messages and referrals from a verified Meta webhook (ADR-128). */
+export async function applyMetaChanges(changes: MetaChangeEvent[]): Promise<void> {
+  for (const change of changes) {
+    const account = await liveAccountFor(change.platform, change.accountExternalId);
+    if (!account) continue;
+    const scope = { tenantId: account.tenantId, accountId: account.id };
+    if (change.kind === 'reaction') {
+      await recordReaction(adminDb(), scope, change.reaction);
+    } else if (change.kind === 'unsent') {
+      await unsend(account, change);
+    } else {
+      // Only for a customer already here: a visit without a message starts no conversation.
+      await recordReferral(
+        adminDb(),
+        scope,
+        { participantId: change.participantId },
+        change.referral,
+      );
+    }
+  }
+}
+
 /** A conversation that began with a webhook gets the customer's name and picture, best effort. */
 async function nameNewConversation(
   account: LiveAccount,
@@ -209,18 +259,24 @@ async function nameNewConversation(
 ) {
   try {
     const credentials = await readCredentialsAsSystem(account.tenantId, account.id);
-    if (!credentials) return;
-    const profile = await fetchMetaProfile(refOf(account), credentials.accessToken, participantId);
-    await adminDb()
-      .update(socialConversations)
-      .set({ participantName: profile.name, participantUsername: profile.username })
-      .where(eq(socialConversations.id, conversationId));
-    if (profile.pictureUrl) {
-      await persistAvatar(
-        adminDb(),
-        { id: conversationId, tenantId: account.tenantId },
-        profile.pictureUrl,
+    // Without them there is no name, but the message is still followed up below.
+    if (credentials) {
+      const profile = await fetchMetaProfile(
+        refOf(account),
+        credentials.accessToken,
+        participantId,
       );
+      await adminDb()
+        .update(socialConversations)
+        .set({ participantName: profile.name, participantUsername: profile.username })
+        .where(eq(socialConversations.id, conversationId));
+      if (profile.pictureUrl) {
+        await persistAvatar(
+          adminDb(),
+          { id: conversationId, tenantId: account.tenantId },
+          profile.pictureUrl,
+        );
+      }
     }
   } catch (error) {
     if (error instanceof ProviderError && error.reconnect)
@@ -493,6 +549,9 @@ export async function ingestWhatsAppWebhook(webhook: WhatsAppWebhook): Promise<n
         event.message,
         { countUnread: event.message.direction === 'inbound' },
       );
+      if (event.referral) {
+        await recordReferral(tx, scope, { conversationId: conversation.id }, event.referral);
+      }
       if (message && event.message.direction === 'inbound') {
         await afterInboundMessage(tx, { ...scope, conversationId: conversation.id });
       }
@@ -505,20 +564,36 @@ export async function ingestWhatsAppWebhook(webhook: WhatsAppWebhook): Promise<n
   for (const change of webhook.changes) {
     const account = await whatsappAccount(cache, change.phoneNumberId);
     if (!account) continue;
+    if (change.kind === 'revoke') {
+      await unsend(account, {
+        messageId: change.originalId,
+        at: change.at,
+        direction: change.direction,
+      });
+      continue;
+    }
     await adminDb()
       .update(socialMessages)
-      .set(
-        change.kind === 'revoke'
-          ? { body: 'This message was deleted.', attachments: [] }
-          : { body: change.body },
-      )
+      .set({ body: change.body })
       .where(
         and(
           eq(socialMessages.tenantId, account.tenantId),
           eq(socialMessages.accountId, account.id),
           eq(socialMessages.externalId, change.originalId),
+          eq(socialMessages.direction, change.direction),
+          isNull(socialMessages.unsentAt),
         ),
       );
+  }
+
+  for (const { phoneNumberId, reaction } of webhook.reactions) {
+    const account = await whatsappAccount(cache, phoneNumberId);
+    if (!account) continue;
+    await recordReaction(
+      adminDb(),
+      { tenantId: account.tenantId, accountId: account.id },
+      reaction,
+    );
   }
 
   await applyWhatsAppStatuses(cache, webhook.statuses);

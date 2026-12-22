@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 
 import { notifications, users } from '@/db/schema';
 import type { TenantContext } from '@/server/context';
@@ -30,6 +30,7 @@ export const NOTIFICATION_EMAIL: Record<string, string> = {
   enquiry_received: 'A new enquiry arrived from your website',
   features_enabled: 'New features have been switched on for your business',
   conversation_assigned: 'A customer conversation has been assigned to you',
+  conversation_message: 'A customer has written to you',
   sla_at_risk: 'A ticket is close to missing its response target',
   sla_breached: 'A ticket has missed its response target',
   document_expiring: 'A document is due to expire soon',
@@ -89,6 +90,36 @@ export async function notify(
   return wanted
     .filter((notice) => notice.email)
     .map((notice) => ({ userId: notice.userId, type: notice.type, url: notice.url }));
+}
+
+/**
+ * Notices about something that keeps happening (a customer writing again, ADR-128): one row per
+ * person and `dedupeKey`. While it is unread a repeat changes nothing; once read, a repeat brings
+ * the same row back as new, so a long chat never fills the list. In the workspace only, no email.
+ */
+export async function notifyRepeating(
+  tx: Tx,
+  tenantId: string,
+  notices: (NoticeInput & { dedupeKey: string })[],
+): Promise<void> {
+  if (notices.length === 0) return;
+  await tx
+    .insert(notifications)
+    .values(
+      notices.map((notice) => ({
+        tenantId,
+        userId: notice.userId,
+        type: notice.type,
+        title: notice.title.slice(0, 200),
+        url: notice.url,
+        dedupeKey: notice.dedupeKey,
+      })),
+    )
+    .onConflictDoUpdate({
+      target: [notifications.tenantId, notifications.userId, notifications.dedupeKey],
+      set: { title: sql`excluded.title`, readAt: null, createdAt: sql`now()` },
+      setWhere: isNotNull(notifications.readAt),
+    });
 }
 
 /**

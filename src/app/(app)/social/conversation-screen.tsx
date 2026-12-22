@@ -33,7 +33,11 @@ import { ACCOUNT_STATUS_LABELS, customerLabel, PLATFORM_LABELS } from '@/modules
 import { ConversationTicket } from '@/modules/helpdesk/components/conversation-ticket';
 import { ticketsForConversation } from '@/modules/helpdesk/queries';
 import { renderCannedReply } from '@/modules/social/canned';
-import { TIKTOK_REPLY_LIMIT, tiktokRepliesLeft } from '@/modules/social/channel-conventions';
+import {
+  referralLabel,
+  TIKTOK_REPLY_LIMIT,
+  tiktokRepliesLeft,
+} from '@/modules/social/channel-conventions';
 import {
   assignableMembers,
   emailInboxCanSend,
@@ -174,6 +178,7 @@ export async function ConversationScreen({
         snoozed ? `Snoozed until ${formatDateTime(ctx, conversation.snoozedUntil)}` : null
       }
       snoozeOptions={snoozeOptions}
+      cameFrom={referralLabel(conversation.referral)}
       assignedUserId={conversation.assignedUserId}
       members={canReply ? members : []}
       myUserId={ctx.userId}
@@ -231,6 +236,8 @@ export async function ConversationScreen({
     status: message.status,
     error: message.error,
     sentByName: message.sentByName,
+    reactions: message.reactions,
+    unsent: message.unsentAt !== null,
     unverified: message.direction === 'inbound' && message.emailMeta?.verified === false,
     automated: message.emailMeta?.automated === true,
     composed: message.composed,
@@ -394,7 +401,7 @@ export async function ConversationScreen({
 
   return (
     <div className="flex w-full max-w-screen-2xl flex-col gap-4">
-      <MarkRead conversationId={conversation.id} unread={conversation.unreadCount} />
+      <MarkRead conversationId={conversation.id} unread={conversation.unreadCount} notices />
       <div className="flex items-center justify-between gap-3">
         <Link
           href={back}
