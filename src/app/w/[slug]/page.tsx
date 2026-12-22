@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
+import { MeroideaLogo } from '@/components/brand/meroidea-logo';
 import { BrandMark } from '@/components/brand/brand-mark';
 import { Card, CardContent } from '@/components/ui/card';
 import { frontDoorPath } from '@/lib/tenant/brand';
@@ -34,13 +35,7 @@ export default async function FrontDoorPage({ params }: PageProps<'/w/[slug]'>) 
               className="size-14 text-2xl"
             />
           ) : (
-            <BrandMark
-              name="Meroidea"
-              slug=""
-              logoVersion={null}
-              color={null}
-              className="size-10 text-lg"
-            />
+            <MeroideaLogo height={44} layout="stacked" />
           )}
           <div className="space-y-1.5">
             <h1 className="text-xl font-semibold">

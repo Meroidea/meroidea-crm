@@ -195,9 +195,9 @@ function routes() {
  * CRM's stylesheet: these mirror its tokens and must change with them.
  */
 const BRAND = {
-  primary: '#4b49ac',
-  primaryHover: '#3d3b94',
-  primaryActive: '#34327f',
+  primary: '#603eae',
+  primaryHover: '#4f3390',
+  primaryActive: '#432b7b',
   background: '#f5f7ff',
   card: '#ffffff',
   muted: '#eef1fa',

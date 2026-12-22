@@ -7,9 +7,9 @@ import { serverEnv } from '@/server/env';
 /*
  * One layout for every email Meroidea sends, in HTML and plain text from the same blocks.
  *
- * Built for inboxes, not browsers: tables for layout, inline styles, no web fonts, no images (the
- * mark is drawn in HTML, so nothing is blocked or flagged as image-only), every link spelled out
- * in the text part, and the text part says the same as the HTML. Callers pass plain text only;
+ * Built for inboxes, not browsers: tables for layout, inline styles, no web fonts, no images but
+ * the small logo beside the sender's name (with pictures blocked, the name still says who sent
+ * it), every link spelled out in the text part, and the text part says the same as the HTML. Callers pass plain text only;
  * this file does all the escaping.
  *
  * Three looks:
@@ -19,7 +19,7 @@ import { serverEnv } from '@/server/env';
  * - personal: a person writing to a contact from the CRM, which should read like their own email.
  */
 
-const BRAND = '#4b49ac';
+const BRAND = '#603eae';
 const INK = '#1f2937';
 const MUTED = '#6b7280';
 const LINE = '#e5e7eb';
@@ -87,6 +87,19 @@ function safeLogoUrl(url: string | null | undefined): string | null {
       /^\/api\/brand\/[a-z0-9-]+\/logo$/.test(parsed.pathname)
       ? parsed.toString()
       : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Meroidea's own logo for the platform's emails (ADR-121). A PNG, since inboxes do not show SVG,
+ * and only from our https address: anywhere else (a developer's machine) the initial stands in.
+ */
+function platformLogoUrl(): string | null {
+  try {
+    const url = new URL('/brand/email-mark.png', serverEnv().APP_URL);
+    return url.protocol === 'https:' ? url.toString() : null;
   } catch {
     return null;
   }
@@ -193,18 +206,16 @@ function headerHtml(sender: EmailSender, accent: string): string {
   if (sender.kind === 'personal') return '';
   const name = sender.kind === 'platform' ? 'Meroidea' : sender.name;
   const initial = escapeHtml((name.trim()[0] ?? 'M').toUpperCase());
-  // The platform's mark carries its sky-blue "idea" dot; a business gets its own initial.
-  const dot =
-    sender.kind === 'platform'
-      ? `<td width="8" valign="top" style="padding:0"><div style="width:8px;height:8px;border-radius:8px;background:#98bdff;margin-left:-6px"></div></td>`
-      : '';
+  const ownLogo = sender.kind === 'platform' ? platformLogoUrl() : null;
   const logo = sender.kind === 'business' ? safeLogoUrl(sender.logoUrl) : null;
-  const mark = logo
-    ? `<td width="36" height="36" align="center" valign="middle" style="width:36px;height:36px"><img src="${escapeHtml(logo)}" width="36" height="36" alt="" style="display:block;width:36px;height:36px;border-radius:8px;object-fit:contain;border:0"></td>`
-    : `<td width="36" height="36" align="center" valign="middle" bgcolor="${accent}" style="width:36px;height:36px;border-radius:10px;background:${accent};font-size:18px;line-height:36px;font-weight:700;color:${readableTextOn(accent)};font-family:${FONT}">${initial}</td>`;
+  const mark = ownLogo
+    ? `<td width="57" height="30" valign="middle" style="width:57px;height:30px"><img src="${escapeHtml(ownLogo)}" width="57" height="30" alt="" style="display:block;width:57px;height:30px;border:0"></td>`
+    : logo
+      ? `<td width="36" height="36" align="center" valign="middle" style="width:36px;height:36px"><img src="${escapeHtml(logo)}" width="36" height="36" alt="" style="display:block;width:36px;height:36px;border-radius:8px;object-fit:contain;border:0"></td>`
+      : `<td width="36" height="36" align="center" valign="middle" bgcolor="${accent}" style="width:36px;height:36px;border-radius:10px;background:${accent};font-size:18px;line-height:36px;font-weight:700;color:${readableTextOn(accent)};font-family:${FONT}">${initial}</td>`;
   return `<tr><td style="padding:28px 32px 0">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-${mark}${dot}
+${mark}
 <td style="padding-left:12px;font-size:17px;line-height:22px;font-weight:700;color:${INK};font-family:${FONT}">${escapeHtml(name)}</td>
 </tr></table></td></tr>`;
 }
