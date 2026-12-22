@@ -1,4 +1,10 @@
-import type { ProviderAttachment, ProviderMessage } from './types';
+import { emojiOf } from './types';
+import type {
+  ProviderAttachment,
+  ProviderMessage,
+  ProviderReaction,
+  ProviderReferral,
+} from './types';
 
 /*
  * WhatsApp webhooks (object `whatsapp_business_account`), signed like every Meta webhook and
@@ -13,15 +19,25 @@ export type WhatsAppMessageEvent = {
   participantPhone: string | null;
   participantName: string | null;
   message: ProviderMessage;
+  /** The Click to WhatsApp ad this message came through (ADR-128). */
+  referral?: ProviderReferral | null;
 };
 
-/** The business edited or deleted a message in the WhatsApp Business app. */
+/**
+ * Someone edited or deleted their own message: the business in the WhatsApp Business app, or the
+ * customer, which WhatsApp reports only for numbers also used in that app (ADR-128).
+ */
 export type WhatsAppChangeEvent = {
   phoneNumberId: string;
+  /** Whose message it was, so neither side's event can touch the other's words. */
+  direction: 'inbound' | 'outbound';
+  at: Date;
   originalId: string;
   kind: 'edit' | 'revoke';
   body: string | null;
 };
+
+export type WhatsAppReactionEvent = { phoneNumberId: string; reaction: ProviderReaction };
 
 export type WhatsAppStatusEvent = {
   phoneNumberId: string;
@@ -59,6 +75,7 @@ export type WhatsAppTemplateEvent = {
 export type WhatsAppWebhook = {
   messages: WhatsAppMessageEvent[];
   changes: WhatsAppChangeEvent[];
+  reactions: WhatsAppReactionEvent[];
   statuses: WhatsAppStatusEvent[];
   history: WhatsAppHistoryEvent[];
   contacts: WhatsAppContactsEvent[];
@@ -94,7 +111,8 @@ const MEDIA_TYPES = new Set(['image', 'video', 'audio', 'document', 'sticker']);
 /**
  * A message's words and files. Media come as ids, fetched later with the account's token; the
  * `url` WhatsApp sometimes includes needs the token too, so it is not kept. Null for what the
- * inbox does not show: reactions, edits arriving as unsupported, system notices.
+ * inbox does not show as a message: reactions and deletions (read by readChange), edits arriving
+ * as unsupported, system notices.
  */
 export function contentOf(
   raw: Raw,
@@ -181,6 +199,7 @@ export function parseWhatsAppWebhook(body: unknown): WhatsAppWebhook {
   const parsed: WhatsAppWebhook = {
     messages: [],
     changes: [],
+    reactions: [],
     statuses: [],
     history: [],
     contacts: [],
@@ -221,6 +240,69 @@ export function parseWhatsAppWebhook(body: unknown): WhatsAppWebhook {
   return parsed;
 }
 
+/**
+ * A reaction, an edit or a deletion: an event about an earlier message, not a message. Returns
+ * whether it was one, so the caller does not read it as a message too.
+ */
+function readChange(
+  raw: Raw,
+  phoneNumberId: string,
+  direction: WhatsAppChangeEvent['direction'],
+  parsed: WhatsAppWebhook,
+): boolean {
+  const type = str(raw.type, 40);
+  const at = timestampOf(raw.timestamp) ?? new Date();
+  if (type === 'reaction') {
+    const reaction = obj(raw.reaction);
+    const messageId = str(reaction?.message_id, 256);
+    // Taking a reaction off sends the same event without an emoji.
+    const removed = reaction?.emoji === undefined || reaction.emoji === '';
+    const emoji = emojiOf(reaction?.emoji);
+    if (messageId && (removed || emoji)) {
+      parsed.reactions.push({
+        phoneNumberId,
+        reaction: {
+          messageId,
+          by: direction === 'inbound' ? 'customer' : 'business',
+          emoji: removed ? null : emoji,
+          at,
+        },
+      });
+    }
+    return true;
+  }
+  if (type !== 'revoke' && type !== 'edit') return false;
+  const detail = obj(raw[type]);
+  const originalId = str(detail?.original_message_id, 256);
+  if (originalId) {
+    const edited = type === 'edit' ? contentOf(obj(detail?.message) ?? {}) : null;
+    parsed.changes.push({
+      phoneNumberId,
+      direction,
+      at,
+      originalId,
+      kind: type,
+      body: edited?.body ?? null,
+    });
+  }
+  return true;
+}
+
+/** The ad or post a Click to WhatsApp message came from. Its tracking id is not kept. */
+function referralOf(value: unknown, at: Date): ProviderReferral | null {
+  const raw = obj(value);
+  if (!raw) return null;
+  const url = str(raw.source_url, 2000);
+  return {
+    kind: raw.source_type === 'post' ? 'post' : 'ad',
+    id: str(raw.source_id, 128),
+    title: (str(raw.headline, 2000) ?? str(raw.body, 5000))?.slice(0, 200) ?? null,
+    url: url && /^https:\/\//.test(url) ? url : null,
+    ref: null,
+    at,
+  };
+}
+
 function readMessages(value: Raw, phoneNumberId: string, parsed: WhatsAppWebhook) {
   const names = new Map<string, string>();
   for (const contactRaw of list(value.contacts, 100)) {
@@ -232,7 +314,7 @@ function readMessages(value: Raw, phoneNumberId: string, parsed: WhatsAppWebhook
   }
   for (const raw of list(value.messages, 100)) {
     const message = obj(raw);
-    if (!message) continue;
+    if (!message || readChange(message, phoneNumberId, 'inbound', parsed)) continue;
     const externalId = str(message.id, 256);
     const sentAt = timestampOf(message.timestamp);
     const phone = phoneDigits(message.from);
@@ -248,6 +330,7 @@ function readMessages(value: Raw, phoneNumberId: string, parsed: WhatsAppWebhook
         names.get(str(message.from_user_id, 128) ?? '') ??
         null,
       message: { externalId, direction: 'inbound', sentAt, ...content },
+      referral: referralOf(message.referral, sentAt),
     });
   }
   for (const raw of list(value.statuses, 200)) {
@@ -275,21 +358,7 @@ function readMessages(value: Raw, phoneNumberId: string, parsed: WhatsAppWebhook
 function readEchoes(value: Raw, phoneNumberId: string, parsed: WhatsAppWebhook) {
   for (const raw of list(value.message_echoes, 100)) {
     const echo = obj(raw);
-    if (!echo) continue;
-    const type = str(echo.type, 40);
-    if (type === 'revoke' || type === 'edit') {
-      const detail = obj(echo[type]);
-      const originalId = str(detail?.original_message_id, 256);
-      if (!originalId) continue;
-      const edited = type === 'edit' ? contentOf(obj(detail?.message) ?? {}) : null;
-      parsed.changes.push({
-        phoneNumberId,
-        originalId,
-        kind: type,
-        body: edited?.body ?? null,
-      });
-      continue;
-    }
+    if (!echo || readChange(echo, phoneNumberId, 'outbound', parsed)) continue;
     const externalId = str(echo.id, 256);
     const sentAt = timestampOf(echo.timestamp);
     const phone = phoneDigits(echo.to);

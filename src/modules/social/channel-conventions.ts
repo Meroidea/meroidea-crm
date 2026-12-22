@@ -44,3 +44,27 @@ export function storyLabel(type: string): string | null {
   if (type === 'story_mention') return 'Mentioned you in their story';
   return null;
 }
+
+/**
+ * Where a customer came from (ADR-128), in words, from what the webhook stored; null when nothing
+ * is known. The address is shown as a link only when it is https.
+ */
+export function referralLabel(value: unknown): { label: string; url: string | null } | null {
+  if (!value || typeof value !== 'object') return null;
+  const { kind, id, title, url, ref } = value as Record<string, unknown>;
+  const text = (part: unknown) => (typeof part === 'string' && part ? part : null);
+  const named = text(title) ? `“${text(title)}”` : text(id);
+  const label =
+    kind === 'ad'
+      ? `an ad${named ? `: ${named}` : ''}`
+      : kind === 'post'
+        ? `a post${named ? `: ${named}` : ''}`
+        : kind === 'product'
+          ? `a shop product${named ? `: ${named}` : ''}`
+          : kind === 'link'
+            ? `your chat link${text(ref) ? `: ${text(ref)}` : ''}`
+            : null;
+  if (!label) return null;
+  const address = text(url);
+  return { label, url: address?.startsWith('https://') ? address : null };
+}

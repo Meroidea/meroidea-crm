@@ -70,6 +70,7 @@ describe('reading WhatsApp webhooks', () => {
           body: 'Hi',
           attachments: [],
         },
+        referral: null,
       },
     ]);
   });
@@ -175,7 +176,14 @@ describe('reading WhatsApp webhooks', () => {
       message: { direction: 'outbound', body: 'On my way' },
     });
     expect(parsed.changes).toEqual([
-      { phoneNumberId: 'PN1', originalId: 'wamid.E', kind: 'revoke', body: null },
+      {
+        phoneNumberId: 'PN1',
+        direction: 'outbound',
+        at: new Date(1_800_000_001_000),
+        originalId: 'wamid.E',
+        kind: 'revoke',
+        body: null,
+      },
     ]);
   });
 

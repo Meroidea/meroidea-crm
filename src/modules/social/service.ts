@@ -7,6 +7,7 @@ import { and, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 import {
   contacts,
   emailMailboxes,
+  notifications,
   socialAccounts,
   socialConversations,
   socialMessages,
@@ -1629,8 +1630,20 @@ export async function markConversationRead(
   conversationId: string,
 ): Promise<void> {
   requirePermission(ctx, 'social.view');
-  const cleared = await withRls(ctx, (tx) =>
-    tx
+  const cleared = await withRls(ctx, async (tx) => {
+    // The person's own notice about it is answered too (ADR-128), whoever read it first.
+    await tx
+      .update(notifications)
+      .set({ readAt: new Date() })
+      .where(
+        and(
+          eq(notifications.tenantId, ctx.tenantId),
+          eq(notifications.userId, ctx.userId),
+          eq(notifications.dedupeKey, `conversation_message:${conversationId}`),
+          isNull(notifications.readAt),
+        ),
+      );
+    return tx
       .update(socialConversations)
       .set({ unreadCount: 0 })
       .where(
@@ -1640,8 +1653,8 @@ export async function markConversationRead(
           sql`${socialConversations.unreadCount} > 0`,
         ),
       )
-      .returning({ id: socialConversations.id }),
-  );
+      .returning({ id: socialConversations.id });
+  });
   if (cleared.length === 0 || !hasPermission(ctx, 'social.reply')) return;
   await afterResponse(() => sendReadReceipt(ctx, conversationId));
 }

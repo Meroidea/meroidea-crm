@@ -56,6 +56,10 @@ export type ThreadItem = {
   status: string;
   error: string | null;
   sentByName: string | null;
+  /** Emoji put on it in the platform's app (ADR-128). */
+  reactions?: { by: 'customer' | 'business'; emoji: string }[];
+  /** Its sender took it back: only that is shown. */
+  unsent?: boolean;
   /** Email (ADR-070): the sender failed DKIM and DMARC, so their address may be forged. */
   unverified?: boolean;
   /** Email: sent by a machine (an auto-reply or a bounce). */
@@ -438,6 +442,11 @@ export function ThreadView({
                 )}
                 data-sensitive
               >
+                {message.unsent && (
+                  <span className="text-muted-foreground italic">
+                    {outbound ? 'Your business' : 'The customer'} unsent this message
+                  </span>
+                )}
                 {message.body && <span>{message.body}</span>}
                 {message.attachments.map((attachment, index) => (
                   <Attachment
@@ -449,6 +458,23 @@ export function ThreadView({
                   />
                 ))}
               </div>
+              {message.reactions && message.reactions.length > 0 && (
+                <ul aria-label="Reactions" className="-mt-2 flex gap-1 px-2" data-sensitive>
+                  {message.reactions.map((reaction) => {
+                    const who = reaction.by === 'customer' ? 'the customer' : 'your business';
+                    return (
+                      <li
+                        key={reaction.by}
+                        title={`Reaction from ${who}`}
+                        className="rounded-full border bg-card px-1.5 text-sm leading-6"
+                      >
+                        {reaction.emoji}
+                        <span className="sr-only"> from {who}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
               <p
                 className={cn(
                   'flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground',

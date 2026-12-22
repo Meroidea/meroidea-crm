@@ -184,6 +184,11 @@ export const socialConversations = pgTable(
     deletedAt: timestamp({ withTimezone: true }),
     /** Email only (ADR-093): marked important, for the whole team. */
     important: boolean().notNull().default(false),
+    /**
+     * The ad or link that last brought the customer here, as Meta reported it (ADR-128):
+     * `{ kind: ad | post | link, id?, title?, url?, ref?, at }`. Written only by the webhook.
+     */
+    referral: jsonb(),
     /** The colleague looking after it (ADR-067); empty for the whole team. */
     assignedUserId: uuid(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -265,6 +270,16 @@ export const socialMessages = pgTable(
     /** received (inbound) | sending | sent | delivered | read | failed (outbound) */
     status: text().notNull().default('received'),
     error: text(),
+    /**
+     * Emoji put on this message in the platform's app: `[{ by: customer | business, emoji, at }]`,
+     * at most one each (ADR-128). Written only by the verified webhook.
+     */
+    reactions: jsonb().notNull().default([]),
+    /**
+     * When the sender took the message back in the platform's app (ADR-128). Its words, files and
+     * reactions are removed at the same moment; only the fact stays.
+     */
+    unsentAt: timestamp({ withTimezone: true }),
     /** When the customer's app received and read a reply, from the provider's receipts. */
     deliveredAt: timestamp({ withTimezone: true }),
     readAt: timestamp({ withTimezone: true }),

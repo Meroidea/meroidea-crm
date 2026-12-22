@@ -1,12 +1,14 @@
 import { timingSafeEqual } from 'node:crypto';
 
 import {
+  parseMetaChanges,
   parseMetaReceipts,
   parseMetaWebhook,
   verifyMetaSignature,
 } from '@/modules/social/providers/meta-webhook';
 import { parseWhatsAppWebhook } from '@/modules/social/providers/whatsapp-webhook';
 import {
+  applyMetaChanges,
   applyMetaReceipts,
   ingestMetaEvents,
   ingestWhatsAppWebhook,
@@ -75,6 +77,7 @@ export async function POST(request: Request) {
   }
   try {
     await ingestMetaEvents(parseMetaWebhook(body));
+    await applyMetaChanges(parseMetaChanges(body));
     await applyMetaReceipts(parseMetaReceipts(body));
     await ingestWhatsAppWebhook(parseWhatsAppWebhook(body));
   } catch (error) {
