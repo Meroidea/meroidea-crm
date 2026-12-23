@@ -68,8 +68,13 @@ change as touching sensitive personal data.
   must check that opportunity belongs to the same contact (`assertBelongsVisible`).
   `src/modules/documents/upload-sweep.ts` (called only by `/api/cron/document-uploads` with
   `CRON_SECRET`) and `src/modules/documents/public.ts` are the only documents code that may use
-  `adminDb`. The sweep removes only objects with the checklist path shape, a day old, that no
-  `documents` row names.
+  `adminDb`. The sweep removes only objects with the checklist or staff path shape, a day old, that
+  no `documents` or `employee_documents` row names.
+- Staff documents (`src/modules/staff-files`, ADR-133) go only under
+  `{tenant_id}/staff/{employee_id}/`, with the same checks when the upload finishes. The person is
+  taken from the session when they act on their own record, never from the caller. They never see
+  notes, availability or category `other`, in the app, a reminder or an email. Titles and note text
+  never go in `audit_logs`. `staff-files/reminders.ts` is the only code there that may use `adminDb`.
 - Customer upload links (ADR-106 §16): `documents/public.ts` starts from the link's hash and never
   takes a tenant, contact, opportunity or request id from the caller; a checklist item id is
   checked against the request's own items. The link only takes files: never return a file, a file

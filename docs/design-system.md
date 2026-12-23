@@ -56,6 +56,8 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   confirm). `src/components/data/record-actions-menu.tsx`.
 - **Privacy blur**: eye toggle in the top bar (`Shift+P`) blurs anything marked `data-sensitive`
   while screen sharing. Display aid only; masking stays server-side (`contacts.view_sensitive`).
+- **Small tables on phones**: `StackedTable` (`src/components/data/stacked-table.tsx`) is a table from
+  `sm` up and one labelled card per row below it, so nothing scrolls sideways.
 - **Notifications** (ADR-132): `Notice` (`src/components/ui/notice.tsx`) for anything that says what
   happened or needs attention: `tone` success, error, warning or info; optional `title` and
   `action`; `size="sm"` in rows and side panels. After an action, keep a `NoticeMessage`

@@ -71,5 +71,18 @@ test('a hire accepts their offer and gets the Staff login the admin chose for th
   await page.goto(staffUrl.replace('section=contract', 'section=personal'));
   await expect(page.getByRole('heading', { name: 'Employment' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Give them a login' })).toHaveCount(0);
+
+  // Their access level and a password reset are on the profile (ADR-133).
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByLabel('Access level').locator('option:checked')).toHaveText('Staff');
+  await page.getByRole('button', { name: 'Send password reset link' }).click();
+  expect(await page.getByLabel('Password link').inputValue()).toMatch(/^http/);
+
+  // The signing record kept with the contract names who accepted it.
+  await page.goto(staffUrl);
+  await page.waitForLoadState('networkidle');
+  const signed = page.getByRole('listitem').filter({ hasText: 'Barista, Casual' });
+  await signed.locator('summary').click();
+  await expect(signed.getByText(/^Accepted by Sky Newstart/)).toBeVisible();
   await hireContext.close();
 });

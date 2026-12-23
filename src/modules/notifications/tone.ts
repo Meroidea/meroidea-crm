@@ -10,6 +10,8 @@ const TONES: Record<string, NoticeTone> = {
   sla_breached: 'error',
   document_expired: 'error',
   document_overdue: 'error',
+  staff_document_expired: 'error',
+  my_document_expired: 'error',
   handover_received: 'warning',
   handover_rejected: 'warning',
   approval_requested: 'warning',
@@ -18,6 +20,9 @@ const TONES: Record<string, NoticeTone> = {
   stale_opportunity: 'warning',
   sla_at_risk: 'warning',
   document_expiring: 'warning',
+  staff_document_expiring: 'warning',
+  staff_document_uploaded: 'warning',
+  my_document_expiring: 'warning',
 };
 
 /** Which card a notification uses. Answers that can go either way (`quote_decided`) stay neutral. */

@@ -36,7 +36,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     getWorkspaceBrand(ctx),
   ]);
   // Keeps SLA alerts current between the scheduler's daily runs; never slows the page.
-  if (ctx.tenant.features.includes('contacts')) {
+  if (ctx.tenant.features.some((key) => key === 'contacts' || key === 'staff')) {
     after(() => sweepIfDue(ctx.tenantId).catch(() => undefined));
   }
   // Webhook retries come due between changes; sending them while people work needs no queue.

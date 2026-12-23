@@ -1116,6 +1116,38 @@ declined_at
 created_at, updated_at, created_by, updated_by, deleted_at
 ```
 
+### employee_documents (ADR-133, migrations 0134, 0135)
+What a business keeps on file about one of its staff. A renewal is a new row naming the one it
+replaces, so the history stays. Not the checklists' `documents` table, which is about customers.
+```sql
+id, tenant_id,
+employee_id   uuid not null            -- fk (tenant_id, employee_id) -> employees
+category      text not null            -- identity | work_rights | qualification | cv | contract | other
+document_type text not null            -- key from src/modules/staff-files/catalog.ts
+title         text not null, issuer text
+issued_on, expires_on date             -- check: expiry not before issue
+storage_path  text unique              -- {tenant}/staff/{employee}/{uuid}.ext, checked; null = no file
+file_name, mime_type, size_bytes, sha256
+replaces_id   uuid                     -- same person only (composite fk)
+superseded_at timestamptz              -- set once the renewal has been checked
+checked_at, checked_by                 -- null checked_at: sent in by the person, waiting for an admin
+uploaded_by   uuid
+reminded_stage text                    -- last reminder emailed to someone with no login; not granted
+created_at, updated_at, updated_by, deleted_at, deleted_by
+```
+RLS: everything with `employees.manage`; a person reads their own rows except category `other`, and
+may insert their own only with a file and unchecked, never `contract` or `other`. Which person a row
+belongs to and which file it names can't be updated. Removing a document deletes the stored file.
+
+### employee_notes, employee_availability (ADR-133, migrations 0134, 0135)
+```sql
+employee_notes:        id, tenant_id, employee_id, body (1-4000), created_at, created_by, deleted_at, deleted_by
+employee_availability: tenant_id, employee_id, weekday (1 = Monday), kind (any | between | none),
+                       from_time, to_time, updated_at, updated_by   -- pk (tenant_id, employee_id, weekday)
+```
+Both need `employees.manage`; the person can't read either. A note's wording can't be updated, only
+removed. No availability row for a day means it was never recorded.
+
 ### employee_payroll_details
 Entered once by the employee through their link, after accepting. Identifying numbers are
 AES-256-GCM ciphertext bound to the tenant and employee (`src/server/crypto.ts`); the key lives
@@ -2891,7 +2923,8 @@ Covered (per sub-module since ADR-118, migration 0124): contacts (`contacts`, `c
 (`organizations`, `contact_organizations`), opportunities (`opportunities`, `opportunity_contacts`,
 `opportunity_items`, `pipelines`, `pipeline_stages`, `stage_history`, `stage_approvals`,
 `lost_reasons`), checklists (`documents`, `document_types`, `document_requirements`,
-`document_requests`, `document_request_items`, `pipeline_stage_documents`), partners, quotes,
+`document_requests`, `document_request_items`, `pipeline_stage_documents`), staff
+(`employee_documents`, `employee_notes`, `employee_availability`), partners, quotes,
 suppliers (`suppliers`, `supplier_items`), orders (`purchase_orders`, `purchase_order_lines`),
 automations (`automations`, `automation_actions`, `automation_runs`), helpdesk, reviews, recruitment, `project_tasks` and `task_time_logs`, inventory, purchasing,
 the document library, expenses, invoices and time off. Shared tables (`employees`, `rosters`,
@@ -2960,8 +2993,10 @@ Defined in custom migrations; each calls a SQL function that inserts `notificati
 | `notify_tasks_overdue` | hourly | open tasks past due → `task_overdue` (once per task per day) |
 | `notify_stale_opportunities` | hourly; acts for tenants where local time is 08:00 | open opps with `last_activity_at` older than stage/tenant threshold → owner |
 | `app.sweep_document_alerts` 🟢 (migration `0105`) | daily with the lead alerts (`/api/cron/lead-alerts`), and at most every 15 minutes while the business's people use the app | received or verified documents 60 days before expiry (`document_expiring`) and on expiry, within 30 days of the date (`document_expired`); pending or rejected ones past their due date, within 7 days (`document_overdue`). To the record's owner (the contact, else the item's or the opportunity's owner) when they hold `documents.view`, otherwise to everyone who verifies documents business-wide. One notice per requirement and date (dedupe key); emailed without names. Closed opportunities, lost items (`0109`; won items are still chased, as on the Checklists page), deleted and erased contacts are skipped |
+| `app.sweep_staff_document_alerts` 🟢 (ADR-133, migration `0135`) | with the lead alerts: daily, and at most every 15 minutes while the business's people use the app | staff documents that have been checked, not replaced, of staff who have not ended: one notice at 60, 30 and 7 days before expiry (`staff_document_expiring`) and once expired, within 30 days (`staff_document_expired`), to every active holder of `employees.manage` except the person; the person gets their own (`my_document_expiring`, `my_document_expired`), except for category `other`. All are emailed too |
+| `app.claim_staff_document_emails` 🟢 (ADR-133, migration `0135`) | daily, straight after | the same stages for staff with no active login: returned once each to `staff-files/reminders.ts`, which emails the address on their staff record, and released again if sending fails |
 | `purgeExpiredDocumentBin` 🟢 (ADR-110) | daily, `/api/cron/document-bin` (vercel.json, 15:40 UTC) | for every business, documents in the Bin for 30 days or more: `app.library_bin_purge` marks each removed for good and returns its version paths (minus any a signature request pinned); a system `delete` audit row (`permanent: true, bin: 'expired'`) in the same transaction; the objects are removed after the commit. The row stays as the record of what was deleted, by whom and when (`files/bin-sweep.ts`) |
-| `removeAbandonedUploads` 🟢 (ADR-106) | daily, `/api/cron/document-uploads` (vercel.json) | removes objects in the `documents` bucket shaped like checklist uploads (`{tenant}/contacts/{contact}/{uuid}.{ext}`) that are older than 24 hours and named by no `documents` row, removed rows included: an upload whose finish step never ran. Reads `storage.objects` through the privileged connection (`documents/upload-sweep.ts`) |
+| `removeAbandonedUploads` 🟢 (ADR-106) | daily, `/api/cron/document-uploads` (vercel.json) | removes objects in the `documents` bucket shaped like checklist uploads (`{tenant}/contacts/{contact}/{uuid}.{ext}`) or staff documents (`{tenant}/staff/{employee}/{uuid}.{ext}`) that are older than 24 hours and named by no `documents` or `employee_documents` row, removed rows included: an upload whose finish step never ran. Reads `storage.objects` through the privileged connection (`documents/upload-sweep.ts`) |
 | `runAllAutomations` 🟢 (ADR-114) | daily with the lead alerts (`/api/cron/lead-alerts`); for one business at most every 15 minutes while its people use the app (`sweepIfDue`); and right after any Server Action that leaves an event waiting (`after()`) | `app.automation_emit_stale` records quiet opportunities for businesses with a stale rule, then waiting events are claimed (`for update skip locked`, 10-minute claim, 5 tries) and each matching rule runs as its `run_as_user_id` through the module services (`automations/runner.ts`, allowed `adminDb` only to read rules and events and write runs). Prunes runs and events older than 90 days |
 | `purge_soft_deleted` 🟡 | weekly | hard-delete rows soft-deleted > 90 days (and their files) |
 | `sla_sweep` 🟢 | every 5 min | `app.sla_sweep()` (ADR-069): sets `*_breached_at` on running targets past due, and notifies (`sla_at_risk`, `sla_breached`, dedupe key per ticket and target) the assignee, the policy's escalation person on a breach, or everyone with `tickets.manage` when nobody else applies. Scheduled by migration `0078` where `pg_cron` is available |
