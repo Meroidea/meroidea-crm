@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { dayParts, formatHours } from '@/modules/roster/hours';
-import type { TeamColor } from '@/modules/roster/rules';
+import { teamTone, type TeamColor } from '@/modules/roster/rules';
 
 import { rosterFeedbackAction } from '../actions';
 import type {
@@ -30,8 +30,7 @@ import type {
 
 export type CardStatus = 'open' | 'applying' | 'applied' | 'discarded';
 
-const tone = (color: TeamColor | undefined) =>
-  ({ '--tone': `var(--${color ?? 'chart-3'})` }) as CSSProperties;
+const tone = (color: TeamColor | undefined) => ({ '--tone': teamTone(color) }) as CSSProperties;
 
 function Shell({
   label,

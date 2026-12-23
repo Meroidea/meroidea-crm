@@ -982,7 +982,8 @@ The named, coloured groups people are rostered into. Replaced the free-text `pos
 -- roster_teams
 id, tenant_id,
 name       text not null               -- unique per tenant among live teams, ignoring case
-color      text not null default 'chart-3'  -- a design token: chart-1 … chart-5
+color      text not null               -- a design token: roster-blue … roster-lavender (check);
+                                        -- one per live team while any is free (saveTeam, ADR-130)
 created_at, updated_at, created_by, updated_by, deleted_at
 unique (tenant_id, id)
 

@@ -253,7 +253,7 @@ describe('teams, vacant shifts and breaks', () => {
     teamId = (
       await saveTeam(
         owner,
-        saveTeamSchema.parse({ name: 'Floor', color: 'chart-1', memberIds: [member.userId] }),
+        saveTeamSchema.parse({ name: 'Floor', color: 'roster-blue', memberIds: [member.userId] }),
       )
     ).id;
     const inTeam = await saveShift(
@@ -272,15 +272,38 @@ describe('teams, vacant shifts and breaks', () => {
 
   it('refuses a second team with the same name, whatever the capitals', async () => {
     await expectCode(
-      () => saveTeam(owner, saveTeamSchema.parse({ name: 'FLOOR', color: 'chart-2' })),
+      () => saveTeam(owner, saveTeamSchema.parse({ name: 'FLOOR', color: 'roster-orange' })),
       'DUPLICATE',
     );
+  });
+
+  it('gives each team its own colour, and frees it when the team is deleted', async () => {
+    const save = (name: string, color: string, id?: string) =>
+      saveTeam(owner, saveTeamSchema.parse({ id, name, color }));
+    await expectCode(() => save('Bar', 'roster-blue'), 'DUPLICATE');
+    const bar = await save('Bar', 'roster-orange');
+    // Saving a team again with its own colour is fine; taking another team's is not.
+    await save('Bar staff', 'roster-orange', bar.id);
+    await expectCode(() => save('Bar staff', 'roster-blue', bar.id), 'DUPLICATE');
+
+    const together = await Promise.allSettled([
+      save('Kitchen', 'roster-pink'),
+      save('Door', 'roster-pink'),
+    ]);
+    expect(together.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    for (const result of together) {
+      if (result.status === 'fulfilled') await deleteTeam(owner, result.value.id);
+    }
+
+    await deleteTeam(owner, bar.id);
+    const next = await save('Cellar', 'roster-orange');
+    await deleteTeam(owner, next.id);
   });
 
   it('refuses a member or a manager who tries to change teams or pay rules', async () => {
     for (const ctx of [member, manager]) {
       await expectCode(
-        () => saveTeam(ctx, saveTeamSchema.parse({ name: 'Mine', color: 'chart-2' })),
+        () => saveTeam(ctx, saveTeamSchema.parse({ name: 'Mine', color: 'roster-orange' })),
         'FORBIDDEN',
       );
       await expectCode(() => deleteTeam(ctx, teamId), 'FORBIDDEN');
@@ -309,7 +332,7 @@ describe('teams, vacant shifts and breaks', () => {
       saveTeamSchema.parse({
         id: teamId,
         name: 'Floor',
-        color: 'chart-1',
+        color: 'roster-blue',
         memberIds: [member.userId, manager.userId],
       }),
     );
@@ -340,7 +363,11 @@ describe('teams, vacant shifts and breaks', () => {
       () =>
         saveTeam(
           outsider,
-          saveTeamSchema.parse({ name: 'Theirs', color: 'chart-3', memberIds: [member.userId] }),
+          saveTeamSchema.parse({
+            name: 'Theirs',
+            color: 'roster-green',
+            memberIds: [member.userId],
+          }),
         ),
       'VALIDATION',
     );

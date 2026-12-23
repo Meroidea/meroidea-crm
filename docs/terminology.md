@@ -43,7 +43,7 @@ UI via `tenants.labels`, but the **code name never changes**.
 | **Employment contract** | The terms offered to an employee, frozen once sent and accepted through a one-time link. | — | — |
 | **Roster** | A week or a fortnight of planned shifts for the workspace. A draft until published. | — | — |
 | **Shift** | One planned block of work on a roster, with breaks and optionally a team. *Vacant* while nobody is on it. A draft until published, shift by shift. | — | — |
-| **Roster team** | A named, coloured group people are rostered into; the tenant decides what it stands for (an area, a duty, a level). Not the same as *Team* in record scope, which is who reports to whom. | — | — |
+| **Roster team** | A named, coloured group people are rostered into; the tenant decides what it stands for (a role or position, an area, a level). Not the same as *Team* in record scope, which is who reports to whom. | — | — |
 | **Loading** | A multiplier of the contract hourly rate for a Saturday, a Sunday or a public holiday. 1 is the ordinary rate. | — | — |
 | **Owner** | The user responsible for a contact or opportunity. Drives `own` scope. | Consultant | Agent |
 | **Scope** | How far a permission reaches: `own`, `team`, or `all`. | — | — |

@@ -18,28 +18,33 @@ import {
 import { cn } from '@/lib/utils';
 import { deleteTeamAction, saveTeamAction } from '@/modules/roster/actions';
 import { teamCode } from '@/modules/roster/hours';
-import { TEAM_COLORS, type TeamColor } from '@/modules/roster/rules';
+import { freeTeamColors, TEAM_COLORS, type TeamColor } from '@/modules/roster/rules';
 import type { RosterPerson, RosterTeam } from '@/modules/roster/types';
 
 const COLOR_NAME: Record<TeamColor, string> = {
-  'chart-1': 'Navy',
-  'chart-2': 'Sky',
-  'chart-3': 'Blue',
-  'chart-4': 'Ocean',
-  'chart-5': 'Coral',
+  'roster-blue': 'Blue',
+  'roster-orange': 'Orange',
+  'roster-green': 'Green',
+  'roster-pink': 'Pink',
+  'roster-yellow': 'Yellow',
+  'roster-purple': 'Purple',
+  'roster-teal': 'Teal',
+  'roster-red': 'Red',
+  'roster-navy': 'Navy',
+  'roster-lime': 'Lime',
+  'roster-brown': 'Brown',
+  'roster-sky': 'Sky',
+  'roster-plum': 'Plum',
+  'roster-coral': 'Coral',
+  'roster-olive': 'Olive',
+  'roster-lavender': 'Lavender',
 };
 
 type Draft = { id?: string; name: string; color: TeamColor; memberIds: string[] };
 
 const blank = (teams: RosterTeam[]): Draft => ({
   name: '',
-  // Start a new team on the colour used least, so teams stay easy to tell apart.
-  color:
-    [...TEAM_COLORS].sort(
-      (a, b) =>
-        teams.filter((team) => team.color === a).length -
-        teams.filter((team) => team.color === b).length,
-    )[0] ?? 'chart-3',
+  color: freeTeamColors(teams.map((team) => team.color))[0] ?? 'roster-blue',
   memberIds: [],
 });
 
@@ -57,6 +62,9 @@ export function TeamsSheet({
   const [draft, setDraft] = useState<Draft | null>(teams.length === 0 ? blank(teams) : null);
   const [error, setError] = useState<{ message: string; name?: string } | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const others = teams.filter((team) => team.id !== draft?.id);
+  const free = freeTeamColors(others.map((team) => team.color));
 
   const finish = (result: {
     ok: boolean;
@@ -88,8 +96,8 @@ export function TeamsSheet({
         <SheetHeader>
           <SheetTitle>{draft ? (draft.id ? 'Edit team' : 'New team') : 'Teams'}</SheetTitle>
           <SheetDescription>
-            A team is an area, duty or level people are rostered into. Someone can only be given a
-            shift in a team they belong to.
+            A team is a role, position or area people are rostered into, each with its own colour.
+            Someone can only be given a shift in a team they belong to.
           </SheetDescription>
         </SheetHeader>
 
@@ -108,27 +116,41 @@ export function TeamsSheet({
               <fieldset>
                 <legend className="text-sm font-medium">Colour</legend>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {TEAM_COLORS.map((color) => (
-                    <label
-                      key={color}
-                      style={{ '--tone': `var(--${color})` } as CSSProperties}
-                      className={cn(
-                        'flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm transition-colors has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
-                        draft.color === color ? 'border-primary bg-accent' : 'hover:bg-muted',
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="team-color"
-                        className="sr-only"
-                        checked={draft.color === color}
-                        onChange={() => setDraft({ ...draft, color })}
-                      />
-                      <span aria-hidden className="size-3.5 rounded-sm bg-[var(--tone)]" />
-                      {COLOR_NAME[color]}
-                    </label>
-                  ))}
+                  {TEAM_COLORS.map((color) => {
+                    const owner = free.includes(color)
+                      ? undefined
+                      : others.find((team) => team.color === color);
+                    return (
+                      <label
+                        key={color}
+                        title={owner && `Used by ${owner.name}`}
+                        style={{ '--tone': `var(--${color})` } as CSSProperties}
+                        className={cn(
+                          'flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm transition-colors has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
+                          owner ? 'cursor-not-allowed opacity-45' : 'cursor-pointer',
+                          draft.color === color ? 'border-primary bg-accent' : 'hover:bg-muted',
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="team-color"
+                          className="sr-only"
+                          disabled={Boolean(owner)}
+                          checked={draft.color === color}
+                          onChange={() => setDraft({ ...draft, color })}
+                        />
+                        <span aria-hidden className="size-3.5 rounded-sm bg-[var(--tone)]" />
+                        {COLOR_NAME[color]}
+                        {owner && <span className="sr-only">, used by {owner.name}</span>}
+                      </label>
+                    );
+                  })}
                 </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {others.length < TEAM_COLORS.length
+                    ? 'Each team has its own colour. Faded ones are already in use.'
+                    : 'Every colour is in use, so this team shares one.'}
+                </p>
               </fieldset>
 
               <fieldset>
@@ -216,7 +238,7 @@ export function TeamsSheet({
                   >
                     <span
                       aria-hidden
-                      className="flex size-8 shrink-0 items-center justify-center rounded-md bg-[color-mix(in_srgb,var(--tone)_30%,var(--card))] text-[11px] font-semibold"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-md bg-[color-mix(in_srgb,var(--tone)_55%,var(--card))] text-[11px] font-semibold"
                     >
                       {teamCode(team.name)}
                     </span>

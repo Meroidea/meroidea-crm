@@ -25,7 +25,7 @@ import { requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
 import { rosterEmail, type NotifiedShift } from './notify';
-import { unpaidMinutes } from './rules';
+import { freeTeamColors, unpaidMinutes } from './rules';
 import {
   ROSTER_SPAN_DAYS,
   type AddHolidayInput,
@@ -725,6 +725,8 @@ export async function copyShift(
 export async function saveTeam(ctx: TenantContext, input: SaveTeamInput): Promise<{ id: string }> {
   requirePermission(ctx, 'rosters.manage');
   return withRls(ctx, async (tx) => {
+    // One at a time, so two teams saved together cannot take the same colour.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`roster_team:${ctx.tenantId}`}))`);
     const [clash] = await tx
       .select({ id: rosterTeams.id })
       .from(rosterTeams)
@@ -740,6 +742,21 @@ export async function saveTeam(ctx: TenantContext, input: SaveTeamInput): Promis
     if (clash) {
       throw new AppError('DUPLICATE', 'There is already a team with that name.', {
         name: ['Choose a name no other team uses'],
+      });
+    }
+    const others = await tx
+      .select({ color: rosterTeams.color })
+      .from(rosterTeams)
+      .where(
+        and(
+          eq(rosterTeams.tenantId, ctx.tenantId),
+          isNull(rosterTeams.deletedAt),
+          input.id ? ne(rosterTeams.id, input.id) : undefined,
+        ),
+      );
+    if (!freeTeamColors(others.map((team) => team.color)).includes(input.color)) {
+      throw new AppError('DUPLICATE', 'Another team already has that colour. Choose a free one.', {
+        color: ['Choose a colour no other team uses'],
       });
     }
     const active = await activeMemberIds(tx, ctx);

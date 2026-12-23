@@ -53,7 +53,7 @@ import { ShiftEditor, type ShiftDraft } from '@/modules/roster/components/shift-
 import { TeamsSheet } from '@/modules/roster/components/teams-sheet';
 import { dayParts, formatHours } from '@/modules/roster/hours';
 import { costRoster, leaveOn, shiftWarnings } from '@/modules/roster/insights';
-import { centsToAmount } from '@/modules/roster/rules';
+import { centsToAmount, teamTone } from '@/modules/roster/rules';
 import type {
   RemovedShift,
   RosterLeave,
@@ -223,6 +223,7 @@ export function RosterBoard({
   const published = roster.status === 'published';
   const pendingCount = shifts.filter((shift) => shift.unpublishedChanges).length + removed.length;
   const vacantCount = visible.filter((shift) => shift.userId === null).length;
+  const shownTeams = teams.filter((team) => visible.some((shift) => shift.teamId === team.id));
   const first = days[0];
   const last = days[days.length - 1];
 
@@ -452,6 +453,21 @@ export function RosterBoard({
           </div>
         ))}
       </dl>
+
+      {shownTeams.length > 0 && (
+        <ul aria-label="Team colours" className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
+          {shownTeams.map((team) => (
+            <li key={team.id} className="flex items-center gap-1.5">
+              <span
+                aria-hidden
+                style={{ backgroundColor: teamTone(team.color) }}
+                className="size-3 rounded-sm"
+              />
+              {team.name}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {weeks.map((week, weekIndex) => {
         const header = (lead: boolean) => (
