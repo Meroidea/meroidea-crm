@@ -201,7 +201,7 @@ export default async function StaffPage({ searchParams }: PageProps<'/staff'>) {
                         >
                           {person.displayName}
                         </span>
-                        <span className="block truncate text-sm text-muted-foreground">
+                        <span className="block text-sm text-muted-foreground sm:truncate">
                           <span className="tabular-nums">ID {person.employeeNumber}</span>,{' '}
                           {person.positionTitle ?? 'No position yet'}
                           {person.employmentType &&
