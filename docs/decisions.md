@@ -5079,7 +5079,7 @@ and the pay run says so.
    person at their contract. *Offer pending* filters to them.
 2. *Hiring starts at `/staff/new`.* What is still to be set up before hiring is said there. Old
    `/hiring` links redirect, including the ones from Recruitment.
-3. *One switch.* The `hiring` feature key is gone; Staff includes hiring. They already shared the
+3. *One switch.* The `hiring` feature key is gone, leaving 39 sub-modules; Staff includes hiring. They already shared the
    `employees.manage` permission, so nobody's access changes except where a business had Staff without
    Hiring: it can now hire.
 4. *No migration.* The new code ignores a stored `hiring` key, and saving a business's features drops it.
