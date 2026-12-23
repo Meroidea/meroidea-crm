@@ -74,7 +74,10 @@ test('a staff profile keeps documents, flags one about to expire, and holds note
   await page.waitForLoadState('networkidle');
   await page.getByLabel('Monday availability').selectOption({ label: 'Between times' });
   await page.getByLabel('Monday to').fill('13:00');
+  const saved = page.waitForResponse((response) => response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Save availability' }).click();
+  // Reloading while the save is still on its way would cancel it.
+  await saved;
   await expect(page.getByLabel('Monday to')).toHaveValue('13:00');
   await page.reload();
   await expect(page.getByLabel('Monday to')).toHaveValue('13:00');

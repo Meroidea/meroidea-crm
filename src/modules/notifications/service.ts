@@ -42,6 +42,8 @@ export const NOTIFICATION_EMAIL: Record<string, string> = {
   staff_document_uploaded: 'A staff member sent in a document to check',
   my_document_expiring: 'One of your documents is due to expire soon',
   my_document_expired: 'One of your documents has expired',
+  pay_change_signed: 'A staff member signed a change to their pay conditions',
+  pay_change_declined: 'A staff member declined a change to their pay conditions',
   quote_decided: 'A customer answered a quote',
   automation: 'An automation has something for you',
 };

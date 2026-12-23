@@ -69,12 +69,14 @@ export function MeroAIPayroll({
   if (result) {
     return (
       <Notice
-        tone={result.taxByHand.length ? 'warning' : 'success'}
+        tone={result.taxByHand.length || result.toCheck.length ? 'warning' : 'success'}
         role="status"
         title={
           result.taxByHand.length
             ? `Payroll authorised: ${result.created} payslips drafted. Enter tax for ${result.taxByHand.length} on the Payroll screen, then release them.`
-            : `Payroll done: ${result.released} payslips released.`
+            : result.toCheck.length
+              ? `Payroll authorised: ${result.created} payslips drafted. Pay conditions changed during the period for ${result.toCheck.length}, so check those on the Payroll screen, then release them.`
+              : `Payroll done: ${result.released} payslips released.`
         }
         action={
           <Button asChild size="sm" variant="outline">

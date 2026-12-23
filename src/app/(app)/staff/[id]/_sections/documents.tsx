@@ -10,7 +10,7 @@ import { checkOffer, EMPLOYMENT_TYPE_LABELS } from '@/modules/hiring/compliance'
 import { ContractActions } from '@/modules/hiring/components/contract-actions';
 import { ContractBody } from '@/modules/hiring/components/contract-body';
 import { DOCUMENT_TABS, type DocumentTab } from '@/modules/hiring/staff-schemas';
-import type { ContractStatus, ContractSummary, EmployeeDetail } from '@/modules/hiring/types';
+import type { EmployeeDetail } from '@/modules/hiring/types';
 import { staffDocumentState, TAB_CATEGORIES } from '@/modules/staff-files/catalog';
 import { DocumentList } from '@/modules/staff-files/components/document-list';
 import { StaffNotes } from '@/modules/staff-files/components/staff-notes';
@@ -18,6 +18,7 @@ import { listStaffNotes, type StaffDocumentRow } from '@/modules/staff-files/que
 import type { TenantContext } from '@/server/context';
 
 import { Nothing, Panel, Warnings } from './parts';
+import { CONTRACT_STATUS, SigningLog } from './signing-log';
 
 const TAB_LABELS: Record<DocumentTab, string> = {
   contracts: 'Contracts',
@@ -25,46 +26,6 @@ const TAB_LABELS: Record<DocumentTab, string> = {
   qualifications: 'Qualifications',
   notes: 'Notes',
 };
-
-const CONTRACT_STATUS: Record<ContractStatus, string> = {
-  draft: 'Draft, not sent',
-  sent: 'Awaiting acceptance',
-  accepted: 'Accepted',
-  declined: 'Declined',
-  withdrawn: 'Withdrawn',
-};
-
-/** What happened to a contract, in order. Only what was recorded at the time is listed. */
-function SigningLog({ ctx, contract }: { ctx: TenantContext; contract: ContractSummary }) {
-  const events: [string, Date][] = [['Created', contract.createdAt]];
-  if (contract.sentAt) {
-    events.push([contract.sentByName ? `Sent by ${contract.sentByName}` : 'Sent', contract.sentAt]);
-  }
-  if (contract.viewedAt) events.push(['First opened by the staff member', contract.viewedAt]);
-  if (contract.acceptedAt) {
-    events.push([
-      `Accepted by ${contract.acceptedName ?? 'the staff member'}${contract.acceptedIp ? ` from IP address ${contract.acceptedIp}` : ''}`,
-      contract.acceptedAt,
-    ]);
-  }
-  if (contract.declinedAt) events.push(['Declined by the staff member', contract.declinedAt]);
-  return (
-    <ol className="border-l-2 pl-4 text-sm">
-      {events
-        .sort((a, b) => a[1].getTime() - b[1].getTime())
-        .map(([what, when]) => (
-          <li key={what} className="relative py-1.5">
-            <span
-              aria-hidden
-              className="absolute top-3 -left-[1.3rem] size-2 rounded-full bg-primary"
-            />
-            <span className="font-medium wrap-anywhere">{what}</span>
-            <span className="block text-xs text-muted-foreground">{formatDateTime(ctx, when)}</span>
-          </li>
-        ))}
-    </ol>
-  );
-}
 
 function ContractsTab({
   ctx,
@@ -78,7 +39,7 @@ function ContractsTab({
   today: string;
 }) {
   const { contract, contracts } = employee;
-  const statements = contracts.flatMap((item, index) =>
+  const statements = contracts.flatMap((item) =>
     item.status === 'draft'
       ? []
       : item.statements.map((statement) => ({
@@ -88,7 +49,7 @@ function ContractsTab({
           acceptedAt: item.acceptedAt,
           status:
             item.status === 'accepted'
-              ? index === contracts.findIndex((other) => other.status === 'accepted')
+              ? item.id === contract?.id
                 ? 'Acknowledged'
                 : 'Superseded'
               : item.status === 'sent'
@@ -148,6 +109,7 @@ function ContractsTab({
                   <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm">
                     <span className="min-w-0">
                       <span className="font-medium">
+                        {item.supersedesId && 'Change to pay conditions: '}
                         {item.positionTitle}, {EMPLOYMENT_TYPE_LABELS[item.employmentType]}
                       </span>
                       <span className="block text-xs text-muted-foreground">

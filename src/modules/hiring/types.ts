@@ -1,5 +1,6 @@
 import type { AwardRateSchedule } from './award-rates';
 import type { EmploymentType, Statement } from './compliance';
+import type { PayTerms } from './pay-changes';
 
 export type ContractStatus = 'draft' | 'sent' | 'accepted' | 'declined' | 'withdrawn';
 
@@ -84,7 +85,9 @@ export type EmployeeDetail = {
   endedOn: string | null;
   endReason: string | null;
   status: 'pending' | 'active' | 'ended';
-  /** The latest contract, in full. */
+  /** How STP reports them when that was set by hand; null follows the contract. */
+  employmentBasis: string | null;
+  /** The contract in force today, in full; the newest while none is accepted. */
   contract: ContractDetail | null;
   /** Every contract this person has been offered, newest first. */
   contracts: ContractSummary[];
@@ -101,6 +104,8 @@ export type RevealedPayroll = {
 
 /** What the person holding the one-time link sees. Nothing here identifies other people. */
 export type PublicOffer = {
+  /** Set when it is a change to their pay conditions, already signed by the business. */
+  change: { startDate: string; signedByName: string | null; signedAt: Date | null } | null;
   status: 'sent' | 'accepted' | 'declined';
   employerName: string;
   /** The employer's timezone, for showing when the offer was accepted. */
@@ -138,6 +143,19 @@ export type ContractSummary = {
   /** The wording as sent; null while a draft. */
   body: string | null;
   statements: Statement[];
+  /** Set when this is a change to pay conditions (ADR-135). */
+  supersedesId: string | null;
+  changeReason: string | null;
+  createdByName: string | null;
+  employerSignedAt: Date | null;
+  employerSignedName: string | null;
+  employerSignedIp: string | null;
+  tokenExpiresAt: Date | null;
+  terms: PayTerms;
+  classificationRef: string | null;
+  minimumRate: string | null;
+  belowMinimumReason: string | null;
+  contractorAbn: string | null;
 };
 
 export type StaffRow = {

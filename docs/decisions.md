@@ -4989,8 +4989,8 @@ Documents & contracts.
 
 1. *It gathers, it doesn't copy.* Time, shifts, leave and pay are read from their own modules, and
    each keeps its own permission and feature switch. What someone can't open is left out.
-2. *Pay conditions come from the contract.* A change of terms is a new contract, so they are shown,
-   not edited.
+2. *Pay conditions come from the contract.* They are shown, not edited in place. ADR-135 adds
+   changing them.
 3. *Staff documents have their own table.* `documents` is for customers' checklists, with different
    people allowed to see it.
 4. *Reminders at 60, 30 and 7 days and once expired*, in the app and by email, to the person and to
@@ -5035,3 +5035,35 @@ staff member. In Payroll, the tax field on screen is the tax file number.
 year-to-date figures. A typing mistake noticed after acceptance is fixed the same way, so the details
 should be checked before the contract is sent. An admin can still link a staff record to a login with
 another email; that changes who signs in, not the record.
+
+## ADR-135 — Changing pay conditions
+
+**Status.** Accepted (2026-12-23, owner's request).
+
+**Decision.** An admin can change someone's pay conditions (employment type, position, hours, pay,
+award, classification, end date) from their profile. The admin signs, then the staff member signs through
+an emailed one-time link. The change applies from the day or pay cycle the admin chose, and only if both
+have signed.
+
+1. *A change is a new row in `employment_contracts`*, pointing at the one it takes over from
+   (`supersedes_id`). Nothing agreed is overwritten, so the rows are the log.
+2. *Which conditions apply is a question about a day.* `agreementOn()` picks the accepted agreement with
+   the latest start on or before that day. The profile, staff list, roster costs, timesheets, payroll,
+   leave and STP all use that rule.
+3. *The past is closed.* A change can't start before today, or inside a period the person already has a
+   payslip for. This is checked when it is prepared, when it is sent and when the staff member signs. The
+   link stops working at the end of the start day.
+4. *Enforced in the database*, by a trigger that applies to every role: terms are frozen once sent, an
+   accepted agreement can't be edited, undone or deleted, and a change needs both signatures.
+5. *Changing in the middle of a pay cycle is allowed*, because the owner asked for a specific date. Each
+   day is paid on its own conditions, and the pay run names the person so someone checks weekly overtime,
+   which can't be split reliably. Upcoming pay cycles are offered first for that reason.
+6. *Employee to contractor is not a change of conditions.* It is a different legal relationship, so the
+   person is hired again.
+7. *Platform support can't sign.* The signature is the business's.
+8. *One change waits at a time*, so two people can't be asked to sign conflicting terms.
+
+**Consequences.** A signed change that has not started can only be replaced by another signed change. If
+the staff member doesn't sign by the start date, the change is dropped and made again with a later date.
+Someone moved from hourly to a salary partway through a cycle gets a payslip for the hourly days only,
+and the pay run says so.

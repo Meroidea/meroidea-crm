@@ -960,6 +960,20 @@
       "when": 1798026434379,
       "tag": "0136_fixed_staff_details_and_tfn",
       "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1798027364589,
+      "tag": "0137_pay_condition_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1798027368195,
+      "tag": "0138_pay_condition_change_rules",
+      "breakpoints": true
     }
   ]
 }

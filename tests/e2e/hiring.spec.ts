@@ -99,6 +99,40 @@ test('a hire accepts their offer and gets the Staff login the admin chose for th
   await expect(page.getByText('123456782')).toHaveCount(0);
   await expect(page.getByLabel('Tax treatment code')).toHaveCount(0);
 
+  // A change to pay conditions is signed by the admin, then by the staff member (ADR-135).
+  await page.goto(staffUrl.replace('section=contract', 'section=pay'));
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Change pay conditions' }).click();
+  await page.getByText('Part-time', { exact: true }).click();
+  await page.getByLabel('Start date').fill('2031-03-10');
+  await page.getByLabel('Reason for the change').fill('Moving to regular hours');
+  await page.getByLabel(/Hours a week|Hours per week/).fill('20');
+  await page.getByLabel(/Hourly rate/).fill('40');
+  await page.getByRole('button', { name: 'Save and review' }).click();
+  await expect(page.getByText('Waiting for your signature').first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.getByLabel('Type your full name to sign for the business').fill('Robin Admin');
+  await page.getByRole('button', { name: 'Sign and send' }).click();
+  const changeLink = await page.getByLabel('One-time link').inputValue();
+
+  await hirePage.goto(new URL(changeLink).pathname);
+  await hirePage.waitForLoadState('networkidle');
+  await expect(hirePage.getByText(/Signed for .* by Robin Admin/)).toBeVisible();
+  await expect(hirePage.getByText(/\$35\.50 an hour → \$40\.00 an hour/)).toBeVisible();
+  for (const box of await hirePage.getByRole('checkbox').all()) await box.check();
+  await hirePage.getByLabel('Type your full name to sign').fill('Sky Newstart');
+  await hirePage.getByRole('button', { name: 'Sign the change' }).click();
+  await expect(hirePage.getByText('You signed', { exact: true })).toBeVisible({ timeout: 30_000 });
+
+  // Signed by both, it waits for its day, and the log names both signatures.
+  await page.reload();
+  await expect(page.getByText(/New conditions start on/)).toBeVisible();
+  await expect(page.getByText('Signed, not started yet')).toBeVisible();
+  await page.getByText('Signed, not started yet').click();
+  await expect(page.getByText(/^Signed for the business by Robin Admin/)).toBeVisible();
+  await expect(page.getByText(/^Signed by Sky Newstart/)).toBeVisible();
+
   // On their own details page the same things are fixed.
   await hirePage.goto('/settings/profile');
   await expect(hirePage.getByLabel(/Full name/)).not.toBeEditable();

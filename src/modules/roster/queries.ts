@@ -17,6 +17,7 @@ import {
 import { instantToZoned, zonedToday } from '@/lib/dates';
 import { awardInterpreter } from '@/modules/awards';
 import { dayLoadings } from '@/modules/hiring/award-rates';
+import { agreementOn } from '@/modules/hiring/pay-changes';
 import { hasFeature, hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
 
@@ -304,22 +305,47 @@ export async function getRosterRules(ctx: TenantContext): Promise<RosterRules> {
   });
 }
 
-/**
- * Each person's hourly rate from their latest accepted contract, for costing shifts. Pay is
- * only for whoever manages employee records, so everyone else gets null and sees no cost.
- */
-export async function listRosterRates(ctx: TenantContext): Promise<RosterRates | null> {
-  if (!hasPermission(ctx, 'rosters.manage')) return null;
-  return listPayRates(ctx);
+/** The one contract each person is on that day. */
+function inForce<
+  T extends { userId: string | null; status: string; startDate: string; acceptedAt: Date | null },
+>(rows: T[], day: string): T[] {
+  return [...new Set(rows.map((row) => row.userId))].flatMap(
+    (userId) =>
+      agreementOn(
+        rows.filter((row) => row.userId === userId),
+        day,
+      ) ?? [],
+  );
 }
 
-/** Pay rates for costing hours, for whoever manages employee records; null for anyone else. */
-export async function listPayRates(ctx: TenantContext): Promise<RosterRates | null> {
+/**
+ * Each person's hourly rate from the contract in force on `day`, for costing shifts. Pay is
+ * only for whoever manages employee records, so everyone else gets null and sees no cost.
+ */
+export async function listRosterRates(
+  ctx: TenantContext,
+  day?: string,
+): Promise<RosterRates | null> {
+  if (!hasPermission(ctx, 'rosters.manage')) return null;
+  return listPayRates(ctx, day);
+}
+
+/**
+ * Pay rates for costing hours, for whoever manages employee records; null for anyone else. They
+ * are the ones in force on `day`, which is today unless the hours are from another period.
+ */
+export async function listPayRates(
+  ctx: TenantContext,
+  day = zonedToday(ctx.tenant.timezone),
+): Promise<RosterRates | null> {
   if (!hasPermission(ctx, 'employees.manage')) return null;
   const rows = await withRls(ctx, (tx) =>
     tx
       .select({
         userId: employees.userId,
+        status: employmentContracts.status,
+        startDate: employmentContracts.startDate,
+        acceptedAt: employmentContracts.acceptedAt,
         payBasis: employmentContracts.payBasis,
         payRate: employmentContracts.payRate,
         rateSchedule: employmentContracts.rateSchedule,
@@ -347,13 +373,10 @@ export async function listPayRates(ctx: TenantContext): Promise<RosterRates | nu
       .orderBy(desc(employmentContracts.acceptedAt)),
   );
   const rates: RosterRates = {};
-  const seen = new Set<string>();
   const today = zonedToday(ctx.tenant.timezone);
-  for (const row of rows) {
-    // Newest contract first: an annual salary there means roster hours are not what is paid.
-    if (!row.userId || seen.has(row.userId)) continue;
-    seen.add(row.userId);
-    if (row.payBasis !== 'hourly') continue;
+  for (const row of inForce(rows, day)) {
+    // An annual salary means roster hours are not what is paid.
+    if (!row.userId || row.payBasis !== 'hourly') continue;
     const schedule = row.rateSchedule;
     rates[row.userId] = {
       hourly: row.payRate,
@@ -414,12 +437,13 @@ export async function listRosterLeave(
 }
 
 /**
- * Contracted weekly hours of full- and part-time staff, from their newest accepted contract, for
+ * Contracted weekly hours of full- and part-time staff, from the contract in force on `day`, for
  * the roster agent's "contracted hours first" (ADR-079). Casuals and contractors have none.
  * Contracts are employee records, so only someone who manages them gets an answer.
  */
 export async function listContractedMinutes(
   ctx: TenantContext,
+  day = zonedToday(ctx.tenant.timezone),
 ): Promise<Record<string, number> | null> {
   if (!hasPermission(ctx, 'rosters.manage') || !hasPermission(ctx, 'employees.manage')) {
     return null;
@@ -428,6 +452,9 @@ export async function listContractedMinutes(
     tx
       .select({
         userId: employees.userId,
+        status: employmentContracts.status,
+        startDate: employmentContracts.startDate,
+        acceptedAt: employmentContracts.acceptedAt,
         employmentType: employmentContracts.employmentType,
         hoursPerWeek: employmentContracts.hoursPerWeek,
       })
@@ -451,10 +478,8 @@ export async function listContractedMinutes(
       .orderBy(desc(employmentContracts.acceptedAt)),
   );
   const minutes: Record<string, number> = {};
-  const seen = new Set<string>();
-  for (const row of rows) {
-    if (!row.userId || seen.has(row.userId)) continue;
-    seen.add(row.userId);
+  for (const row of inForce(rows, day)) {
+    if (!row.userId) continue;
     if (row.employmentType !== 'full_time' && row.employmentType !== 'part_time') continue;
     const hours = Number(row.hoursPerWeek ?? 0);
     if (hours > 0) minutes[row.userId] = Math.round(hours * 60);

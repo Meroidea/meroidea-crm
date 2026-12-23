@@ -15,16 +15,18 @@ export function ContractActions({
   contractId,
   status,
   email,
+  change = false,
 }: {
   contractId: string;
   status: ContractStatus;
   email: string;
+  /** A change to pay conditions: it is signed before it is first sent, by another form. */
+  change?: boolean;
 }) {
   const router = useRouter();
   const [sent, setSent] = useState<{ emailed: true } | { emailed: false; link: string } | null>(
     null,
   );
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -56,52 +58,63 @@ export function ContractActions({
         </Button>
         {status === 'sent' && (
           <Button variant="outline" onClick={withdraw} disabled={isPending}>
-            <Undo2 aria-hidden /> Withdraw offer
+            <Undo2 aria-hidden /> {change ? 'Withdraw change' : 'Withdraw offer'}
           </Button>
         )}
       </div>
 
-      {sent && (
-        <div className="rounded-lg border bg-muted/60 p-3">
-          <p className="flex items-center gap-2 text-sm font-medium">
-            <MailCheck aria-hidden className="size-4 text-primary" />
-            {sent.emailed
-              ? `Emailed to ${email}.`
-              : 'Not emailed: email sending is not set up, or the message could not be sent.'}
-          </p>
-          {!sent.emailed && (
-            <>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Copy this link and send it to them yourself. It is shown only now. Any earlier link
-                has stopped working.
-              </p>
-              <div className="mt-2 flex gap-2">
-                <Input
-                  readOnly
-                  value={sent.link}
-                  aria-label="One-time link"
-                  onFocus={(e) => e.target.select()}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(sent.link);
-                    setCopied(true);
-                  }}
-                >
-                  {copied ? <Check aria-hidden /> : <Copy aria-hidden />}{' '}
-                  {copied ? 'Copied' : 'Copy'}
-                </Button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
+      {sent && <SentLink sent={sent} email={email} />}
       {error && (
         <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
         </Notice>
+      )}
+    </div>
+  );
+}
+
+/** What happened to the link after sending; the link itself when the business must pass it on. */
+export function SentLink({
+  sent,
+  email,
+}: {
+  sent: { emailed: true } | { emailed: false; link: string };
+  email: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="rounded-lg border bg-muted/60 p-3">
+      <p className="flex items-center gap-2 text-sm font-medium">
+        <MailCheck aria-hidden className="size-4 text-primary" />
+        {sent.emailed
+          ? `Emailed to ${email}.`
+          : 'Not emailed: email sending is not set up, or the message could not be sent.'}
+      </p>
+      {!sent.emailed && (
+        <>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Copy this link and send it to them yourself. It is shown only now. Any earlier link has
+            stopped working.
+          </p>
+          <div className="mt-2 flex gap-2">
+            <Input
+              readOnly
+              value={sent.link}
+              aria-label="One-time link"
+              onFocus={(e) => e.target.select()}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={async () => {
+                await navigator.clipboard.writeText(sent.link);
+                setCopied(true);
+              }}
+            >
+              {copied ? <Check aria-hidden /> : <Copy aria-hidden />} {copied ? 'Copied' : 'Copy'}
+            </Button>
+          </div>
+        </>
       )}
     </div>
   );

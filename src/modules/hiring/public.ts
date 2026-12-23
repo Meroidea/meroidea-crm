@@ -8,9 +8,11 @@ import {
   employees,
   employmentContracts,
   tenants,
+  users,
 } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { createLoginForAcceptedHire } from '@/modules/access/hire-login';
+import { notify, sendNoticeEmails } from '@/modules/notifications/service';
 import { encryptField, hashLinkToken, isEncryptionConfigured } from '@/server/crypto';
 import { adminDb } from '@/server/db/admin';
 import { OPEN_TENANT_STATUSES } from '@/lib/tenant/status';
@@ -127,6 +129,13 @@ export async function getOfferByToken(token: string): Promise<PublicOffer | null
     employerName: row.tenantName,
     timezone: row.timezone,
     firstName: employee.firstName,
+    change: contract.supersedesId
+      ? {
+          startDate: contract.startDate,
+          signedByName: contract.employerSignedName,
+          signedAt: contract.employerSignedAt,
+        }
+      : null,
     employmentType: contract.employmentType,
     positionTitle: contract.positionTitle,
     body: contract.body ?? '',
@@ -137,6 +146,56 @@ export async function getOfferByToken(token: string): Promise<PublicOffer | null
     payrollAvailable: isEncryptionConfigured(),
     loginEmail: contract.status === 'accepted' && employee.userId ? employee.email : null,
   };
+}
+
+type ContractRow = typeof employmentContracts.$inferSelect;
+type EmployeeRow = typeof employees.$inferSelect;
+type PayChangeNews = 'pay_change_signed' | 'pay_change_declined';
+
+/** Tells whoever sent a change what the person answered. */
+async function tellSender(
+  tx: Tx,
+  contract: ContractRow,
+  employee: EmployeeRow,
+  type: PayChangeNews,
+) {
+  if (!contract.sentBy) return;
+  const name = employee.preferredName ?? `${employee.firstName} ${employee.lastName}`;
+  await notify(tx, { tenantId: contract.tenantId, userId: null }, [
+    {
+      userId: contract.sentBy,
+      type,
+      title:
+        type === 'pay_change_signed'
+          ? `${name} signed the change to their pay conditions`
+          : `${name} declined the change to their pay conditions`,
+      url: `/staff/${employee.id}?section=pay`,
+      dedupeKey: `${type}:${contract.id}`,
+    },
+  ]);
+}
+
+/** The same by email, once the answer is saved. A failed email never undoes it. */
+async function emailSender(
+  answer: { employeeId: string; sentBy: string | null; businessName: string },
+  type: PayChangeNews,
+) {
+  if (!answer.sentBy) return;
+  try {
+    const recipients = await adminDb()
+      .select({ id: users.id, email: users.email })
+      .from(users)
+      .where(eq(users.id, answer.sentBy));
+    await sendNoticeEmails(
+      answer.businessName,
+      [{ userId: answer.sentBy, type, url: `/staff/${answer.employeeId}?section=pay` }],
+      recipients,
+    );
+  } catch (cause) {
+    console.error('[offer] sender not emailed', {
+      name: cause instanceof Error ? cause.name : typeof cause,
+    });
+  }
 }
 
 const sameName = (typed: string, first: string, last: string) =>
@@ -159,6 +218,20 @@ export async function acceptOffer(
       });
     }
 
+    const change = contract.supersedesId !== null;
+    if (change) {
+      const [floor] = (await tx.execute(
+        sql`select app.contract_change_floor(${contract.tenantId}::uuid, ${employee.id}::uuid)::text as day`,
+      )) as unknown as { day: string }[];
+      // The database refuses these too. Said here so the person learns what to do about it.
+      if (employee.status !== 'active' || !floor || contract.startDate < floor.day) {
+        throw new AppError(
+          'CONFLICT',
+          'This change can no longer start on its date. Ask your employer to send it again with a new one.',
+        );
+      }
+    }
+
     const now = new Date();
     await tx
       .update(employmentContracts)
@@ -172,7 +245,8 @@ export async function acceptOffer(
         tokenExpiresAt: new Date(now.getTime() + PAYROLL_WINDOW_DAYS * 86_400_000),
       })
       .where(eq(employmentContracts.id, contract.id));
-    await tx.update(employees).set({ status: 'active' }).where(eq(employees.id, employee.id));
+    if (change) await tellSender(tx, contract, employee, 'pay_change_signed');
+    else await tx.update(employees).set({ status: 'active' }).where(eq(employees.id, employee.id));
     await record(
       tx,
       {
@@ -183,8 +257,19 @@ export async function acceptOffer(
       },
       meta,
     );
-    return { tenantId: contract.tenantId, employeeId: employee.id, sentBy: contract.sentBy };
+    return {
+      tenantId: contract.tenantId,
+      employeeId: employee.id,
+      sentBy: contract.sentBy,
+      change,
+      businessName: row.tenantName,
+    };
   });
+
+  if (accepted.change) {
+    await emailSender(accepted, 'pay_change_signed');
+    return;
+  }
 
   // After the acceptance is committed, so a failure here can never undo it: give them the
   // login chosen when they were hired, if one was (ADR-048). If this fails, the acceptance still
@@ -206,7 +291,7 @@ export async function declineOffer(
   token: string,
   meta: { ip: string | null; userAgent: string | null },
 ): Promise<void> {
-  await adminDb().transaction(async (tx) => {
+  const declined = await adminDb().transaction(async (tx) => {
     const row = await findByToken(tx, token, true);
     if (!row || row.contract.status !== 'sent') throw new AppError('NOT_FOUND', GONE);
     await tx
@@ -223,7 +308,16 @@ export async function declineOffer(
       },
       meta,
     );
+    if (!row.contract.supersedesId) return null;
+    await tellSender(tx, row.contract, row.employee, 'pay_change_declined');
+    return {
+      tenantId: row.contract.tenantId,
+      employeeId: row.employee.id,
+      sentBy: row.contract.sentBy,
+      businessName: row.tenantName,
+    };
   });
+  if (declined) await emailSender(declined, 'pay_change_declined');
 }
 
 /** Taken once, after acceptance. Identifying numbers are encrypted before they reach the database. */

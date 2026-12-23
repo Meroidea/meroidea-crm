@@ -14,6 +14,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -181,6 +182,18 @@ export const employmentContracts = pgTable(
     belowMinimumReason: text(),
     contractorAbn: text(),
     probationMonths: integer(),
+    /**
+     * Set when this is a change to pay conditions (ADR-135): the agreement it takes over from on
+     * `startDate`. Null for the contract someone was hired on.
+     */
+    supersedesId: uuid(),
+    /** Why the conditions change, as the business recorded it. */
+    changeReason: text(),
+    /** The business's signature. A change needs this one and the person's before it can apply. */
+    employerSignedAt: timestamp({ withTimezone: true }),
+    employerSignedBy: uuid(),
+    employerSignedName: text(),
+    employerSignedIp: text(),
     /** The exact wording the person was shown, kept so later template edits can't change it. */
     body: text(),
     /** Statutory statements given with the contract: [{ key, title, url }]. */
@@ -210,6 +223,22 @@ export const employmentContracts = pgTable(
       foreignColumns: [employees.tenantId, employees.id],
       name: 'employment_contracts_tenant_employee_fk',
     }),
+    unique('employment_contracts_tenant_employee_id_key').on(
+      table.tenantId,
+      table.employeeId,
+      table.id,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.employeeId, table.supersedesId],
+      foreignColumns: [table.tenantId, table.employeeId, table.id],
+      name: 'employment_contracts_supersedes_fk',
+    }),
+    // One change at a time waits for signatures.
+    uniqueIndex('employment_contracts_one_open_change')
+      .on(table.tenantId, table.employeeId)
+      .where(
+        sql`${table.supersedesId} is not null and ${table.status} in ('draft', 'sent') and ${table.deletedAt} is null`,
+      ),
   ],
 );
 

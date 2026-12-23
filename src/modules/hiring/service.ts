@@ -1,13 +1,15 @@
 import 'server-only';
 
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { employeePayrollDetails, employees, employmentContracts, roles } from '@/db/schema';
+import { addDaysToDate, zonedDateToInstant } from '@/lib/dates';
 import { AppError } from '@/lib/errors';
+import { formatCalendarDate } from '@/lib/format';
 import { audit } from '@/server/audit';
 import { requireFeature, requirePermission, type TenantContext } from '@/server/context';
 import { createLinkToken, decryptField } from '@/server/crypto';
-import { withRls } from '@/server/db/with-rls';
+import { withRls, type Tx } from '@/server/db/with-rls';
 import { sendEmail } from '@/server/email';
 import { serverEnv } from '@/server/env';
 import { getAwardRates, isFairWorkConfigured } from '@/server/fair-work';
@@ -16,7 +18,7 @@ import type { AwardRateSchedule } from './award-rates';
 import { checkOffer, statementsFor } from './compliance';
 import { contractWording } from './contract-view';
 import { normalizeDigits } from './identifiers';
-import type { CreateHireInput } from './schemas';
+import type { CreateHireInput, PayChangeInput } from './schemas';
 import type { RevealedPayroll } from './types';
 import { renderEmail } from '@/server/email-template';
 
@@ -28,24 +30,14 @@ export const payrollBinding = (tenantId: string, employeeId: string, field: stri
   `${tenantId}:${employeeId}:${field}`;
 
 /**
- * Records a new hire and a draft contract. Nothing is sent yet: the admin reviews the wording
- * and any warnings first. The minimum rate is read from the pay database here, on the server,
- * whenever it is connected, so a figure typed or altered in the browser is never trusted over it.
+ * The terms as they will be stored, checked against the law and the award. The minimum rate is
+ * read from the pay database here, on the server, so a figure from the browser is never trusted
+ * over it.
  */
-export async function createHire(
-  ctx: TenantContext,
-  input: CreateHireInput,
-): Promise<{
-  employeeId: string;
-  /** The Employee ID the database gave the new hire. */
-  employeeNumber: number;
-  contractId: string;
-  warnings: string[];
-}> {
-  requirePermission(ctx, 'employees.manage');
-  requireFeature(ctx, 'hiring');
-  // Choosing a login for them is giving someone access, which is users.manage's to decide.
-  if (input.loginRoleId) requirePermission(ctx, 'users.manage');
+export async function resolveTerms(
+  country: string | null,
+  input: Omit<PayChangeInput, 'employeeId' | 'changeReason'>,
+) {
   const contractor = input.employmentType === 'contractor';
 
   let minimumRate = contractor ? null : input.minimumRate;
@@ -83,7 +75,7 @@ export async function createHire(
     belowMinimumReason: input.belowMinimumReason,
     contractorAbn: contractor && input.contractorAbn ? normalizeDigits(input.contractorAbn) : null,
   };
-  const { errors, warnings } = checkOffer(ctx.tenant.country, {
+  const { errors, warnings } = checkOffer(country, {
     ...terms,
     minimumIncludesCasualLoading: input.employmentType === 'casual' && rateSource === 'fair_work',
   });
@@ -94,6 +86,40 @@ export async function createHire(
       errors,
     );
   }
+
+  return {
+    warnings,
+    terms: {
+      ...terms,
+      positionTitle: input.positionTitle,
+      awardName: contractor ? null : input.awardName,
+      classificationRef: contractor ? null : input.classificationRef,
+      rateSource,
+      rateSchedule,
+    },
+  };
+}
+
+/**
+ * Records a new hire and a draft contract. Nothing is sent yet: the admin reviews the wording
+ * and any warnings first. The minimum rate is read from the pay database here, on the server,
+ * whenever it is connected, so a figure typed or altered in the browser is never trusted over it.
+ */
+export async function createHire(
+  ctx: TenantContext,
+  input: CreateHireInput,
+): Promise<{
+  employeeId: string;
+  /** The Employee ID the database gave the new hire. */
+  employeeNumber: number;
+  contractId: string;
+  warnings: string[];
+}> {
+  requirePermission(ctx, 'employees.manage');
+  requireFeature(ctx, 'hiring');
+  // Choosing a login for them is giving someone access, which is users.manage's to decide.
+  if (input.loginRoleId) requirePermission(ctx, 'users.manage');
+  const { terms, warnings } = await resolveTerms(ctx.tenant.country, input);
 
   return withRls(ctx, async (tx) => {
     if (input.loginRoleId) {
@@ -129,13 +155,8 @@ export async function createHire(
       .values({
         tenantId: ctx.tenantId,
         employeeId: employee.id,
-        positionTitle: input.positionTitle,
         currency: ctx.tenant.currency,
-        awardName: contractor ? null : input.awardName,
-        classificationRef: contractor ? null : input.classificationRef,
-        rateSource,
-        rateSchedule,
-        probationMonths: contractor ? null : input.probationMonths,
+        probationMonths: input.employmentType === 'contractor' ? null : input.probationMonths,
         statements: statementsFor(ctx.tenant.country, input.employmentType),
         createdBy: ctx.userId,
         updatedBy: ctx.userId,
@@ -153,7 +174,7 @@ export async function createHire(
         contractId: contract.id,
         employeeNumber: employee.employeeNumber,
         employmentType: input.employmentType,
-        rateSource,
+        rateSource: terms.rateSource,
         warnings,
         loginRoleId: input.loginRoleId,
       },
@@ -196,6 +217,51 @@ function offerEmail(input: {
   };
 }
 
+function payChangeEmail(input: {
+  firstName: string;
+  employerName: string;
+  color: string | null;
+  link: string;
+}) {
+  return {
+    subject: `A change to your pay conditions at ${input.employerName}`,
+    ...renderEmail({
+      sender: { kind: 'business', name: input.employerName, color: input.color },
+      preheader: `${input.employerName} has signed a change to your pay conditions for you to review.`,
+      heading: 'A change to your pay conditions',
+      blocks: [
+        { type: 'paragraph', text: `Hi ${input.firstName},` },
+        {
+          type: 'paragraph',
+          text: `${input.employerName} has proposed a change to your pay conditions and signed it. Read it in full, then sign or decline it. Nothing changes unless you sign.`,
+        },
+        { type: 'button', label: 'Review the change', url: input.link },
+        {
+          type: 'note',
+          text: `This link is personal to you. It expires in ${LINK_DAYS} days, or at the end of the day the change starts if that is sooner. Please don't forward it.`,
+        },
+      ],
+      reason: `You received this because you work at ${input.employerName}.`,
+    }),
+  };
+}
+
+/** The first day a change could start: not in the past, and not inside a period already paid. */
+export async function earliestPayChange(tx: Tx, employeeId: string): Promise<string> {
+  const [row] = (await tx.execute(
+    sql`select app.earliest_pay_change(${employeeId}::uuid)::text as day`,
+  )) as unknown as { day: string | null }[];
+  if (!row?.day) throw new AppError('NOT_FOUND', 'That person was not found.');
+  return row.day;
+}
+
+export async function assertStillAhead(tx: Tx, employeeId: string, startDate: string) {
+  const earliest = await earliestPayChange(tx, employeeId);
+  if (startDate >= earliest) return;
+  const message = `Pay conditions can’t change for days that have passed or been paid. The earliest is ${formatCalendarDate(earliest)}.`;
+  throw new AppError('VALIDATION', message, { startDate: [message] });
+}
+
 /**
  * Freezes the wording, issues a fresh one-time link and emails it. Sending again replaces the
  * previous link. The link is returned so the admin can pass it on when email is not set up or
@@ -204,6 +270,8 @@ function offerEmail(input: {
 export async function sendContract(
   ctx: TenantContext,
   contractId: string,
+  /** The business's signature, which a change to pay conditions must carry (ADR-135). */
+  signature?: { fullName: string; ip: string | null },
 ): Promise<{ emailed: true } | { emailed: false; link: string }> {
   requirePermission(ctx, 'employees.manage');
   requireFeature(ctx, 'hiring');
@@ -234,14 +302,38 @@ export async function sendContract(
     if (!employee) throw new AppError('NOT_FOUND', 'That contract was not found.');
 
     const now = new Date();
+    let expires = new Date(now.getTime() + LINK_DAYS * 86_400_000);
+    if (contract.supersedesId) {
+      if (!contract.employerSignedAt && !signature) {
+        throw new AppError('CONFLICT', 'Sign the change yourself before sending it.');
+      }
+      if (employee.status !== 'active') {
+        throw new AppError('CONFLICT', 'Only someone who works here can have their pay changed.');
+      }
+      await assertStillAhead(tx, contract.employeeId, contract.startDate);
+      // Signing after the day it starts would change pay for a day already gone.
+      const dayAfter = zonedDateToInstant(
+        ctx.tenant.timezone,
+        addDaysToDate(contract.startDate, 1),
+      );
+      if (dayAfter < expires) expires = dayAfter;
+    }
     await tx
       .update(employmentContracts)
       .set({
         status: 'sent',
+        ...(contract.supersedesId && !contract.employerSignedAt && signature
+          ? {
+              employerSignedAt: now,
+              employerSignedBy: ctx.userId,
+              employerSignedName: signature.fullName,
+              employerSignedIp: signature.ip,
+            }
+          : {}),
         // Wording is frozen the first time it is sent; a re-send delivers the same text.
         body: contract.body ?? contractWording(contract, employee, ctx.tenant.name),
         tokenHash: hash,
-        tokenExpiresAt: new Date(now.getTime() + LINK_DAYS * 86_400_000),
+        tokenExpiresAt: expires,
         sentAt: now,
         sentBy: ctx.userId,
         updatedBy: ctx.userId,
@@ -255,13 +347,17 @@ export async function sendContract(
       entityId: contractId,
       changes: { status: [contract.status, 'sent'] },
     });
-    return { email: employee.email, firstName: employee.firstName };
+    return {
+      email: employee.email,
+      firstName: employee.firstName,
+      change: contract.supersedesId ? contract.startDate : null,
+    };
   });
 
   const link = `${serverEnv().APP_URL}/offer/${token}`;
   const result = await sendEmail({
     to: sent.email,
-    ...offerEmail({
+    ...(sent.change ? payChangeEmail : offerEmail)({
       firstName: sent.firstName,
       employerName: ctx.tenant.name,
       color: ctx.tenant.primaryColor,
@@ -281,7 +377,10 @@ export async function withdrawContract(
   requireFeature(ctx, 'hiring');
   return withRls(ctx, async (tx) => {
     const [contract] = await tx
-      .select({ status: employmentContracts.status })
+      .select({
+        status: employmentContracts.status,
+        supersedesId: employmentContracts.supersedesId,
+      })
       .from(employmentContracts)
       .where(
         and(
@@ -293,7 +392,8 @@ export async function withdrawContract(
       .limit(1)
       .for('update');
     if (!contract) throw new AppError('NOT_FOUND', 'That contract was not found.');
-    if (contract.status !== 'sent') {
+    // A change can be dropped before it is sent; a hire's draft goes with the hire instead.
+    if (contract.status !== 'sent' && !(contract.supersedesId && contract.status === 'draft')) {
       throw new AppError(
         'CONFLICT',
         'Only a contract that is out for acceptance can be withdrawn.',
@@ -309,7 +409,7 @@ export async function withdrawContract(
       action: 'update',
       entityType: 'employment_contract',
       entityId: contractId,
-      changes: { status: ['sent', 'withdrawn'] },
+      changes: { status: [contract.status, 'withdrawn'] },
     });
     return { id: contractId };
   });

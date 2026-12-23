@@ -1,12 +1,19 @@
+import { Notice } from '@/components/ui/notice';
+import { zonedToday } from '@/lib/dates';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import { AwardRateTable } from '@/modules/hiring/components/award-rate-table';
 import { AwardRatesRefresh } from '@/modules/hiring/components/award-rates-refresh';
+import { ChangePayConditions } from '@/modules/hiring/components/pay-change-tools';
 import { checkOffer, EMPLOYMENT_TYPE_LABELS, isBelowMinimum } from '@/modules/hiring/compliance';
+import { getEarliestPayChange } from '@/modules/hiring/pay-change-service';
+import { agreementOn, upcomingCycles } from '@/modules/hiring/pay-changes';
 import { getPayPeriod, listStaffPositions } from '@/modules/hiring/profile-queries';
 import type { EmployeeDetail } from '@/modules/hiring/types';
-import type { TenantContext } from '@/server/context';
+import { hasFeature, type TenantContext } from '@/server/context';
+import { isFairWorkConfigured } from '@/server/fair-work';
 
 import { Warnings } from './parts';
+import { PayChangeLog, PendingPayChange } from './pay-changes';
 
 const PAY_PERIOD: Record<number, string> = { 7: 'Weekly', 14: 'Fortnightly' };
 
@@ -36,7 +43,7 @@ export async function PaySection({
         awardNow !== contract.minimumRate &&
         isBelowMinimum({ ...contract, minimumRate: awardNow })
           ? [
-              `The award minimum is now ${formatMoney(awardNow, contract.currency)} an hour (read ${formatCalendarDate(contract.rateSchedule?.fetchedOn)}), which is more than the agreed ${contract.payBasis === 'hourly' ? 'rate' : 'salary'}. Pay at least the award rate, and issue a new contract if the terms need to change.`,
+              `The award minimum is now ${formatMoney(awardNow, contract.currency)} an hour (read ${formatCalendarDate(contract.rateSchedule?.fetchedOn)}), which is more than the agreed ${contract.payBasis === 'hourly' ? 'rate' : 'salary'}. Pay at least the award rate, and change their pay conditions if the terms need to change.`,
             ]
           : []),
         ...checkOffer(ctx.tenant.country, {
@@ -49,10 +56,62 @@ export async function PaySection({
       ]
     : [];
 
+  const today = zonedToday(ctx.tenant.timezone);
+  const open = employee.contracts.some(
+    (item) => item.supersedesId && (item.status === 'draft' || item.status === 'sent'),
+  );
+  const canChange =
+    employee.status === 'active' &&
+    contract?.status === 'accepted' &&
+    !open &&
+    hasFeature(ctx, 'hiring');
+  const earliest = canChange ? await getEarliestPayChange(ctx, employee.id) : null;
+  // A change already signed for a later day is what the next one follows on from.
+  const latest = agreementOn(employee.contracts, '9999-12-31');
+  const next = employee.contracts
+    .filter((item) => item.supersedesId && item.status === 'accepted' && item.startDate > today)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+
   return contract ? (
     <div className="flex flex-col gap-5">
       <h2 className="text-lg font-semibold">Current pay conditions</h2>
       <Warnings title="Warnings" items={payWarnings} />
+      {next && (
+        <Notice tone="info" title={`New conditions start on ${formatCalendarDate(next.startDate)}`}>
+          Both of you have signed. The conditions below apply until then.
+        </Notice>
+      )}
+      <PendingPayChange ctx={ctx} employee={employee} today={today} />
+      {earliest && latest && (
+        <ChangePayConditions
+          currency={latest.terms.currency}
+          fairWorkConnected={isFairWorkConfigured()}
+          change={{
+            employeeId: employee.id,
+            contractor: latest.employmentType === 'contractor',
+            earliest,
+            cycles: payPeriod ? upcomingCycles(payPeriod, earliest) : [],
+            current: {
+              firstName: employee.firstName,
+              lastName: employee.lastName,
+              email: employee.email,
+              employmentType: latest.terms.employmentType,
+              positionTitle: latest.terms.positionTitle,
+              endDate: latest.terms.endDate ?? '',
+              hoursPerWeek: latest.terms.hoursPerWeek ?? '',
+              payBasis: latest.terms.payBasis,
+              payRate: latest.terms.payRate,
+              awardCode: latest.terms.awardCode ?? '',
+              awardName: latest.terms.awardName ?? '',
+              classification: latest.terms.classification ?? '',
+              classificationRef: latest.classificationRef ?? '',
+              minimumRate: latest.minimumRate ?? '',
+              belowMinimumReason: latest.belowMinimumReason ?? '',
+              contractorAbn: latest.contractorAbn ?? '',
+            },
+          }}
+        />
+      )}
       <div className="grid overflow-hidden rounded-xl border sm:grid-cols-[14rem_1fr]">
         <div className="bg-primary p-5 text-primary-foreground">
           <p className="text-lg font-semibold">Employment details</p>
@@ -158,9 +217,7 @@ export async function PaySection({
           )}
         </div>
       )}
-      <p className="text-xs text-muted-foreground">
-        Pay conditions come from the contract. To change them, issue a new contract.
-      </p>
+      <PayChangeLog ctx={ctx} employee={employee} today={today} />
     </div>
   ) : (
     <p className="text-sm text-muted-foreground">No contract has been created for this person.</p>

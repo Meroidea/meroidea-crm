@@ -39,6 +39,7 @@ export function AuthoriseForm({
   const [outcome, setOutcome] = useState<{
     skipped: SkippedPerson[];
     taxByHand: SkippedPerson[];
+    toCheck: SkippedPerson[];
   } | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -56,7 +57,7 @@ export function AuthoriseForm({
         const fieldError = Object.values(result.error.fieldErrors ?? {})[0]?.[0];
         return setError(fieldError ?? result.error.message);
       }
-      setOutcome({ skipped: result.data.skipped, taxByHand: result.data.taxByHand });
+      setOutcome(result.data);
       router.refresh();
     });
 
@@ -65,6 +66,7 @@ export function AuthoriseForm({
       <>
         <PeopleNotice title="Not everyone on the roster got a payslip" people={outcome.skipped} />
         <PeopleNotice title="Tax to enter by hand" people={outcome.taxByHand} />
+        <PeopleNotice title="Payslips to check before releasing" people={outcome.toCheck} />
       </>
     );
   }

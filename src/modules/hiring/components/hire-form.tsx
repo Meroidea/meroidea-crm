@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { Field, fieldA11y } from '@/components/forms/field';
@@ -13,9 +13,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice, MessageNotice } from '@/components/ui/notice';
 import { failed, informed, warned, type NoticeMessage } from '@/lib/notice-message';
+import { formatCalendarDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import {
   createHireAction,
+  createPayChangeAction,
   getAwardRatesAction,
   listClassificationsAction,
   searchAwardsAction,
@@ -33,11 +35,25 @@ import { createHireSchema, type HireFormValues } from '@/modules/hiring/schemas'
 
 type Option = { value: string; label: string };
 
+/** Changing the conditions of someone who already works here (ADR-135), instead of hiring. */
+export type PayChangeMode = {
+  employeeId: string;
+  contractor: boolean;
+  /** The first day a change could start. */
+  earliest: string;
+  /** Pay cycles a change could start with, when the roster shows how long they are. */
+  cycles: { from: string; to: string }[];
+  current: Partial<HireFormValues> & { employmentType: EmploymentType };
+  onDone: () => void;
+  onCancel: () => void;
+};
+
 export function HireForm({
   fairWorkConnected,
   currency,
   initial,
   loginRoles,
+  change,
 }: {
   /** The Fair Work pay database is connected, so awards and minimums are looked up, not typed. */
   fairWorkConnected: boolean;
@@ -47,6 +63,8 @@ export function HireForm({
    * hiring may not give logins, and then no login is made.
    */
   loginRoles?: { id: string; name: string }[];
+  /** Set to change someone's pay conditions; the person themselves is then not asked about. */
+  change?: PayChangeMode;
   /** Carried over from a successful applicant, so nothing is typed twice. */
   initial?: {
     firstName: string;
@@ -60,8 +78,30 @@ export function HireForm({
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const [awardQuery, setAwardQuery] = useState('');
-  const [awards, setAwards] = useState<Option[]>([]);
-  const [classifications, setClassifications] = useState<Option[]>([]);
+  const [awards, setAwards] = useState<Option[]>(() =>
+    change?.current.awardCode
+      ? [
+          {
+            value: change.current.awardCode,
+            label: change.current.awardName ?? change.current.awardCode,
+          },
+        ]
+      : [],
+  );
+  const [classifications, setClassifications] = useState<Option[]>(() =>
+    change?.current.classificationRef
+      ? [
+          {
+            value: change.current.classificationRef,
+            label: change.current.classification ?? change.current.classificationRef,
+          },
+        ]
+      : [],
+  );
+  /** A pay cycle's first day, or "date" for a day picked by hand. */
+  const [starts, setStarts] = useState(change?.cycles[0]?.from ?? 'date');
+  const [changeReason, setChangeReason] = useState('');
+  const [reasonError, setReasonError] = useState<string>();
   const [lookupNote, setLookupNote] = useState<NoticeMessage | null>(null);
   const [schedule, setSchedule] = useState<AwardRateSchedule | null>(null);
   const [isLooking, startLookup] = useTransition();
@@ -96,8 +136,24 @@ export function HireForm({
       belowMinimumReason: '',
       contractorAbn: '',
       probationMonths: '',
+      ...change?.current,
+      ...(change ? { startDate: change.cycles[0]?.from ?? change.earliest } : {}),
     },
   });
+
+  // The other levels of the award they are on, so a change of level needs no new search.
+  const currentAward = change?.current.awardCode;
+  useEffect(() => {
+    if (!fairWorkConnected || !currentAward) return;
+    let left = false;
+    void listClassificationsAction({ awardCode: currentAward }).then((result) => {
+      if (left || !result.ok || result.data.length === 0) return;
+      setClassifications(result.data.map((item) => ({ value: item.ref, label: item.label })));
+    });
+    return () => {
+      left = true;
+    };
+  }, [fairWorkConnected, currentAward]);
 
   const [type, payBasis, payRate, hoursPerWeek, minimumRate, awardCode, classificationRef] =
     useWatch({
@@ -196,7 +252,14 @@ export function HireForm({
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
-    const result = await createHireAction(values);
+    if (change && !changeReason.trim()) {
+      setReasonError('Say why the conditions change');
+      return;
+    }
+    setReasonError(undefined);
+    const result = change
+      ? await createPayChangeAction({ ...values, employeeId: change.employeeId, changeReason })
+      : await createHireAction(values);
     if (!result.ok) {
       for (const [field, messages] of Object.entries(result.error.fieldErrors ?? {})) {
         setError(field as keyof HireFormValues, { message: messages[0] });
@@ -204,7 +267,10 @@ export function HireForm({
       setFormError(result.error.message);
       return;
     }
-    router.push(`/staff/${result.data.employeeId}?section=contract`);
+    if (change) change.onDone();
+    else if ('employeeId' in result.data) {
+      router.push(`/staff/${result.data.employeeId}?section=contract`);
+    }
     router.refresh();
   });
 
@@ -215,41 +281,98 @@ export function HireForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
-      <FormSection
-        title="Person"
-        description="Who you are hiring. The offer is sent to this email."
-      >
-        <Field name="firstName" label="First name" error={errors.firstName?.message} required>
-          <Input autoComplete="off" {...input('firstName')} />
-        </Field>
-        <Field name="lastName" label="Last name" error={errors.lastName?.message} required>
-          <Input autoComplete="off" {...input('lastName')} />
-        </Field>
-        <Field name="email" label="Email" error={errors.email?.message} required>
-          <Input type="email" autoComplete="off" {...input('email')} />
-        </Field>
-        <Field name="phone" label="Phone" error={errors.phone?.message}>
-          <Input type="tel" autoComplete="off" {...input('phone')} />
-        </Field>
-        {loginRoles && (
-          <Field
-            name="loginRoleId"
-            label="Login when they accept"
-            hint="Once they accept the offer they get a login and an email to choose their password. Managers also see everyone’s roster and assign tasks."
-            error={errors.loginRoleId?.message}
-            className="sm:col-span-2"
-          >
-            <NativeSelect {...input('loginRoleId')}>
-              {loginRoles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-              <option value="">No login</option>
-            </NativeSelect>
+      {!change && (
+        <FormSection
+          title="Person"
+          description="Who you are hiring. The offer is sent to this email."
+        >
+          <Field name="firstName" label="First name" error={errors.firstName?.message} required>
+            <Input autoComplete="off" {...input('firstName')} />
           </Field>
-        )}
-      </FormSection>
+          <Field name="lastName" label="Last name" error={errors.lastName?.message} required>
+            <Input autoComplete="off" {...input('lastName')} />
+          </Field>
+          <Field name="email" label="Email" error={errors.email?.message} required>
+            <Input type="email" autoComplete="off" {...input('email')} />
+          </Field>
+          <Field name="phone" label="Phone" error={errors.phone?.message}>
+            <Input type="tel" autoComplete="off" {...input('phone')} />
+          </Field>
+          {loginRoles && (
+            <Field
+              name="loginRoleId"
+              label="Login when they accept"
+              hint="Once they accept the offer they get a login and an email to choose their password. Managers also see everyone’s roster and assign tasks."
+              error={errors.loginRoleId?.message}
+              className="sm:col-span-2"
+            >
+              <NativeSelect {...input('loginRoleId')}>
+                {loginRoles.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {role.name}
+                  </option>
+                ))}
+                <option value="">No login</option>
+              </NativeSelect>
+            </Field>
+          )}
+        </FormSection>
+      )}
+
+      {change && (
+        <FormSection
+          title="When and why"
+          description="Days that have passed or been paid can’t be changed."
+        >
+          {change.cycles.length > 0 && (
+            <Field
+              name="starts"
+              label="Starts with"
+              hint="A new pay cycle keeps each payslip on one set of conditions."
+            >
+              <NativeSelect
+                id="starts"
+                value={starts}
+                onChange={(event) => {
+                  setStarts(event.target.value);
+                  setValue(
+                    'startDate',
+                    event.target.value === 'date' ? change.earliest : event.target.value,
+                  );
+                }}
+              >
+                {change.cycles.map((cycle) => (
+                  <option key={cycle.from} value={cycle.from}>
+                    Pay cycle {formatCalendarDate(cycle.from)} to {formatCalendarDate(cycle.to)}
+                  </option>
+                ))}
+                <option value="date">A specific date</option>
+              </NativeSelect>
+            </Field>
+          )}
+          {starts === 'date' && (
+            <Field name="startDate" label="Start date" error={errors.startDate?.message} required>
+              <Input type="date" min={change.earliest} {...input('startDate')} />
+            </Field>
+          )}
+          <Field
+            name="changeReason"
+            label="Reason for the change"
+            hint="Kept in their history and shown to them"
+            error={reasonError}
+            className="sm:col-span-2"
+            required
+          >
+            <Input
+              {...fieldA11y('changeReason', reasonError)}
+              value={changeReason}
+              maxLength={300}
+              placeholder="Such as moving to regular hours, or a pay rise"
+              onChange={(event) => setChangeReason(event.target.value)}
+            />
+          </Field>
+        </FormSection>
+      )}
 
       <FormSection
         title="Engagement"
@@ -258,7 +381,9 @@ export function HireForm({
         <fieldset className="sm:col-span-2">
           <legend className="text-sm font-medium">Type</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {EMPLOYMENT_TYPES.map((option) => (
+            {EMPLOYMENT_TYPES.filter(
+              (option) => !change || (option === 'contractor') === change.contractor,
+            ).map((option) => (
               <label
                 key={option}
                 className={cn(
@@ -292,9 +417,11 @@ export function HireForm({
         <Field name="positionTitle" label="Position" error={errors.positionTitle?.message} required>
           <Input {...input('positionTitle')} />
         </Field>
-        <Field name="startDate" label="Start date" error={errors.startDate?.message} required>
-          <Input type="date" {...input('startDate')} />
-        </Field>
+        {!change && (
+          <Field name="startDate" label="Start date" error={errors.startDate?.message} required>
+            <Input type="date" {...input('startDate')} />
+          </Field>
+        )}
         {endsOnDate && (
           <Field name="endDate" label="End date" error={errors.endDate?.message} required>
             <Input type="date" {...input('endDate')} />
@@ -310,7 +437,7 @@ export function HireForm({
             <Input inputMode="decimal" {...input('hoursPerWeek')} />
           </Field>
         )}
-        {!contractor && (
+        {!contractor && !change && (
           <Field
             name="probationMonths"
             label="Probation (months)"
@@ -507,11 +634,15 @@ export function HireForm({
         </Notice>
       )}
       <div className="flex justify-end gap-2 border-t pt-4">
-        <Button type="button" variant="outline" onClick={() => router.push('/hiring')}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => (change ? change.onCancel() : router.push('/hiring'))}
+        >
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
-          Save and review contract
+          {change ? 'Save and review' : 'Save and review contract'}
         </Button>
       </div>
     </form>

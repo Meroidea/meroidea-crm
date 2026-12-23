@@ -197,7 +197,7 @@ export async function getTimesheetPeriod(
   });
 
   const [rates, rules, teams] = await Promise.all([
-    listPayRates(ctx),
+    listPayRates(ctx, data.from),
     seesRoster ? getRosterRules(ctx) : NO_RULES,
     seesRoster ? listRosterTeams(ctx) : [],
   ]);

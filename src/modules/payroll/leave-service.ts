@@ -229,7 +229,7 @@ export async function leaveLiability(ctx: TenantContext, asAt?: string): Promise
         select c.* from employment_contracts c
         where c.tenant_id = e.tenant_id and c.employee_id = e.id and c.status = 'accepted'
           and c.deleted_at is null and c.start_date <= ${day}::date
-        order by c.start_date desc limit 1
+        order by c.start_date desc, c.accepted_at desc limit 1
       ) c on true
       left join leave_transactions t
         on t.tenant_id = e.tenant_id and t.employee_id = e.id and t.effective_date <= ${day}::date
