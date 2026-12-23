@@ -10,6 +10,7 @@ import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import type { Statement } from '@/modules/hiring/compliance';
 import {
   acceptOfferAction,
@@ -248,9 +249,9 @@ export function PayrollForm({ token }: { token: string }) {
       </div>
 
       {formError && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
       <Button type="submit" size="lg" disabled={isSubmitting} className="self-start">
         Send my details securely

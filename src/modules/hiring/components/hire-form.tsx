@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Search, LockKeyhole, TriangleAlert } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -11,6 +11,8 @@ import { FormSection } from '@/components/forms/form-section';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice, MessageNotice } from '@/components/ui/notice';
+import { failed, informed, warned, type NoticeMessage } from '@/lib/notice-message';
 import { cn } from '@/lib/utils';
 import {
   createHireAction,
@@ -60,7 +62,7 @@ export function HireForm({
   const [awardQuery, setAwardQuery] = useState('');
   const [awards, setAwards] = useState<Option[]>([]);
   const [classifications, setClassifications] = useState<Option[]>([]);
-  const [lookupNote, setLookupNote] = useState<string | null>(null);
+  const [lookupNote, setLookupNote] = useState<NoticeMessage | null>(null);
   const [schedule, setSchedule] = useState<AwardRateSchedule | null>(null);
   const [isLooking, startLookup] = useTransition();
   const {
@@ -136,9 +138,10 @@ export function HireForm({
     startLookup(async () => {
       setLookupNote(null);
       const result = await searchAwardsAction({ name: awardQuery });
-      if (!result.ok) return setLookupNote(result.error.message);
+      if (!result.ok) return setLookupNote(failed(result.error.message));
       setAwards(result.data.map((award) => ({ value: award.code, label: award.name })));
-      if (result.data.length === 0) setLookupNote('No award matched. Try a shorter word.');
+      if (result.data.length === 0)
+        setLookupNote(informed('No award matched. Try a shorter word.'));
     });
 
   /** The minimum depends on the kind of employment, so it is read again when either changes. */
@@ -153,13 +156,15 @@ export function HireForm({
         classificationRef: ref,
         employmentType: employment,
       });
-      if (!result.ok) return setLookupNote(result.error.message);
+      if (!result.ok) return setLookupNote(failed(result.error.message));
       setSchedule(result.data);
       if (result.data?.minimumHourly) setValue('minimumRate', result.data.minimumHourly);
       else {
         setLookupNote(
-          result.data?.minimumBasis ??
-            'No minimum rate is published for that classification. Check the award.',
+          warned(
+            result.data?.minimumBasis ??
+              'No minimum rate is published for that classification. Check the award.',
+          ),
         );
       }
     });
@@ -177,7 +182,7 @@ export function HireForm({
     if (!code) return;
     startLookup(async () => {
       const result = await listClassificationsAction({ awardCode: code });
-      if (!result.ok) return setLookupNote(result.error.message);
+      if (!result.ok) return setLookupNote(failed(result.error.message));
       setClassifications(result.data.map((item) => ({ value: item.ref, label: item.label })));
     });
   };
@@ -401,11 +406,11 @@ export function HireForm({
                   ))}
                 </NativeSelect>
               </Field>
-              {lookupNote && (
-                <p role="status" className="text-sm text-muted-foreground sm:col-span-2">
-                  {lookupNote}
-                </p>
-              )}
+              <MessageNotice
+                message={lookupNote}
+                onDismiss={() => setLookupNote(null)}
+                className="sm:col-span-2"
+              />
               {schedule && (
                 <details className="rounded-lg border px-3 py-2 sm:col-span-2" open>
                   <summary className="cursor-pointer text-sm font-medium">
@@ -474,27 +479,13 @@ export function HireForm({
           <Input inputMode="decimal" {...input('payRate')} />
         </Field>
         {!contractor && validMoney(minimumRate) && (
-          <p
-            className={cn(
-              'flex items-start gap-2 rounded-lg border px-3 py-2 text-sm sm:col-span-2',
-              below
-                ? 'border-warning-border bg-warning text-warning-text'
-                : 'bg-muted text-muted-foreground',
-            )}
-          >
-            {below ? (
-              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-            ) : (
-              <LockKeyhole aria-hidden className="mt-0.5 size-4 shrink-0" />
-            )}
-            <span>
-              Minimum for this classification
-              {type === 'casual' && schedule ? ', including the casual loading' : ''}: $
-              {minimumRate} an hour
-              {fairWorkConnected ? ' (Fair Work pay database)' : ' (entered by you, not verified)'}.
-              {below && ' The pay you entered is below it.'}
-            </span>
-          </p>
+          <Notice tone={below ? 'warning' : 'info'} className="sm:col-span-2">
+            Minimum for this classification
+            {type === 'casual' && schedule ? ', including the casual loading' : ''}: ${minimumRate}{' '}
+            an hour
+            {fairWorkConnected ? ' (Fair Work pay database)' : ' (entered by you, not verified)'}.
+            {below && ' The pay you entered is below it.'}
+          </Notice>
         )}
         {below && (
           <Field
@@ -511,9 +502,9 @@ export function HireForm({
       </FormSection>
 
       {formError && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
       <div className="flex justify-end gap-2 border-t pt-4">
         <Button type="button" variant="outline" onClick={() => router.push('/hiring')}>

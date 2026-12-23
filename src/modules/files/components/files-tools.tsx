@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -181,9 +182,9 @@ export function DownloadButton({
         <Download aria-hidden /> {label}
       </Button>
       {error && (
-        <span role="alert" className="text-xs text-destructive-text">
+        <Notice tone="error" role="alert" size="sm" onDismiss={() => setError(null)}>
           {error}
-        </span>
+        </Notice>
       )}
     </>
   );
@@ -301,9 +302,9 @@ export function ManageDocument({
                 </datalist>
               </div>
               {error && (
-                <p role="alert" className="text-sm text-destructive-text">
+                <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
                   {error}
-                </p>
+                </Notice>
               )}
             </div>
             <SheetFooter className="flex-row justify-end">
@@ -430,9 +431,9 @@ export function NewDocumentButton({ folders }: { folders: string[] }) {
               </div>
             </div>
             {error && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
                 {error}
-              </p>
+              </Notice>
             )}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
@@ -473,9 +474,15 @@ export function RestoreDocumentButton({ id, name }: { id: string; name: string }
         <RotateCcw aria-hidden /> {isPending ? 'Restoring…' : 'Restore'}
       </Button>
       {error && (
-        <p role="alert" className="max-w-56 text-right text-xs text-destructive-text">
+        <Notice
+          tone="error"
+          role="alert"
+          size="sm"
+          className="max-w-56"
+          onDismiss={() => setError(null)}
+        >
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

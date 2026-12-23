@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/data/page-header';
 import { PrintButton } from '@/components/data/print-button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { zonedToday } from '@/lib/dates';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import { LONG_SERVICE_RULES } from '@/modules/payroll/leave';
@@ -85,10 +86,10 @@ export default async function LeavePage({ searchParams }: PageProps<'/payroll/le
         </div>
       </dl>
       {liability.unvalued > 0 && (
-        <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
+        <Notice tone="warning" role="status">
           {liability.unvalued} {liability.unvalued === 1 ? 'person has' : 'people have'} leave but
           no accepted contract rate to value it at.
-        </p>
+        </Notice>
       )}
 
       <Card>

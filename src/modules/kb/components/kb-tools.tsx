@@ -21,7 +21,7 @@ export function PortalSettings({
 }: {
   settings: { isPublic: boolean; title: string | null; intro: string | null; url: string };
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const form = useForm<z.input<typeof portalSchema>, unknown, z.output<typeof portalSchema>>({
     resolver: zodResolver(portalSchema),
     defaultValues: {
@@ -62,7 +62,7 @@ export function PortalSettings({
       <Field name="intro" label="Introduction" error={errors.intro?.message}>
         <Textarea id="intro" rows={2} {...form.register('intro')} />
       </Field>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <Button type="submit" size="sm" className="w-fit" disabled={isPending}>
         {isPending ? 'Saving…' : 'Save portal'}
       </Button>
@@ -80,7 +80,7 @@ type Category = {
 };
 
 function CategoryForm({ category, onDone }: { category: Category | null; onDone: () => void }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const form = useForm<z.input<typeof categorySchema>, unknown, z.output<typeof categorySchema>>({
     resolver: zodResolver(categorySchema),
     defaultValues: {
@@ -117,7 +117,7 @@ function CategoryForm({ category, onDone }: { category: Category | null; onDone:
       >
         <Input id="cat-description" {...form.register('description')} />
       </Field>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={isPending}>
           Save
@@ -133,7 +133,7 @@ function CategoryForm({ category, onDone }: { category: Category | null; onDone:
 /** The portal's headings: add, rename, reorder or remove (articles keep, without one). */
 export function CategoryManager({ categories }: { categories: Category[] }) {
   const [editing, setEditing] = useState<string | 'new' | null>(null);
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="flex flex-col gap-2">
       {categories.length === 0 && editing !== 'new' && (
@@ -189,7 +189,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
           <Plus aria-hidden /> Add a category
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

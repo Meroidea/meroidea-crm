@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { EmptyState } from '@/components/data/empty-state';
 import { PageHeader } from '@/components/data/page-header';
 import { Badge } from '@/components/ui/badge';
+import { Notice } from '@/components/ui/notice';
 import { formatRelative } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { NewTicketButton, PublicFormCard } from '@/modules/helpdesk/components/helpdesk-tools';
@@ -78,13 +79,13 @@ export default async function HelpdeskPage({ searchParams }: PageProps<'/helpdes
       />
 
       {counts.overdue > 0 && (
-        <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive-text">
+        <Notice tone="error">
           <span className="font-semibold">{counts.overdue}</span>{' '}
           {counts.overdue === 1 ? 'ticket has' : 'tickets have'} missed a response target.{' '}
           <Link href="/helpdesk?queue=at_risk" className="underline underline-offset-4">
             See them
           </Link>
-        </p>
+        </Notice>
       )}
 
       <PublicFormCard

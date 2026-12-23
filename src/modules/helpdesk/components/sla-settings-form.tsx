@@ -33,7 +33,7 @@ export function SlaSettingsForm({
   people: { userId: string; fullName: string | null }[];
   timezones: string[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const form = useForm<FormValues, unknown, SubmitValues>({
     resolver: zodResolver(slaSettingsSchema),
     defaultValues: {
@@ -229,7 +229,7 @@ export function SlaSettingsForm({
         )}
       </section>
 
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save targets'}

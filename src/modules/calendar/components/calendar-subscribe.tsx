@@ -27,7 +27,7 @@ export function CalendarSubscribe({
   feed: { created: string; lastRead: string | null } | null;
   includes: string;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [url, setUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -115,7 +115,7 @@ export function CalendarSubscribe({
             </div>
           </div>
         )}
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
       </DialogContent>
     </Dialog>
   );

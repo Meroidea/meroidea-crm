@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import { OrderStatusBadge } from '@/modules/purchasing/components/order-status';
 import {
@@ -78,16 +79,15 @@ export default async function SupplierPage({ params }: PageProps<'/suppliers/[id
       </div>
 
       {supplier.isActive && !ready && (
-        <div className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
-          <p className="font-medium">Finish setting up before you can order</p>
-          <ul className="mt-1.5 space-y-0.5">
+        <Notice tone="warning" title="Finish setting up before you can order">
+          <ul className="space-y-0.5">
             {steps.map((step) => (
               <li key={step.label}>
                 {step.done ? '✓' : '○'} {step.label}
               </li>
             ))}
           </ul>
-        </div>
+        </Notice>
       )}
 
       <section className="rounded-xl border bg-card p-5">

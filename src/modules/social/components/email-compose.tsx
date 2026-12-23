@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { cn } from '@/lib/utils';
 import { MeroAIWriter } from '@/modules/ai/components/meroai-email';
 import {
@@ -335,9 +336,9 @@ export function EmailCompose({
       </div>
 
       {start.notice && (
-        <p role="status" className="border-b bg-warning/10 px-3 py-2 text-sm text-warning-text">
+        <Notice tone="warning" role="status" dismissible className="m-3 w-auto">
           {start.notice}
-        </p>
+        </Notice>
       )}
       <div className="flex items-center gap-2 border-b px-3 py-2">
         <span className="w-12 shrink-0 text-sm text-muted-foreground">From</span>
@@ -493,12 +494,9 @@ export function EmailCompose({
       )}
 
       {error && (
-        <p
-          role="alert"
-          className="border-t bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" className="m-2 w-auto" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
 
       <AlertDialog open={discarding} onOpenChange={setDiscarding}>

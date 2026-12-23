@@ -1,6 +1,5 @@
 'use client';
 
-import { CircleAlert, CircleCheck, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
@@ -17,6 +16,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import { formatHours } from '@/modules/roster/hours';
 import { centsToAmount } from '@/modules/roster/rules';
@@ -68,38 +68,34 @@ export function MeroAIPayroll({
 
   if (result) {
     return (
-      <section
+      <Notice
+        tone={result.taxByHand.length ? 'warning' : 'success'}
         role="status"
-        className="meroai-edge meroai-surface flex flex-col gap-2 rounded-xl px-4 py-3 text-sm"
-      >
-        <p className="flex items-center gap-2 font-medium">
-          {result.taxByHand.length ? (
-            <CircleAlert aria-hidden className="size-4 text-warning-text" />
-          ) : (
-            <CircleCheck aria-hidden className="size-4 text-primary" />
-          )}
-          {result.taxByHand.length
+        title={
+          result.taxByHand.length
             ? `Payroll authorised: ${result.created} payslips drafted. Enter tax for ${result.taxByHand.length} on the Payroll screen, then release them.`
-            : `Payroll done: ${result.released} payslips released.`}
-        </p>
+            : `Payroll done: ${result.released} payslips released.`
+        }
+        action={
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/payroll/${result.rosterId}`}>Open the pay run</Link>
+          </Button>
+        }
+      >
         {result.released > 0 && (
-          <p className="flex items-center gap-2 text-muted-foreground">
-            <Mail aria-hidden className="size-4" />
+          <p>
             {result.emailConfigured
               ? `${result.emailed} of ${result.released} people emailed that their payslip is ready.`
               : 'Email is not set up, so nobody was emailed; staff see their payslip under My payslips.'}
           </p>
         )}
         {result.skipped.length > 0 && (
-          <p className="text-muted-foreground">
+          <p>
             Not paid:{' '}
             {result.skipped.map((person) => `${person.name} (${person.reason})`).join('; ')}
           </p>
         )}
-        <Button asChild variant="outline" className="self-start">
-          <Link href={`/payroll/${result.rosterId}`}>Open the pay run</Link>
-        </Button>
-      </section>
+      </Notice>
     );
   }
 
@@ -187,9 +183,9 @@ export function MeroAIPayroll({
             </p>
           )}
           {error && (
-            <p role="alert" className="text-sm text-destructive-text">
+            <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
               {error}
-            </p>
+            </Notice>
           )}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>Not yet</AlertDialogCancel>

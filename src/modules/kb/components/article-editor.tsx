@@ -45,7 +45,7 @@ export function ArticleEditor({
   portalBase: string;
 }) {
   const router = useRouter();
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [tab, setTab] = useState<'write' | 'preview'>('write');
   const form = useForm<FormValues, unknown, SubmitValues>({
     resolver: zodResolver(articleSchema),
@@ -163,7 +163,7 @@ export function ArticleEditor({
         >
           <Input id="slug" placeholder={articleSlug(title ?? '')} {...form.register('slug')} />
         </Field>
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : article ? 'Save' : 'Create article'}
         </Button>

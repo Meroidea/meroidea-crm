@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { AppError } from '@/lib/errors';
 import { formatCalendarDate, formatDate, formatDateTime, initials } from '@/lib/format';
 import { canAccess } from '@/lib/permissions/scope';
@@ -225,10 +226,7 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
       )}
 
       {contact.status !== 'do_not_contact' && (contact.doNotEmail || contact.doNotCall) && (
-        <p
-          role="note"
-          className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text"
-        >
+        <Notice tone="warning" role="note">
           Asked us{' '}
           <strong>
             {[contact.doNotEmail && 'not to email', contact.doNotCall && 'not to call']
@@ -236,16 +234,13 @@ export default async function ContactPage({ params }: PageProps<'/contacts/[id]'
               .join(' and ')}
           </strong>
           .
-        </p>
+        </Notice>
       )}
 
       {contact.status === 'do_not_contact' && (
-        <p
-          role="note"
-          className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text"
-        >
+        <Notice tone="warning" role="note">
           Marked <strong>do not contact</strong>. Don’t call, message or email this person.
-        </p>
+        </Notice>
       )}
 
       <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">

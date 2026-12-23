@@ -25,13 +25,25 @@ export async function addOwnerSession(context: BrowserContext) {
   await context.addCookies(cookies);
 }
 
-/** Opens a one-time set-your-password link and chooses a password, ending on the dashboard. */
+/** Gives a date of birth on the page everyone meets once, before their workspace (ADR-131). */
+export async function giveDateOfBirth(page: Page, dateOfBirth = '1990-05-17') {
+  await expect(page).toHaveURL(/\/age-check$/, { timeout: 30_000 });
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Date of birth').fill(dateOfBirth);
+  await page.getByRole('button', { name: 'Continue' }).click();
+}
+
+/**
+ * Opens a one-time set-your-password link, chooses a password and gives a date of birth, ending
+ * on the dashboard.
+ */
 export async function choosePassword(page: Page, password: string) {
   await expect(page).toHaveURL(/\/set-password$/, { timeout: 30_000 });
   await page.waitForLoadState('networkidle');
   await page.getByLabel('New password').fill(password);
   await page.getByLabel('Type it again').fill(password);
   await page.getByRole('button', { name: 'Save password' }).click();
+  await giveDateOfBirth(page);
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30_000 });
 }
 

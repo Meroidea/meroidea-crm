@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { cn } from '@/lib/utils';
 
 import { saveTradingHoursAction } from '../actions';
@@ -137,9 +138,9 @@ export function TradingWeekFields({
               </div>
             </div>
             {error && (
-              <p role="alert" className="text-xs text-destructive-text">
+              <Notice tone="error" role="alert" size="sm">
                 {error}
-              </p>
+              </Notice>
             )}
           </div>
         );

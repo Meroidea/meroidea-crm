@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { NativeSelect } from '@/components/forms/native-select';
+import { Notice } from '@/components/ui/notice';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import { invoiceNumber } from '@/modules/invoices/types';
 import { deleteRosterAction, removeShiftsAction } from '@/modules/roster/actions';
@@ -90,9 +91,9 @@ function Warnings({ items }: { items: string[] }) {
 function Problem({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="text-xs text-destructive-text">
+    <Notice tone="error" role="alert" size="sm">
       {message}
-    </p>
+    </Notice>
   );
 }
 

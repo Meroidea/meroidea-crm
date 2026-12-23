@@ -7,6 +7,7 @@ import { useRef, useState, useTransition } from 'react';
 import { MeroOrb } from '@/components/motion/mero-orb';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { formatMoney } from '@/lib/format';
 import { BillForm, type SupplierDefault } from '@/modules/books/components/bill-forms';
@@ -67,9 +68,9 @@ export function MeroAIBasReview({
         </>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       {review && (
         <div className="flex flex-col gap-3" aria-live="polite">
@@ -236,9 +237,9 @@ export function MeroAIBillCapture({
             </Button>
           </div>
           {error && (
-            <p role="alert" className="text-sm text-destructive-text">
+            <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
               {error}
-            </p>
+            </Notice>
           )}
           {reading && (
             <div className="flex flex-col gap-2 text-sm" aria-live="polite">

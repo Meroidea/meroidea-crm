@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 
 import { MeroOrb } from '@/components/motion/mero-orb';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import type { DocumentExtension } from '@/modules/files/formats';
@@ -425,9 +426,9 @@ export function MeroAIDocumentPanel({
                       )}
                       {message.status === 'failed' && (
                         <>
-                          <span role="alert" className="text-destructive-text">
+                          <Notice tone="error" role="alert">
                             {message.error}
-                          </span>
+                          </Notice>
                           <Button
                             type="button"
                             size="sm"
@@ -453,9 +454,9 @@ export function MeroAIDocumentPanel({
         )}
 
         {error && (
-          <p role="alert" className="text-destructive-text">
+          <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
             {error}
-          </p>
+          </Notice>
         )}
       </div>
 

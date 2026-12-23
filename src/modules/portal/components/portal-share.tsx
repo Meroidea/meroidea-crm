@@ -8,6 +8,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { formatDate } from '@/lib/format';
 import { createPortalLinkAction, revokePortalLinkAction } from '@/modules/portal/actions';
 import type { PortalLinkRow } from '@/modules/portal/queries';
@@ -16,7 +17,7 @@ import { PORTAL_LINK_DAYS } from '@/modules/portal/schemas';
 type Shared = { emailed: boolean; emailFailed: boolean; link: string | null };
 
 function LinkRow({ link, timezone }: { link: PortalLinkRow; timezone: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const day = (date: Date) => formatDate({ tenant: { timezone } }, date);
   return (
     <li className="flex flex-col gap-1 border-b py-2 text-xs last:border-b-0">
@@ -51,7 +52,7 @@ function LinkRow({ link, timezone }: { link: PortalLinkRow; timezone: string }) 
           </Button>
         )}
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </li>
   );
 }
@@ -75,7 +76,7 @@ export function PortalShare({
   scopeNote: string;
 }) {
   const ids = useId();
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [open, setOpen] = useState(false);
   const [days, setDays] = useState<(typeof PORTAL_LINK_DAYS)[number]>('30');
   const [delivery, setDelivery] = useState<'email' | 'copy'>(hasEmail ? 'email' : 'copy');
@@ -173,20 +174,26 @@ export function PortalShare({
               <Send aria-hidden /> {delivery === 'email' ? 'Send' : 'Create link'}
             </Button>
           </div>
-          <ErrorNote error={error} />
+          <ErrorNote error={error} onDismiss={() => setError(null)} />
         </form>
       )}
       {result?.emailed && (
-        <p className="rounded-md border px-3 py-2 text-sm">Emailed to the customer.</p>
+        <Notice tone="success" role="status">
+          Emailed to the customer.
+        </Notice>
       )}
       {result?.link && (
-        <div className="flex flex-col gap-2 rounded-md border border-warning-border bg-warning px-3 py-2 text-sm text-warning-text">
-          <span>
+        <Notice
+          tone="warning"
+          role="status"
+          title={result.emailFailed ? 'Email not sent' : 'Link ready'}
+        >
+          <p>
             {result.emailFailed
               ? 'The email could not be sent. Copy this link and send it to them another way. It won’t be shown again.'
               : 'Copy this link and send it to them. It won’t be shown again.'}
-          </span>
-          <div className="flex gap-2">
+          </p>
+          <div className="mt-2 flex gap-2">
             <Input
               readOnly
               value={result.link}
@@ -210,7 +217,7 @@ export function PortalShare({
               <Copy aria-hidden /> {copied ? 'Copied' : 'Copy'}
             </Button>
           </div>
-        </div>
+        </Notice>
       )}
       {links.length > 0 && (
         <ul>

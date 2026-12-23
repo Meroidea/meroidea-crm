@@ -136,7 +136,7 @@ function WidgetFields({
 
 /** Creates a chat widget, then shows its code and identity secret once. */
 export function ChatWidgetCreate({ appUrl, defaultName }: { appUrl: string; defaultName: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [errors, setErrors] = useState<FieldErrors>({});
   const [created, setCreated] = useState<{ key: string; identitySecret: string } | null>(null);
   const form = useForm<FormValues>({
@@ -173,7 +173,7 @@ export function ChatWidgetCreate({ appUrl, defaultName }: { appUrl: string; defa
       })}
     >
       <WidgetFields form={form} errors={errors} />
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <Button type="submit" className="w-fit" disabled={isPending}>
         <MessageCircle aria-hidden /> {isPending ? 'Creating…' : 'Create chat widget'}
       </Button>
@@ -195,7 +195,7 @@ export function ChatWidgetSettings({
   name: string;
   settings: { allowedOrigins: string[]; greeting: string | null; requireEmail: boolean };
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [secret, setSecret] = useState<string | null>(null);
@@ -230,7 +230,7 @@ export function ChatWidgetSettings({
           })}
         >
           <WidgetFields form={form} errors={errors} />
-          <ErrorNote error={error} />
+          <ErrorNote error={error} onDismiss={() => setError(null)} />
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={isPending}>
               {isPending ? 'Saving…' : 'Save'}
@@ -242,7 +242,7 @@ export function ChatWidgetSettings({
         </form>
       ) : (
         <>
-          <ErrorNote error={error} />
+          <ErrorNote error={error} onDismiss={() => setError(null)} />
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
               Change settings

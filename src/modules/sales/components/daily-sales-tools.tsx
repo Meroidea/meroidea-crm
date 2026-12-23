@@ -154,7 +154,7 @@ export function DailySaleDialog({
           <Field name="notes" label="Notes" error={errors.notes?.message}>
             <Textarea rows={2} {...input('notes')} />
           </Field>
-          <ErrorNote error={formError} />
+          <ErrorNote error={formError} onDismiss={() => setFormError(null)} />
           <Button type="submit" disabled={isSubmitting} className="self-end">
             {isSubmitting ? 'Saving…' : 'Save'}
           </Button>
@@ -188,7 +188,7 @@ export function DailySaleActions({
   canRecord: boolean;
   books: BooksChoices | null;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState(false);
   const [posting, setPosting] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -221,7 +221,7 @@ export function DailySaleActions({
       >
         <Trash2 aria-hidden />
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote size="sm" error={error} onDismiss={() => setError(null)} />
       <DailySaleDialog sale={sale} today={today} open={editing} onOpenChange={setEditing} />
 
       <Dialog open={posting} onOpenChange={setPosting}>

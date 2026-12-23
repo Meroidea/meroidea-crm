@@ -30,6 +30,7 @@ import {
   startUploadAction,
 } from '@/modules/files/actions';
 import { FileTypeIcon } from '@/components/data/file-type-icon';
+import { Notice } from '@/components/ui/notice';
 import { uploadScan } from '@/components/upload/upload-scan';
 import { DownloadButton } from '@/modules/files/components/files-tools';
 import {
@@ -457,13 +458,19 @@ export function DocumentEditor({
               {(loading || loadError) && (
                 <div className="absolute inset-0 flex items-center justify-center bg-background p-6 text-center">
                   {loadError ? (
-                    <div className="max-w-md" role="alert">
-                      <p className="font-medium">The document could not be opened</p>
-                      <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
-                      <Button className="mt-4" variant="outline" onClick={reopenLatest}>
-                        Try again
-                      </Button>
-                    </div>
+                    <Notice
+                      tone="error"
+                      role="alert"
+                      className="max-w-md"
+                      title="The document could not be opened"
+                      action={
+                        <Button size="sm" variant="outline" onClick={reopenLatest}>
+                          Try again
+                        </Button>
+                      }
+                    >
+                      {loadError}
+                    </Notice>
                   ) : (
                     <p role="status" className="text-sm text-muted-foreground">
                       Opening the editor… The first time can take a little while.
@@ -518,9 +525,9 @@ function CopyStatus({ state }: { state: CopyState }) {
   }
   if (state.kind === 'failed') {
     return (
-      <span role="alert" className="text-xs text-destructive-text">
+      <Notice tone="error" role="alert" size="sm">
         PDF not saved.
-      </span>
+      </Notice>
     );
   }
   return (

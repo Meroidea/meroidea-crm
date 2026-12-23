@@ -10,6 +10,7 @@ import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -153,9 +154,9 @@ export function RaiseConcernButton({
               <Textarea rows={7} maxLength={5000} {...input('details')} />
             </Field>
             {formError && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
                 {formError}
-              </p>
+              </Notice>
             )}
             <SheetFooter className="mt-auto px-0">
               <Button type="submit" disabled={isSubmitting}>
@@ -252,9 +253,9 @@ export function ConcernStatusControls({
         </Button>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

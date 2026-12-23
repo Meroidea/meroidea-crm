@@ -8,6 +8,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 
 import {
   deleteTparPayeeAction,
@@ -33,7 +34,7 @@ const STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT', 'OTH'];
 
 /** A contractor's details for the report (ADR-103). */
 export function TparPayeeForm({ initial }: { initial: PayeeFormValues }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [values, setValues] = useState(initial);
   const [saved, setSaved] = useState(false);
   const set = <K extends keyof PayeeFormValues>(key: K, value: PayeeFormValues[K]) =>
@@ -146,11 +147,11 @@ export function TparPayeeForm({ initial }: { initial: PayeeFormValues }) {
           </Button>
         )}
         {saved && !error && (
-          <span role="status" className="text-sm text-muted-foreground">
+          <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
             Saved.
-          </span>
+          </Notice>
         )}
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
       </div>
     </form>
   );
@@ -158,7 +159,7 @@ export function TparPayeeForm({ initial }: { initial: PayeeFormValues }) {
 
 /** Sorting a name paid this year into a reportable contractor or not, in one click. */
 export function SortPayeeButtons({ name }: { name: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const save = (reportable: boolean) =>
     run(() =>
       saveTparPayeeAction({
@@ -182,7 +183,7 @@ export function SortPayeeButtons({ name }: { name: string }) {
       <Button size="sm" variant="ghost" disabled={isPending} onClick={() => save(false)}>
         Not reportable
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote size="sm" error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -197,7 +198,7 @@ export function ExclusionToggle({
   sourceId: string;
   excluded: string | null;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [reason, setReason] = useState('Materials only');
   if (excluded) {
     return (
@@ -211,7 +212,7 @@ export function ExclusionToggle({
         >
           Report it
         </Button>
-        <ErrorNote error={error} />
+        <ErrorNote size="sm" error={error} onDismiss={() => setError(null)} />
       </div>
     );
   }
@@ -235,7 +236,7 @@ export function ExclusionToggle({
       >
         Leave off
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

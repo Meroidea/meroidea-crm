@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { PasswordInput } from '@/components/ui/password-input';
 import {
   checkMailboxNowAction,
@@ -142,7 +143,7 @@ export function MailboxConnect({
   contactLabel: string;
   crm: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [connected, setConnected] = useState<string | null>(null);
   const form = useForm<ConnectValues, unknown, ConnectOutput>({
     resolver: zodResolver(mailboxConnectSchema),
@@ -210,12 +211,12 @@ export function MailboxConnect({
           Make a new lead when someone who is not a {contactLabel.toLowerCase()} writes
         </label>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       {connected && (
-        <p role="status" className="rounded-md bg-accent px-3 py-2 text-sm">
+        <Notice tone="success" role="status" onDismiss={() => setConnected(null)}>
           Connected <span className="font-medium">{connected}</span>. Mail from the last three days
           is being read in; new mail follows while the app is in use.
-        </p>
+        </Notice>
       )}
       <Button type="submit" className="w-fit" disabled={isPending}>
         <Inbox aria-hidden /> {isPending ? 'Checking the servers…' : 'Connect mailbox'}
@@ -244,7 +245,7 @@ export function MailboxStatus({
   mailbox: MailboxView;
   canManage: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [note, setNote] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   return (
@@ -253,7 +254,7 @@ export function MailboxStatus({
         {mailbox.imapHost},{' '}
         {mailbox.lastChecked ? `last checked ${mailbox.lastChecked}` : 'not checked yet'}
       </p>
-      {mailbox.lastError && <p className="text-destructive-text">{mailbox.lastError}</p>}
+      {mailbox.lastError && <Notice tone="error">{mailbox.lastError}</Notice>}
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
@@ -284,11 +285,11 @@ export function MailboxStatus({
         )}
       </div>
       {note && (
-        <p role="status" className="text-muted-foreground">
+        <Notice tone="info" role="status" onDismiss={() => setNote(null)}>
           {note}
-        </p>
+        </Notice>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       {canManage && (
         <MailboxSettingsDialog mailbox={mailbox} open={editing} onClose={() => setEditing(false)} />
       )}
@@ -305,7 +306,7 @@ function MailboxSettingsDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const form = useForm<UpdateValues, unknown, UpdateOutput>({
     resolver: zodResolver(mailboxUpdateSchema),
     defaultValues: {
@@ -344,7 +345,7 @@ function MailboxSettingsDialog({
             idPrefix={`mailbox-${mailbox.accountId}`}
             passwordHint="Leave empty to keep the current one."
           />
-          <ErrorNote error={error} />
+          <ErrorNote error={error} onDismiss={() => setError(null)} />
           <Button type="submit" className="w-fit" disabled={isPending}>
             {isPending ? 'Checking the servers…' : 'Save'}
           </Button>

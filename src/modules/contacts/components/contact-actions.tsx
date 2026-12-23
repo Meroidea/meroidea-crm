@@ -31,7 +31,7 @@ export function ContactActions({
   canDelete: boolean;
   canErase: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [erasing, setErasing] = useState(false);
   const [typed, setTyped] = useState('');
   return (
@@ -74,7 +74,7 @@ export function ContactActions({
               onChange={(event) => setTyped(event.target.value)}
             />
           </div>
-          <ErrorNote error={error} />
+          <ErrorNote error={error} onDismiss={() => setError(null)} />
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <Button

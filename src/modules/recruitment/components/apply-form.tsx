@@ -7,6 +7,7 @@ import { Field } from '@/components/forms/field';
 import { uploadScan } from '@/components/upload/upload-scan';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { BLOCKED_PREFIX } from '@/lib/upload-problem';
 import { MAX_RESUME_BYTES, RESUME_ACCEPT } from '@/modules/recruitment/resumes';
@@ -133,9 +134,9 @@ export function ApplyForm({ token }: { token: string }) {
         </label>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <Button type="submit" size="lg" disabled={isPending}>
         {isPending ? 'Sending…' : 'Send application'}

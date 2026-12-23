@@ -30,7 +30,7 @@ function ReplyForm({
   canManageShared: boolean;
   onDone: () => void;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const form = useForm<FormValues, unknown, SubmitValues>({
     resolver: zodResolver(cannedResponseSchema),
     defaultValues: {
@@ -111,7 +111,7 @@ function ReplyForm({
           Share with the whole team
         </label>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save'}
@@ -133,7 +133,7 @@ export function CannedResponses({
   canManageShared: boolean;
 }) {
   const [editing, setEditing] = useState<string | 'new' | null>(null);
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="flex flex-col gap-4">
       {editing === 'new' ? (
@@ -143,7 +143,7 @@ export function CannedResponses({
           <Plus aria-hidden /> New saved reply
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       {replies.length === 0 ? (
         <p className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">
           No saved replies yet.

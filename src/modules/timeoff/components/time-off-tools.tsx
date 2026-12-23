@@ -11,6 +11,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -149,9 +150,9 @@ export function RequestLeaveButton({
               <Textarea rows={3} {...input('note')} />
             </Field>
             {formError && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
                 {formError}
-              </p>
+              </Notice>
             )}
             <SheetFooter className="mt-auto px-0">
               <Button type="submit" disabled={isSubmitting}>
@@ -221,9 +222,9 @@ export function RequestActions({
         )}
       </div>
       {error && (
-        <p role="alert" className="text-xs text-destructive-text">
+        <Notice tone="error" role="alert" size="sm" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );
@@ -311,9 +312,9 @@ function LeaveTypeRow({ type, onDone }: { type?: TypeOption; onDone?: () => void
         )}
       </form>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </li>
   );

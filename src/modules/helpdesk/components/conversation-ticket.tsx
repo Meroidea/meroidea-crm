@@ -34,7 +34,7 @@ export function ConversationTicket({
   defaultSubject: string;
 }) {
   const router = useRouter();
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [open, setOpen] = useState(false);
   const [subject, setSubject] = useState(defaultSubject);
   const [priority, setPriority] = useState<Priority>('normal');
@@ -100,7 +100,7 @@ export function ConversationTicket({
             <LifeBuoy aria-hidden /> Make it a ticket
           </Button>
         ))}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

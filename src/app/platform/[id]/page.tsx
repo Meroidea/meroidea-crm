@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { Badge } from '@/components/ui/badge';
 import { BUSINESS_TYPES } from '@/lib/features';
 import { formatDateTime } from '@/lib/format';
+import { BusinessMinimumAge } from '@/modules/platform/components/minimum-age';
 import {
   AgreementStatus,
   BusinessIdentityForm,
@@ -19,6 +20,7 @@ import {
 import {
   getBusiness,
   getBusinessAgreement,
+  listPeopleTooYoung,
   type BusinessAgreement,
 } from '@/modules/platform/service';
 import { businessStatus } from '@/modules/platform/status';
@@ -46,7 +48,10 @@ export default async function BusinessPage({ params }: PageProps<'/platform/[id]
   const parsed = z.object({ id: z.uuid() }).safeParse(await params);
   const business = parsed.success ? await getBusiness(admin, parsed.data.id) : null;
   if (!business) notFound();
-  const agreement = await getBusinessAgreement(admin, business.id);
+  const [agreement, tooYoung] = await Promise.all([
+    getBusinessAgreement(admin, business.id),
+    listPeopleTooYoung(admin, business.id),
+  ]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -94,6 +99,11 @@ export default async function BusinessPage({ params }: PageProps<'/platform/[id]
         tenantId={business.id}
         seatLimit={business.seatLimit}
         seatsUsed={business.seatsUsed}
+      />
+      <BusinessMinimumAge
+        tenantId={business.id}
+        minimumUserAge={business.minimumUserAge}
+        tooYoung={tooYoung}
       />
       <BusinessLocation
         tenantId={business.id}

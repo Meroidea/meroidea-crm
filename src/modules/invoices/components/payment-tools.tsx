@@ -60,7 +60,7 @@ export function RecordPaymentForm({
   today: string;
   banks: BankOption[] | null;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [amount, setAmount] = useState(balance);
   const [date, setDate] = useState(today);
   const [reference, setReference] = useState('');
@@ -96,7 +96,7 @@ export function RecordPaymentForm({
         </label>
         <BankSelect banks={banks} value={accountId} onChange={setAccountId} />
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <div>
         <Button type="submit" size="sm" disabled={isPending}>
           {isPending ? 'Recording…' : 'Record payment'}
@@ -107,7 +107,7 @@ export function RecordPaymentForm({
 }
 
 export function CreditNoteForm({ invoiceId, today }: { invoiceId: string; today: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(today);
   const [reason, setReason] = useState('');
@@ -139,7 +139,7 @@ export function CreditNoteForm({ invoiceId, today }: { invoiceId: string; today:
           <Input value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <div>
         <Button type="submit" size="sm" variant="outline" disabled={isPending}>
           {isPending ? 'Issuing…' : 'Issue credit note'}
@@ -150,7 +150,7 @@ export function CreditNoteForm({ invoiceId, today }: { invoiceId: string; today:
 }
 
 export function VoidMoneyButton({ id, kind }: { id: string; kind: 'payment' | 'credit' }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [confirming, setConfirming] = useState(false);
   if (!confirming) {
     return (
@@ -174,7 +174,7 @@ export function VoidMoneyButton({ id, kind }: { id: string; kind: 'payment' | 'c
       <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
         Keep
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </span>
   );
 }
@@ -192,7 +192,7 @@ export function MultiPaymentForm({
   banks: BankOption[] | null;
 }) {
   const router = useRouter();
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [date, setDate] = useState(today);
   const [payerName, setPayer] = useState('');
@@ -265,7 +265,7 @@ export function MultiPaymentForm({
       <p className="text-right font-semibold tabular-nums">
         Payment total {formatMoney(formatCents(total), currency)}
       </p>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <div>
         <Button type="submit" disabled={isPending || chosen.length === 0}>
           {isPending ? 'Recording…' : 'Record payment'}

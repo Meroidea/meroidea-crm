@@ -7,6 +7,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { EMPLOYMENT_BASIS, INCOME_TYPES } from '@/modules/payroll/stp';
 
 import { updateEmployeeStpAction } from '../staff-actions';
@@ -26,7 +27,7 @@ export function StpDetailsForm({
   derivedTaxTreatment: string | null;
   canSeeTax: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [values, setValues] = useState<EmployeeStpValues>(defaults);
   const [saved, setSaved] = useState(false);
   const set = (key: keyof EmployeeStpValues) => (value: string) => {
@@ -133,11 +134,11 @@ export function StpDetailsForm({
         </Field>
       )}
       <div className="flex flex-col gap-2 sm:col-span-2">
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
         {saved && !error && (
-          <p role="status" className="text-sm text-muted-foreground">
+          <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
             Saved.
-          </p>
+          </Notice>
         )}
         <div>
           <Button type="submit" variant="outline" disabled={isPending}>

@@ -9,6 +9,8 @@ import { uploadScan } from '@/components/upload/upload-scan';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MessageNotice } from '@/components/ui/notice';
+import { failed, succeeded, type NoticeMessage } from '@/lib/notice-message';
 import { brandColorWorksAsTheme, normalizeBrandColor } from '@/lib/tenant/brand';
 import {
   removeLogoAction,
@@ -32,14 +34,14 @@ export function BrandingForm({ name, slug, logoVersion, color, signInUrl }: Prop
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(color ?? '');
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<NoticeMessage | null>(null);
   const [copied, setCopied] = useState(false);
   const [isPending, startTransition] = useTransition();
   const preview = normalizeBrandColor(draft);
   const tooLight = preview !== null && !brandColorWorksAsTheme(preview);
 
   const done = (result: { ok: true } | { ok: false; error: { message: string } }, text: string) => {
-    setMessage(result.ok ? { ok: true, text } : { ok: false, text: result.error.message });
+    setMessage(result.ok ? succeeded(text) : failed(result.error.message));
     if (result.ok) router.refresh();
   };
 
@@ -193,14 +195,7 @@ export function BrandingForm({ name, slug, logoVersion, color, signInUrl }: Prop
         </p>
       </div>
 
-      {message && (
-        <p
-          role="status"
-          className={message.ok ? 'text-sm text-muted-foreground' : 'text-sm text-destructive-text'}
-        >
-          {message.text}
-        </p>
-      )}
+      <MessageNotice message={message} onDismiss={() => setMessage(null)} />
     </div>
   );
 }

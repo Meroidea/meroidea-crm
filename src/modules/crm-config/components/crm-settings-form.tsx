@@ -7,6 +7,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { saveCrmSettingsAction } from '@/modules/crm-config/actions';
 import {
@@ -74,7 +75,7 @@ export function CrmSettingsForm({
   initial: CrmSettings;
   customFields: { key: string; label: string }[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [settings, setSettings] = useState(initial);
   const [saved, setSaved] = useState(false);
   const [outcomes, setOutcomes] = useState(initial.callOutcomes.join('\n'));
@@ -254,15 +255,15 @@ export function CrmSettingsForm({
         </Field>
       </section>
 
-      <ErrorNote error={error} />
-      <div className="flex items-center gap-3">
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save lead settings'}
         </Button>
         {saved && (
-          <span role="status" className="text-sm text-muted-foreground">
+          <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
             Saved.
-          </span>
+          </Notice>
         )}
       </div>
     </form>

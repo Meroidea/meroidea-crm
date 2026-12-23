@@ -8,6 +8,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import {
   Table,
   TableBody,
@@ -285,9 +286,9 @@ export function ImportWizard({
           />
         </label>
         {error && (
-          <p role="alert" className="text-sm text-destructive-text">
+          <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
             {error}
-          </p>
+          </Notice>
         )}
       </div>
     );
@@ -481,9 +482,9 @@ export function ImportWizard({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={run} disabled={!ready || progress !== null}>

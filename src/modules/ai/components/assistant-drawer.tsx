@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition, type KeyboardEvent } from '
 
 import { MeroOrb } from '@/components/motion/mero-orb';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -327,16 +328,15 @@ export function AssistantDrawer({
               </div>
             ) : (
               <div key={message.id} className="mr-4 flex flex-col gap-2">
-                <p
-                  className={
-                    message.failed
-                      ? 'rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-text'
-                      : 'rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-line'
-                  }
-                  role={message.failed ? 'alert' : undefined}
-                >
-                  {message.text}
-                </p>
+                {message.failed ? (
+                  <Notice tone="error" role="alert">
+                    {message.text}
+                  </Notice>
+                ) : (
+                  <p className="rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-line">
+                    {message.text}
+                  </p>
+                )}
                 {message.artifact && (
                   <ArtifactCard
                     artifact={message.artifact}
@@ -388,9 +388,9 @@ export function AssistantDrawer({
             </div>
           )}
           {fileError && (
-            <p role="alert" className="text-xs text-destructive-text">
+            <Notice tone="error" role="alert" size="sm" onDismiss={() => setFileError(null)}>
               {fileError}
-            </p>
+            </Notice>
           )}
           <form
             className="flex items-end gap-2"

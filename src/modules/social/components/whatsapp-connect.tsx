@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { ErrorNote } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { MessageNotice } from '@/components/ui/notice';
+import { succeeded, warned, type NoticeMessage } from '@/lib/notice-message';
 import { connectWhatsAppAction } from '@/modules/social/actions';
 
 /*
@@ -108,7 +110,7 @@ export function WhatsAppConnect({
   const [sdk, setSdk] = useState<FacebookSdk | null>(null);
   const [phase, setPhase] = useState<'idle' | 'loading' | 'ready' | 'waiting'>('idle');
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
   const session = useRef<Session | null>(null);
 
@@ -167,10 +169,13 @@ export function WhatsAppConnect({
         session.current = null;
         if (!result.ok) return setError(result.error.message);
         setNotice(
-          result.data.warning ??
-            (chosen.coexistence
-              ? 'Connected. Your WhatsApp Business app chats are being imported; this can take a while.'
-              : 'Connected. New WhatsApp messages now arrive in the inbox.'),
+          result.data.warning
+            ? warned(result.data.warning)
+            : succeeded(
+                chosen.coexistence
+                  ? 'Connected. Your WhatsApp Business app chats are being imported; this can take a while.'
+                  : 'Connected. New WhatsApp messages now arrive in the inbox.',
+              ),
         );
         router.refresh();
       });
@@ -256,12 +261,8 @@ export function WhatsAppConnect({
               : 'Continue with Facebook'}
         </Button>
       )}
-      {notice && (
-        <p role="status" className="rounded-md bg-accent px-3 py-2 text-sm">
-          {notice}
-        </p>
-      )}
-      <ErrorNote error={error} />
+      <MessageNotice message={notice} onDismiss={() => setNotice(null)} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

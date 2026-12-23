@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -45,9 +46,15 @@ export function RequestSignaturesButton({ documentId }: { documentId: string }) 
         <FileSignature aria-hidden /> Request signatures
       </Button>
       {error && (
-        <p role="alert" className="max-w-xs text-right text-xs text-destructive-text">
+        <Notice
+          tone="error"
+          role="alert"
+          size="sm"
+          className="max-w-xs"
+          onDismiss={() => setError(null)}
+        >
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );
@@ -139,9 +146,9 @@ export function VoidRequestButton({ requestId }: { requestId: string }) {
               onChange={(event) => setReason(event.target.value)}
             />
             {error && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
                 {error}
-              </p>
+              </Notice>
             )}
           </div>
           <SheetFooter>

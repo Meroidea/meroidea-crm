@@ -32,7 +32,7 @@ export type WebFormRow = {
  * are listed with whether they are live, and published ones can be copied onto a website.
  */
 export function WebFormsEditor({ forms, appUrl }: { forms: WebFormRow[]; appUrl: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className={cn('flex max-w-3xl flex-col gap-3', isPending && 'opacity-80')}>
       {forms.length === 0 && (
@@ -104,7 +104,7 @@ export function WebFormsEditor({ forms, appUrl }: { forms: WebFormRow[]; appUrl:
           <Plus aria-hidden /> New form
         </Link>
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -133,7 +133,7 @@ function RoleEdit({
   templates: { key: string; name: string; description: string; grants: Record<string, string> }[];
   onDone: () => void;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [name, setName] = useState(role?.name ?? '');
   const [description, setDescription] = useState(role?.description ?? '');
   const [grants, setGrants] = useState<Record<string, string>>(role?.grants ?? {});
@@ -232,7 +232,7 @@ function RoleEdit({
           ))}
         </fieldset>
       ))}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <div className="flex justify-end gap-2">
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
@@ -254,7 +254,7 @@ export function RolesEditor({
   groups: PermissionGroup[];
   templates: { key: string; name: string; description: string; grants: Record<string, string> }[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   return (
     <div className={cn('flex max-w-3xl flex-col gap-3', isPending && 'opacity-80')}>
@@ -312,7 +312,7 @@ export function RolesEditor({
           <Plus aria-hidden /> Add role
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

@@ -1,7 +1,6 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -9,6 +8,7 @@ import { useForm } from 'react-hook-form';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { updateMyProfileAction } from '@/modules/profile/actions';
 import { updateMyProfileSchema, type UpdateMyProfileInput } from '@/modules/profile/schemas';
 
@@ -84,14 +84,14 @@ export function MyDetailsForm({
           {isSubmitting ? 'Saving…' : 'Save changes'}
         </Button>
         {saved && !isDirty && (
-          <p role="status" className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Check aria-hidden className="size-4" /> Saved
-          </p>
+          <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
+            Saved
+          </Notice>
         )}
         {formError && (
-          <p role="alert" className="text-sm text-destructive-text">
+          <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
             {formError}
-          </p>
+          </Notice>
         )}
       </div>
     </form>

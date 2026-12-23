@@ -29,6 +29,14 @@
   --color-warning: var(--warning);
   --color-warning-border: var(--warning-border);
   --color-warning-text: var(--warning-text);
+  --color-notice-success: var(--notice-success);
+  --color-notice-success-icon: var(--notice-success-icon);
+  --color-notice-error: var(--notice-error);
+  --color-notice-error-icon: var(--notice-error-icon);
+  --color-notice-warning: var(--notice-warning);
+  --color-notice-warning-icon: var(--notice-warning-icon);
+  --color-notice-info: var(--notice-info);
+  --color-notice-info-icon: var(--notice-info-icon);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -103,6 +111,16 @@
   --warning: #fff6e0;
   --warning-border: #f2c36b;
   --warning-text: #6b4200;
+  /* The notification card (Notice, ADR-132): a pale fill for each tone, and an icon that reaches
+     3:1 on its white circle. Text on the fill is --foreground and --muted-foreground, both AA. */
+  --notice-success: #e8faf1;
+  --notice-success-icon: #15a05a;
+  --notice-error: #fdedee;
+  --notice-error-icon: #dc3a42;
+  --notice-warning: #fff7e3;
+  --notice-warning-icon: #cf7a06;
+  --notice-info: #eaf3ff;
+  --notice-info-icon: #2f6fe4;
   --border: #e3e7f2;
   --input: #d5dbea;
   --ring: #0b3f7a;

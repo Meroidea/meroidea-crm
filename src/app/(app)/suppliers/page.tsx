@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/data/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { SupplierFormButton } from '@/modules/purchasing/components/supplier-tools';
 import { listSuppliers } from '@/modules/purchasing/queries';
 import { describeDeliveryDays } from '@/modules/purchasing/schedule';
@@ -39,9 +40,9 @@ export default async function SuppliersPage() {
         }
       />
       {!isEmailConfigured() && (
-        <p className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
+        <Notice tone="warning">
           Email sending is not set up, so orders are saved but not emailed to suppliers yet.
-        </p>
+        </Notice>
       )}
 
       {suppliers.length === 0 ? (

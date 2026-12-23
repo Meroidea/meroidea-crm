@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { sendContractAction, withdrawContractAction } from '@/modules/hiring/actions';
 import type { ContractStatus } from '@/modules/hiring/types';
 
@@ -98,9 +99,9 @@ export function ContractActions({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

@@ -8,6 +8,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import {
   inviteMemberAction,
   sendPasswordLinkAction,
@@ -24,9 +25,15 @@ export type Delivery = ({ emailed: true } | { emailed: false; link: string }) & 
 export function LinkResult({ delivery, onDone }: { delivery: Delivery; onDone: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div
+    <Notice
+      tone={delivery.emailed ? 'success' : 'warning'}
       role="status"
-      className="flex flex-col gap-2 rounded-lg border border-primary/30 bg-accent px-3 py-3 text-sm"
+      title={delivery.emailed ? 'Password link emailed' : 'Pass this link on yourself'}
+      action={
+        <Button type="button" size="sm" variant="outline" onClick={onDone}>
+          Done
+        </Button>
+      }
     >
       {delivery.emailed ? (
         <p>
@@ -40,8 +47,14 @@ export function LinkResult({ delivery, onDone }: { delivery: Delivery; onDone: (
             <strong>{delivery.name}</strong> yourself. It works once, expires soon, and will not be
             shown again.
           </p>
-          <div className="flex gap-2">
-            <Input readOnly value={delivery.link} aria-label="Password link" data-sensitive />
+          <div className="mt-2 flex gap-2">
+            <Input
+              readOnly
+              value={delivery.link}
+              aria-label="Password link"
+              className="bg-background"
+              data-sensitive
+            />
             <Button
               type="button"
               variant="outline"
@@ -56,12 +69,7 @@ export function LinkResult({ delivery, onDone }: { delivery: Delivery; onDone: (
           </div>
         </>
       )}
-      <div>
-        <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-          Done
-        </Button>
-      </div>
-    </div>
+    </Notice>
   );
 }
 
@@ -176,9 +184,9 @@ export function InviteMember({
         They get a one-time link to choose their own password. You never see or set it.
       </p>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <div className="flex gap-2">
         <Button type="submit" disabled={isPending}>

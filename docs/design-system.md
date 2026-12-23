@@ -56,8 +56,15 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   confirm). `src/components/data/record-actions-menu.tsx`.
 - **Privacy blur**: eye toggle in the top bar (`Shift+P`) blurs anything marked `data-sensitive`
   while screen sharing. Display aid only; masking stays server-side (`contacts.view_sensitive`).
-- **Warnings** (duplicates, do-not-contact, later stale/expiry): `--warning` fill,
-  `--warning-border`, `--warning-text` (#6B4200 on #FFF6E0, 7.9:1). Never raw Tailwind ambers.
+- **Notifications** (ADR-132): `Notice` (`src/components/ui/notice.tsx`) for anything that says what
+  happened or needs attention: `tone` success, error, warning or info; optional `title` and
+  `action`; `size="sm"` in rows and side panels. After an action, keep a `NoticeMessage`
+  (`src/lib/notice-message.ts`) in state and render `MessageNotice`; for errors, `ErrorNote`. Pass
+  `onDismiss` for a message in state, `dismissible` for one that comes with the page, neither when
+  the person must act. Set `role="alert"` for errors and `role="status"` for the rest. Colours are
+  `--notice-*` and `--notice-*-icon`. Never build a tinted message box by hand.
+- **Warning badges and cells** (stale, not sent): `--warning` fill, `--warning-border`,
+  `--warning-text` (#6B4200 on #FFF6E0, 7.9:1). Never raw Tailwind ambers.
 - **Mobile**: bottom-anchored primary action on record pages (log activity / add task),
   thumb-reachable per the source design doc.
 - Typography: Inter (fallback system-ui). Numbers in KPI cards semibold, `--primary`.

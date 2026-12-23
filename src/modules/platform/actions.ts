@@ -11,11 +11,13 @@ import { assertPlatformAdmin, type PlatformAdmin } from '@/server/platform';
 
 import {
   businessIdentitySchema,
+  clearBirthDateSchema,
   createBusinessSchema,
   deleteBusinessSchema,
   publishAgreementSchema,
   setFeaturesSchema,
   setLocationSchema,
+  setMinimumAgeSchema,
   setSeatLimitSchema,
   setStatusSchema,
   tenantIdSchema,
@@ -74,6 +76,18 @@ export async function setBusinessLocationAction(raw: unknown) {
 export async function setBusinessSeatLimitAction(raw: unknown) {
   return platformAction((admin) =>
     platformService.setBusinessSeatLimit(admin, setSeatLimitSchema.parse(raw)),
+  );
+}
+
+export async function setBusinessMinimumAgeAction(raw: unknown) {
+  return platformAction((admin) =>
+    platformService.setBusinessMinimumAge(admin, setMinimumAgeSchema.parse(raw)),
+  );
+}
+
+export async function clearBirthDateAction(raw: unknown) {
+  return platformAction((admin) =>
+    platformService.clearBirthDate(admin, clearBirthDateSchema.parse(raw)),
   );
 }
 

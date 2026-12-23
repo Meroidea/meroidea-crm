@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { zonedToday } from '@/lib/dates';
 import { formatCalendarDate } from '@/lib/format';
 import { BooksNav } from '@/modules/books/components/books-nav';
@@ -106,9 +107,7 @@ export default async function FbtPage({ searchParams }: PageProps<'/books/fbt'>)
       </form>
 
       {!rates ? (
-        <p className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
-          Meroidea has no FBT rates for this year yet.
-        </p>
+        <Notice tone="warning">Meroidea has no FBT rates for this year yet.</Notice>
       ) : (
         <p className="rounded-md bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
           FBT {rates.rateBasisPoints / 100}%, type 1 gross-up {rates.type1GrossUp / 10_000}, type 2{' '}

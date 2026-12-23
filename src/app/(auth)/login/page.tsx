@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { SignInForm } from '@/modules/auth/components/sign-in-form';
 import { getTenantContext } from '@/server/context';
 
@@ -20,10 +21,10 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
           <p className="text-sm text-muted-foreground">Welcome back to your workspace.</p>
         </div>
         {expired && (
-          <p role="alert" className="rounded-md bg-warning px-3 py-2 text-sm text-warning-text">
+          <Notice tone="warning" role="alert">
             That link has already been used or has expired. Ask for a new one below, or from your
             workspace admin.
-          </p>
+          </Notice>
         )}
         <SignInForm />
         <p className="text-center text-sm text-muted-foreground">

@@ -39,7 +39,7 @@ export function PossibleDuplicates({
   duplicates: { id: string; name: string; email: string | null; matchKind: string }[];
   canMerge: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [merging, setMerging] = useState<(typeof duplicates)[number] | null>(null);
   return (
     <div className="flex flex-col gap-2">
@@ -66,7 +66,7 @@ export function PossibleDuplicates({
           </li>
         ))}
       </ul>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <AlertDialog open={merging !== null} onOpenChange={(open) => !open && setMerging(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

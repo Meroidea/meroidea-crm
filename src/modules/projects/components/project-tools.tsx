@@ -7,6 +7,7 @@ import { useEffect, useState, useTransition } from 'react';
 
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ErrorNote } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -60,15 +61,8 @@ function useRun() {
       after?.(result.data.id);
       router.refresh();
     });
-  return { run, error, isPending };
+  return { run, error, isPending, setError };
 }
-
-const ErrorNote = ({ error }: { error: string | null }) =>
-  error ? (
-    <p role="alert" className="text-sm text-destructive-text">
-      {error}
-    </p>
-  ) : null;
 
 export type ProjectValues = {
   id?: string;
@@ -82,7 +76,7 @@ export type ProjectValues = {
 
 export function ProjectButton({ project, people }: { project?: ProjectValues; people: Person[] }) {
   const router = useRouter();
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   const [open, setOpen] = useState(false);
   const blank: ProjectValues = {
     name: '',
@@ -175,7 +169,7 @@ export function ProjectButton({ project, people }: { project?: ProjectValues; pe
                 </NativeSelect>
               </Field>
             )}
-            <ErrorNote error={error} />
+            <ErrorNote error={error} onDismiss={() => setError(null)} />
             <SheetFooter className="mt-auto flex-row justify-between px-0">
               {project?.id ? (
                 <Button
@@ -225,7 +219,7 @@ export function TaskButton({
   task?: TaskValues;
   people: Person[];
 }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   const [open, setOpen] = useState(false);
   const blank: TaskValues = {
     title: '',
@@ -317,7 +311,7 @@ export function TaskButton({
                 />
               </Field>
             </div>
-            <ErrorNote error={error} />
+            <ErrorNote error={error} onDismiss={() => setError(null)} />
             <SheetFooter className="mt-auto flex-row justify-between px-0">
               {task?.id ? (
                 <Button
@@ -356,7 +350,7 @@ export function TaskStatusSelect({
   status: TaskStatus;
   title: string;
 }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   return (
     <div className="flex flex-col gap-1">
       <NativeSelect
@@ -374,7 +368,7 @@ export function TaskStatusSelect({
           </option>
         ))}
       </NativeSelect>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -390,7 +384,7 @@ export function TaskTime({
   running: boolean;
   today: string;
 }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   const [logging, setLogging] = useState(false);
   const [hours, setHours] = useState('');
   const [date, setDate] = useState(today);
@@ -438,7 +432,7 @@ export function TaskTime({
             Cancel
           </Button>
         </div>
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
       </form>
     );
   }
@@ -469,14 +463,14 @@ export function TaskTime({
           <Clock aria-hidden /> Log time
         </Button>
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
 
 /** Takes off time logged by mistake. */
 export function RemoveTimeLog({ id, label }: { id: string; label: string }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   return (
     <span className="flex flex-col items-end">
       <Button
@@ -488,7 +482,7 @@ export function RemoveTimeLog({ id, label }: { id: string; label: string }) {
       >
         <Trash2 aria-hidden />
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote size="sm" error={error} onDismiss={() => setError(null)} />
     </span>
   );
 }
@@ -503,7 +497,7 @@ export function RunningTimer({
   taskTitle: string;
   projectId: string;
 }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -535,7 +529,7 @@ export function RunningTimer({
       >
         <Square aria-hidden /> Stop
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

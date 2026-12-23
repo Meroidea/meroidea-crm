@@ -40,7 +40,7 @@ export function TicketLinks({
   canLinkOpportunities: boolean;
   labels: { organization: string; opportunity: string; opportunities: string };
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [choice, setChoice] = useState('');
   return (
     <div className="flex flex-col gap-3 text-sm">
@@ -140,7 +140,7 @@ export function TicketLinks({
           )}
         </div>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

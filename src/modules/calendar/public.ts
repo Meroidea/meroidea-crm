@@ -9,7 +9,7 @@ import { listMyDatedTasks } from '@/modules/tasks/queries';
 import {
   hasPermission,
   loadTenantContext,
-  workspaceClosedReason,
+  closedToBackgroundWork,
   type TenantContext,
 } from '@/server/context';
 import { hashLinkToken } from '@/server/crypto';
@@ -63,7 +63,7 @@ export async function calendarFeedFor(token: string): Promise<FeedResult> {
     { sub: feed.userId, role: 'authenticated' },
     feed.tenantId,
   ).catch(() => null);
-  if (!ctx || ctx.tenantId !== feed.tenantId || ctx.isSupport || workspaceClosedReason(ctx)) {
+  if (!ctx || ctx.tenantId !== feed.tenantId || ctx.isSupport || closedToBackgroundWork(ctx)) {
     return { kind: 'not_found' };
   }
 

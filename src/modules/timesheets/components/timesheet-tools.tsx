@@ -8,6 +8,7 @@ import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -43,7 +44,7 @@ function useRun() {
       after?.();
       router.refresh();
     });
-  return { run, error, isPending };
+  return { run, error, isPending, setError };
 }
 
 function elapsed(since: number, now: number) {
@@ -91,7 +92,7 @@ export function ClockCard({
   /** Set when clocking only works near the workplace: the allowed distance in metres. */
   workplaceRadius: number | null;
 }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
@@ -155,9 +156,17 @@ export function ClockCard({
           </p>
         )}
         {problem && (
-          <p role="alert" className="mt-2 text-sm text-destructive-text">
+          <Notice
+            tone="error"
+            role="alert"
+            className="mt-2"
+            onDismiss={() => {
+              setLocationError(null);
+              setError(null);
+            }}
+          >
             {problem}
-          </p>
+          </Notice>
         )}
       </div>
       {open ? (
@@ -217,7 +226,7 @@ export function EntryButton({
   /** Given only to people who manage timesheets, so they can add time for someone else. */
   people?: { userId: string; fullName: string }[];
 }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   const [open, setOpen] = useState(false);
   const blank: EntryFormValues = {
     date: today,
@@ -332,9 +341,9 @@ export function EntryButton({
               <Input id="entry-note" value={values.note} onChange={set('note')} />
             </Field>
             {error && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
                 {error}
-              </p>
+              </Notice>
             )}
             <SheetFooter className="mt-auto px-0">
               <Button type="submit" disabled={isPending}>
@@ -363,7 +372,7 @@ export function EntryActions({
   /** Set for the "approve all" button; one-entry buttons show icons only. */
   label?: string;
 }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   if (label) {
     return (
       <div className="flex flex-col items-end gap-1">
@@ -375,9 +384,9 @@ export function EntryActions({
           <Check aria-hidden /> {label}
         </Button>
         {error && (
-          <p role="alert" className="text-xs text-destructive-text">
+          <Notice tone="error" role="alert" size="sm" onDismiss={() => setError(null)}>
             {error}
-          </p>
+          </Notice>
         )}
       </div>
     );
@@ -385,7 +394,7 @@ export function EntryActions({
   const id = ids[0];
   if (!id) return null;
   return (
-    <div className="flex items-center gap-0.5">
+    <div className="flex flex-wrap items-center gap-0.5">
       {canDecide && status === 'pending' && (
         <>
           <Button
@@ -430,9 +439,9 @@ export function EntryActions({
         </Button>
       )}
       {error && (
-        <p role="alert" className="text-xs text-destructive-text">
+        <Notice tone="error" role="alert" size="sm" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

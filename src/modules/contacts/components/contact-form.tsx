@@ -1,7 +1,6 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -12,6 +11,7 @@ import { FormSection } from '@/components/forms/form-section';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import type { Label as ObjectLabel } from '@/lib/tenant/labels';
 import {
   checkContactDuplicatesAction,
@@ -514,65 +514,58 @@ export function ContactForm({
       </FormSection>
 
       {duplicates.length > 0 && (
-        <div
-          role="status"
-          className="flex flex-col gap-3 rounded-lg border border-warning-border bg-warning p-4 text-sm text-warning-text"
-        >
-          <p className="flex items-center gap-2 font-medium">
-            <AlertTriangle aria-hidden className="size-4" />
-            This might already be in your workspace
-          </p>
-          <ul className="flex flex-col gap-2">
-            {duplicates.map((match, index) => (
-              <li
-                key={match.contact?.id ?? `hidden-${index}`}
-                className="flex flex-wrap items-center gap-x-2 gap-y-1"
-              >
-                <span className="font-medium">{MATCH_LABEL[match.matchKind]}</span>
-                <span>{match.ownerName ? `owned by ${match.ownerName}` : 'unassigned'}</span>
-                {match.contact ? (
-                  <>
-                    <Link
-                      className="underline"
-                      href={`/contacts/${match.contact.id}`}
-                      target="_blank"
-                    >
-                      Open {label.singular.toLowerCase()}
-                    </Link>
-                    {!contactId && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={isSubmitting}
-                        onClick={() => match.contact && void onMerge(match.contact.id)}
+        <Notice tone="warning" role="status" title="This might already be in your workspace">
+          <div className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-2">
+              {duplicates.map((match, index) => (
+                <li
+                  key={match.contact?.id ?? `hidden-${index}`}
+                  className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                >
+                  <span className="font-medium">{MATCH_LABEL[match.matchKind]}</span>
+                  <span>{match.ownerName ? `owned by ${match.ownerName}` : 'unassigned'}</span>
+                  {match.contact ? (
+                    <>
+                      <Link
+                        className="underline"
+                        href={`/contacts/${match.contact.id}`}
+                        target="_blank"
                       >
-                        Merge into it
-                      </Button>
-                    )}
-                  </>
-                ) : (
-                  <span className="text-warning-text/80">(ask them before creating another)</span>
-                )}
-              </li>
-            ))}
-          </ul>
-          {!contactId && (
-            <p className="text-warning-text/80">
-              Merge adds what you typed to the existing record without overwriting anything. Skip by
-              cancelling, or create a separate record anyway. Families often share a phone or email.
-            </p>
-          )}
-        </div>
+                        Open {label.singular.toLowerCase()}
+                      </Link>
+                      {!contactId && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={isSubmitting}
+                          onClick={() => match.contact && void onMerge(match.contact.id)}
+                        >
+                          Merge into it
+                        </Button>
+                      )}
+                    </>
+                  ) : (
+                    <span>(ask them before creating another)</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {!contactId && (
+              <p>
+                Merge adds what you typed to the existing record without overwriting anything. Skip
+                by cancelling, or create a separate record anyway. Families often share a phone or
+                email.
+              </p>
+            )}
+          </div>
+        </Notice>
       )}
 
       {formError && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
 
       <div className="sticky bottom-0 -mx-4 flex flex-wrap justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">

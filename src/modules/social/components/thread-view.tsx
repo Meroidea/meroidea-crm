@@ -747,7 +747,7 @@ export function ThreadView({
         // instead of spilling over the page.
         <div className="shrink-0 lg:max-h-[45dvh] lg:overflow-y-auto">{extra}</div>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

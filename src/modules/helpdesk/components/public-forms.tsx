@@ -8,6 +8,7 @@ import { useState, useTransition } from 'react';
 import { Field } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 
 type Reply<T> = {
@@ -156,9 +157,9 @@ export function SupportForm({ token }: { token: string }) {
         </label>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <Button type="submit" size="lg" disabled={isPending}>
         {isPending ? 'Sending…' : 'Send request'}
@@ -198,9 +199,9 @@ export function CustomerReply({ token }: { token: string }) {
         onChange={(event) => setBody(event.target.value)}
       />
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <div>
         <Button type="submit" disabled={isPending}>

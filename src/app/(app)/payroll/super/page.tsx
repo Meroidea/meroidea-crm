@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { PageHeader } from '@/components/data/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import { listBankOptions } from '@/modules/books/queries';
 import {
@@ -71,13 +72,13 @@ export default async function SuperPage({ searchParams }: PageProps<'/payroll/su
         description="Super Guarantee and salary sacrificed to super, from released payslips, and when each must reach the fund."
       />
 
-      <p className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
+      <Notice tone="info" title="When super is due" dismissible>
         Since 1 July 2026 (Payday Super) super must be received by the employee’s fund within 7
         business days of payday, or 20 business days for a new employee’s first contribution. Due
         dates here skip weekends and the public holidays every state keeps; a state holiday may give
         you a day more, never less. Late or short contributions attract the Super Guarantee charge.
         Meroidea records payments; it does not send super or SuperStream data yet.
-      </p>
+      </Notice>
 
       <dl className="grid gap-2 rounded-xl border bg-card px-4 py-3 text-sm sm:grid-cols-4">
         <div>

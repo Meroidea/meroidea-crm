@@ -377,7 +377,7 @@ async function runAutomation(
     { sub: automation.runAsUserId, role: 'authenticated' },
     event.tenantId,
   ).catch(() => null);
-  if (!ctx || ctx.tenantId !== event.tenantId) {
+  if (!ctx || ctx.tenantId !== event.tenantId || ctx.ageStatus === 'under_age') {
     await finish(
       [{ status: 'failed', message: 'The person this automation runs as no longer has access.' }],
       'failed',

@@ -8,7 +8,15 @@ import { createSupabaseAdminClient } from '@/server/supabase/admin';
 
 const supabase = createSupabaseAdminClient();
 
-export async function createAuthUser(email: string, fullName: string): Promise<string> {
+/**
+ * A login for an adult who has already given their date of birth, as anyone past the age check
+ * has (ADR-131). Pass null for someone who has not been asked yet.
+ */
+export async function createAuthUser(
+  email: string,
+  fullName: string,
+  dateOfBirth: string | null = '1990-01-01',
+): Promise<string> {
   const { data, error } = await supabase.auth.admin.createUser({
     email,
     password: 'correct-horse-staple-42',
@@ -16,7 +24,15 @@ export async function createAuthUser(email: string, fullName: string): Promise<s
     user_metadata: { full_name: fullName },
   });
   if (error || !data.user) throw error ?? new Error('no user created');
+  if (dateOfBirth) await setBirthDate(data.user.id, dateOfBirth);
   return data.user.id;
+}
+
+/** Records or replaces the date of birth a test person gave. */
+export async function setBirthDate(userId: string, dateOfBirth: string): Promise<void> {
+  await adminDb().execute(sql`
+    insert into user_birth_dates (user_id, date_of_birth) values (${userId}, ${dateOfBirth})
+    on conflict (user_id) do update set date_of_birth = excluded.date_of_birth`);
 }
 
 export async function createWorkspace(company: string, ownerEmail: string) {

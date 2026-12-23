@@ -7,6 +7,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import type { ActionResult } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { createTaskAction } from '@/modules/tasks/actions';
@@ -209,9 +210,9 @@ export function TaskDraftForm({
       </div>
       {linkedTo && <p className="text-xs text-muted-foreground">Linked to {linkedTo}</p>}
       {error && (
-        <p role="alert" className="text-xs text-destructive-text">
+        <Notice tone="error" role="alert" size="sm" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={pending || !title.trim()}>

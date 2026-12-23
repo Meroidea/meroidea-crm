@@ -85,7 +85,7 @@ export type SourceRow = {
 };
 
 export function SourcesEditor({ sources }: { sources: SourceRow[] }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [newSource, setNewSource] = useState('');
   const [newSub, setNewSub] = useState<Record<string, string>>({});
 
@@ -189,7 +189,7 @@ export function SourcesEditor({ sources }: { sources: SourceRow[] }) {
           <Plus aria-hidden /> Add source
         </Button>
       </form>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -215,7 +215,7 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 function StatusEdit({ status, onDone }: { status?: StatusRow; onDone: () => void }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [name, setName] = useState(status?.name ?? '');
   const [kind, setKind] = useState<'working' | 'closed'>('working');
   const [leadType, setLeadType] = useState<string>(status?.leadType ?? '');
@@ -287,7 +287,7 @@ function StatusEdit({ status, onDone }: { status?: StatusRow; onDone: () => void
           Ask for a reason
         </label>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <div className="flex justify-end gap-2">
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
@@ -301,7 +301,7 @@ function StatusEdit({ status, onDone }: { status?: StatusRow; onDone: () => void
 }
 
 export function StatusesEditor({ statuses }: { statuses: StatusRow[] }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   return (
     <div className={cn('flex max-w-3xl flex-col gap-3', isPending && 'opacity-80')}>
@@ -389,7 +389,7 @@ export function StatusesEditor({ statuses }: { statuses: StatusRow[] }) {
           <Plus aria-hidden /> Add status
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -403,7 +403,7 @@ export function ReasonsEditor({
   reasons: { id: string; name: string; isActive: boolean }[];
   placeholder: string;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [name, setName] = useState('');
   return (
     <div className={cn('flex max-w-xl flex-col gap-3', isPending && 'opacity-80')}>
@@ -448,7 +448,7 @@ export function ReasonsEditor({
           <Plus aria-hidden /> Add
         </Button>
       </form>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

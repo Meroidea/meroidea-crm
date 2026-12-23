@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 
+import { Notice } from '@/components/ui/notice';
 import { addDaysToDate } from '@/lib/dates';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import {
@@ -55,16 +56,18 @@ export default async function PayRunPage({ params }: PageProps<'/payroll/[roster
       </div>
 
       {unpaid.length > 0 && (
-        <div className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
-          <p className="font-medium">
-            On the roster but not paid from it: <span data-sensitive>{unpaid.join(', ')}</span>
-          </p>
-          <p className="mt-1">
-            A payslip needs an employee record linked to the person’s login, with an accepted hourly
-            contract. Salaried staff are not paid from roster hours. Pay these people outside this
-            pay run.
-          </p>
-        </div>
+        <Notice
+          tone="warning"
+          title={
+            <>
+              On the roster but not paid from it: <span data-sensitive>{unpaid.join(', ')}</span>
+            </>
+          }
+        >
+          A payslip needs an employee record linked to the person’s login, with an accepted hourly
+          contract. Salaried staff are not paid from roster hours. Pay these people outside this pay
+          run.
+        </Notice>
       )}
 
       {!run.authorisedAt ? (

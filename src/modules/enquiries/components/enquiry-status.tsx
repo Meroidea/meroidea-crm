@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import { NativeSelect } from '@/components/forms/native-select';
+import { Notice } from '@/components/ui/notice';
 import { setEnquiryStatusAction } from '@/modules/enquiries/actions';
 import { ENQUIRY_STATUSES, type EnquiryStatus } from '@/modules/enquiries/schemas';
 
@@ -42,9 +43,9 @@ export function EnquiryStatusSelect({ id, status }: { id: string; status: Enquir
         ))}
       </NativeSelect>
       {error && (
-        <p role="alert" className="text-xs text-destructive-text">
+        <Notice tone="error" role="alert" size="sm" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

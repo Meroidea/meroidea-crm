@@ -35,7 +35,7 @@ export function SendEmailButton({
   to: string;
   templates: Template[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [open, setOpen] = useState(false);
   const [templateId, setTemplateId] = useState('');
   const [subject, setSubject] = useState('');
@@ -112,7 +112,7 @@ export function SendEmailButton({
                 onChange={(e) => setBody(e.target.value)}
               />
             </Field>
-            <ErrorNote error={error} />
+            <ErrorNote error={error} onDismiss={() => setError(null)} />
             <SheetFooter className="mt-auto flex-row justify-end px-0">
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
                 Cancel
@@ -148,7 +148,7 @@ export function SequencePanel({
   people: { value: string; label: string }[];
   canManage: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [sequenceId, setSequenceId] = useState('');
   const [assignedTo, setAssignedTo] = useState('');
   return (
@@ -232,7 +232,7 @@ export function SequencePanel({
           </Button>
         </form>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

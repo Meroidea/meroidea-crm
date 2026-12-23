@@ -4936,3 +4936,45 @@ business share a colour.
 
 **Consequences.** Migration 0131 moves existing teams to the new colours: the oldest team keeps the
 nearest match to its old colour, and any that clashed get a free one.
+
+## ADR-131 — A minimum age for using a workspace
+
+**Status.** Accepted (2026-12-23, owner's request). Amends ADR-047.
+
+**Decision.** Nobody under 16 can use Meroidea. The platform owner sets each business's minimum age
+when onboarding it, 16 or older, and can change it later. Businesses can't.
+
+1. *Everyone is asked once.* After signing in, a person without a date of birth goes to `/age-check`.
+   This includes people who had logins before the rule. The page doesn't say which age is needed, so
+   it doesn't tell anyone what to type, and a second answer is not accepted.
+2. *Two sources, the younger counts:* what the person gave, and their staff record in that business.
+   Staff records are where a business checks real documents. A staff record that is too young stops a
+   login being made, linked or used.
+3. *Refused in the database too.* `app.tenant_ids()` and `app.has_permission()` treat someone too
+   young as having no access, so a missed check in the app opens nothing.
+4. *Birthdays let people in.* Age is worked out on each request, in the business's timezone. Someone
+   born on 29 February turns a year older on 1 March in other years.
+5. *Private.* The date is in its own table that only the person can read. It is never logged.
+6. *Mistakes.* A business corrects a staff record. Only the platform owner can clear a date the
+   person gave, after which they are asked again.
+
+**Consequences.** A typed date is a declaration, not proof: a person who lies is not caught unless
+their staff record disagrees. Real proof would need an identity-checking service, which means a new
+provider, a cost for each check and holding far more sensitive data. A business's customers (client
+portal, public forms) have no login to the workspace and are not asked.
+
+## ADR-132 — One card for every notification
+
+**Status.** Accepted (2026-12-23, owner's request and reference design).
+
+**Decision.** Everything that tells a person what happened, or what to watch out for, is a `Notice`
+card: tinted, with the icon in a white circle, a bold title, quieter text and a × where it can be
+closed. Success is green, error red, warning amber and information blue.
+
+1. *Never colour alone.* Each tone has its own mark, and errors a different shape.
+2. *A failure looks like one.* Many messages shared one grey line for "Saved." and for a refusal.
+   Such state is now a `NoticeMessage`, which carries its tone.
+3. *× only where it is safe.* A message that blocks work until someone acts on it has no ×.
+   Closing one in the notifications list marks it as read.
+4. *Not cards:* the error under a form field, "Saving…", "no results", badges and chat messages.
+   They label something in place rather than notify.

@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { acceptAgreementAction } from '@/modules/platform/public-actions';
 
 /** The business admin's acceptance of the service agreement, from its one-time page. */
@@ -37,10 +38,10 @@ export function AcceptAgreement({ token, businessName }: { token: string; busine
 
   if (accepted) {
     return (
-      <p role="status" className="text-sm">
+      <Notice tone="success" role="status">
         Accepted. To sign in, use “Forgot password” on the sign-in page with this email address to
         choose your password.
-      </p>
+      </Notice>
     );
   }
 

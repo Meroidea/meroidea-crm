@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/data/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { formatCalendarDate } from '@/lib/format';
 import { EMPLOYMENT_TYPE_LABELS } from '@/modules/hiring/compliance';
 import { listEmployees } from '@/modules/hiring/queries';
@@ -57,11 +58,13 @@ export default async function HiringPage() {
       />
 
       {gaps.length > 0 && (
-        <ul className="flex flex-col gap-1 rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
-          {gaps.map((gap) => (
-            <li key={gap}>{gap}</li>
-          ))}
-        </ul>
+        <Notice tone="warning" title="Finish this before you hire">
+          <ul className="flex flex-col gap-1">
+            {gaps.map((gap) => (
+              <li key={gap}>{gap}</li>
+            ))}
+          </ul>
+        </Notice>
       )}
 
       <Card>

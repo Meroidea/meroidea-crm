@@ -5,6 +5,7 @@ import { Avatar } from '@/components/data/avatar';
 import { PageHeader } from '@/components/data/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { formatDateTime } from '@/lib/format';
 import { getLeadConfig } from '@/modules/leads/config';
 import {
@@ -116,22 +117,23 @@ export default async function ConnectedAccountsPage({
       />
 
       {error && ERRORS[error] && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert">
           {ERRORS[error]}
-        </p>
+        </Notice>
       )}
       {Number.isFinite(connected) && (
-        <p role="status" className="rounded-md bg-accent px-3 py-2 text-sm">
+        <Notice
+          tone={skipped > 0 || failed > 0 || connected === 0 ? 'warning' : 'success'}
+          role="status"
+          dismissible
+        >
           {connected === 0
             ? 'No accounts were connected.'
             : `Connected ${connected} ${connected === 1 ? 'account' : 'accounts'} and imported recent conversations.`}
           {skipped > 0 &&
             ` ${skipped} ${skipped === 1 ? 'account is' : 'accounts are'} already connected to another business and ${skipped === 1 ? 'was' : 'were'} left alone.`}
           {failed > 0 && ` ${failed} could not import messages yet; see the account below for why.`}
-        </p>
+        </Notice>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">

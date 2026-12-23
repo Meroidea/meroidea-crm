@@ -8,6 +8,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 
 import { deleteFbtBenefitAction, recordFbtExportAction, saveFbtBenefitAction } from '../actions';
 import { FBT_CATEGORIES, type FbtCategory } from '../fbt';
@@ -64,7 +65,7 @@ export function FbtBenefitForm({
     daysAvailable: String(daysInYear),
     loanDays: String(daysInYear),
   };
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [values, setValues] = useState(initial);
   const [saved, setSaved] = useState<string | null>(null);
   const set = <K extends keyof FbtFormValues>(key: K, value: FbtFormValues[K]) =>
@@ -278,11 +279,11 @@ export function FbtBenefitForm({
           </Button>
         )}
         {saved && !error && (
-          <span role="status" className="text-sm text-muted-foreground">
+          <Notice tone="success" role="status" onDismiss={() => setSaved(null)}>
             Saved: taxable value ${saved}.
-          </span>
+          </Notice>
         )}
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
       </div>
     </form>
   );

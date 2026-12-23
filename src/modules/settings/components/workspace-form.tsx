@@ -6,6 +6,8 @@ import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MessageNotice } from '@/components/ui/notice';
+import { failed, succeeded, type NoticeMessage } from '@/lib/notice-message';
 import { updateWorkspaceAction } from '@/modules/settings/actions';
 
 type Workspace = { timezone: string; currency: string; country: string };
@@ -13,7 +15,7 @@ type Workspace = { timezone: string; currency: string; country: string };
 export function WorkspaceForm({ initial }: { initial: Workspace }) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
   const field = (key: keyof Workspace, label: string, hint?: string) => (
     <div className="flex flex-col gap-1.5">
@@ -34,9 +36,7 @@ export function WorkspaceForm({ initial }: { initial: Workspace }) {
         event.preventDefault();
         startTransition(async () => {
           const result = await updateWorkspaceAction(values);
-          setMessage(
-            result.ok ? { ok: true, text: 'Saved.' } : { ok: false, text: result.error.message },
-          );
+          setMessage(result.ok ? succeeded('Saved.') : failed(result.error.message));
           if (result.ok) router.refresh();
         });
       }}
@@ -44,20 +44,11 @@ export function WorkspaceForm({ initial }: { initial: Workspace }) {
       {field('timezone', 'Timezone', 'IANA name, e.g. Australia/Sydney. Dates and "today" use it.')}
       {field('currency', 'Default currency', '3-letter code, e.g. AUD')}
       {field('country', 'Country', '2-letter code, used to read local phone numbers')}
-      <div className="flex items-center gap-3 sm:col-span-2">
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save'}
         </Button>
-        {message && (
-          <p
-            role="status"
-            className={
-              message.ok ? 'text-sm text-muted-foreground' : 'text-sm text-destructive-text'
-            }
-          >
-            {message.text}
-          </p>
-        )}
+        <MessageNotice message={message} onDismiss={() => setMessage(null)} />
       </div>
     </form>
   );

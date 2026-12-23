@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { logActivityAction } from '@/modules/activities/actions';
@@ -139,9 +140,9 @@ export function ActivityComposer({
         </Button>
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-destructive-text">
+        <Notice tone="error" role="alert" className="mt-2" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

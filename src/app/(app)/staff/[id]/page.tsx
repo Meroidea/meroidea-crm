@@ -4,7 +4,6 @@ import {
   Clock,
   FileSignature,
   Landmark,
-  TriangleAlert,
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -14,6 +13,7 @@ import { notFound } from 'next/navigation';
 
 import { Avatar } from '@/components/data/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Notice } from '@/components/ui/notice';
 import { zonedToday } from '@/lib/dates';
 import { formatCalendarDate, formatDateTime, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -89,16 +89,13 @@ function Facts({ rows }: { rows: [string, string][] }) {
 function Warnings({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
-    <div className="overflow-hidden rounded-lg border border-warning-border">
-      <p className="flex items-center gap-2 bg-warning-border/60 px-4 py-2 text-sm font-semibold text-warning-text">
-        <TriangleAlert aria-hidden className="size-4" /> {title}
-      </p>
-      <ul className="list-disc space-y-1 bg-warning py-3 pr-4 pl-9 text-sm text-warning-text">
+    <Notice tone="warning" title={title}>
+      <ul className="list-disc space-y-1 pl-4">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
       </ul>
-    </div>
+    </Notice>
   );
 }
 
@@ -239,6 +236,7 @@ export default async function StaffProfilePage({ params, searchParams }: PagePro
                 employee={employee}
                 departments={departments}
                 today={today}
+                minimumUserAge={ctx.tenant.minimumUserAge}
               />
               <section className="border-t pt-6">
                 <h2 className="font-medium">Employment</h2>

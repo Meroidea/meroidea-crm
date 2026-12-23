@@ -9,6 +9,7 @@ import { ListPagination } from '@/components/data/list-pagination';
 import { PageHeader } from '@/components/data/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { formatDate } from '@/lib/format';
 import {
   DownloadButton,
@@ -82,10 +83,10 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
         }
       />
       {!canEdit && (
-        <p className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
+        <Notice tone="warning">
           Editing in the browser is switched off for now. Files can still be uploaded, stored and
           downloaded, with every version kept.
-        </p>
+        </Notice>
       )}
       <FilterBar
         filters={{ q: filters.q, type: filters.type, folder: filters.folder }}

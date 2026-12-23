@@ -10,6 +10,7 @@ import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 
 import { recordJournalAction, recordMoneyAction, recordTransferAction } from '../actions';
 import { formatAmount } from '../labels';
@@ -47,14 +48,11 @@ function firstError(errors: FieldErrors): string | null {
   return null;
 }
 
-function FormError({ message }: { message: string | null }) {
+function FormError({ message, onDismiss }: { message: string | null; onDismiss?: () => void }) {
   return message ? (
-    <p
-      role="alert"
-      className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-    >
+    <Notice tone="error" role="alert" onDismiss={onDismiss}>
       {message}
-    </p>
+    </Notice>
   ) : null;
 }
 
@@ -266,7 +264,7 @@ export function MoneyForm({
         </div>
       </section>
 
-      <FormError message={formError} />
+      <FormError message={formError} onDismiss={() => setFormError(null)} />
       <div>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving…' : kind === 'money_in' ? 'Record money in' : 'Record money out'}
@@ -343,7 +341,7 @@ export function TransferForm({ today, accounts }: { today: string; accounts: Acc
           <Input autoComplete="off" {...fieldA11y('description')} {...register('description')} />
         </Field>
       </section>
-      <FormError message={formError} />
+      <FormError message={formError} onDismiss={() => setFormError(null)} />
       <div>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving…' : 'Record transfer'}
@@ -512,7 +510,7 @@ export function JournalForm({
         </div>
       </section>
 
-      <FormError message={formError} />
+      <FormError message={formError} onDismiss={() => setFormError(null)} />
       <div>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting
