@@ -911,6 +911,20 @@
       "when": 1797938779133,
       "tag": "0129_social_reactions_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1797993283572,
+      "tag": "0130_roster_team_colours",
+      "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1797993286481,
+      "tag": "0131_roster_team_colour_rules",
+      "breakpoints": true
     }
   ]
 }

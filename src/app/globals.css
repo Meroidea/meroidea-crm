@@ -124,6 +124,24 @@
   --file-powerpoint: #b03a1b;
   --file-pdf: #c11f1f;
   --file-image: #5a59c4;
+  /* One colour per roster team (ADR-130): marks and tints up to 55% under --foreground, never
+     text. The order is TEAM_COLORS in src/modules/roster/rules.ts, most distinct first. */
+  --roster-blue: #2f6bff;
+  --roster-orange: #f57c00;
+  --roster-green: #17914a;
+  --roster-pink: #ec3f96;
+  --roster-yellow: #f2c200;
+  --roster-purple: #7b3ff2;
+  --roster-teal: #0fb5a6;
+  --roster-red: #d92626;
+  --roster-navy: #0b3f7a;
+  --roster-lime: #8fce00;
+  --roster-brown: #8a5327;
+  --roster-sky: #45bdf5;
+  --roster-plum: #8e1d78;
+  --roster-coral: #ff9a8a;
+  --roster-olive: #6d7300;
+  --roster-lavender: #b79cf7;
   --radius: 12px;
   --sidebar: #ffffff;
   --sidebar-foreground: #1f2937;

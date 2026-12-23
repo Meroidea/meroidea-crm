@@ -4913,3 +4913,26 @@ open and closed above it, and a band of light crosses both on the same 1.4 s bea
 5. *No `loading.tsx`.* It would start sending the page before permission and not-found checks finish,
    so those answers would lose their status codes.
 6. With reduced motion the logo and skeleton stand still.
+
+## ADR-130 — One colour for each roster team
+
+**Status.** Accepted (2026-12-23, owner's request). Amends ADR-041.
+
+**Decision.** Each role or position on the roster is a roster team, and no two live teams in a
+business share a colour.
+
+1. *Sixteen colours, not five.* The chart colours were mostly blues and hard to tell apart. Teams get
+   their own `--roster-*` tokens, ordered so the first few are the most different.
+2. *Given, then changeable.* A new team starts on the first free colour. The team form fades colours
+   already in use and `saveTeam` refuses them, one save at a time per business.
+3. *A seventeenth team* may share a colour, because more than sixteen can't be told apart. Its name and
+   two-letter code still identify it. That is why there is no unique index.
+4. *Everywhere the same:* roster, its colour key, MeroAI's plan and timesheets. A vacant shift takes its
+   team's colour with a dashed edge; a shift without a team is grey.
+
+5. *Called positions.* People see "Position" on the roster, in timesheets and from MeroAI, because "team"
+   also means who reports to whom, and "role" means permissions. Code and tables keep `team`. The
+   timesheet workbook keeps "By Team", as it copies a layout payroll people already use.
+
+**Consequences.** Migration 0131 moves existing teams to the new colours: the oldest team keeps the
+nearest match to its old colour, and any that clashed get a free one.

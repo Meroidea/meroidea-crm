@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { dayParts, formatHours } from '@/modules/roster/hours';
-import type { TeamColor } from '@/modules/roster/rules';
+import { teamTone, type TeamColor } from '@/modules/roster/rules';
 
 import { rosterFeedbackAction } from '../actions';
 import type {
@@ -30,8 +30,7 @@ import type {
 
 export type CardStatus = 'open' | 'applying' | 'applied' | 'discarded';
 
-const tone = (color: TeamColor | undefined) =>
-  ({ '--tone': `var(--${color ?? 'chart-3'})` }) as CSSProperties;
+const tone = (color: TeamColor | undefined) => ({ '--tone': teamTone(color) }) as CSSProperties;
 
 function Shell({
   label,
@@ -134,7 +133,7 @@ export function PlanCard({
   for (const shift of artifact.shifts) {
     const key = shift.teamId ?? 'none';
     const row = byTeam.get(key) ?? {
-      name: shift.teamName ?? 'No team',
+      name: shift.teamName ?? 'No position',
       color: shift.teamId ? teamColors[shift.teamId] : undefined,
       shifts: 0,
       minutes: 0,
@@ -173,7 +172,7 @@ export function PlanCard({
           {artifact.shifts.length} shifts, {formatHours(totalMinutes)}
         </p>
         <p className="text-sm text-muted-foreground">
-          {teams.length} {teams.length === 1 ? 'team' : 'teams'} covered, {filled} filled
+          {teams.length} {teams.length === 1 ? 'position' : 'positions'} covered, {filled} filled
           {artifact.unfilled > 0 && `, ${artifact.unfilled} vacant`}
           {replacing > 0 && `, replaces ${replacing} existing`}
         </p>

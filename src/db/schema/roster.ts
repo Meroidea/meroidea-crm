@@ -63,8 +63,8 @@ export const rosterTeams = pgTable(
       .notNull()
       .references(() => tenants.id, { onDelete: 'restrict' }),
     name: text().notNull(),
-    /** A colour token from the design system (chart-1 … chart-5), never a raw colour. */
-    color: text().notNull().default('chart-3'),
+    /** A `roster-*` colour token, never a raw colour. One per live team (ADR-130). */
+    color: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     createdBy: uuid(),

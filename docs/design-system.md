@@ -20,6 +20,7 @@ tokens only (`bg-primary`, `text-muted-foreground`, `border-destructive`) — ne
 | `--secondary` / `--accent` | `#98BDFF` at low opacity | hover, selected rows, active nav tint |
 | `--info` (custom) | `#1489CD` | badges, counters |
 | `--chart-1…5` | `#0B3F7A`, `#98BDFF`, `#7DA0FA`, `#1489CD`, `#F3797E` | charts (validate with the dataviz skill before shipping) |
+| `--roster-*` | 16 colours, listed in `globals.css` | roster teams only, one each (ADR-130): dots, and tints up to 55% under `--foreground`. No team is grey |
 | `--destructive` | `#F3797E` fill; darker shade for text | delete, errors, negative trends |
 | `--radius` | `12px` cards, `8px` inputs/buttons | |
 
@@ -100,7 +101,8 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   `#E8690F` and IDEA in navy `#0B3F7A` (ADR-126).
 - On the website, navy (`text-primary`) is for headings, buttons and step numbers. Orange
   (`text-logo-orange`) is for "your business", section icons and small highlights, never for buttons
-  or small text (3:1). Neither rule applies inside a business, which has its own colour (ADR-126).
+  or small text (3:1). The one exception is "Sign in" in the website's top bar, orange at the
+  owner's request. Neither rule applies inside a business, which has its own colour (ADR-126).
 - The hex colours in `meroidea-logo-art.ts` are artwork, the one exception to "tokens only".
 
 ## MeroAI (ADR-078, ADR-080, ADR-085, ADR-086)

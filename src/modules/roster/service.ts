@@ -25,7 +25,7 @@ import { requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
 import { rosterEmail, type NotifiedShift } from './notify';
-import { unpaidMinutes } from './rules';
+import { freeTeamColors, unpaidMinutes } from './rules';
 import {
   ROSTER_SPAN_DAYS,
   type AddHolidayInput,
@@ -510,8 +510,8 @@ export async function saveShift(
     }
     if (input.teamId) {
       if (!(await liveTeamIds(tx, ctx)).has(input.teamId)) {
-        throw new AppError('VALIDATION', 'That team was not found.', {
-          teamId: ['Choose a team from the list'],
+        throw new AppError('VALIDATION', 'That position was not found.', {
+          teamId: ['Choose a position from the list'],
         });
       }
       if (input.userId) {
@@ -527,8 +527,8 @@ export async function saveShift(
           )
           .limit(1);
         if (!member) {
-          throw new AppError('VALIDATION', 'This person is not in that team.', {
-            teamId: ['Choose one of this person\u2019s teams, or add them to this one'],
+          throw new AppError('VALIDATION', 'This person does not hold that position.', {
+            teamId: ['Choose one of this person\u2019s positions, or add them to this one'],
           });
         }
       }
@@ -725,6 +725,8 @@ export async function copyShift(
 export async function saveTeam(ctx: TenantContext, input: SaveTeamInput): Promise<{ id: string }> {
   requirePermission(ctx, 'rosters.manage');
   return withRls(ctx, async (tx) => {
+    // One at a time, so two teams saved together cannot take the same colour.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`roster_team:${ctx.tenantId}`}))`);
     const [clash] = await tx
       .select({ id: rosterTeams.id })
       .from(rosterTeams)
@@ -738,9 +740,28 @@ export async function saveTeam(ctx: TenantContext, input: SaveTeamInput): Promis
       )
       .limit(1);
     if (clash) {
-      throw new AppError('DUPLICATE', 'There is already a team with that name.', {
-        name: ['Choose a name no other team uses'],
+      throw new AppError('DUPLICATE', 'There is already a position with that name.', {
+        name: ['Choose a name no other position uses'],
       });
+    }
+    const others = await tx
+      .select({ color: rosterTeams.color })
+      .from(rosterTeams)
+      .where(
+        and(
+          eq(rosterTeams.tenantId, ctx.tenantId),
+          isNull(rosterTeams.deletedAt),
+          input.id ? ne(rosterTeams.id, input.id) : undefined,
+        ),
+      );
+    if (!freeTeamColors(others.map((team) => team.color)).includes(input.color)) {
+      throw new AppError(
+        'DUPLICATE',
+        'Another position already has that colour. Choose a free one.',
+        {
+          color: ['Choose a colour no other position uses'],
+        },
+      );
     }
     const active = await activeMemberIds(tx, ctx);
     const memberIds = [...new Set(input.memberIds)];
@@ -763,7 +784,7 @@ export async function saveTeam(ctx: TenantContext, input: SaveTeamInput): Promis
           ),
         )
         .returning({ id: rosterTeams.id });
-      if (!updated) throw new AppError('NOT_FOUND', 'That team was not found.');
+      if (!updated) throw new AppError('NOT_FOUND', 'That position was not found.');
     } else {
       const [created] = await tx
         .insert(rosterTeams)
@@ -775,7 +796,7 @@ export async function saveTeam(ctx: TenantContext, input: SaveTeamInput): Promis
           updatedBy: ctx.userId,
         })
         .returning({ id: rosterTeams.id });
-      if (!created) throw new AppError('INTERNAL', 'Could not save the team.');
+      if (!created) throw new AppError('INTERNAL', 'Could not save the position.');
       id = created.id;
     }
 
@@ -831,7 +852,7 @@ export async function deleteTeam(ctx: TenantContext, id: string): Promise<{ id: 
         ),
       )
       .returning({ id: rosterTeams.id });
-    if (!removed) throw new AppError('NOT_FOUND', 'That team was not found.');
+    if (!removed) throw new AppError('NOT_FOUND', 'That position was not found.');
     await tx
       .delete(rosterTeamMembers)
       .where(and(eq(rosterTeamMembers.tenantId, ctx.tenantId), eq(rosterTeamMembers.teamId, id)));

@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { formatHours, teamCode } from '@/modules/roster/hours';
+import { teamTone } from '@/modules/roster/rules';
 import { centsToAmount, shiftLength } from '@/modules/roster/rules';
 import {
   decideEntriesAction,
@@ -105,7 +106,7 @@ function DayRow({
     row.workedCents !== null && row.rosteredCents !== null
       ? row.workedCents - row.rosteredCents
       : null;
-  const tone = { '--tone': `var(--${row.team?.color ?? 'chart-3'})` } as CSSProperties;
+  const tone = { '--tone': teamTone(row.team?.color) } as CSSProperties;
   const field = (
     value: string,
     set: (next: string) => void,
@@ -145,7 +146,7 @@ function DayRow({
         <span
           aria-hidden
           style={tone}
-          className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--tone)_22%,var(--card))] text-sm font-semibold"
+          className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--tone)_55%,var(--card))] text-sm font-semibold"
         >
           {teamCode(row.team?.name) || '–'}
         </span>
@@ -154,7 +155,7 @@ function DayRow({
             {row.fullName}
           </p>
           <p className="mt-1 truncate text-xs text-muted-foreground">
-            {row.team?.name ?? (shift ? 'No team' : 'Not rostered this day')}
+            {row.team?.name ?? (shift ? 'No position' : 'Not rostered this day')}
           </p>
           {entry && (
             <p className="mt-1.5 text-xs text-muted-foreground">

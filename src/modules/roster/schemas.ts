@@ -94,7 +94,7 @@ export const publishRosterSchema = z.object({
 
 export const saveTeamSchema = z.object({
   id: z.uuid().optional(),
-  name: z.string().trim().min(1, 'Give the team a name').max(40),
+  name: z.string().trim().min(1, 'Give the position a name').max(40),
   color: z.enum(TEAM_COLORS),
   memberIds: z.array(z.uuid()).max(500).default([]),
 });

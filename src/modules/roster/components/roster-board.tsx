@@ -53,7 +53,7 @@ import { ShiftEditor, type ShiftDraft } from '@/modules/roster/components/shift-
 import { TeamsSheet } from '@/modules/roster/components/teams-sheet';
 import { dayParts, formatHours } from '@/modules/roster/hours';
 import { costRoster, leaveOn, shiftWarnings } from '@/modules/roster/insights';
-import { centsToAmount } from '@/modules/roster/rules';
+import { centsToAmount, teamTone } from '@/modules/roster/rules';
 import type {
   RemovedShift,
   RosterLeave,
@@ -223,6 +223,7 @@ export function RosterBoard({
   const published = roster.status === 'published';
   const pendingCount = shifts.filter((shift) => shift.unpublishedChanges).length + removed.length;
   const vacantCount = visible.filter((shift) => shift.userId === null).length;
+  const shownTeams = teams.filter((team) => visible.some((shift) => shift.teamId === team.id));
   const first = days[0];
   const last = days[days.length - 1];
 
@@ -312,18 +313,18 @@ export function RosterBoard({
         )}
         {teams.length > 0 && (
           <NativeSelect
-            aria-label="Show team"
+            aria-label="Show position"
             className="w-auto"
             value={teamFilter}
             onChange={(event) => setTeamFilter(event.target.value)}
           >
-            <option value="">All teams</option>
+            <option value="">All positions</option>
             {teams.map((team) => (
               <option key={team.id} value={team.id}>
                 {team.name}
               </option>
             ))}
-            <option value="none">No team</option>
+            <option value="none">No position</option>
           </NativeSelect>
         )}
         <Badge variant="outline">{dayCount === 14 ? 'Fortnightly' : 'Weekly'}</Badge>
@@ -372,7 +373,7 @@ export function RosterBoard({
                   </span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => setPanel('teams')}>Teams</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setPanel('teams')}>Positions</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setPanel('rules')}>
                   Pay loadings and breaks
                 </DropdownMenuItem>
@@ -452,6 +453,21 @@ export function RosterBoard({
           </div>
         ))}
       </dl>
+
+      {shownTeams.length > 0 && (
+        <ul aria-label="Position colours" className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
+          {shownTeams.map((team) => (
+            <li key={team.id} className="flex items-center gap-1.5">
+              <span
+                aria-hidden
+                style={{ backgroundColor: teamTone(team.color) }}
+                className="size-3 rounded-sm"
+              />
+              {team.name}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {weeks.map((week, weekIndex) => {
         const header = (lead: boolean) => (
@@ -606,7 +622,7 @@ export function RosterBoard({
                               </p>
                             )}
                             {cell.map((shift) =>
-                              card(shift, teamOf.get(shift.teamId ?? '')?.name ?? 'No team'),
+                              card(shift, teamOf.get(shift.teamId ?? '')?.name ?? 'No position'),
                             )}
                             {canManage && (
                               <AddShiftButton
@@ -672,7 +688,7 @@ export function RosterBoard({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {teamFilter
-                ? 'Every shift in the team you are looking at is removed from this roster.'
+                ? 'Every shift in the position you are looking at is removed from this roster.'
                 : 'Every shift on this roster is removed.'}{' '}
               Staff who were shown them are told when you next publish.
             </AlertDialogDescription>
