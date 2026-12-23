@@ -14,7 +14,8 @@ import {
   signPayChange,
 } from '@/modules/hiring/pay-change-service';
 import { acceptOffer, declineOffer, getOfferByToken } from '@/modules/hiring/public';
-import { getEmployee, listEmployees } from '@/modules/hiring/queries';
+import { getEmployee } from '@/modules/hiring/queries';
+import { listStaff } from '@/modules/hiring/staff-queries';
 import { acceptOfferSchema, createHireSchema, payChangeSchema } from '@/modules/hiring/schemas';
 import { createHire, sendContract, withdrawContract } from '@/modules/hiring/service';
 import { endEmploymentSchema } from '@/modules/hiring/staff-schemas';
@@ -162,7 +163,9 @@ describe('changing pay conditions', () => {
     const after = await getEmployee(owner, ada.id);
     // Signed by both, but its day has not come.
     expect(after?.contract).toMatchObject({ payRate: '35.50', employmentType: 'casual' });
-    expect((await listEmployees(owner)).find((row) => row.id === ada.id)).toMatchObject({
+    expect(
+      (await listStaff(owner, { view: 'all' })).rows.find((row) => row.id === ada.id),
+    ).toMatchObject({
       employmentType: 'casual',
       status: 'active',
     });

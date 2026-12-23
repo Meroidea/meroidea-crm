@@ -5067,3 +5067,21 @@ have signed.
 the staff member doesn't sign by the start date, the change is dropped and made again with a later date.
 Someone moved from hourly to a salary partway through a cycle gets a payslip for the hourly days only,
 and the pay run says so.
+
+## ADR-136 — Hiring is part of Staff
+
+**Status.** Accepted (2026-12-23, owner's request). Refines ADR-118.
+
+**Decision.** People no longer has a separate Hiring page or switch. Everything it did is in Staff.
+
+1. *One list.* The two pages listed the same people. The staff list now shows where each offer stands
+   (contract not sent, awaiting acceptance, declined, withdrawn) and the start date, and opens a pending
+   person at their contract. *Offer pending* filters to them.
+2. *Hiring starts at `/staff/new`.* What is still to be set up before hiring is said there. Old
+   `/hiring` links redirect, including the ones from Recruitment.
+3. *One switch.* The `hiring` feature key is gone; Staff includes hiring. They already shared the
+   `employees.manage` permission, so nobody's access changes except where a business had Staff without
+   Hiring: it can now hire.
+4. *No migration.* The new code ignores a stored `hiring` key, and saving a business's features drops it.
+   The previous build still needs that key while a release rolls out.
+5. *The code stays in `src/modules/hiring`.* Moving it would change no behaviour.

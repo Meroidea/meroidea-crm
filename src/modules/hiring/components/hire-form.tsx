@@ -637,7 +637,7 @@ export function HireForm({
         <Button
           type="button"
           variant="outline"
-          onClick={() => (change ? change.onCancel() : router.push('/hiring'))}
+          onClick={() => (change ? change.onCancel() : router.push('/staff'))}
         >
           Cancel
         </Button>

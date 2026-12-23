@@ -206,7 +206,7 @@ change as touching sensitive personal data.
   `app.permission_feature`, or the feature switch will not hide it. A table owned by one feature
   gets a restrictive `feature_switch` policy (ADR-038).
 - Features are sub-modules (ADR-118). Where two sub-modules share a permission (Orders and
-  Suppliers share `purchasing.manage`; Hiring and Staff share `employees.manage`), the service
+  Suppliers share `purchasing.manage`), the service
   calls `requireFeature(ctx, …)` and the page answers "not found". Code that skips RLS (public
   pages, intake, sweeps, the automation runner) checks the sub-module itself. Keep
   `withPrerequisites` in `setFeaturesSchema`, so a sub-module is never saved without what it needs.

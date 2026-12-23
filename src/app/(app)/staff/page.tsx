@@ -11,11 +11,12 @@ import { withParams } from '@/components/data/url';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { formatCalendarDate } from '@/lib/format';
 import { EMPLOYMENT_TYPE_LABELS } from '@/modules/hiring/compliance';
 import { DepartmentManager, DepartmentSelect } from '@/modules/hiring/components/department-tools';
 import { listDepartments, listStaff } from '@/modules/hiring/staff-queries';
 import { staffFiltersSchema } from '@/modules/hiring/staff-schemas';
-import type { StaffRow } from '@/modules/hiring/types';
+import type { ContractStatus, StaffRow } from '@/modules/hiring/types';
 import { listStaffFileFlags, type StaffFileFlag } from '@/modules/staff-files/queries';
 import { requirePermission, requireTenantContext } from '@/server/context';
 
@@ -28,6 +29,15 @@ const STATUS: Record<StaffRow['status'], { label: string; className?: string }> 
     className: 'border-warning-border bg-warning text-warning-text',
   },
   ended: { label: 'Ended', className: 'text-muted-foreground' },
+};
+
+/** Where an offer stands, for someone who has not started: this is what to act on. */
+const OFFER: Record<ContractStatus, string> = {
+  draft: 'Contract not sent',
+  sent: 'Awaiting acceptance',
+  accepted: 'Offer accepted',
+  declined: 'Offer declined',
+  withdrawn: 'Offer withdrawn',
 };
 
 /** Says what is wrong with someone's documents and opens them. Nothing when all is in order. */
@@ -112,12 +122,12 @@ export default async function StaffPage({ searchParams }: PageProps<'/staff'>) {
     <div className="flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Staff"
-        description="Everyone you have hired or offered work to, grouped the way your business is organised."
+        description="Hire people, follow their offers, and manage everyone who works for you."
         actions={
           <>
             <DepartmentManager departments={departments} />
             <Button asChild>
-              <Link href="/hiring/new">
+              <Link href="/staff/new">
                 <UserPlus aria-hidden /> Hire someone
               </Link>
             </Button>
@@ -180,7 +190,7 @@ export default async function StaffPage({ searchParams }: PageProps<'/staff'>) {
                     className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3"
                   >
                     <Link
-                      href={`/staff/${person.id}`}
+                      href={`/staff/${person.id}${person.status === 'pending' ? '?section=documents' : ''}`}
                       className="group flex w-full min-w-0 items-center gap-3 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-auto sm:flex-1"
                     >
                       <Avatar name={person.displayName} className="size-9 text-xs" />
@@ -196,11 +206,16 @@ export default async function StaffPage({ searchParams }: PageProps<'/staff'>) {
                           {person.positionTitle ?? 'No position yet'}
                           {person.employmentType &&
                             `, ${EMPLOYMENT_TYPE_LABELS[person.employmentType]}`}
+                          {person.status === 'pending' &&
+                            person.startDate &&
+                            `, starts ${formatCalendarDate(person.startDate)}`}
                         </span>
                       </span>
                     </Link>
                     <Badge variant="outline" className={STATUS[person.status].className}>
-                      {STATUS[person.status].label}
+                      {person.status === 'pending' && person.contractStatus
+                        ? OFFER[person.contractStatus]
+                        : STATUS[person.status].label}
                     </Badge>
                     <FileFlag employeeId={person.id} flag={flags.get(person.id)} />
                     <DepartmentSelect

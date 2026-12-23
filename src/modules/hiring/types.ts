@@ -4,20 +4,6 @@ import type { PayTerms } from './pay-changes';
 
 export type ContractStatus = 'draft' | 'sent' | 'accepted' | 'declined' | 'withdrawn';
 
-export type EmployeeListRow = {
-  id: string;
-  /** The Employee ID: assigned at hire, never changed. */
-  employeeNumber: number;
-  fullName: string;
-  email: string;
-  status: 'pending' | 'active' | 'ended';
-  contractId: string | null;
-  contractStatus: ContractStatus | null;
-  employmentType: EmploymentType | null;
-  positionTitle: string | null;
-  startDate: string | null;
-};
-
 export type ContractDetail = {
   id: string;
   status: ContractStatus;

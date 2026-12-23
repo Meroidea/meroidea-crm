@@ -53,7 +53,7 @@ Each permission family belongs to a sub-module the platform owner switches on pe
 **organizations**; `documents` → **checklists**; `partners` → **partners**; `reports` →
 **reports**; `contacts.import` alone → **imports**; `portal` → **client_portal**; `quotes` →
 **quotes**; `purchasing` → **suppliers** (Orders share it, and also check the **orders** switch);
-`employees` → **staff** (Hiring shares it, and also checks the **hiring** switch); `automations` →
+`employees` → **staff** (hiring is part of it, ADR-136); `automations` →
 **automations**; `tasks` → **tasks**; `rosters` → **roster**; `timeoff` → **timeoff**;
 `timesheets` → **timesheets**; `reviews` → **reviews**; `tickets` → **helpdesk**; `recruitment`,
 `projects`, `productivity`, `expenses`, `concerns`, `training`, `inventory`, `invoices`, `payroll`,

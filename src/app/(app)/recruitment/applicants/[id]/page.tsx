@@ -89,7 +89,7 @@ export default async function ApplicantPage({ params }: PageProps<'/recruitment/
           title="Ready to hire?"
           action={
             <Button asChild size="sm">
-              <Link href={`/hiring/new?applicant=${applicant.id}`}>Start the hire</Link>
+              <Link href={`/staff/new?applicant=${applicant.id}`}>Start the hire</Link>
             </Button>
           }
         >

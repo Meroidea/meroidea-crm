@@ -12,7 +12,7 @@ test('a staff profile keeps documents, flags one about to expire, and holds note
   const stamp = `${Date.now()}-${testInfo.project.name}-profile`;
   await onboardBusiness(page, context, stamp);
 
-  await page.goto('/hiring/new');
+  await page.goto('/staff/new');
   await page.waitForLoadState('networkidle');
   await page.getByLabel('First name').fill('Jo');
   await page.getByLabel('Last name').fill('Sample');

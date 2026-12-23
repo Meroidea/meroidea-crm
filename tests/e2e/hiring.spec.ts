@@ -14,7 +14,7 @@ test('a hire accepts their offer and gets the Staff login the admin chose for th
   const hireEmail = `sky-${stamp}@example.com`;
 
   // The admin hires someone and chooses the login they get on accepting (ADR-048).
-  await page.goto('/hiring/new');
+  await page.goto('/staff/new');
   await page.waitForLoadState('networkidle');
   await page.getByLabel('First name').fill('Sky');
   await page.getByLabel('Last name').fill('Newstart');

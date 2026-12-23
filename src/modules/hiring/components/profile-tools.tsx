@@ -42,7 +42,7 @@ export function FixedDetailsNote({ ended }: { ended: boolean }) {
       <span>
         Name, email and phone were fixed when they accepted their contract. To use another email,{' '}
         {ended ? '' : 'end their employment and '}
-        <Link href="/hiring/new" className="text-primary underline underline-offset-4">
+        <Link href="/staff/new" className="text-primary underline underline-offset-4">
           hire them again
         </Link>{' '}
         as a new staff member.

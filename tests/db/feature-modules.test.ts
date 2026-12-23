@@ -152,11 +152,11 @@ describe('sub-modules switched on one at a time (ADR-118)', () => {
     }
   });
 
-  it('Staff without Hiring: no new hire, though staff management stays', async () => {
-    await setFeatures(FEATURE_KEYS.filter((key) => key !== 'hiring'));
+  it('Staff brings hiring with it, and without Staff there is neither (ADR-136)', async () => {
+    await setFeatures(FEATURE_KEYS.filter((key) => key !== 'staff'));
     try {
       const switched = await ownerNow();
-      expect(hasPermission(switched, 'employees.manage')).toBe(true);
+      expect(hasPermission(switched, 'employees.manage')).toBe(false);
       expect(await code(createHire(switched, {} as CreateHireInput))).toBe('FORBIDDEN');
     } finally {
       await setFeatures(FEATURE_KEYS);

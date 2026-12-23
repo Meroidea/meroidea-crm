@@ -25,22 +25,20 @@ import {
 import { createPayChange, signPayChange } from './pay-change-service';
 import * as hiringService from './service';
 
-const PATHS = ['/hiring'];
+const PATHS = ['/staff'];
 
 export const createHireAction = authedAction(
   { permission: 'employees.manage', input: createHireSchema, revalidate: PATHS },
   (ctx, input) => hiringService.createHire(ctx, input),
 );
 
-const STAFF_PATHS = ['/hiring', '/staff'];
-
 export const createPayChangeAction = authedAction(
-  { permission: 'employees.manage', input: payChangeSchema, revalidate: STAFF_PATHS },
+  { permission: 'employees.manage', input: payChangeSchema, revalidate: PATHS },
   (ctx, input) => createPayChange(ctx, input),
 );
 
 export const signPayChangeAction = authedAction(
-  { permission: 'employees.manage', input: signPayChangeSchema, revalidate: STAFF_PATHS },
+  { permission: 'employees.manage', input: signPayChangeSchema, revalidate: PATHS },
   async (ctx, input) => signPayChange(ctx, input, clientAddress(await headers())),
 );
 

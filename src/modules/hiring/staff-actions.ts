@@ -16,7 +16,7 @@ import {
 } from './staff-schemas';
 import * as staffService from './staff-service';
 
-const PATHS = ['/staff', '/hiring'];
+const PATHS = ['/staff'];
 const manage = { permission: 'employees.manage', revalidate: PATHS } as const;
 
 export const createDepartmentAction = authedAction(

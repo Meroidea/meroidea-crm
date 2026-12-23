@@ -15,58 +15,8 @@ import { withRls } from '@/server/db/with-rls';
 
 import type { Statement } from './compliance';
 import { toContractDetail } from './contract-view';
-import { currentAgreement, onePerPerson } from './pay-changes';
-import type { EmployeeDetail, EmployeeListRow } from './types';
-
-/** Everyone hired or offered work, newest first, each with their latest contract. */
-export async function listEmployees(ctx: TenantContext): Promise<EmployeeListRow[]> {
-  requirePermission(ctx, 'employees.manage');
-  const rows = await withRls(ctx, (tx) =>
-    tx
-      .select({
-        id: employees.id,
-        employeeNumber: employees.employeeNumber,
-        firstName: employees.firstName,
-        lastName: employees.lastName,
-        email: employees.email,
-        status: employees.status,
-        createdAt: employees.createdAt,
-        contractId: employmentContracts.id,
-        contractStatus: employmentContracts.status,
-        contractCreatedAt: employmentContracts.createdAt,
-        employmentType: employmentContracts.employmentType,
-        positionTitle: employmentContracts.positionTitle,
-        startDate: employmentContracts.startDate,
-        acceptedAt: employmentContracts.acceptedAt,
-      })
-      .from(employees)
-      .leftJoin(
-        employmentContracts,
-        and(
-          eq(employmentContracts.tenantId, employees.tenantId),
-          eq(employmentContracts.employeeId, employees.id),
-          isNull(employmentContracts.deletedAt),
-        ),
-      )
-      .where(and(eq(employees.tenantId, ctx.tenantId), isNull(employees.deletedAt)))
-      .orderBy(desc(employees.createdAt), desc(employmentContracts.createdAt)),
-  );
-
-  // One row per person, showing the contract in force today.
-  const today = zonedToday(ctx.tenant.timezone);
-  return onePerPerson(rows, today).map((row) => ({
-    id: row.id,
-    employeeNumber: row.employeeNumber,
-    fullName: `${row.firstName} ${row.lastName}`,
-    email: row.email,
-    status: row.status,
-    contractId: row.contractId,
-    contractStatus: row.contractStatus,
-    employmentType: row.employmentType,
-    positionTitle: row.positionTitle,
-    startDate: row.startDate,
-  }));
-}
+import { currentAgreement } from './pay-changes';
+import type { EmployeeDetail } from './types';
 
 export async function getEmployee(ctx: TenantContext, id: string): Promise<EmployeeDetail | null> {
   requirePermission(ctx, 'employees.manage');

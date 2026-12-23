@@ -5,7 +5,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { employees, employmentContracts, users } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { audit } from '@/server/audit';
-import { requireFeature, requirePermission, type TenantContext } from '@/server/context';
+import { requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
 
 import { statementsFor } from './compliance';
@@ -28,7 +28,6 @@ export async function createPayChange(
   input: PayChangeInput,
 ): Promise<{ contractId: string; warnings: string[] }> {
   requirePermission(ctx, 'employees.manage');
-  requireFeature(ctx, 'hiring');
   const { employeeId, changeReason, ...wanted } = input;
   const { terms, warnings } = await resolveTerms(ctx.tenant.country, wanted);
 

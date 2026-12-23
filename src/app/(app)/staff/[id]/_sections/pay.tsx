@@ -9,7 +9,7 @@ import { getEarliestPayChange } from '@/modules/hiring/pay-change-service';
 import { agreementOn, upcomingCycles } from '@/modules/hiring/pay-changes';
 import { getPayPeriod, listStaffPositions } from '@/modules/hiring/profile-queries';
 import type { EmployeeDetail } from '@/modules/hiring/types';
-import { hasFeature, type TenantContext } from '@/server/context';
+import { type TenantContext } from '@/server/context';
 import { isFairWorkConfigured } from '@/server/fair-work';
 
 import { Warnings } from './parts';
@@ -60,11 +60,7 @@ export async function PaySection({
   const open = employee.contracts.some(
     (item) => item.supersedesId && (item.status === 'draft' || item.status === 'sent'),
   );
-  const canChange =
-    employee.status === 'active' &&
-    contract?.status === 'accepted' &&
-    !open &&
-    hasFeature(ctx, 'hiring');
+  const canChange = employee.status === 'active' && contract?.status === 'accepted' && !open;
   const earliest = canChange ? await getEarliestPayChange(ctx, employee.id) : null;
   // A change already signed for a later day is what the next one follows on from.
   const latest = agreementOn(employee.contracts, '9999-12-31');

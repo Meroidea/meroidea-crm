@@ -58,9 +58,9 @@ async function findByToken(db: Db | Tx, token: string, lock = false) {
         eq(employmentContracts.tokenHash, hashLinkToken(token)),
         isNull(employmentContracts.deletedAt),
         isNull(employees.deletedAt),
-        // A closed business, or one with Staff or Hiring switched off, takes no acceptances.
+        // A closed business, or one with Staff switched off, takes no acceptances.
         inArray(tenants.status, [...OPEN_TENANT_STATUSES]),
-        sql`${tenants.features} @> array['staff', 'hiring']::text[]`,
+        sql`${tenants.features} @> array['staff']::text[]`,
       ),
     )
     .limit(1);
