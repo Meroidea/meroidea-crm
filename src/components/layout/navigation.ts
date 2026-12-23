@@ -46,7 +46,6 @@ import {
   Target,
   Truck,
   Upload,
-  UserPlus,
   Users,
   Wallet,
   type LucideIcon,
@@ -306,14 +305,6 @@ export const NAVIGATION: NavGroup[] = [
         label: { title: 'Staff' },
         permission: 'employees.manage',
         feature: 'staff',
-        available: true,
-      },
-      {
-        href: '/hiring',
-        icon: UserPlus,
-        label: { title: 'Hiring' },
-        permission: 'employees.manage',
-        feature: 'hiring',
         available: true,
       },
       {

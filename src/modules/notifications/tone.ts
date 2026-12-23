@@ -4,6 +4,8 @@ import type { NoticeTone } from '@/lib/notice-message';
 const TONES: Record<string, NoticeTone> = {
   handover_accepted: 'success',
   document_uploaded: 'success',
+  pay_change_signed: 'success',
+  pay_change_declined: 'warning',
   first_contact_overdue: 'error',
   acceptance_overdue: 'error',
   task_overdue: 'error',

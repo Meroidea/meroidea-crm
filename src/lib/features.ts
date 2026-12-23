@@ -167,13 +167,8 @@ export const MODULES = [
       {
         key: 'staff',
         label: 'Staff',
-        description: 'The staff directory, departments and employee profiles.',
-      },
-      {
-        key: 'hiring',
-        label: 'Hiring',
-        description: 'Offers and employment contracts that new staff accept online.',
-        requires: ['staff'],
+        description:
+          'Hiring with contracts accepted online, the staff directory, departments and employee profiles.',
       },
       {
         key: 'recruitment',
@@ -466,7 +461,9 @@ export const LEGACY_FEATURES: Record<string, readonly FeatureKey[]> = {
     'imports',
   ],
   purchasing: ['suppliers', 'orders'],
-  staff: ['staff', 'hiring'],
+  staff: ['staff'],
+  // Hiring had its own switch until it became part of Staff (ADR-136).
+  hiring: ['staff'],
 };
 
 /** Rostered, clocked-in workplaces share the same people features. */
@@ -475,7 +472,6 @@ const PEOPLE = [
   'timeoff',
   'timesheets',
   'staff',
-  'hiring',
   'recruitment',
   'concerns',
   'training',
@@ -522,7 +518,6 @@ export const BUSINESS_TYPES = [
       'tasks',
       'timeoff',
       'staff',
-      'hiring',
       'recruitment',
       'concerns',
       'training',

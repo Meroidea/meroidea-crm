@@ -1,5 +1,7 @@
 'use server';
 
+import { headers } from 'next/headers';
+
 import { authedAction } from '@/server/action';
 import {
   getAwardRates,
@@ -7,6 +9,7 @@ import {
   listClassifications,
   searchAwards,
 } from '@/server/fair-work';
+import { clientAddress } from '@/server/request';
 
 import {
   awardSearchSchema,
@@ -16,14 +19,27 @@ import {
   employeeIdSchema,
   awardRatesSchema,
   minimumRateSchema,
+  payChangeSchema,
+  signPayChangeSchema,
 } from './schemas';
+import { createPayChange, signPayChange } from './pay-change-service';
 import * as hiringService from './service';
 
-const PATHS = ['/hiring'];
+const PATHS = ['/staff'];
 
 export const createHireAction = authedAction(
   { permission: 'employees.manage', input: createHireSchema, revalidate: PATHS },
   (ctx, input) => hiringService.createHire(ctx, input),
+);
+
+export const createPayChangeAction = authedAction(
+  { permission: 'employees.manage', input: payChangeSchema, revalidate: PATHS },
+  (ctx, input) => createPayChange(ctx, input),
+);
+
+export const signPayChangeAction = authedAction(
+  { permission: 'employees.manage', input: signPayChangeSchema, revalidate: PATHS },
+  async (ctx, input) => signPayChange(ctx, input, clientAddress(await headers())),
 );
 
 export const sendContractAction = authedAction(

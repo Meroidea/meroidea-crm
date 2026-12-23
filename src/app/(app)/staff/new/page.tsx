@@ -1,25 +1,21 @@
-import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { z } from 'zod';
 
 import { PageHeader } from '@/components/data/page-header';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { listHireLoginRoles } from '@/modules/access/queries';
 import { HireForm } from '@/modules/hiring/components/hire-form';
 import { getApplicant, getOpening } from '@/modules/recruitment/queries';
-import {
-  hasFeature,
-  hasPermission,
-  requirePermission,
-  requireTenantContext,
-} from '@/server/context';
+import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { isEncryptionConfigured } from '@/server/crypto';
+import { isEmailConfigured } from '@/server/email';
 import { isFairWorkConfigured } from '@/server/fair-work';
 
 export const metadata: Metadata = { title: 'Hire someone' };
 
-export default async function NewHirePage({ searchParams }: PageProps<'/hiring/new'>) {
+export default async function NewHirePage({ searchParams }: PageProps<'/staff/new'>) {
   const ctx = await requireTenantContext();
-  if (!hasFeature(ctx, 'hiring')) notFound();
   requirePermission(ctx, 'employees.manage');
 
   // Arriving from recruitment: carry the successful applicant's details into the form.
@@ -47,12 +43,30 @@ export default async function NewHirePage({ searchParams }: PageProps<'/hiring/n
       }
     : undefined;
 
+  const gaps = [
+    !isEmailConfigured() &&
+      'Email sending is not set up: after sending a contract you will be given a link to pass on yourself.',
+    !isFairWorkConfigured() &&
+      'The Fair Work pay database is not connected: awards and minimum rates are typed in and not checked.',
+    !isEncryptionConfigured() &&
+      'No encryption key is set: new hires cannot enter tax, bank and super details yet.',
+  ].filter((gap): gap is string => Boolean(gap));
+
   return (
     <div className="flex w-full max-w-4xl flex-col gap-5">
       <PageHeader
         title="Hire someone"
         description="Nothing is sent from this page. You review the contract and any warnings next."
       />
+      {gaps.length > 0 && (
+        <Notice tone="warning" title="Finish this before you hire">
+          <ul className="flex flex-col gap-1">
+            {gaps.map((gap) => (
+              <li key={gap}>{gap}</li>
+            ))}
+          </ul>
+        </Notice>
+      )}
       <Card>
         <CardContent>
           <HireForm

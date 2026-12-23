@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 import { DotBackground } from '@/components/layout/dot-background';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatDateTime } from '@/lib/format';
+import { formatCalendarDate, formatDateTime } from '@/lib/format';
 import { EMPLOYMENT_TYPE_LABELS } from '@/modules/hiring/compliance';
 import { ContractBody } from '@/modules/hiring/components/contract-body';
 import { AcceptOffer, Done, PayrollForm } from '@/modules/hiring/components/offer-response';
@@ -39,28 +39,39 @@ export default async function OfferPage({ params }: PageProps<'/offer/[token]'>)
             <header>
               <p className="text-xs font-semibold text-muted-foreground">{offer.employerName}</p>
               <h1 className="mt-2 text-2xl font-semibold tracking-tight">
-                {offer.firstName}, here is your{' '}
-                {offer.employmentType === 'contractor' ? 'agreement' : 'offer'}
+                {offer.change
+                  ? `${offer.firstName}, here is a change to your pay conditions`
+                  : `${offer.firstName}, here is your ${offer.employmentType === 'contractor' ? 'agreement' : 'offer'}`}
               </h1>
               <p className="mt-1 text-muted-foreground">
                 {offer.positionTitle}, {EMPLOYMENT_TYPE_LABELS[offer.employmentType]}
+                {offer.change && `, from ${formatCalendarDate(offer.change.startDate)}`}
               </p>
+              {offer.change?.signedAt && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Signed for {offer.employerName} by {offer.change.signedByName} on{' '}
+                  {formatDateTime({ tenant: { timezone: offer.timezone } }, offer.change.signedAt)}.
+                </p>
+              )}
             </header>
 
             {offer.status === 'declined' && (
-              <Done title="You declined this offer">
-                {offer.employerName} has been told. There is nothing more to do here.
+              <Done title={offer.change ? 'You declined this change' : 'You declined this offer'}>
+                {offer.employerName} has been told.{' '}
+                {offer.change
+                  ? 'Your current conditions stay as they are.'
+                  : 'There is nothing more to do here.'}
               </Done>
             )}
             {offer.status === 'accepted' && (
-              <Done title="You accepted">
+              <Done title={offer.change ? 'You signed' : 'You accepted'}>
                 Recorded on{' '}
                 {formatDateTime({ tenant: { timezone: offer.timezone } }, offer.acceptedAt)}. Keep a
                 copy of the wording below for your records.
               </Done>
             )}
 
-            {offer.loginEmail && (
+            {offer.loginEmail && !offer.change && (
               <Done title={`You have a login for ${offer.employerName}`}>
                 We emailed {offer.loginEmail} a link to choose your password. If it has expired or
                 not arrived, use “Forgot password” on the{' '}
@@ -71,7 +82,7 @@ export default async function OfferPage({ params }: PageProps<'/offer/[token]'>)
               </Done>
             )}
 
-            {offer.payrollReceived && (
+            {offer.payrollReceived && !offer.change && (
               <Done title="Your tax, bank and super details were received">
                 To change them, contact {offer.employerName} directly.
               </Done>
@@ -117,6 +128,7 @@ export default async function OfferPage({ params }: PageProps<'/offer/[token]'>)
                     token={token}
                     statements={offer.statements}
                     contractor={offer.employmentType === 'contractor'}
+                    change={offer.change !== null}
                   />
                 </CardContent>
               </Card>

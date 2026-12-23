@@ -218,8 +218,7 @@ export function hasFeature(ctx: TenantContext, feature: FeatureKey): boolean {
 }
 
 /**
- * For sub-modules that share their permission with another (Hiring with Staff, Orders with
- * Suppliers): the permission alone would let a switched-off one through (ADR-118).
+ * For sub-modules that share their permission with another (Orders with Suppliers): the permission alone would let a switched-off one through (ADR-118).
  */
 export function requireFeature(ctx: TenantContext, feature: FeatureKey): void {
   if (!hasFeature(ctx, feature)) {

@@ -45,7 +45,12 @@ export default async function MyDetailsPage() {
         <h2 id="details-heading" className="mb-4 text-base font-semibold">
           Personal details
         </h2>
-        <MyDetailsForm fullName={profile.fullName} email={profile.email} phone={profile.phone} />
+        <MyDetailsForm
+          fullName={profile.fullName}
+          email={profile.email}
+          phone={profile.phone}
+          fixed={profile.detailsFixed}
+        />
         {profile.dateOfBirth && (
           <p className="mt-4 text-sm text-muted-foreground">
             Date of birth: <span data-sensitive>{formatCalendarDate(profile.dateOfBirth)}</span>.

@@ -40,6 +40,7 @@ UI via `tenants.labels`, but the **code name never changes**.
 | **Employee** | A person the workspace has hired or offered work to. Not a login: an employee may never sign in. | — | — |
 | **Employee ID** | The number the system gives an employee when they are hired. Unique, never reused and never changed: it is how one employee is told from another, whatever their name. | — | — |
 | **Department** | A named group of employees. The tenant decides what it stands for: department, division, site. | — | — |
+| **Change to pay conditions** | An agreement that takes over from someone's current one on a chosen date, once the business and the staff member have both signed. | — | — |
 | **Employment contract** | The terms offered to an employee, frozen once sent and accepted through a one-time link. | — | — |
 | **Roster** | A week or a fortnight of planned shifts for the workspace. A draft until published. | — | — |
 | **Shift** | One planned block of work on a roster, with breaks and optionally a position. *Vacant* while nobody is on it. A draft until published, shift by shift. | — | — |

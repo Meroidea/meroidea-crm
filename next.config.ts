@@ -40,6 +40,10 @@ const nextConfig: NextConfig = {
       ['/books/reports/gst', '/reports/gst-detail'],
       ['/books/reports/tpar', '/books/tpar'],
       ['/books/reports/fbt', '/books/fbt'],
+      // Hiring became part of Staff (ADR-136).
+      ['/hiring', '/staff'],
+      ['/hiring/new', '/staff/new'],
+      ['/hiring/:id', '/staff/:id?section=documents'],
       ['/inventory/valuation', '/reports/stock-valuation'],
     ];
     return moved.map(([source, destination]) => ({ source, destination, permanent: false }));

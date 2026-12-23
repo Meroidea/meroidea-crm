@@ -24,10 +24,13 @@ export function AcceptOffer({
   token,
   statements,
   contractor,
+  change = false,
 }: {
   token: string;
   statements: Statement[];
   contractor: boolean;
+  /** A change to their pay conditions rather than an offer. */
+  change?: boolean;
 }) {
   const router = useRouter();
   const [fullName, setFullName] = useState('');
@@ -79,7 +82,7 @@ export function AcceptOffer({
           onChange={(event) => setReadContract(event.target.checked)}
           className="mt-0.5 size-4 accent-primary"
         />
-        I have read and understood this {contractor ? 'agreement' : 'contract'}.
+        I have read and understood this {change ? 'change' : contractor ? 'agreement' : 'contract'}.
       </label>
       {statements.length > 0 && (
         <label className="flex items-start gap-2.5 text-sm">
@@ -95,8 +98,8 @@ export function AcceptOffer({
 
       <Field
         name="fullName"
-        label="Type your full name to accept"
-        hint="This is recorded with the date and time as your acceptance."
+        label={change ? 'Type your full name to sign' : 'Type your full name to accept'}
+        hint={`This is recorded with the date and time as your ${change ? 'signature' : 'acceptance'}.`}
         error={error ?? undefined}
       >
         <Input
@@ -109,7 +112,7 @@ export function AcceptOffer({
 
       <div className="flex flex-wrap gap-2">
         <Button size="lg" onClick={() => respond(true)} disabled={!ready || isPending}>
-          Accept {contractor ? 'agreement' : 'offer'}
+          {change ? 'Sign the change' : `Accept ${contractor ? 'agreement' : 'offer'}`}
         </Button>
         <Button size="lg" variant="outline" onClick={() => respond(false)} disabled={isPending}>
           Decline

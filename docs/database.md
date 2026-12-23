@@ -1086,7 +1086,8 @@ the employee row and its contracts are soft deleted and the removal is audited. 
 out must be withdrawn first; anyone who accepted is ended, never removed.
 
 ### employment_contracts
-Terms offered to one employee. Frozen once sent; a change of terms is a new contract.
+Terms offered to one employee. Frozen once sent. A change to pay conditions is a new row that takes over
+from an earlier one on its `start_date` (ADR-135).
 ```sql
 id, tenant_id,
 employee_id      uuid not null         -- fk (tenant_id, employee_id) -> employees
@@ -1105,6 +1106,9 @@ rate_schedule  jsonb                   -- the award's published rates for this c
 below_minimum_reason text              -- required when pay_rate is under minimum_rate
 contractor_abn   text
 probation_months integer
+supersedes_id    uuid                  -- a change to pay conditions: fk (tenant_id, employee_id, supersedes_id) -> employment_contracts. Null for the contract someone was hired on
+change_reason    text
+employer_signed_at, employer_signed_by, employer_signed_name, employer_signed_ip   -- the business's signature on a change
 body             text                  -- wording as sent; check: not null once status <> 'draft'
 statements       jsonb not null default '[]'   -- statutory statements given: [{ key, title, url }]
 status           contract_status not null default 'draft'   -- draft | sent | accepted | declined | withdrawn
@@ -1148,8 +1152,29 @@ employee_availability: tenant_id, employee_id, weekday (1 = Monday), kind (any |
 Both need `employees.manage`; the person can't read either. A note's wording can't be updated, only
 removed. No availability row for a day means it was never recorded.
 
+### Changes to pay conditions (ADR-135, migrations 0137 and 0138)
+The terms in force on a day are the accepted row with the latest `start_date` on or before it, then the
+latest `accepted_at` (`agreementOn()` in `src/modules/hiring/pay-changes.ts`). One change per person can
+wait for signatures (`employment_contracts_one_open_change`).
+
+Trigger `keep_contract_terms`, for every role: terms can't change once a row leaves `draft`; an accepted
+row can't change at all, apart from its follow-up link and `rate_schedule`; and a change can become
+`accepted` only with both signatures and a `start_date` on or after `app.contract_change_floor(tenant,
+employee)`. That is today in the business's timezone, or the day after the last period the person has a
+payslip for, whichever is later. `app.earliest_pay_change(employee)` gives the same date to a signed-in
+person who holds `employees.manage`, and null to anyone else.
+
+### Details fixed at acceptance (ADR-134, migration 0136)
+Once a contract has `accepted_at`, `app.keep_accepted_staff_details` refuses any change to
+`employees.first_name`, `last_name`, `email` and `phone`, for every role. `app.keep_accepted_login_details`
+does the same for `users.full_name` and `phone` while the person works anywhere under an accepted
+contract; `app.my_details_fixed()` tells the signed-in person so. A blank phone may be filled in once.
+
 ### employee_payroll_details
-Entered once by the employee through their link, after accepting. Identifying numbers are
+Entered once by the employee through their link, after accepting. Someone with both
+`employees.manage` and `employees.view_sensitive` can also record or replace the tax file number, and
+nothing else (ADR-134, migration `0136`): a row with no `bank_account_name` holds only that number, and
+the person's own details are still wanted. Identifying numbers are
 AES-256-GCM ciphertext bound to the tenant and employee (`src/server/crypto.ts`); the key lives
 in `HR_ENCRYPTION_KEY`, never in the database. Each value starts with `v2.<key id>.` naming the
 key that sealed it; keys being retired go in `HR_ENCRYPTION_KEYS_PREVIOUS` until the platform

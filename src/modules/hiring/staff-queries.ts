@@ -3,8 +3,16 @@ import 'server-only';
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 
 import { departments, employees, employmentContracts } from '@/db/schema';
+import { zonedToday } from '@/lib/dates';
 import { likePattern } from '@/lib/cursor';
-import { stpPayeeStatus, type StpPayeeFacts, type StpPayeeStatus } from '@/modules/payroll/stp';
+import {
+  regularTaxTreatment,
+  stpPayeeStatus,
+  type StpPayeeFacts,
+  type StpPayeeStatus,
+} from '@/modules/payroll/stp';
+
+import { onePerPerson } from './pay-changes';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
@@ -134,6 +142,8 @@ export async function listStaff(
         employmentType: employmentContracts.employmentType,
         contractStatus: employmentContracts.status,
         startDate: employmentContracts.startDate,
+        contractCreatedAt: employmentContracts.createdAt,
+        acceptedAt: employmentContracts.acceptedAt,
       })
       .from(employees)
       .leftJoin(
@@ -152,10 +162,9 @@ export async function listStaff(
       ),
   );
 
-  // One row per person: contracts arrive newest first, so the first seen is the current one.
+  // One row per person, showing the contract in force today.
   const people = new Map<string, StaffRow>();
-  for (const row of all) {
-    if (people.has(row.id)) continue;
+  for (const row of onePerPerson(all, zonedToday(ctx.tenant.timezone))) {
     people.set(row.id, {
       id: row.id,
       employeeNumber: row.employeeNumber,
@@ -185,6 +194,8 @@ export type EmployeeStpView = {
   /** Valid codes only: the table's check constraints allow nothing else. */
   values: Omit<EmployeeStpValues, 'id'>;
   status: StpPayeeStatus;
+  /** The ATO code their TFN declaration gives; null when it gives none. */
+  declaredTaxTreatment: string | null;
   canSeeTax: boolean;
 };
 
@@ -202,6 +213,7 @@ async function stpFacts(
 ): Promise<Map<string, { row: StpFactsRow; declaration: StpPayeeFacts['declaration'] }>> {
   const result = new Map<string, { row: StpFactsRow; declaration: StpPayeeFacts['declaration'] }>();
   if (employeeIds.length === 0) return result;
+  const today = zonedToday(ctx.tenant.timezone);
   const ids = sql.join(
     employeeIds.map((id) => sql`${id}::uuid`),
     sql`, `,
@@ -217,7 +229,11 @@ async function stpFacts(
            e.cessation_type as "cessationType",
            (select c.employment_type::text from employment_contracts c
             where c.tenant_id = e.tenant_id and c.employee_id = e.id and c.status = 'accepted'
-              and c.deleted_at is null order by c.start_date desc limit 1) as "contractEmploymentType",
+              and c.deleted_at is null
+            -- The one in force today, or the first when none has started (agreementOn).
+            order by (c.start_date <= ${today}::date) desc,
+              case when c.start_date <= ${today}::date then c.start_date end desc,
+              c.start_date, c.accepted_at desc limit 1) as "contractEmploymentType",
            (select min(c.start_date)::text from employment_contracts c
             where c.tenant_id = e.tenant_id and c.employee_id = e.id and c.status = 'accepted'
               and c.deleted_at is null) as "commencementDate"
@@ -276,6 +292,7 @@ export async function getEmployeeStp(
         taxTreatmentCode: row.taxTreatmentCode,
       } as Omit<EmployeeStpValues, 'id'>,
       status: stpPayeeStatus({ ...row, declaration }),
+      declaredTaxTreatment: declaration && regularTaxTreatment(declaration),
       canSeeTax,
     };
   });

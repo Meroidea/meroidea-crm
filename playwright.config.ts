@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import { defineConfig, devices } from '@playwright/test';
 
 import { PLATFORM_OWNER } from './tests/e2e/support/accounts';
@@ -42,6 +44,8 @@ export default defineConfig({
     // email inbox is set up so its screens can be tested. Placeholders only: without EMAIL_FROM
     // nothing is emailed, and no test sends from an inbox.
     env: {
+      // Made fresh for each run, so tax file numbers can be saved without a key in the repository.
+      HR_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
       PLATFORM_ADMIN_EMAILS: PLATFORM_OWNER.email,
       RESEND_API_KEY: 're_e2e_placeholder',
       INBOX_EMAIL_DOMAIN: 'inbox.example.com',

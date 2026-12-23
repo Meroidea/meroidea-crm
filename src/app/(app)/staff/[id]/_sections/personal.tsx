@@ -6,7 +6,11 @@ import { Notice } from '@/components/ui/notice';
 import { InviteMember } from '@/modules/access/components/team-tools';
 import { listRoleOptions } from '@/modules/access/queries';
 import { PersonalDetails } from '@/modules/hiring/components/personal-details';
-import { EndEmployment, RemovePendingHire } from '@/modules/hiring/components/profile-tools';
+import {
+  EndEmployment,
+  FixedDetailsNote,
+  RemovePendingHire,
+} from '@/modules/hiring/components/profile-tools';
 import { StaffAccessTools } from '@/modules/hiring/components/staff-access';
 import { getStaffAccess, listStaffPositions } from '@/modules/hiring/profile-queries';
 import { listDepartments } from '@/modules/hiring/staff-queries';
@@ -104,6 +108,7 @@ export async function PersonalSection({
               ['Address', employee.address],
             ]}
           />
+          {employee.detailsFixed && <FixedDetailsNote ended={employee.status === 'ended'} />}
           {age !== null && age < ctx.tenant.minimumUserAge && (
             <Notice tone="warning">
               Logins here are for people {ctx.tenant.minimumUserAge} or older, so they can’t sign

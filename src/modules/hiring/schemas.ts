@@ -62,6 +62,23 @@ export const createHireSchema = z.object({
     .transform((value) => value || null),
 });
 
+/** A change to someone's pay conditions (ADR-135): the same terms as a hire, without the person. */
+export const payChangeSchema = createHireSchema
+  .omit({
+    firstName: true,
+    lastName: true,
+    email: true,
+    phone: true,
+    loginRoleId: true,
+    probationMonths: true,
+  })
+  .extend({ employeeId: z.uuid(), changeReason: text(300, 'Say why the conditions change') });
+
+export const signPayChangeSchema = z.object({
+  id: z.uuid(),
+  fullName: text(170, 'Type your full name to sign'),
+});
+
 export const contractIdSchema = z.object({ id: z.uuid() });
 export const employeeIdSchema = z.object({ id: z.uuid() });
 
@@ -119,6 +136,7 @@ export const payrollDetailsSchema = z.object({
 
 export type HireFormValues = z.input<typeof createHireSchema>;
 export type CreateHireInput = z.output<typeof createHireSchema>;
+export type PayChangeInput = z.output<typeof payChangeSchema>;
 export type AcceptOfferInput = z.output<typeof acceptOfferSchema>;
 export type PayrollFormValues = z.input<typeof payrollDetailsSchema>;
 export type PayrollDetailsInput = z.output<typeof payrollDetailsSchema>;

@@ -74,7 +74,7 @@ export default async function RosterPage({ searchParams }: PageProps<'/roster'>)
         listActiveMembers(ctx),
         listRosterTeams(ctx),
         getRosterRules(ctx),
-        listRosterRates(ctx),
+        listRosterRates(ctx, roster.startsOn),
         listRosterLeave(ctx, roster.startsOn, roster.endsOn),
         editable ? listRemovedShifts(ctx, roster.id) : [],
         meroAI && editable ? rosterAgentSetup(ctx, roster.startsOn) : null,

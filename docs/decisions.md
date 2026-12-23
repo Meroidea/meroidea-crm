@@ -4989,8 +4989,8 @@ Documents & contracts.
 
 1. *It gathers, it doesn't copy.* Time, shifts, leave and pay are read from their own modules, and
    each keeps its own permission and feature switch. What someone can't open is left out.
-2. *Pay conditions come from the contract.* A change of terms is a new contract, so they are shown,
-   not edited.
+2. *Pay conditions come from the contract.* They are shown, not edited in place. ADR-135 adds
+   changing them.
 3. *Staff documents have their own table.* `documents` is for customers' checklists, with different
    people allowed to see it.
 4. *Reminders at 60, 30 and 7 days and once expired*, in the app and by email, to the person and to
@@ -5008,3 +5008,80 @@ Documents & contracts.
 it. Reminders go out when the daily run or someone's visit triggers them, so an email can arrive up
 to a day into a stage. The right-to-work document type is named in the module's catalogue, the one
 exception to the industry-word test, because every employer has to check it.
+
+## ADR-134 — Details fixed at acceptance, and the TFN in Payroll
+
+**Status.** Accepted (2026-12-23, owner's request).
+
+**Decision.** Once someone accepts their contract, the name, email and phone on their staff record can't
+be changed by anyone. To use another email, their employment is ended and they are hired again as a new
+staff member. In Payroll, the tax field on screen is the tax file number.
+
+1. *Enforced in the database*, by triggers that apply to every role, as well as in the service.
+2. *Their login too.* Someone working under an accepted contract can't change the name or phone on
+   their own details page, or the two would disagree.
+3. *A blank phone can be filled in once.* It is optional at hire, and nothing accepted is altered.
+4. *Preferred name, address, date of birth and emergency contact stay editable.* A new legal name goes
+   in as the preferred name, or by hiring again.
+5. *The TFN is its own field, not a new label on the tax treatment code.* The ATO treats them as two
+   things: the TFN identifies the person, and the six-character code says how tax is withheld. STP
+   reports both. Renaming the field would have put TFNs in an unencrypted column and reported them as
+   the wrong item. The TFN goes in the encrypted column, is checked by its check digit, is never shown
+   back except through the audited reveal, and needs `employees.view_sensitive`.
+6. *The code is worked out* from the declaration. A field for it, "Special tax category", appears only
+   when the declaration gives none, such as for a foreign resident.
+
+**Consequences.** Hiring again starts a new record: a new Employee ID, and separate leave, payslips and
+year-to-date figures. A typing mistake noticed after acceptance is fixed the same way, so the details
+should be checked before the contract is sent. An admin can still link a staff record to a login with
+another email; that changes who signs in, not the record.
+
+## ADR-135 — Changing pay conditions
+
+**Status.** Accepted (2026-12-23, owner's request).
+
+**Decision.** An admin can change someone's pay conditions (employment type, position, hours, pay,
+award, classification, end date) from their profile. The admin signs, then the staff member signs through
+an emailed one-time link. The change applies from the day or pay cycle the admin chose, and only if both
+have signed.
+
+1. *A change is a new row in `employment_contracts`*, pointing at the one it takes over from
+   (`supersedes_id`). Nothing agreed is overwritten, so the rows are the log.
+2. *Which conditions apply is a question about a day.* `agreementOn()` picks the accepted agreement with
+   the latest start on or before that day. The profile, staff list, roster costs, timesheets, payroll,
+   leave and STP all use that rule.
+3. *The past is closed.* A change can't start before today, or inside a period the person already has a
+   payslip for. This is checked when it is prepared, when it is sent and when the staff member signs. The
+   link stops working at the end of the start day.
+4. *Enforced in the database*, by a trigger that applies to every role: terms are frozen once sent, an
+   accepted agreement can't be edited, undone or deleted, and a change needs both signatures.
+5. *Changing in the middle of a pay cycle is allowed*, because the owner asked for a specific date. Each
+   day is paid on its own conditions, and the pay run names the person so someone checks weekly overtime,
+   which can't be split reliably. Upcoming pay cycles are offered first for that reason.
+6. *Employee to contractor is not a change of conditions.* It is a different legal relationship, so the
+   person is hired again.
+7. *Platform support can't sign.* The signature is the business's.
+8. *One change waits at a time*, so two people can't be asked to sign conflicting terms.
+
+**Consequences.** A signed change that has not started can only be replaced by another signed change. If
+the staff member doesn't sign by the start date, the change is dropped and made again with a later date.
+Someone moved from hourly to a salary partway through a cycle gets a payslip for the hourly days only,
+and the pay run says so.
+
+## ADR-136 — Hiring is part of Staff
+
+**Status.** Accepted (2026-12-23, owner's request). Refines ADR-118.
+
+**Decision.** People no longer has a separate Hiring page or switch. Everything it did is in Staff.
+
+1. *One list.* The two pages listed the same people. The staff list now shows where each offer stands
+   (contract not sent, awaiting acceptance, declined, withdrawn) and the start date, and opens a pending
+   person at their contract. *Offer pending* filters to them.
+2. *Hiring starts at `/staff/new`.* What is still to be set up before hiring is said there. Old
+   `/hiring` links redirect, including the ones from Recruitment.
+3. *One switch.* The `hiring` feature key is gone, leaving 39 sub-modules; Staff includes hiring. They already shared the
+   `employees.manage` permission, so nobody's access changes except where a business had Staff without
+   Hiring: it can now hire.
+4. *No migration.* The new code ignores a stored `hiring` key, and saving a business's features drops it.
+   The previous build still needs that key while a release rolls out.
+5. *The code stays in `src/modules/hiring`.* Moving it would change no behaviour.

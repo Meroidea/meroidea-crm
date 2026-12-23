@@ -13,7 +13,7 @@ import {
   getOfferByToken,
   submitPayrollDetails,
 } from '@/modules/hiring/public';
-import { getEmployee, listEmployees } from '@/modules/hiring/queries';
+import { getEmployee } from '@/modules/hiring/queries';
 import { listStaff } from '@/modules/hiring/staff-queries';
 import {
   acceptOfferSchema,
@@ -136,7 +136,7 @@ describe('who can hire', () => {
   it('refuses a manager and a member: hiring is the owner’s alone by default', async () => {
     await expectCode(() => createHire(manager, hire()), 'FORBIDDEN');
     await expectCode(() => createHire(member, hire()), 'FORBIDDEN');
-    await expectCode(() => listEmployees(member), 'FORBIDDEN');
+    await expectCode(() => listStaff(member, { view: 'all' }), 'FORBIDDEN');
   });
 
   it('hides employment records from a member at the database, past the service', async () => {
@@ -152,7 +152,9 @@ describe('who can hire', () => {
   it('never shows another workspace’s hires', async () => {
     const created = await createHire(owner, hire({ email: mail('cross') }));
     expect(await getEmployee(outsider, created.employeeId)).toBeNull();
-    expect((await listEmployees(outsider)).map((row) => row.id)).not.toContain(created.employeeId);
+    expect((await listStaff(outsider, { view: 'all' })).rows.map((row) => row.id)).not.toContain(
+      created.employeeId,
+    );
     await expectCode(() => sendContract(outsider, created.contractId), 'NOT_FOUND');
   });
 
@@ -374,7 +376,9 @@ describe('declining and withdrawing', () => {
     expect(all.rows.map((row) => row.id)).not.toContain(created.employeeId);
 
     // Someone who did start is never removed this way: their employment is ended instead.
-    const started = (await listEmployees(owner)).find((row) => row.status === 'active');
+    const started = (await listStaff(owner, { view: 'all' })).rows.find(
+      (row) => row.status === 'active',
+    );
     if (started) await expectCode(() => removePendingHire(owner, started.id), 'CONFLICT');
   });
 

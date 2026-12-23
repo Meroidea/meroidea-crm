@@ -53,7 +53,7 @@ Each permission family belongs to a sub-module the platform owner switches on pe
 **organizations**; `documents` → **checklists**; `partners` → **partners**; `reports` →
 **reports**; `contacts.import` alone → **imports**; `portal` → **client_portal**; `quotes` →
 **quotes**; `purchasing` → **suppliers** (Orders share it, and also check the **orders** switch);
-`employees` → **staff** (Hiring shares it, and also checks the **hiring** switch); `automations` →
+`employees` → **staff** (hiring is part of it, ADR-136); `automations` →
 **automations**; `tasks` → **tasks**; `rosters` → **roster**; `timeoff` → **timeoff**;
 `timesheets` → **timesheets**; `reviews` → **reviews**; `tickets` → **helpdesk**; `recruitment`,
 `projects`, `productivity`, `expenses`, `concerns`, `training`, `inventory`, `invoices`, `payroll`,
@@ -154,8 +154,8 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | `purchasing.manage` | | See and manage suppliers and their price lists, and place, re-send and cancel orders. Enforced again by RLS on `suppliers`, `supplier_items`, `purchase_orders`, `purchase_order_lines` |
 | `inventory.view` | | See stock items, quantities, values and each item's history |
 | `inventory.manage` | | Add and edit items, archive them, and record stock changes. Enforced again by RLS on the `inventory_*` tables |
-| `employees.manage` | | Hire, see employment records and contracts, send and withdraw offers; keep staff documents, notes and usual availability, and be told before a document expires (ADR-133). Enforced again by RLS on `employees` / `employment_contracts` / `employee_documents` / `employee_notes` / `employee_availability`. Without it, a person sees only their own documents, on Profile and password, and can send a new one in. On the profile, time, leave and pay each still need their own permission, and changing an access level or sending a password link needs `users.manage` |
-| `employees.view_sensitive` | | See that tax, bank and super details exist and reveal the numbers (each reveal audited). Enforced again by RLS on `employee_payroll_details` |
+| `employees.manage` | | Hire, see employment records and contracts, send and withdraw offers; prepare, sign and withdraw changes to pay conditions (ADR-135; platform support can't sign); keep staff documents, notes and usual availability, and be told before a document expires (ADR-133). Enforced again by RLS on `employees` / `employment_contracts` / `employee_documents` / `employee_notes` / `employee_availability`. Without it, a person sees only their own documents, on Profile and password, and can send a new one in. On the profile, time, leave and pay each still need their own permission, and changing an access level or sending a password link needs `users.manage` |
+| `employees.view_sensitive` | | See that tax, bank and super details exist and reveal the numbers (each reveal audited). With `employees.manage`, also record or replace a tax file number (ADR-134). Enforced again by RLS on `employee_payroll_details` |
 | `rosters.view` | | See your own published shifts, the position each is in, and the workspace's loadings and public holidays |
 | `rosters.view_all` | | See everyone's published shifts and who holds each position. Enforced by RLS on `roster_shifts` / `roster_team_members` |
 | `rosters.manage` | | Create, edit, publish and delete rosters and shifts, including unpublished ones; manage positions, pay loadings, break rules and public holidays; email staff their roster. Enforced again by RLS on every roster table. Shift cost is shown only to someone who also holds `employees.manage`, because it is worked out from contract pay rates |

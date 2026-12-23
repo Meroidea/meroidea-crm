@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Lock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -12,15 +13,21 @@ import { Notice } from '@/components/ui/notice';
 import { updateMyProfileAction } from '@/modules/profile/actions';
 import { updateMyProfileSchema, type UpdateMyProfileInput } from '@/modules/profile/schemas';
 
+const LOCKED = 'bg-muted text-muted-foreground';
+
 export function MyDetailsForm({
   fullName,
   email,
   phone,
+  fixed,
 }: {
   fullName: string;
   email: string;
   phone: string | null;
+  /** Name and phone were fixed when they accepted their contract. */
+  fixed: boolean;
 }) {
+  const phoneFixed = fixed && phone !== null;
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -55,8 +62,16 @@ export function MyDetailsForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-      <Field name="fullName" label="Full name" error={errors.fullName?.message} required>
+      {fixed && (
+        <p className="flex items-start gap-2 text-sm text-muted-foreground sm:col-span-2">
+          <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
+          Your name, email and phone were fixed when you accepted your contract.
+        </p>
+      )}
+      <Field name="fullName" label="Full name" error={errors.fullName?.message} required={!fixed}>
         <Input
+          readOnly={fixed}
+          className={fixed ? LOCKED : undefined}
           autoComplete="name"
           {...fieldA11y('fullName', errors.fullName?.message)}
           {...register('fullName')}
@@ -64,6 +79,8 @@ export function MyDetailsForm({
       </Field>
       <Field name="phone" label="Phone" error={errors.phone?.message}>
         <Input
+          readOnly={phoneFixed}
+          className={phoneFixed ? LOCKED : undefined}
           type="tel"
           autoComplete="tel"
           {...fieldA11y('phone', errors.phone?.message)}
@@ -73,16 +90,22 @@ export function MyDetailsForm({
       <Field
         name="email"
         label="Email"
-        hint="This is how you sign in. Ask your workspace admin if it needs to change."
+        hint={
+          fixed
+            ? 'This is how you sign in. To use another email, your employer needs to hire you again with it.'
+            : 'This is how you sign in. Ask your workspace admin if it needs to change.'
+        }
         className="sm:col-span-2"
       >
         <Input id="email" type="email" value={email} readOnly disabled data-sensitive />
       </Field>
 
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-        <Button type="submit" disabled={isSubmitting || !isDirty}>
-          {isSubmitting ? 'Saving…' : 'Save changes'}
-        </Button>
+        {!(fixed && phoneFixed) && (
+          <Button type="submit" disabled={isSubmitting || !isDirty}>
+            {isSubmitting ? 'Saving…' : 'Save changes'}
+          </Button>
+        )}
         {saved && !isDirty && (
           <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
             Saved

@@ -11,11 +11,12 @@ import {
   endEmploymentSchema,
   linkLoginSchema,
   renameDepartmentSchema,
+  taxFileNumberSchema,
   updateProfileSchema,
 } from './staff-schemas';
 import * as staffService from './staff-service';
 
-const PATHS = ['/staff', '/hiring'];
+const PATHS = ['/staff'];
 const manage = { permission: 'employees.manage', revalidate: PATHS } as const;
 
 export const createDepartmentAction = authedAction(
@@ -61,4 +62,9 @@ export const linkEmployeeLoginAction = authedAction(
 export const updateEmployeeStpAction = authedAction(
   { permission: 'employees.manage', input: employeeStpSchema, revalidate: ['/staff'] },
   (ctx, input) => staffService.updateEmployeeStp(ctx, input),
+);
+
+export const setTaxFileNumberAction = authedAction(
+  { permission: 'employees.view_sensitive', input: taxFileNumberSchema, revalidate: ['/staff'] },
+  (ctx, input) => staffService.setTaxFileNumber(ctx, input),
 );

@@ -71,7 +71,6 @@ describe('prerequisites', () => {
   it('switches on what a sub-module needs, and what that needs in turn', () => {
     expect(withPrerequisites(['pipeline'])).toEqual(['contacts', 'opportunities', 'pipeline']);
     expect(withPrerequisites(['orders'])).toEqual(['suppliers', 'orders']);
-    expect(withPrerequisites(['hiring'])).toEqual(['staff', 'hiring']);
   });
 
   it('brings the report library with the books, whose statements live there (ADR-120)', () => {
@@ -135,5 +134,6 @@ describe('permissions follow their own sub-module', () => {
     }
     expect(isFeatureKey('crm')).toBe(false);
     expect(isFeatureKey('purchasing')).toBe(false);
+    expect(isFeatureKey('hiring')).toBe(false);
   });
 });
