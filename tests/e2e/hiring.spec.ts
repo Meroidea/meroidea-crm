@@ -78,6 +78,31 @@ test('a hire accepts their offer and gets the Staff login the admin chose for th
   await page.getByRole('button', { name: 'Send password reset link' }).click();
   expect(await page.getByLabel('Password link').inputValue()).toMatch(/^http/);
 
+  // Name, email and phone are fixed now; other details still save (ADR-134).
+  await page.getByRole('button', { name: 'Edit details' }).click();
+  await expect(page.getByText(/were fixed when they accepted/)).toBeVisible();
+  await expect(page.getByLabel('First name')).toHaveCount(0);
+  await expect(page.getByLabel('Email', { exact: true })).toHaveCount(0);
+  await page.getByLabel('Preferred name').fill('Skye');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Details saved.')).toBeVisible();
+
+  // Payroll takes a tax file number, checked and never shown back.
+  await page.goto(staffUrl.replace('section=contract', 'section=payroll'));
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Tax file number (TFN)').fill('123 456 789');
+  await page.getByRole('button', { name: /TFN$/ }).click();
+  await expect(page.getByText('That is not a valid tax file number')).toBeVisible();
+  await page.getByLabel('Tax file number (TFN)').fill('123 456 782');
+  await page.getByRole('button', { name: /TFN$/ }).click();
+  await expect(page.getByText('TFN saved.')).toBeVisible();
+  await expect(page.getByText('123456782')).toHaveCount(0);
+  await expect(page.getByLabel('Tax treatment code')).toHaveCount(0);
+
+  // On their own details page the same things are fixed.
+  await hirePage.goto('/settings/profile');
+  await expect(hirePage.getByLabel(/Full name/)).not.toBeEditable();
+
   // The signing record kept with the contract names who accepted it.
   await page.goto(staffUrl);
   await page.waitForLoadState('networkidle');

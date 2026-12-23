@@ -52,6 +52,8 @@ export type ContractDetail = {
 };
 
 export type PayrollSummary = {
+  /** False when only a TFN is on file: the person has not sent their own details yet. */
+  received: boolean;
   submittedAt: Date;
   hasTaxFileNumber: boolean;
   bankAccountName: string | null;
@@ -67,6 +69,8 @@ export type EmployeeDetail = {
   lastName: string;
   email: string;
   phone: string | null;
+  /** They accepted a contract, so their name, email and phone can't change (ADR-134). */
+  detailsFixed: boolean;
   preferredName: string | null;
   dateOfBirth: string | null;
   address: string | null;

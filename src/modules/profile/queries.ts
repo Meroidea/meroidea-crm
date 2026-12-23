@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import { userBirthDates, users } from '@/db/schema';
 import type { TenantContext } from '@/server/context';
@@ -12,6 +12,8 @@ export type MyProfile = {
   phone: string | null;
   /** The one they gave when they first signed in; only they can see it here. */
   dateOfBirth: string | null;
+  /** They work here under an accepted contract, so name and phone can't change (ADR-134). */
+  detailsFixed: boolean;
   roleName: string;
   businessName: string;
 };
@@ -24,6 +26,7 @@ export async function getMyProfile(ctx: TenantContext): Promise<MyProfile> {
         fullName: users.fullName,
         phone: users.phone,
         dateOfBirth: userBirthDates.dateOfBirth,
+        detailsFixed: sql<boolean>`app.my_details_fixed()`,
       })
       .from(users)
       .leftJoin(userBirthDates, eq(userBirthDates.userId, users.id))
@@ -35,6 +38,7 @@ export async function getMyProfile(ctx: TenantContext): Promise<MyProfile> {
     email: ctx.email,
     phone: row?.phone ?? null,
     dateOfBirth: row?.dateOfBirth ?? null,
+    detailsFixed: row?.detailsFixed ?? false,
     roleName: ctx.roleName,
     businessName: ctx.tenant.name,
   };

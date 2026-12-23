@@ -302,8 +302,12 @@ export function stpPayeeStatus(facts: StpPayeeFacts): StpPayeeStatus {
   let taxTreatment = facts.taxTreatmentCode;
   if (!taxTreatment && facts.declaration) {
     taxTreatment = regularTaxTreatment(facts.declaration);
-    if (!facts.declaration.hasTfn) missing.push('Tax file number declaration');
-    else if (!taxTreatment) missing.push('Tax treatment code (choose one: not a regular resident)');
+    if (!facts.declaration.hasTfn) missing.push('Tax file number (TFN)');
+    else if (facts.declaration.taxResident === null) {
+      missing.push('Their tax declaration answers (entered through their offer link)');
+    } else if (!taxTreatment) {
+      missing.push('Tax category (needed for anyone who is not a regular Australian resident)');
+    }
   }
   return { basis, taxTreatment, missing };
 }

@@ -19,12 +19,13 @@ const STATES = ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'NT', 'ACT', 'OTH'] as c
 export function StpDetailsForm({
   defaults,
   derivedBasis,
-  derivedTaxTreatment,
+  declaredTaxTreatment,
   canSeeTax,
 }: {
   defaults: EmployeeStpValues;
   derivedBasis: string | null;
-  derivedTaxTreatment: string | null;
+  /** From their TFN declaration; null when it doesn't settle how they are taxed. */
+  declaredTaxTreatment: string | null;
   canSeeTax: boolean;
 }) {
   const { run, error, isPending, setError } = useActionRunner();
@@ -115,14 +116,14 @@ export function StpDetailsForm({
       </Field>
       {['WHM', 'FEI', 'IAA'].includes(values.incomeType ?? '') &&
         text('incomeCountry', 'Country for this income (two letters)', { maxLength: 2 })}
-      {canSeeTax && (
+      {canSeeTax && (!declaredTaxTreatment || defaults.taxTreatmentCode) && (
         <Field
           name="stp-taxTreatmentCode"
-          label="Tax treatment code"
+          label="Special tax category (optional)"
           hint={
-            derivedTaxTreatment
-              ? `From the TFN declaration: ${derivedTaxTreatment}. Leave blank to use it.`
-              : 'Needed for anyone who is not a regular resident employee'
+            declaredTaxTreatment
+              ? 'Leave blank to follow their TFN declaration.'
+              : 'Only for someone who isn’t a regular Australian resident for tax. This is the ATO’s six-character code, not their TFN.'
           }
         >
           <Input

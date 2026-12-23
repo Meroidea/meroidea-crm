@@ -1,7 +1,8 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { UserMinus, UserX } from 'lucide-react';
+import { Lock, UserMinus, UserX } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -33,6 +34,46 @@ import { updateProfileSchema, type ProfileFormValues } from '@/modules/hiring/st
 import { ageOn } from '@/lib/age';
 import type { DepartmentRow, EmployeeDetail } from '@/modules/hiring/types';
 
+/** What nobody can change after acceptance, and the way to use another email (ADR-134). */
+export function FixedDetailsNote({ ended }: { ended: boolean }) {
+  return (
+    <p className="flex items-start gap-2 text-sm text-muted-foreground">
+      <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <span>
+        Name, email and phone were fixed when they accepted their contract. To use another email,{' '}
+        {ended ? '' : 'end their employment and '}
+        <Link href="/hiring/new" className="text-primary underline underline-offset-4">
+          hire them again
+        </Link>{' '}
+        as a new staff member.
+      </span>
+    </p>
+  );
+}
+
+function FixedDetails({ employee }: { employee: EmployeeDetail }) {
+  const rows = [
+    ['Legal name', `${employee.firstName} ${employee.lastName}`],
+    ['Email', employee.email],
+    ...(employee.phone ? [['Phone', employee.phone]] : []),
+  ];
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4 sm:col-span-2">
+      <dl className="flex flex-col gap-2 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex flex-wrap justify-between gap-x-4">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-medium break-all" data-sensitive>
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <FixedDetailsNote ended={employee.status === 'ended'} />
+    </div>
+  );
+}
+
 export function ProfileForm({
   employee,
   departments,
@@ -50,6 +91,9 @@ export function ProfileForm({
   onSaved: () => void;
   onCancel: () => void;
 }) {
+  const fixed = employee.detailsFixed;
+  // A number that was never recorded can be added, once.
+  const phoneFixed = fixed && employee.phone !== null;
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -101,12 +145,18 @@ export function ProfileForm({
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
       <FormSection title="Name and contact" description="Legal names appear on contracts.">
-        <Field name="firstName" label="First name" error={errors.firstName?.message} required>
-          <Input autoComplete="off" {...input('firstName')} />
-        </Field>
-        <Field name="lastName" label="Last name" error={errors.lastName?.message} required>
-          <Input autoComplete="off" {...input('lastName')} />
-        </Field>
+        {fixed ? (
+          <FixedDetails employee={employee} />
+        ) : (
+          <>
+            <Field name="firstName" label="First name" error={errors.firstName?.message} required>
+              <Input autoComplete="off" {...input('firstName')} />
+            </Field>
+            <Field name="lastName" label="Last name" error={errors.lastName?.message} required>
+              <Input autoComplete="off" {...input('lastName')} />
+            </Field>
+          </>
+        )}
         <Field
           name="preferredName"
           label="Preferred name"
@@ -116,12 +166,21 @@ export function ProfileForm({
         >
           <Input autoComplete="off" {...input('preferredName')} />
         </Field>
-        <Field name="email" label="Email" error={errors.email?.message} required>
-          <Input type="email" autoComplete="off" {...input('email')} />
-        </Field>
-        <Field name="phone" label="Phone" error={errors.phone?.message}>
-          <Input type="tel" autoComplete="off" {...input('phone')} />
-        </Field>
+        {!fixed && (
+          <Field name="email" label="Email" error={errors.email?.message} required>
+            <Input type="email" autoComplete="off" {...input('email')} />
+          </Field>
+        )}
+        {!phoneFixed && (
+          <Field
+            name="phone"
+            label="Phone"
+            hint={fixed ? 'Check it before saving: it can only be added once' : undefined}
+            error={errors.phone?.message}
+          >
+            <Input type="tel" autoComplete="off" {...input('phone')} />
+          </Field>
+        )}
         <Field
           name="address"
           label="Address"

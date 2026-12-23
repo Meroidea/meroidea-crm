@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { isValidTaxFileNumber, normalizeDigits } from './identifiers';
+
 const isoDate = z.iso.date('Use a valid date');
 const required = (max: number, message: string) => z.string().trim().min(1, message).max(max);
 const optionalText = (max: number) =>
@@ -146,6 +148,18 @@ export const employeeStpSchema = z
   });
 export type EmployeeStpInput = z.output<typeof employeeStpSchema>;
 export type EmployeeStpValues = z.input<typeof employeeStpSchema>;
+
+/** The person's nine-digit tax file number, checked with the ATO's own check digit rule. */
+export const taxFileNumberSchema = z.object({
+  id: z.uuid(),
+  taxFileNumber: z
+    .string()
+    .trim()
+    .min(1, 'Enter the tax file number')
+    .transform(normalizeDigits)
+    .refine(isValidTaxFileNumber, 'That is not a valid tax file number'),
+});
+export type TaxFileNumberInput = z.output<typeof taxFileNumberSchema>;
 
 export type StaffFilters = z.output<typeof staffFiltersSchema>;
 export type ProfileFormValues = z.input<typeof updateProfileSchema>;

@@ -142,6 +142,7 @@ export async function getEmployee(ctx: TenantContext, id: string): Promise<Emplo
       lastName: employee.lastName,
       email: employee.email,
       phone: employee.phone,
+      detailsFixed: history.some((row) => row.acceptedAt !== null),
       preferredName: employee.preferredName,
       dateOfBirth: employee.dateOfBirth,
       address: employee.address,
@@ -174,6 +175,7 @@ export async function getEmployee(ctx: TenantContext, id: string): Promise<Emplo
       })),
       payroll: payroll
         ? {
+            received: payroll.bankAccountName !== null,
             submittedAt: payroll.submittedAt,
             hasTaxFileNumber: Boolean(payroll.taxFileNumberCiphertext),
             bankAccountName: payroll.bankAccountName,

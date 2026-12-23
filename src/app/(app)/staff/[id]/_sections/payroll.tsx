@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { formatCalendarDate, formatDateTime, formatMoney } from '@/lib/format';
 import { PayrollCard } from '@/modules/hiring/components/payroll-card';
 import { StpDetailsForm } from '@/modules/hiring/components/stp-details';
+import { TaxFileNumberForm } from '@/modules/hiring/components/tax-file-number';
 import { listStaffPayslips } from '@/modules/hiring/profile-queries';
 import { getEmployeeStp } from '@/modules/hiring/staff-queries';
 import type { EmployeeDetail } from '@/modules/hiring/types';
@@ -28,6 +29,17 @@ export async function PayrollSection({
     getEmployeeStp(ctx, employee.id),
     listStaffPayslips(ctx, employee.id),
   ]);
+  const warnings: string[] = [];
+  if (!employee.payroll?.received) {
+    const missing = employee.payroll ? 'bank or super details' : 'tax, bank or super details';
+    warnings.push(
+      employee.detailsFixed
+        ? `No ${missing} yet. They enter these themselves through their offer link, straight after accepting.`
+        : `No ${missing} yet. They are collected once the contract is accepted.`,
+    );
+  } else if (!employee.payroll.hasTaxFileNumber) {
+    warnings.push('No tax file number was provided.');
+  }
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-5">
@@ -38,27 +50,25 @@ export async function PayrollSection({
           <p className="text-sm text-muted-foreground">
             Contractors invoice for their work, so no tax, bank or super details are collected here.
           </p>
-        ) : employee.payroll ? (
-          <>
-            <Warnings
-              title="Warnings"
-              items={employee.payroll.hasTaxFileNumber ? [] : ['No tax file number was provided.']}
-            />
-            <p className="text-sm text-muted-foreground">
-              Entered by {employee.firstName} on {formatDateTime(ctx, employee.payroll.submittedAt)}
-              .
-            </p>
-            <PayrollCard employeeId={employee.id} summary={employee.payroll} />
-          </>
         ) : (
-          <Warnings
-            title="Warnings"
-            items={[
-              contract?.status === 'accepted'
-                ? 'No tax, bank or super details yet. They enter these themselves through their offer link, straight after accepting.'
-                : 'No tax, bank or super details yet. They are collected once the contract is accepted.',
-            ]}
-          />
+          <>
+            <Warnings title="Warnings" items={warnings} />
+            {employee.payroll?.received && (
+              <p className="text-sm text-muted-foreground">
+                Entered by {employee.firstName} on{' '}
+                {formatDateTime(ctx, employee.payroll.submittedAt)}.
+              </p>
+            )}
+            {employee.payroll && (
+              <PayrollCard employeeId={employee.id} summary={employee.payroll} />
+            )}
+            {employee.detailsFixed && (
+              <TaxFileNumberForm
+                employeeId={employee.id}
+                onFile={employee.payroll?.hasTaxFileNumber ?? false}
+              />
+            )}
+          </>
         )}
       </div>
       {stp && !contractor && (
@@ -70,7 +80,10 @@ export async function PayrollSection({
             <p className="text-sm text-muted-foreground">
               What payroll reports to the ATO about {displayName}
               {stp.status.basis ? `, basis ${stp.status.basis}` : ''}
-              {stp.status.taxTreatment ? `, tax treatment ${stp.status.taxTreatment}` : ''}.
+              {stp.status.taxTreatment
+                ? `, taxed as ${stp.status.taxTreatment} (the ATO’s code for how tax is withheld)`
+                : ''}
+              .
             </p>
           </div>
           {stp.status.missing.length > 0 && (
@@ -79,7 +92,7 @@ export async function PayrollSection({
           <StpDetailsForm
             defaults={{ id: employee.id, ...stp.values }}
             derivedBasis={stp.status.basis}
-            derivedTaxTreatment={stp.status.taxTreatment}
+            declaredTaxTreatment={stp.declaredTaxTreatment}
             canSeeTax={stp.canSeeTax}
           />
         </section>

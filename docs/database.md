@@ -1148,8 +1148,17 @@ employee_availability: tenant_id, employee_id, weekday (1 = Monday), kind (any |
 Both need `employees.manage`; the person can't read either. A note's wording can't be updated, only
 removed. No availability row for a day means it was never recorded.
 
+### Details fixed at acceptance (ADR-134, migration 0136)
+Once a contract has `accepted_at`, `app.keep_accepted_staff_details` refuses any change to
+`employees.first_name`, `last_name`, `email` and `phone`, for every role. `app.keep_accepted_login_details`
+does the same for `users.full_name` and `phone` while the person works anywhere under an accepted
+contract; `app.my_details_fixed()` tells the signed-in person so. A blank phone may be filled in once.
+
 ### employee_payroll_details
-Entered once by the employee through their link, after accepting. Identifying numbers are
+Entered once by the employee through their link, after accepting. Someone with both
+`employees.manage` and `employees.view_sensitive` can also record or replace the tax file number, and
+nothing else (ADR-134, migration `0136`): a row with no `bank_account_name` holds only that number, and
+the person's own details are still wanted. Identifying numbers are
 AES-256-GCM ciphertext bound to the tenant and employee (`src/server/crypto.ts`); the key lives
 in `HR_ENCRYPTION_KEY`, never in the database. Each value starts with `v2.<key id>.` naming the
 key that sealed it; keys being retired go in `HR_ENCRYPTION_KEYS_PREVIOUS` until the platform

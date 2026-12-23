@@ -5008,3 +5008,30 @@ Documents & contracts.
 it. Reminders go out when the daily run or someone's visit triggers them, so an email can arrive up
 to a day into a stage. The right-to-work document type is named in the module's catalogue, the one
 exception to the industry-word test, because every employer has to check it.
+
+## ADR-134 — Details fixed at acceptance, and the TFN in Payroll
+
+**Status.** Accepted (2026-12-23, owner's request).
+
+**Decision.** Once someone accepts their contract, the name, email and phone on their staff record can't
+be changed by anyone. To use another email, their employment is ended and they are hired again as a new
+staff member. In Payroll, the tax field on screen is the tax file number.
+
+1. *Enforced in the database*, by triggers that apply to every role, as well as in the service.
+2. *Their login too.* Someone working under an accepted contract can't change the name or phone on
+   their own details page, or the two would disagree.
+3. *A blank phone can be filled in once.* It is optional at hire, and nothing accepted is altered.
+4. *Preferred name, address, date of birth and emergency contact stay editable.* A new legal name goes
+   in as the preferred name, or by hiring again.
+5. *The TFN is its own field, not a new label on the tax treatment code.* The ATO treats them as two
+   things: the TFN identifies the person, and the six-character code says how tax is withheld. STP
+   reports both. Renaming the field would have put TFNs in an unencrypted column and reported them as
+   the wrong item. The TFN goes in the encrypted column, is checked by its check digit, is never shown
+   back except through the audited reveal, and needs `employees.view_sensitive`.
+6. *The code is worked out* from the declaration. A field for it, "Special tax category", appears only
+   when the declaration gives none, such as for a foreign resident.
+
+**Consequences.** Hiring again starts a new record: a new Employee ID, and separate leave, payslips and
+year-to-date figures. A typing mistake noticed after acceptance is fixed the same way, so the details
+should be checked before the contract is sent. An admin can still link a staff record to a login with
+another email; that changes who signs in, not the record.

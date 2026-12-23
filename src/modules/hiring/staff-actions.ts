@@ -11,6 +11,7 @@ import {
   endEmploymentSchema,
   linkLoginSchema,
   renameDepartmentSchema,
+  taxFileNumberSchema,
   updateProfileSchema,
 } from './staff-schemas';
 import * as staffService from './staff-service';
@@ -61,4 +62,9 @@ export const linkEmployeeLoginAction = authedAction(
 export const updateEmployeeStpAction = authedAction(
   { permission: 'employees.manage', input: employeeStpSchema, revalidate: ['/staff'] },
   (ctx, input) => staffService.updateEmployeeStp(ctx, input),
+);
+
+export const setTaxFileNumberAction = authedAction(
+  { permission: 'employees.view_sensitive', input: taxFileNumberSchema, revalidate: ['/staff'] },
+  (ctx, input) => staffService.setTaxFileNumber(ctx, input),
 );

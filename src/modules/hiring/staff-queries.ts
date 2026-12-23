@@ -4,7 +4,12 @@ import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'd
 
 import { departments, employees, employmentContracts } from '@/db/schema';
 import { likePattern } from '@/lib/cursor';
-import { stpPayeeStatus, type StpPayeeFacts, type StpPayeeStatus } from '@/modules/payroll/stp';
+import {
+  regularTaxTreatment,
+  stpPayeeStatus,
+  type StpPayeeFacts,
+  type StpPayeeStatus,
+} from '@/modules/payroll/stp';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
@@ -185,6 +190,8 @@ export type EmployeeStpView = {
   /** Valid codes only: the table's check constraints allow nothing else. */
   values: Omit<EmployeeStpValues, 'id'>;
   status: StpPayeeStatus;
+  /** The ATO code their TFN declaration gives; null when it gives none. */
+  declaredTaxTreatment: string | null;
   canSeeTax: boolean;
 };
 
@@ -276,6 +283,7 @@ export async function getEmployeeStp(
         taxTreatmentCode: row.taxTreatmentCode,
       } as Omit<EmployeeStpValues, 'id'>,
       status: stpPayeeStatus({ ...row, declaration }),
+      declaredTaxTreatment: declaration && regularTaxTreatment(declaration),
       canSeeTax,
     };
   });

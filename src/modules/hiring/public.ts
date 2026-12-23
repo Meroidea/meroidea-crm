@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 
 import {
   auditLogs,
@@ -67,6 +67,10 @@ async function findByToken(db: Db | Tx, token: string, lock = false) {
   return row;
 }
 
+/**
+ * Whether the person has sent their own details. A row with no bank account holds only a tax file
+ * number an admin recorded (ADR-134), so theirs are still wanted.
+ */
 async function hasPayroll(db: Db | Tx, tenantId: string, employeeId: string) {
   const [row] = await db
     .select({ id: employeePayrollDetails.id })
@@ -75,6 +79,7 @@ async function hasPayroll(db: Db | Tx, tenantId: string, employeeId: string) {
       and(
         eq(employeePayrollDetails.tenantId, tenantId),
         eq(employeePayrollDetails.employeeId, employeeId),
+        isNotNull(employeePayrollDetails.bankAccountName),
       ),
     )
     .limit(1);
@@ -246,10 +251,8 @@ export async function submitPayrollDetails(
 
     const seal = (value: string | null, field: string) =>
       value ? encryptField(value, payrollBinding(tenantId, employeeId, field)) : null;
-    await tx.insert(employeePayrollDetails).values({
-      tenantId,
-      employeeId,
-      taxFileNumberCiphertext: seal(input.taxFileNumber, 'tfn'),
+    const taxFileNumberCiphertext = seal(input.taxFileNumber, 'tfn');
+    const details = {
       taxResident: input.taxResident,
       claimsTaxFreeThreshold: input.claimsTaxFreeThreshold,
       hasStudyLoan: input.hasStudyLoan,
@@ -260,7 +263,16 @@ export async function submitPayrollDetails(
       superFundName: input.superFundName,
       superFundUsi: input.superFundUsi,
       superMemberCiphertext: seal(input.superMemberNumber, 'super'),
-    });
+      submittedAt: new Date(),
+    };
+    await tx
+      .insert(employeePayrollDetails)
+      .values({ tenantId, employeeId, taxFileNumberCiphertext, ...details })
+      .onConflictDoUpdate({
+        target: [employeePayrollDetails.tenantId, employeePayrollDetails.employeeId],
+        // Leaving the number blank keeps one an admin already recorded for them.
+        set: taxFileNumberCiphertext ? { taxFileNumberCiphertext, ...details } : details,
+      });
     await record(
       tx,
       { tenantId, action: 'create', entityType: 'employee_payroll_details', entityId: employeeId },

@@ -1,16 +1,29 @@
 import 'server-only';
 
-import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 
-import { departments, employees, employmentContracts, tenantMemberships } from '@/db/schema';
+import {
+  departments,
+  employeePayrollDetails,
+  employees,
+  employmentContracts,
+  tenantMemberships,
+} from '@/db/schema';
 import { ageOn } from '@/lib/age';
 import { zonedToday } from '@/lib/dates';
 import { AppError } from '@/lib/errors';
 import { audit } from '@/server/audit';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
+import { encryptField } from '@/server/crypto';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
-import type { EmployeeStpInput, EndEmploymentInput, UpdateProfileInput } from './staff-schemas';
+import { payrollBinding } from './service';
+import type {
+  EmployeeStpInput,
+  EndEmploymentInput,
+  TaxFileNumberInput,
+  UpdateProfileInput,
+} from './staff-schemas';
 
 async function assertNameFree(tx: Tx, ctx: TenantContext, name: string, exceptId?: string) {
   const [clash] = await tx
@@ -59,6 +72,24 @@ async function loadEmployee(tx: Tx, ctx: TenantContext, id: string) {
   if (!row) throw new AppError('NOT_FOUND', 'That person was not found.');
   return row;
 }
+
+/** Whether they have accepted a contract, which fixes their name, email and phone (ADR-134). */
+async function hasAccepted(tx: Tx, ctx: TenantContext, employeeId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: employmentContracts.id })
+    .from(employmentContracts)
+    .where(
+      and(
+        eq(employmentContracts.tenantId, ctx.tenantId),
+        eq(employmentContracts.employeeId, employeeId),
+        isNotNull(employmentContracts.acceptedAt),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
+const FIXED_FIELDS = ['firstName', 'lastName', 'email', 'phone'] as const;
 
 /** Whether a staff member is younger than the business lets its logins be (ADR-131). */
 function tooYoung(ctx: TenantContext, dateOfBirth: string | null): boolean {
@@ -160,6 +191,17 @@ export async function updateEmployeeProfile(
       (key) => (employee[key] ?? null) !== (next[key] ?? null),
     );
     if (changed.length === 0) return { id };
+    // The database refuses this too (ADR-134). A phone that was never recorded may be added once.
+    const fixed = FIXED_FIELDS.filter(
+      (key) => changed.includes(key) && !(key === 'phone' && !employee.phone),
+    );
+    if (fixed.length > 0 && (await hasAccepted(tx, ctx, id))) {
+      throw new AppError(
+        'CONFLICT',
+        'Name, email and phone can’t be changed once someone has accepted their contract. To use another email, end their employment and hire them again.',
+        Object.fromEntries(fixed.map((key) => [key, ['Fixed when they accepted their contract']])),
+      );
+    }
     // A login chosen at hire is created for this address when the offer is accepted (ADR-048).
     // Moving it to another address decides who gets that login, which is for people who manage
     // logins, not only employee records.
@@ -343,6 +385,69 @@ export async function removePendingHire(ctx: TenantContext, id: string): Promise
       entityType: 'employee',
       entityId: employee.id,
       context: { neverStarted: true, contracts: contracts.map((contract) => contract.status) },
+    });
+    return { id: employee.id };
+  });
+}
+
+/**
+ * Records or corrects someone's tax file number, for example from a paper declaration (ADR-134).
+ * It is encrypted before it reaches the database, and the audit log says only that it changed.
+ */
+export async function setTaxFileNumber(
+  ctx: TenantContext,
+  input: TaxFileNumberInput,
+): Promise<{ id: string }> {
+  requirePermission(ctx, 'employees.manage');
+  requirePermission(ctx, 'employees.view_sensitive');
+  return withRls(ctx, async (tx) => {
+    // Locks the person's row, so two people saving at once cannot both add a first number.
+    const employee = await loadEmployee(tx, ctx, input.id);
+    const [contract] = await tx
+      .select({ employmentType: employmentContracts.employmentType })
+      .from(employmentContracts)
+      .where(
+        and(
+          eq(employmentContracts.tenantId, ctx.tenantId),
+          eq(employmentContracts.employeeId, employee.id),
+          isNull(employmentContracts.deletedAt),
+          isNotNull(employmentContracts.acceptedAt),
+        ),
+      )
+      .orderBy(desc(employmentContracts.createdAt))
+      .limit(1);
+    if (!contract) {
+      throw new AppError('CONFLICT', 'A TFN can be recorded once they accept their contract.');
+    }
+    if (contract.employmentType === 'contractor') {
+      throw new AppError('CONFLICT', 'Contractors invoice with an ABN, so no TFN is kept.');
+    }
+
+    const mine = and(
+      eq(employeePayrollDetails.tenantId, ctx.tenantId),
+      eq(employeePayrollDetails.employeeId, employee.id),
+    );
+    const [existing] = await tx
+      .select({ tfn: employeePayrollDetails.taxFileNumberCiphertext })
+      .from(employeePayrollDetails)
+      .where(mine)
+      .limit(1);
+    const taxFileNumberCiphertext = encryptField(
+      input.taxFileNumber,
+      payrollBinding(ctx.tenantId, employee.id, 'tfn'),
+    );
+    if (existing) {
+      await tx.update(employeePayrollDetails).set({ taxFileNumberCiphertext }).where(mine);
+    } else {
+      await tx
+        .insert(employeePayrollDetails)
+        .values({ tenantId: ctx.tenantId, employeeId: employee.id, taxFileNumberCiphertext });
+    }
+    await audit(tx, ctx, {
+      action: existing?.tfn ? 'update' : 'create',
+      entityType: 'employee_payroll_details',
+      entityId: employee.id,
+      context: { fields: ['taxFileNumber'] },
     });
     return { id: employee.id };
   });

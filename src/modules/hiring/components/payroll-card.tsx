@@ -30,7 +30,7 @@ export function PayrollCard({
 
   const rows: [string, string][] = [
     [
-      'Tax file number',
+      'Tax file number (TFN)',
       revealed
         ? (revealed.taxFileNumber ?? 'Not provided')
         : summary.hasTaxFileNumber
@@ -38,13 +38,20 @@ export function PayrollCard({
           : 'Not provided',
     ],
     ['Account name', summary.bankAccountName ?? '—'],
-    ['BSB', revealed ? (revealed.bankBsb ?? '—') : '••••••'],
+    ['BSB', revealed ? (revealed.bankBsb ?? '—') : summary.received ? '••••••' : '—'],
     [
       'Account number',
-      revealed ? (revealed.bankAccount ?? '—') : `•••••${summary.bankAccountLast3 ?? ''}`,
+      revealed
+        ? (revealed.bankAccount ?? '—')
+        : summary.received
+          ? `•••••${summary.bankAccountLast3 ?? ''}`
+          : '—',
     ],
     ['Super fund', summary.superFundName ?? '—'],
-    ['Super member number', revealed ? (revealed.superMemberNumber ?? '—') : '••••••'],
+    [
+      'Super member number',
+      revealed ? (revealed.superMemberNumber ?? '—') : summary.received ? '••••••' : '—',
+    ],
   ];
 
   return (
