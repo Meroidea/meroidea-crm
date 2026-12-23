@@ -19,6 +19,7 @@ import { useState, useTransition } from 'react';
 
 import { Avatar } from '@/components/data/avatar';
 import { NativeSelect } from '@/components/forms/native-select';
+import { Notice } from '@/components/ui/notice';
 import { formatMoney } from '@/lib/format';
 import { stageColorVar } from '@/lib/stage-color';
 import { cn } from '@/lib/utils';
@@ -259,12 +260,9 @@ export function PipelineBoard({ columns: initial, currency, lostReasons, canEdit
   return (
     <>
       {error && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
 
       {/* Phones: stage picker + list. */}

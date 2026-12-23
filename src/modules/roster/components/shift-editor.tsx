@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Copy, Plus, Search, Trash2, TriangleAlert, X } from 'lucide-react';
+import { Check, Copy, Plus, Search, Trash2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
@@ -11,6 +11,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -579,27 +580,22 @@ export function ShiftEditor({
               </p>
             )}
             {(warnings.length > 0 || (award?.warnings.length ?? 0) > 0) && (
-              <ul className="flex flex-col gap-1 rounded-lg border border-warning-border bg-warning px-3 py-2 text-sm text-warning-text">
-                {award?.warnings.map((warning) => (
-                  <li
-                    key={`${warning.clause}|${warning.message}`}
-                    className="flex items-start gap-2"
-                  >
-                    <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                    <span>
-                      {warning.message} <span className="opacity-80">(cl {warning.clause})</span>
-                    </span>
-                  </li>
-                ))}
-                {warnings.map((warning) => (
-                  <li key={warning} className="flex items-start gap-2">
-                    <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                    {selected && !warning.startsWith('Nobody')
-                      ? `${selected.fullName.split(' ')[0]}: ${warning}`
-                      : warning}
-                  </li>
-                ))}
-              </ul>
+              <Notice tone="warning" title="Check before you save">
+                <ul className="flex list-disc flex-col gap-1 pl-4">
+                  {award?.warnings.map((warning) => (
+                    <li key={`${warning.clause}|${warning.message}`}>
+                      {warning.message} (cl {warning.clause})
+                    </li>
+                  ))}
+                  {warnings.map((warning) => (
+                    <li key={warning}>
+                      {selected && !warning.startsWith('Nobody')
+                        ? `${selected.fullName.split(' ')[0]}: ${warning}`
+                        : warning}
+                    </li>
+                  ))}
+                </ul>
+              </Notice>
             )}
 
             {editing && days.length > 1 && (
@@ -656,9 +652,9 @@ export function ShiftEditor({
             )}
 
             {formError && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
                 {formError}
-              </p>
+              </Notice>
             )}
           </div>
 

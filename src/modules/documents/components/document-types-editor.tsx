@@ -153,7 +153,7 @@ function TypeRow({
   pipelines: { id: string; name: string }[];
   names: Names;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState(false);
   const save = (fields: Partial<DocumentTypeRow> & Partial<Draft>) =>
     run(
@@ -225,7 +225,7 @@ function TypeRow({
           onSubmit={(draft) => save(draft)}
         />
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </li>
   );
 }
@@ -240,7 +240,7 @@ export function DocumentTypesEditor({
   pipelines: { id: string; name: string }[];
   names: Names;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [adding, setAdding] = useState(false);
   const [formKey, setFormKey] = useState(0);
   return (
@@ -286,7 +286,7 @@ export function DocumentTypesEditor({
           <Plus aria-hidden /> Add a document type
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

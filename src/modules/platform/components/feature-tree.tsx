@@ -4,6 +4,7 @@ import { ChevronDown, Lock } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import {
   ALWAYS_INCLUDED,
   FEATURE_KEYS,
@@ -150,9 +151,9 @@ export function FeatureTree({
       </div>
 
       {note && (
-        <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
+        <Notice tone="info" role="status" onDismiss={() => setNote(null)}>
           {note}
-        </p>
+        </Notice>
       )}
 
       <ul className="flex flex-col gap-2">

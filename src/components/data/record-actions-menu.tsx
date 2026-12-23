@@ -22,6 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Notice } from '@/components/ui/notice';
 import type { ActionResult } from '@/lib/errors';
 
 /**
@@ -76,9 +77,9 @@ export function RecordActionsMenu({
             </AlertDialogDescription>
           </AlertDialogHeader>
           {error && (
-            <p role="alert" className="text-sm text-destructive-text">
+            <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
               {error}
-            </p>
+            </Notice>
           )}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>

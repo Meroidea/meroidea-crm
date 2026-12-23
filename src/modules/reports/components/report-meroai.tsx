@@ -11,6 +11,7 @@ import {
 import { useRef, useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { ReplyText } from '@/modules/ai/components/meroai-documents';
 
@@ -144,16 +145,13 @@ export function ReportMeroAI({
               >
                 {message.text}
               </p>
+            ) : message.failed ? (
+              <Notice key={message.id} tone="error" role="alert">
+                {message.text}
+              </Notice>
             ) : (
-              <div
-                key={message.id}
-                className={
-                  message.failed
-                    ? 'rounded-lg bg-destructive/10 px-3 py-2 text-destructive'
-                    : 'rounded-lg bg-muted px-3 py-2'
-                }
-              >
-                {message.failed ? message.text : <ReplyText text={message.text} />}
+              <div key={message.id} className="rounded-lg bg-muted px-3 py-2">
+                <ReplyText text={message.text} />
               </div>
             ),
           )}

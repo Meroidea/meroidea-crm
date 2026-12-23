@@ -8,8 +8,10 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice, MessageNotice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
+import { failed, succeeded, type NoticeMessage } from '@/lib/notice-message';
 import {
   cancelOrderAction,
   placeOrderAction,
@@ -145,11 +147,7 @@ export function OrderBuilder({
         )}
       </div>
 
-      {supplierId && blocked && (
-        <p className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
-          {blocked}
-        </p>
-      )}
+      {supplierId && blocked && <Notice tone="warning">{blocked}</Notice>}
 
       {supplierId && !blocked && (
         <>
@@ -230,9 +228,9 @@ export function OrderBuilder({
               </span>
             </p>
             {(error || invalid.length > 0) && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
                 {error ?? 'Check the highlighted quantities: use numbers like 3 or 1.5.'}
-              </p>
+              </Notice>
             )}
             <Button
               size="lg"
@@ -260,7 +258,7 @@ export function OrderActions({
   dates?: { date: string; orderBy: string }[];
 }) {
   const router = useRouter();
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoticeMessage | null>(null);
   const [deliveryDate, setDeliveryDate] = useState(dates[0]?.date ?? '');
   const [isPending, startTransition] = useTransition();
   if (status === 'cancelled') return null;
@@ -273,8 +271,12 @@ export function OrderActions({
       const result = draft
         ? await sendDraftOrderAction({ id, deliveryDate })
         : await resendOrderAction({ id });
-      if (!result.ok) return setNote(result.error.message);
-      setNote(result.data.sent ? 'Sent.' : result.data.reason);
+      if (!result.ok) return setNote(failed(result.error.message));
+      setNote(
+        result.data.sent
+          ? succeeded('Sent.')
+          : failed(result.data.reason ?? 'It could not be sent.'),
+      );
       router.refresh();
     });
   const cancel = () => {
@@ -288,7 +290,7 @@ export function OrderActions({
       return;
     startTransition(async () => {
       const result = await cancelOrderAction({ id });
-      if (!result.ok) return setNote(result.error.message);
+      if (!result.ok) return setNote(failed(result.error.message));
       router.refresh();
     });
   };
@@ -339,11 +341,7 @@ export function OrderActions({
           <Ban aria-hidden /> {draft ? 'Discard draft' : 'Cancel order'}
         </Button>
       </div>
-      {note && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {note}
-        </p>
-      )}
+      <MessageNotice message={note} onDismiss={() => setNote(null)} />
     </div>
   );
 }

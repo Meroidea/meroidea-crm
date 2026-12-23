@@ -155,7 +155,7 @@ export function TemplateReply({
           <Send aria-hidden /> {isPending ? 'Sending…' : 'Send template'}
         </Button>
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </form>
   );
 }

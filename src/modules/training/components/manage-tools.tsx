@@ -10,7 +10,9 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice, MessageNotice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
+import { failed, succeeded, type NoticeMessage } from '@/lib/notice-message';
 import { cn } from '@/lib/utils';
 import {
   addAssignmentAction,
@@ -34,9 +36,9 @@ import {
 function ErrorText({ children }: { children: string | null }) {
   if (!children) return null;
   return (
-    <p role="alert" className="text-sm text-destructive-text">
+    <Notice tone="error" role="alert">
       {children}
-    </p>
+    </Notice>
   );
 }
 
@@ -51,7 +53,7 @@ export function CourseForm({
   const [description, setDescription] = useState(course?.description ?? '');
   const [position, setPosition] = useState(String(course?.position ?? 0));
   const [errors, setErrors] = useState<Record<string, string[]>>({});
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -66,9 +68,9 @@ export function CourseForm({
             ? await updateCourseAction({ ...values, id: course.id })
             : await createCourseAction(values);
           setErrors(result.ok ? {} : (result.error.fieldErrors ?? {}));
-          if (!result.ok) return setNote(result.error.message);
+          if (!result.ok) return setNote(failed(result.error.message));
           if (course) {
-            setNote('Saved.');
+            setNote(succeeded('Saved.'));
             router.refresh();
           } else {
             router.push(`/training/manage/${result.data.id}`);
@@ -115,11 +117,7 @@ export function CourseForm({
         <Button type="submit" disabled={isPending}>
           {course ? 'Save course' : 'Create course'}
         </Button>
-        {note && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {note}
-          </p>
-        )}
+        <MessageNotice message={note} onDismiss={() => setNote(null)} />
       </div>
     </form>
   );
@@ -349,7 +347,7 @@ export function ModuleEditor({
   const router = useRouter();
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
   const set = <K extends keyof ModuleDraft>(key: K, value: ModuleDraft[K]) =>
     setDraft({ ...draft, [key]: value });
@@ -376,15 +374,15 @@ export function ModuleEditor({
           found[key] ??= issue.message;
         }
         setErrors(found);
-        return setNote('Please check the highlighted fields.');
+        return setNote(failed('Please check the highlighted fields.'));
       }
       setErrors({});
       const result = moduleId
         ? await updateModuleAction({ ...draft, id: moduleId })
         : await createModuleAction({ ...draft, courseId });
-      if (!result.ok) return setNote(result.error.message);
+      if (!result.ok) return setNote(failed(result.error.message));
       if (moduleId) {
-        setNote('Saved.');
+        setNote(succeeded('Saved.'));
         router.refresh();
       } else {
         router.push(`/training/manage/${courseId}`);
@@ -634,11 +632,7 @@ export function ModuleEditor({
             </Link>
           </Button>
         )}
-        {note && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {note}
-          </p>
-        )}
+        <MessageNotice message={note} onDismiss={() => setNote(null)} />
       </div>
     </form>
   );

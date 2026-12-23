@@ -20,6 +20,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCalendarDate, formatDate } from '@/lib/format';
 import { formatBytes } from '@/modules/files/formats';
@@ -427,7 +428,7 @@ function RequirementRow({
           </div>
         </form>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </li>
   );
 }
@@ -482,7 +483,7 @@ function AddDocument({
   record: ChecklistRecord;
   names: ChecklistNames;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [open, setOpen] = useState(false);
   const [typeId, setTypeId] = useState('');
   const [itemId, setItemId] = useState('');
@@ -561,7 +562,7 @@ function AddDocument({
           Add
         </Button>
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </form>
   );
 }
@@ -606,21 +607,25 @@ export function DocumentChecklist({
   return (
     <div className="flex flex-col gap-4">
       {checklist.missingRequired > 0 && can.upload && record.opportunityId && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning-border bg-warning px-3 py-2 text-sm text-warning-text">
-          <span>
-            {checklist.missingRequired} required{' '}
-            {checklist.missingRequired === 1 ? 'document is' : 'documents are'} not on this
-            checklist yet.
-          </span>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => run(() => syncChecklistAction({ opportunityId: record.opportunityId }))}
-          >
-            Add them
-          </Button>
-        </div>
+        <Notice
+          tone="warning"
+          action={
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                run(() => syncChecklistAction({ opportunityId: record.opportunityId }))
+              }
+            >
+              Add them
+            </Button>
+          }
+        >
+          {checklist.missingRequired} required{' '}
+          {checklist.missingRequired === 1 ? 'document is' : 'documents are'} not on this checklist
+          yet.
+        </Notice>
       )}
 
       {empty && (
@@ -715,7 +720,7 @@ export function DocumentChecklist({
           </div>
         </section>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

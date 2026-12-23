@@ -137,6 +137,11 @@ rows that are not `active`/`invited` or already counted, takes
 `pg_advisory_xact_lock(hashtextextended('seats:' || tenant_id, 0))`, and raises
 `seat_limit_reached` (23514) when the other counted memberships already reach the limit.
 
+**Added by ADR-131 (0132, 0133):** `minimum_user_age integer not null default 16`: how old a person
+must be to use the business's workspace. Check `tenants_minimum_user_age_range` keeps it between 16
+and 99. Set only by the platform owner, when onboarding or from the business's console page
+(`setBusinessMinimumAge`); sessions get no update grant on it.
+
 ### users
 Global application profile, 1:1 with `auth.users`. **Not** tenant-owned (a user can belong
 to several tenants — needed for resellers, partner staff, and our own support access).
@@ -154,6 +159,19 @@ RLS: a person reads themselves and colleagues with an **active** membership in a
 (`users_read_colleagues`). People with `users.manage` also read every member of the active
 tenant whatever their status (`users_read_managed`, migration 0025), so a deactivated login can
 be switched back on.
+
+### user_birth_dates 🟢 (not tenant data; ADR-131, 0132)
+The date of birth a person gave when first signing in. Kept apart from `users` because colleagues
+can read that table.
+```sql
+user_id       uuid pk references users(id) on delete cascade
+date_of_birth date not null
+created_at    timestamptz not null default now()
+```
+RLS: a person reads their own row (`user_birth_dates_read_own`); nobody inserts, updates or deletes
+through a session. `app.declare_date_of_birth` writes the first answer and later ones change
+nothing. Only the platform owner can remove a mistaken one, so the person is asked again. The audit
+log records that an answer was given and whether it was old enough, never the date.
 
 ### tenant_memberships
 ```sql
@@ -2845,8 +2863,18 @@ app.has_permission(tenant uuid, perm text) → boolean   -- false while perm's f
 app.permission_feature(perm text) → text               -- feature a permission needs; null = always
 app.feature_enabled(tenant uuid, feature text) → boolean
 app.my_context(preferred uuid) → the signed-in person's workspace, live grants, features,
-                                 support flag, clock-in location and team members, in one row
+                                 support flag, clock-in location and team members, in one row,
+                                 plus minimum_user_age and age_status
+app.user_age_status(tenant uuid, person uuid) → 'ok' | 'unknown' | 'under_age'   -- not callable by sessions
+app.declare_date_of_birth(tenant uuid, birth date) → saves the caller's date of birth, once
 ```
+
+### Minimum age (ADR-131)
+`app.user_age_status` compares the business's minimum with the younger of the date the person gave
+and the date on their staff record in that business, on today's date in the business's timezone.
+Support seats are always `ok`. `app.tenant_ids()` and `app.has_permission()` leave out businesses
+where the person is `under_age`, so every policy built on them refuses at the database too.
+`unknown` (not asked yet) is held at `/age-check` by the application and is not refused in SQL.
 
 ### Feature switches (ADR-038)
 Every table owned by exactly one feature also has a restrictive policy, ANDed with the

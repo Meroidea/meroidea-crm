@@ -8,6 +8,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { stageColorVar } from '@/lib/stage-color';
 import { cn } from '@/lib/utils';
 import {
@@ -190,12 +191,9 @@ export function StageEditor({ stages, pipelineId }: { stages: Stage[]; pipelineI
   return (
     <div className={cn('flex flex-col gap-3', isPending && 'opacity-80')}>
       {error && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <ol className="flex flex-col gap-2">
         {stages.map((stage) => (

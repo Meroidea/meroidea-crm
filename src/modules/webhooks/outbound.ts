@@ -14,7 +14,7 @@ import { getTaskSummary } from '@/modules/tasks/queries';
 import {
   hasFeature,
   loadTenantContext,
-  workspaceClosedReason,
+  closedToBackgroundWork,
   type TenantContext,
 } from '@/server/context';
 import { decryptField } from '@/server/crypto';
@@ -113,7 +113,7 @@ async function contextFor(
     ctx &&
     ctx.tenantId === tenantId &&
     !ctx.isSupport &&
-    !workspaceClosedReason(ctx) &&
+    !closedToBackgroundWork(ctx) &&
     hasFeature(ctx, 'webhooks')
       ? ctx
       : null;

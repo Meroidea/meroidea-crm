@@ -13,6 +13,7 @@ import {
 } from '@/modules/contacts/actions';
 import type { ContactLink } from '@/modules/contacts/types';
 import { SearchSelect, type SearchOption } from '@/components/forms/search-select';
+import { Notice } from '@/components/ui/notice';
 import { searchOrganizationOptionsAction } from '@/modules/organizations/actions';
 
 async function searchOrganizations(q: string): Promise<SearchOption[]> {
@@ -135,9 +136,9 @@ export function OrganizationLinks({
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
 
       {canEdit && !adding && (

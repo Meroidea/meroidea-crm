@@ -17,6 +17,9 @@ import { createSupabaseServerClient } from '@/server/supabase/server';
 /** Names the business a multi-business person has open. */
 export const ACTIVE_TENANT_COOKIE = 'meroidea_tenant';
 
+/** Old enough for the business, too young, or no date of birth recorded yet (ADR-131). */
+export type AgeStatus = 'ok' | 'under_age' | 'unknown';
+
 export type TenantContext = {
   userId: string;
   email: string;
@@ -30,6 +33,7 @@ export type TenantContext = {
   claims: SessionClaims;
   /** True while a platform owner is inside this business on a temporary support seat. */
   isSupport: boolean;
+  ageStatus: AgeStatus;
   tenant: {
     name: string;
     /** Registered name and business number, set only by the platform owner (ADR-047). */
@@ -41,6 +45,8 @@ export type TenantContext = {
     country: string | null;
     primaryColor: string | null;
     status: string;
+    /** The youngest a person may be to use this workspace; set by the platform owner. */
+    minimumUserAge: number;
     /** Features the platform owner has switched on for this business (ADR-029). */
     features: FeatureKey[];
     labels: Labels;
@@ -73,6 +79,8 @@ type ContextRow = {
   team_user_ids: string[] | null;
   tenant_legal_name: string | null;
   tenant_business_number: string | null;
+  minimum_user_age: number;
+  age_status: AgeStatus;
 };
 
 /**
@@ -113,6 +121,7 @@ export async function loadTenantContext(
     teamUserIds: row.team_user_ids ?? [claims.sub],
     claims,
     isSupport: row.is_support,
+    ageStatus: row.age_status,
     tenant: {
       name: row.tenant_name,
       legalName: row.tenant_legal_name,
@@ -123,6 +132,7 @@ export async function loadTenantContext(
       country: row.tenant_country,
       primaryColor: row.tenant_primary_color,
       status: row.tenant_status,
+      minimumUserAge: row.minimum_user_age,
       features,
       labels: resolveLabels(row.tenant_labels),
       settings: (row.tenant_settings ?? {}) as Record<string, unknown>,
@@ -163,17 +173,34 @@ export const getTenantContext = cache(async (): Promise<TenantContext | null> =>
  * yet accepted the service agreement (ADR-047).
  */
 export function workspaceClosedReason(
-  ctx: Pick<TenantContext, 'isSupport' | 'tenant'>,
-): 'suspended' | 'awaiting_agreement' | null {
-  if (ctx.isSupport || isTenantOpen(ctx.tenant.status)) return null;
-  if (ctx.tenant.status === 'awaiting_agreement') return 'awaiting_agreement';
-  // Suspended, cancelled, or any status added later: closed until someone decides otherwise.
-  return 'suspended';
+  ctx: Pick<TenantContext, 'isSupport' | 'ageStatus' | 'tenant'>,
+): 'suspended' | 'awaiting_agreement' | 'under_age' | 'date_of_birth_needed' | null {
+  if (ctx.isSupport) return null;
+  if (!isTenantOpen(ctx.tenant.status)) {
+    // Suspended, cancelled, or any status added later: closed until someone decides otherwise.
+    return ctx.tenant.status === 'awaiting_agreement' ? 'awaiting_agreement' : 'suspended';
+  }
+  // Too young for this business, or nobody knows yet: neither gets in (ADR-131).
+  if (ctx.ageStatus === 'under_age') return 'under_age';
+  return ctx.ageStatus === 'ok' ? null : 'date_of_birth_needed';
+}
+
+/**
+ * The same for work done in someone's name while they are away: webhooks, automations, calendar
+ * feeds. It carries on while they have yet to give their date of birth, which they are asked for
+ * the next time they open Meroidea, and stops once they are known to be too young.
+ */
+export function closedToBackgroundWork(
+  ctx: Pick<TenantContext, 'isSupport' | 'ageStatus' | 'tenant'>,
+): boolean {
+  const reason = workspaceClosedReason(ctx);
+  return reason !== null && reason !== 'date_of_birth_needed';
 }
 
 /**
  * For pages: sends anyone without a workspace back to sign-in, a suspended business to a
- * notice, and a business whose admin has not accepted the service agreement to one as well.
+ * notice, a business whose admin has not accepted the service agreement to one as well, and
+ * someone too young, or whose date of birth is not known yet, to the age check.
  */
 export async function requireTenantContext(): Promise<TenantContext> {
   const ctx = await getTenantContext();
@@ -182,6 +209,7 @@ export async function requireTenantContext(): Promise<TenantContext> {
   const closed = workspaceClosedReason(ctx);
   if (closed === 'suspended') redirect('/suspended');
   if (closed === 'awaiting_agreement') redirect('/awaiting-agreement');
+  if (closed) redirect('/age-check');
   return ctx;
 }
 

@@ -7,6 +7,7 @@ import { useState, useTransition } from 'react';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { createTaskAction } from '@/modules/tasks/actions';
 import { TASK_TYPE_LABELS, TASK_TYPES } from '@/modules/tasks/schemas';
 
@@ -128,9 +129,9 @@ export function TaskQuickAdd({
         )}
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </form>
   );

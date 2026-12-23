@@ -7,7 +7,9 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MessageNotice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
+import { failed, succeeded, type NoticeMessage } from '@/lib/notice-message';
 import { updatePartnerAction } from '@/modules/partners/actions';
 import { PARTNER_STATUS_LABELS, PARTNER_STATUSES } from '@/modules/partners/schemas';
 
@@ -22,7 +24,7 @@ type Terms = {
 export function PartnerTerms({ initial }: { initial: Terms }) {
   const router = useRouter();
   const [terms, setTerms] = useState(initial);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -32,7 +34,7 @@ export function PartnerTerms({ initial }: { initial: Terms }) {
         event.preventDefault();
         startTransition(async () => {
           const result = await updatePartnerAction(terms);
-          setMessage(result.ok ? 'Saved.' : result.error.message);
+          setMessage(result.ok ? succeeded('Saved.') : failed(result.error.message));
           if (result.ok) router.refresh();
         });
       }}
@@ -87,15 +89,11 @@ export function PartnerTerms({ initial }: { initial: Terms }) {
           onChange={(e) => setTerms({ ...terms, notes: e.target.value })}
         />
       </div>
-      <div className="flex items-center gap-3 sm:col-span-2">
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save terms'}
         </Button>
-        {message && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {message}
-          </p>
-        )}
+        <MessageNotice message={message} onDismiss={() => setMessage(null)} />
       </div>
     </form>
   );

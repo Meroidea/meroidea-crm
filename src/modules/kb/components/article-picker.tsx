@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { createArticleLinkAction, searchArticlesAction } from '@/modules/kb/actions';
 
 type Found = { id: string; title: string; summary: string | null };
@@ -95,9 +96,9 @@ export function ArticlePicker({
             ))}
           </ul>
           {error && (
-            <p role="alert" className="px-1 text-xs text-destructive-text">
+            <Notice tone="error" role="alert" size="sm" onDismiss={() => setError(null)}>
               {error}
-            </p>
+            </Notice>
           )}
         </div>
       )}

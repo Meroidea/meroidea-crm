@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { tradingWeekSchema } from '@/modules/trading-hours/schemas';
 
+import { YOUNGEST_USER_AGE } from '@/lib/age';
 import { BUSINESS_TYPES, FEATURE_KEYS, withPrerequisites } from '@/lib/features';
 import { isValidAbn } from '@/modules/hiring/identifiers';
 
@@ -49,6 +50,19 @@ const identity = {
 export const businessIdentitySchema = z.object({ tenantId: z.uuid(), ...identity });
 export type BusinessIdentityInput = z.output<typeof businessIdentitySchema>;
 
+/** How old people must be to use the business's workspace (ADR-131). */
+const minimumUserAge = z
+  .string()
+  .trim()
+  .regex(/^\d{1,3}$/, 'Enter an age in whole years')
+  .transform(Number)
+  .pipe(
+    z
+      .number()
+      .min(YOUNGEST_USER_AGE, `Nobody under ${YOUNGEST_USER_AGE} may use Meroidea`)
+      .max(99, 'At most 99'),
+  );
+
 const coordinate = (limit: number, label: string) =>
   z
     .string()
@@ -81,6 +95,7 @@ export const createBusinessSchema = z
     businessType: z.enum(BUSINESS_TYPES.map((type) => type.key)),
     adminName: z.string().trim().min(2, 'Enter the admin’s name').max(120),
     adminEmail: z.email('Enter a valid email address').max(200),
+    minimumUserAge: minimumUserAge.default(YOUNGEST_USER_AGE),
     features,
     latitude: location.latitude.default(''),
     longitude: location.longitude.default(''),
@@ -123,6 +138,13 @@ export const setSeatLimitSchema = z.object({
     .transform((value) => (value === '' ? null : value)),
 });
 export type SetSeatLimitInput = z.output<typeof setSeatLimitSchema>;
+
+export const setMinimumAgeSchema = z.object({ tenantId: z.uuid(), minimumUserAge });
+export type SetMinimumAgeInput = z.output<typeof setMinimumAgeSchema>;
+
+/** One person in one business, whose date of birth is to be asked for again. */
+export const clearBirthDateSchema = z.object({ tenantId: z.uuid(), userId: z.uuid() });
+export type ClearBirthDateInput = z.output<typeof clearBirthDateSchema>;
 
 /** A new version of the service agreement. Published versions are never edited. */
 export const publishAgreementSchema = z.object({

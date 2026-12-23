@@ -49,7 +49,7 @@ export function WorkersCompPolicyForm({
   initial: PolicyValues | null;
   taken: PayrollTaxState[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const choices = PAYROLL_TAX_STATES.filter((state) => !taken.includes(state));
   const start = choices[0] ?? 'NSW';
   const [values, setValues] = useState<PolicyValues>(
@@ -187,7 +187,7 @@ export function WorkersCompPolicyForm({
             Remove
           </Button>
         )}
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
       </div>
     </form>
   );
@@ -206,7 +206,7 @@ export function RecordDeclarationForm({
   payslipWages: string;
   today: string;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [other, setOther] = useState('');
   const [estimate, setEstimate] = useState(payslipWages);
   const [declaredOn, setDeclaredOn] = useState(today);
@@ -284,14 +284,14 @@ export function RecordDeclarationForm({
         <Button type="submit" size="sm" disabled={isPending || !checked}>
           Record declaration
         </Button>
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
       </div>
     </form>
   );
 }
 
 export function VoidDeclarationForm({ id }: { id: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [reason, setReason] = useState('');
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -311,7 +311,7 @@ export function VoidDeclarationForm({ id }: { id: string }) {
       >
         Void
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

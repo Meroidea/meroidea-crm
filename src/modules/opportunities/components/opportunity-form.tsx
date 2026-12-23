@@ -11,6 +11,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { SearchSelect, type SearchOption } from '@/components/forms/search-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import type { Labels } from '@/lib/tenant/labels';
 import { CustomFieldInputs } from '@/modules/custom-fields/components/custom-field-inputs';
 import type { CustomFieldDefinition } from '@/modules/custom-fields/validation';
@@ -343,12 +344,9 @@ export function OpportunityForm({
       </FormSection>
 
       {formError && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={() => router.back()}>

@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useOptimistic, useState, useTransition } from 'react';
 
+import { Notice } from '@/components/ui/notice';
+
 import { cn } from '@/lib/utils';
 import { completeTaskAction, reopenTaskAction } from '@/modules/tasks/actions';
 import { TASK_TYPE_LABELS } from '@/modules/tasks/schemas';
@@ -68,9 +70,9 @@ export function TaskList({
   return (
     <>
       {error && (
-        <p role="alert" className="px-1 pt-2 text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <ul className="flex flex-col divide-y">
         {optimistic.map((task) => {

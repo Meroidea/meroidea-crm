@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { formatDateTime } from '@/lib/format';
 import { NotificationList } from '@/modules/notifications/components/notification-list';
 import { listNotifications } from '@/modules/notifications/queries';
+import { noticeToneFor } from '@/modules/notifications/tone';
 import { requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Notifications' };
@@ -21,26 +22,27 @@ export default async function NotificationsPage() {
         title="Notifications"
         description="Leads assigned to you, handovers to answer, approvals and overdue work."
       />
-      <Card className="gap-0 overflow-hidden py-0">
-        {items.length === 0 ? (
+      {items.length === 0 ? (
+        <Card className="gap-0 overflow-hidden py-0">
           <EmptyState
             icon={Bell}
             title="No unread notifications"
             description="New notices show up here."
           />
-        ) : (
-          <NotificationList
-            items={items.map((item) => ({
-              id: item.id,
-              title: item.title,
-              body: item.body,
-              url: item.url,
-              unread: item.readAt === null,
-              when: formatDateTime(ctx, item.createdAt),
-            }))}
-          />
-        )}
-      </Card>
+        </Card>
+      ) : (
+        <NotificationList
+          items={items.map((item) => ({
+            id: item.id,
+            tone: noticeToneFor(item.type),
+            title: item.title,
+            body: item.body,
+            url: item.url,
+            unread: item.readAt === null,
+            when: formatDateTime(ctx, item.createdAt),
+          }))}
+        />
+      )}
     </div>
   );
 }

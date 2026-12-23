@@ -33,6 +33,7 @@ import {
 import { settingsSectionsFor } from '@/modules/settings/sections';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Notice } from '@/components/ui/notice';
 import type { PermissionKey } from '@/lib/permissions/catalog';
 import type { Labels } from '@/lib/tenant/labels';
 import { cn } from '@/lib/utils';
@@ -479,9 +480,9 @@ export function CommandBar({
                     </p>
                   )}
                 {searchError && (
-                  <p role="alert" className="px-2 py-3 text-sm text-destructive-text">
+                  <Notice tone="error" role="alert" onDismiss={() => setSearchError(null)}>
                     {searchError}
-                  </p>
+                  </Notice>
                 )}
               </div>
               <p className="hidden border-t px-3 py-2 text-xs text-muted-foreground sm:block">

@@ -12,6 +12,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import {
   createTemplateAction,
@@ -24,7 +25,7 @@ type FormValues = z.input<typeof createTemplateSchema>;
 
 /** Brings the number's templates in line with WhatsApp Manager. */
 export function RefreshTemplatesButton({ accountId }: { accountId: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="flex flex-col items-end gap-2">
       <Button
@@ -35,13 +36,13 @@ export function RefreshTemplatesButton({ accountId }: { accountId: string }) {
       >
         <RefreshCw aria-hidden className={isPending ? 'animate-spin' : undefined} /> Refresh
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
 
 export function DeleteTemplateButton({ templateId, name }: { templateId: string; name: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="flex flex-col items-end gap-2">
       <Button
@@ -61,7 +62,7 @@ export function DeleteTemplateButton({ templateId, name }: { templateId: string;
       >
         <Trash2 aria-hidden /> Delete
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -233,12 +234,17 @@ export function NewTemplateForm({
         </Button>
       </div>
       {submitted && (
-        <p role="status" className="rounded-md bg-accent px-3 py-2 text-sm sm:col-span-2">
+        <Notice
+          tone="success"
+          role="status"
+          className="sm:col-span-2"
+          onDismiss={() => setSubmitted(null)}
+        >
           “{submitted}” was sent to Meta for review.
-        </p>
+        </Notice>
       )}
       <div className="sm:col-span-2">
-        <ErrorNote error={formError} />
+        <ErrorNote error={formError} onDismiss={() => setFormError(null)} />
       </div>
     </form>
   );

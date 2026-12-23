@@ -37,6 +37,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Notice } from '@/components/ui/notice';
 import { addDaysToDate, daysBetweenDates } from '@/lib/dates';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -417,25 +418,27 @@ export function RosterBoard({
       </div>
 
       {canManage && !published && (
-        <p className="rounded-lg border border-warning-border bg-warning px-3 py-2 text-sm text-warning-text">
-          This roster is a draft. Only people who manage rosters can see it until you publish it.
-        </p>
+        <Notice tone="info" title="This roster is a draft.">
+          Only people who manage rosters can see it until you publish it.
+        </Notice>
       )}
       {canManage && published && pendingCount > 0 && (
-        <p className="rounded-lg border border-warning-border bg-warning px-3 py-2 text-sm text-warning-text">
-          {pendingCount} {pendingCount === 1 ? 'change has' : 'changes have'} not been published.
+        <Notice
+          tone="warning"
+          title={`${pendingCount} ${pendingCount === 1 ? 'change has' : 'changes have'} not been published.`}
+        >
           New shifts stay hidden from staff until you publish them.
-        </p>
+        </Notice>
       )}
       {notice && (
-        <p role="status" className="rounded-lg border bg-card px-3 py-2 text-sm">
+        <Notice tone="info" role="status" onDismiss={() => setNotice(null)}>
           {notice}
-        </p>
+        </Notice>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">

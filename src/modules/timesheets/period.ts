@@ -3,6 +3,7 @@ import 'server-only';
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, lte } from 'drizzle-orm';
 
 import { employees, rosterShifts, rosters, timeEntries, users } from '@/db/schema';
+import { ageOn } from '@/lib/age';
 import {
   addDaysToDate,
   daysBetweenDates,
@@ -523,9 +524,8 @@ export async function exportTimesheetWorkbook(
   const ageOf = new Map(
     birthdays.flatMap((row) => {
       if (!row.userId || !row.dateOfBirth) return [];
-      const years = Number(today.slice(0, 4)) - Number(row.dateOfBirth.slice(0, 4));
-      // Not yet had this year's birthday.
-      return [[row.userId, today.slice(5) < row.dateOfBirth.slice(5) ? years - 1 : years] as const];
+      const age = ageOn(row.dateOfBirth, today);
+      return age === null ? [] : [[row.userId, age] as const];
     }),
   );
 

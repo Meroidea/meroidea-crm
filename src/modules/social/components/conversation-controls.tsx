@@ -22,7 +22,7 @@ export function AssignSelect({
   members: { userId: string; fullName: string }[];
   myUserId: string;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor="conversation-assignee">Assigned to</Label>
@@ -55,7 +55,7 @@ export function AssignSelect({
           </Button>
         )}
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -74,7 +74,7 @@ export function SnoozeControl({
   snoozedLabel: string | null;
   options: { label: string; until: string }[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [custom, setCustom] = useState('');
   const snooze = (until: string) => run(() => snoozeAction({ conversationId, until }));
   return (
@@ -121,7 +121,7 @@ export function SnoozeControl({
           Snooze
         </Button>
       </form>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

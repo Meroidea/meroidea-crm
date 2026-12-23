@@ -11,7 +11,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { MessageNotice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
+import { succeeded, type NoticeMessage } from '@/lib/notice-message';
 import { keyFromLabel, type CustomFieldType } from '@/modules/custom-fields/validation';
 import {
   publishWebFormAction,
@@ -183,7 +185,7 @@ export function WebFormBuilder({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
+  const [saved, setSaved] = useState<NoticeMessage | null>(null);
   const website = sources.find((source) => source.name.toLowerCase() === 'website');
   const [details, setDetails] = useState({
     name: form?.name ?? '',
@@ -255,7 +257,9 @@ export function WebFormBuilder({
         }
       }
       setSaved(
-        then === 'publish' ? 'Published.' : then === 'unpublish' ? 'Taken offline.' : 'Saved.',
+        succeeded(
+          then === 'publish' ? 'Published.' : then === 'unpublish' ? 'Taken offline.' : 'Saved.',
+        ),
       );
       if (!form) router.replace(`/settings/forms/${result.data.id}`);
       router.refresh();
@@ -601,12 +605,8 @@ export function WebFormBuilder({
           </CardContent>
         </Card>
 
-        <ErrorNote error={error} />
-        {saved && (
-          <p role="status" className="text-sm text-primary">
-            {saved}
-          </p>
-        )}
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
+        <MessageNotice message={saved} onDismiss={() => setSaved(null)} />
         <div className="flex flex-wrap justify-end gap-2">
           {published ? (
             <>

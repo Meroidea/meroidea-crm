@@ -28,7 +28,7 @@ export function HouseholdLinks({
   relationships: string[];
   canEdit: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [adding, setAdding] = useState(false);
   const [relatedContactId, setRelated] = useState('');
   const [relationship, setRelationship] = useState(relationships[0] ?? '');
@@ -98,7 +98,7 @@ export function HouseholdLinks({
                 </option>
               ))}
             </NativeSelect>
-            <ErrorNote error={error} />
+            <ErrorNote error={error} onDismiss={() => setError(null)} />
             <div className="flex justify-end gap-2">
               <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>
                 Cancel

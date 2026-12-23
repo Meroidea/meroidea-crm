@@ -8,6 +8,7 @@ import { useForm } from 'react-hook-form';
 
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ErrorNote } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -60,15 +61,8 @@ function useRun() {
       after?.();
       router.refresh();
     });
-  return { run, error, isPending };
+  return { run, error, isPending, setError };
 }
-
-const ErrorNote = ({ error }: { error: string | null }) =>
-  error ? (
-    <p role="alert" className="text-sm text-destructive-text">
-      {error}
-    </p>
-  ) : null;
 
 export function OpeningButton({ opening }: { opening?: SaveOpeningValues & { id: string } }) {
   const router = useRouter();
@@ -153,7 +147,7 @@ export function OpeningButton({ opening }: { opening?: SaveOpeningValues & { id:
             >
               <Textarea rows={12} {...input('description')} />
             </Field>
-            <ErrorNote error={formError} />
+            <ErrorNote error={formError} onDismiss={() => setFormError(null)} />
             <SheetFooter className="mt-auto px-0">
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? 'Saving…' : 'Save'}
@@ -176,7 +170,7 @@ export function OpeningStatusControls({
   status: OpeningStatus;
   applyUrl: string;
 }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   const [copied, setCopied] = useState(false);
   const set = (next: OpeningStatus) => run(() => setOpeningStatusAction({ id, status: next }));
 
@@ -220,13 +214,13 @@ export function OpeningStatusControls({
           </Button>
         </div>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
 
 export function AddApplicantButton({ jobOpeningId }: { jobOpeningId: string }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   const [open, setOpen] = useState(false);
   const blank = { fullName: '', email: '', phone: '', coverNote: '' };
   const [values, setValues] = useState(blank);
@@ -287,7 +281,7 @@ export function AddApplicantButton({ jobOpeningId }: { jobOpeningId: string }) {
                 onChange={set('coverNote')}
               />
             </Field>
-            <ErrorNote error={error} />
+            <ErrorNote error={error} onDismiss={() => setError(null)} />
             <SheetFooter className="mt-auto px-0">
               <Button type="submit" disabled={isPending}>
                 {isPending ? 'Adding…' : 'Add applicant'}
@@ -302,7 +296,7 @@ export function AddApplicantButton({ jobOpeningId }: { jobOpeningId: string }) {
 
 /** Moves an applicant between stages. Choosing "Not progressing" asks for a reason first. */
 export function StageSelect({ id, stage, name }: { id: string; stage: Stage; name: string }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
 
@@ -333,7 +327,7 @@ export function StageSelect({ id, stage, name }: { id: string; stage: Stage; nam
             Cancel
           </Button>
         </div>
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
       </form>
     );
   }
@@ -357,7 +351,7 @@ export function StageSelect({ id, stage, name }: { id: string; stage: Stage; nam
           </option>
         ))}
       </NativeSelect>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -410,13 +404,13 @@ export function ResumeButton({ id }: { id: string }) {
       >
         <Paperclip aria-hidden /> Open résumé
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
 
 export function NoteForm({ applicantId }: { applicantId: string }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   const [body, setBody] = useState('');
   return (
     <form
@@ -442,7 +436,7 @@ export function NoteForm({ applicantId }: { applicantId: string }) {
           Add note
         </Button>
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </form>
   );
 }
@@ -482,7 +476,7 @@ export function DeleteApplicantButton({ id, backTo }: { id: string; backTo: stri
           Keep
         </Button>
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

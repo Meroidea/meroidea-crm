@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { stageColorVar } from '@/lib/stage-color';
 import { cn } from '@/lib/utils';
 import { moveStageAction } from '@/modules/opportunities/actions';
@@ -136,9 +137,9 @@ export function StageStepper({
             </Button>
           )}
           {error && (
-            <p role="alert" className="text-sm text-destructive-text">
+            <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
               {error}
-            </p>
+            </Notice>
           )}
         </div>
       )}

@@ -7,6 +7,7 @@ import { useState, useTransition, type CSSProperties } from 'react';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -189,9 +190,9 @@ export function TeamsSheet({
               </fieldset>
 
               {error && (
-                <p role="alert" className="text-sm text-destructive-text">
+                <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
                   {error.message}
-                </p>
+                </Notice>
               )}
             </div>
             <SheetFooter className="flex-row items-center">

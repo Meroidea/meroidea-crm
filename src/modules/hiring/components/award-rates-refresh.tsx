@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { refreshAwardRatesAction } from '@/modules/hiring/actions';
 
 /** Reads the award's current rates again, so a July increase is caught without a new contract. */
@@ -34,9 +35,9 @@ export function AwardRatesRefresh({
         {hasRates ? 'Check award rates again' : 'Look up award rates'}
       </Button>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

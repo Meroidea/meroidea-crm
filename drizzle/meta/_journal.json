@@ -925,6 +925,20 @@
       "when": 1797993286481,
       "tag": "0131_roster_team_colour_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1798003948850,
+      "tag": "0132_minimum_user_age",
+      "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1798003951708,
+      "tag": "0133_minimum_user_age_rules",
+      "breakpoints": true
     }
   ]
 }

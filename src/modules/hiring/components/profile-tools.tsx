@@ -21,6 +21,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { CESSATION_TYPES } from '@/modules/payroll/stp';
 import {
@@ -29,23 +30,21 @@ import {
   updateEmployeeProfileAction,
 } from '@/modules/hiring/staff-actions';
 import { updateProfileSchema, type ProfileFormValues } from '@/modules/hiring/staff-schemas';
+import { ageOn } from '@/lib/age';
 import type { DepartmentRow, EmployeeDetail } from '@/modules/hiring/types';
-
-function ageOn(dateOfBirth: string, today: string): number | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) return null;
-  const years = Number(today.slice(0, 4)) - Number(dateOfBirth.slice(0, 4));
-  return today.slice(5) < dateOfBirth.slice(5) ? years - 1 : years;
-}
 
 export function ProfileForm({
   employee,
   departments,
   today,
+  minimumUserAge,
 }: {
   employee: EmployeeDetail;
   departments: DepartmentRow[];
   /** Today's calendar date in the workspace timezone, for showing an age. */
   today: string;
+  /** Younger than this and they cannot use a login here (ADR-131). */
+  minimumUserAge: number;
 }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
@@ -145,7 +144,13 @@ export function ProfileForm({
         <Field
           name="dateOfBirth"
           label="Date of birth"
-          hint={age !== null && age >= 0 ? `Age: ${age}` : undefined}
+          hint={
+            age === null || age < 0
+              ? undefined
+              : age < minimumUserAge
+                ? `Age: ${age}. Logins here are for people ${minimumUserAge} or older, so they can’t sign in.`
+                : `Age: ${age}`
+          }
           error={errors.dateOfBirth?.message}
         >
           <Input type="date" max={today} {...input('dateOfBirth')} />
@@ -184,14 +189,14 @@ export function ProfileForm({
           Save changes
         </Button>
         {saved && !isDirty && (
-          <p role="status" className="text-sm text-muted-foreground">
+          <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
             Saved.
-          </p>
+          </Notice>
         )}
         {formError && (
-          <p role="alert" className="text-sm text-destructive-text">
+          <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
             {formError}
-          </p>
+          </Notice>
         )}
       </div>
     </form>
@@ -278,9 +283,9 @@ export function EndEmployment({
               />
             </div>
             {error && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
                 {error}
-              </p>
+              </Notice>
             )}
           </div>
           <AlertDialogFooter>
@@ -331,9 +336,9 @@ export function RemovePendingHire({ employeeId, name }: { employeeId: string; na
             </AlertDialogDescription>
           </AlertDialogHeader>
           {error && (
-            <p role="alert" className="text-sm text-destructive-text">
+            <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
               {error}
-            </p>
+            </Notice>
           )}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>

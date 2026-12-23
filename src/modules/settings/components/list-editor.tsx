@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import type { ActionResult } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 
@@ -75,9 +76,9 @@ export function ListEditor({
         </Button>
       </form>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

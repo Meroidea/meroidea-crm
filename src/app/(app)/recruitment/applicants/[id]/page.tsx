@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { PageHeader } from '@/components/data/page-header';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { formatDateTime } from '@/lib/format';
 import {
   DeleteApplicantButton,
@@ -83,15 +84,17 @@ export default async function ApplicantPage({ params }: PageProps<'/recruitment/
       </section>
 
       {canHire && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-accent p-4">
-          <p className="text-sm">
-            Ready to hire? Their name and contact details carry over; you set the pay and contract
-            next.
-          </p>
-          <Button asChild>
-            <Link href={`/hiring/new?applicant=${applicant.id}`}>Start the hire</Link>
-          </Button>
-        </section>
+        <Notice
+          tone="info"
+          title="Ready to hire?"
+          action={
+            <Button asChild size="sm">
+              <Link href={`/hiring/new?applicant=${applicant.id}`}>Start the hire</Link>
+            </Button>
+          }
+        >
+          Their name and contact details carry over; you set the pay and contract next.
+        </Notice>
       )}
 
       <section className="flex flex-col gap-3">

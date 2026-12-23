@@ -455,7 +455,7 @@ function AutomationSheet({
   labels: Labels;
   onClose: () => void;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const initialTrigger = rule?.trigger ?? options.triggers[0] ?? 'opportunity.stage_changed';
   const [name, setName] = useState(rule?.name ?? '');
   const [trigger, setTrigger] = useState<Trigger>(initialTrigger);
@@ -730,7 +730,7 @@ function AutomationSheet({
             />
             Automation is on
           </label>
-          <ErrorNote error={error} />
+          <ErrorNote error={error} onDismiss={() => setError(null)} />
           <SheetFooter className="mt-auto flex-row justify-end px-0">
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
@@ -756,7 +756,7 @@ export function AutomationsEditor({
   options: AutomationEditorOptions;
   labels: Labels;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState<AutomationListRow | 'new' | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
@@ -853,7 +853,7 @@ export function AutomationsEditor({
             <Plus aria-hidden /> Add automation
           </Button>
         )}
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
       </section>
 
       <section className="flex flex-col gap-2">

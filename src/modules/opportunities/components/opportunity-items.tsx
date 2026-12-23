@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -282,12 +283,9 @@ function ItemForm({
         </div>
       )}
       {formError && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
       <div className="flex justify-end gap-2">
         <Button type="submit" disabled={isSubmitting}>
@@ -477,15 +475,14 @@ export function OpportunityItems({
         </ul>
       )}
       {note && (
-        <p className="rounded-md bg-accent px-3 py-2 text-sm text-accent-foreground">{note}</p>
+        <Notice tone="info" role="status" onDismiss={() => setNote(null)}>
+          {note}
+        </Notice>
       )}
       {error && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       {canEdit && hasPipeline && (
         <Button variant="outline" className="w-fit" onClick={() => setEditing('new')}>

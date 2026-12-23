@@ -3,6 +3,8 @@ import 'server-only';
 import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 
 import { departments, employees, employmentContracts, tenantMemberships } from '@/db/schema';
+import { ageOn } from '@/lib/age';
+import { zonedToday } from '@/lib/dates';
 import { AppError } from '@/lib/errors';
 import { audit } from '@/server/audit';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
@@ -56,6 +58,12 @@ async function loadEmployee(tx: Tx, ctx: TenantContext, id: string) {
     .for('update');
   if (!row) throw new AppError('NOT_FOUND', 'That person was not found.');
   return row;
+}
+
+/** Whether a staff member is younger than the business lets its logins be (ADR-131). */
+function tooYoung(ctx: TenantContext, dateOfBirth: string | null): boolean {
+  const age = dateOfBirth ? ageOn(dateOfBirth, zonedToday(ctx.tenant.timezone)) : null;
+  return age !== null && age < ctx.tenant.minimumUserAge;
 }
 
 export async function createDepartment(ctx: TenantContext, name: string): Promise<{ id: string }> {
@@ -138,6 +146,13 @@ export async function updateEmployeeProfile(
   return withRls(ctx, async (tx) => {
     const employee = await loadEmployee(tx, ctx, input.id);
     if (input.departmentId) await assertDepartment(tx, ctx, input.departmentId);
+
+    // Their own login would close the moment this saved, and nobody here could undo it (ADR-131).
+    if (employee.userId === ctx.userId && !ctx.isSupport && tooYoung(ctx, input.dateOfBirth)) {
+      throw new AppError('VALIDATION', 'Check your date of birth.', {
+        dateOfBirth: [`Logins here are for people ${ctx.tenant.minimumUserAge} or older`],
+      });
+    }
 
     const { id, ...fields } = input;
     const next = { ...fields, email: fields.email.toLowerCase() };
@@ -224,6 +239,12 @@ export async function linkEmployeeLogin(
   requirePermission(ctx, 'employees.manage');
   return withRls(ctx, async (tx) => {
     const employee = await loadEmployee(tx, ctx, input.employeeId);
+    if (input.userId && tooYoung(ctx, employee.dateOfBirth)) {
+      throw new AppError(
+        'CONFLICT',
+        `Logins here are for people ${ctx.tenant.minimumUserAge} or older, and this person’s staff record says they are younger.`,
+      );
+    }
     if (input.userId) {
       const [member] = await tx
         .select({ id: tenantMemberships.id })

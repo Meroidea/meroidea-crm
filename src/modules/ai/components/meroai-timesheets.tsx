@@ -8,6 +8,7 @@ import { MeroOrb } from '@/components/motion/mero-orb';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { formatCalendarDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { dayParts, formatHours } from '@/modules/roster/hours';
@@ -177,9 +178,9 @@ export function MeroAITimesheets({
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
 
       {rows && rules && (
@@ -364,9 +365,9 @@ export function MeroAITimesheets({
                                 </p>
                               )}
                               {reason && (
-                                <p role="alert" className="text-destructive-text">
+                                <Notice tone="error" role="alert" size="sm">
                                   {reason}
-                                </p>
+                                </Notice>
                               )}
                               <ul className="flex flex-col gap-0.5">
                                 {row.notes.map((note) => (
@@ -407,20 +408,20 @@ export function MeroAITimesheets({
           </div>
 
           {result && (
-            <div
+            <Notice
+              tone={result.skipped.length > 0 ? 'warning' : 'success'}
               role="status"
-              className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3 text-sm"
+              title={
+                <>
+                  {result.approved} timesheet{result.approved === 1 ? '' : 's'} authorised for pay.
+                  {result.skipped.length > 0 &&
+                    ` ${result.skipped.length} could not be: see the notes in the table.`}
+                </>
+              }
+              action={exportButton}
             >
-              <p className="font-medium">
-                {result.approved} timesheet{result.approved === 1 ? '' : 's'} authorised for pay.
-                {result.skipped.length > 0 &&
-                  ` ${result.skipped.length} could not be: see the notes in the table.`}
-              </p>
-              <p className="text-muted-foreground">
-                Export the authorised timesheet when you are ready.
-              </p>
-              <div className="self-start">{exportButton}</div>
-            </div>
+              Export the authorised timesheet when you are ready.
+            </Notice>
           )}
         </>
       )}

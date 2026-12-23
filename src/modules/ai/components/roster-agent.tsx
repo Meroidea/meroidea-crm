@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from
 import { NativeSelect } from '@/components/forms/native-select';
 import { MeroOrb } from '@/components/motion/mero-orb';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { addDaysToDate } from '@/lib/dates';
 import { formatCalendarDate } from '@/lib/format';
@@ -555,9 +556,9 @@ export function RosterAgent({
         it. Nothing changes until you approve, and staff see nothing until you publish.
       </p>
       {formError && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
       <div className="flex gap-2">
         {variant === 'panel' && (
@@ -645,12 +646,9 @@ export function RosterAgent({
                 ) : message.role === 'status' ? (
                   <p className="text-center text-xs text-muted-foreground italic">{message.text}</p>
                 ) : message.role === 'error' ? (
-                  <p
-                    role="alert"
-                    className="rounded-lg border border-destructive/30 px-3 py-2 text-sm text-destructive-text"
-                  >
+                  <Notice tone="error" role="alert">
                     {message.text}
-                  </p>
+                  </Notice>
                 ) : message.role === 'check' ? (
                   <div>
                     <p className="mb-0.5 text-xs font-medium text-muted-foreground">MeroAI</p>

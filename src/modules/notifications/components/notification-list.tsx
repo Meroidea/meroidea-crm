@@ -4,78 +4,71 @@ import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
+import type { NoticeTone } from '@/lib/notice-message';
 import { cn } from '@/lib/utils';
 import { markNotificationReadAction } from '@/modules/notifications/actions';
 
-export function NotificationList({
-  items,
-}: {
-  items: {
-    id: string;
-    title: string;
-    body: string | null;
-    url: string | null;
-    unread: boolean;
-    when: string;
-  }[];
-}) {
+type Item = {
+  id: string;
+  tone: NoticeTone;
+  title: string;
+  body: string | null;
+  url: string | null;
+  unread: boolean;
+  when: string;
+};
+
+/** One card per notification. Unread ones are tinted; opening or closing one marks it as read. */
+export function NotificationList({ items }: { items: Item[] }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const open = (item: (typeof items)[number]) =>
+  const markRead = (id: string) =>
+    startTransition(async () => {
+      await markNotificationReadAction({ id });
+      router.refresh();
+    });
+  const open = (item: Item) =>
     startTransition(async () => {
       if (item.unread) await markNotificationReadAction({ id: item.id });
-      if (item.url && item.url.startsWith('/')) router.push(item.url);
+      if (item.url?.startsWith('/')) router.push(item.url);
       else router.refresh();
     });
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-3">
       {items.some((item) => item.unread) && (
-        <div className="flex justify-end border-b px-4 py-2">
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={isPending}
-            onClick={() =>
-              startTransition(async () => {
-                await markNotificationReadAction({ id: 'all' });
-                router.refresh();
-              })
-            }
-          >
-            Mark all as read
-          </Button>
-        </div>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="self-end"
+          disabled={isPending}
+          onClick={() => markRead('all')}
+        >
+          Mark all as read
+        </Button>
       )}
-      <ul className="flex flex-col divide-y">
+      <ul className="flex flex-col gap-3">
         {items.map((item) => (
           <li key={item.id}>
-            <button
-              type="button"
-              onClick={() => open(item)}
-              className={cn(
-                'flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-muted/50',
-                item.unread && 'bg-primary/5',
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  'mt-1.5 size-2 shrink-0 rounded-full',
-                  item.unread ? 'bg-primary' : 'bg-transparent',
-                )}
-              />
-              <span className="min-w-0 flex-1">
-                <span className={cn('block text-sm', item.unread && 'font-medium')}>
+            <Notice
+              tone={item.tone}
+              className={cn(!item.unread && 'border-border bg-card shadow-none')}
+              onDismiss={item.unread ? () => markRead(item.id) : undefined}
+              title={
+                <button
+                  type="button"
+                  onClick={() => open(item)}
+                  className="rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                >
                   {item.title}
-                </span>
-                {item.body && (
-                  <span className="block text-sm text-muted-foreground">{item.body}</span>
-                )}
-                <span className="block text-xs text-muted-foreground">{item.when}</span>
-              </span>
-              {item.unread && <span className="sr-only">Unread</span>}
-            </button>
+                  {item.unread && <span className="sr-only"> (unread)</span>}
+                </button>
+              }
+            >
+              {item.body && <p>{item.body}</p>}
+              <p className="text-xs">{item.when}</p>
+            </Notice>
           </li>
         ))}
       </ul>

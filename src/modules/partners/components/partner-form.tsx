@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { createPartnerAction } from '@/modules/partners/actions';
 import { SearchSelect, type SearchOption } from '@/components/forms/search-select';
+import { Notice } from '@/components/ui/notice';
 import { searchOrganizationOptionsAction } from '@/modules/organizations/actions';
 import {
   PARTNER_STATUS_LABELS,
@@ -152,12 +153,9 @@ export function PartnerForm({
       </FormSection>
 
       {formError && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={() => router.back()}>

@@ -9,6 +9,7 @@ import { Field, fieldA11y } from '@/components/forms/field';
 import { FormSection } from '@/components/forms/form-section';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import type { Label as ObjectLabel } from '@/lib/tenant/labels';
 import {
   createOrganizationAction,
@@ -115,12 +116,9 @@ export function OrganizationForm({
       </FormSection>
 
       {formError && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
 
       <div className="flex justify-end gap-2">

@@ -4,6 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { revealPayrollDetailsAction } from '@/modules/hiring/actions';
 import type { PayrollSummary, RevealedPayroll } from '@/modules/hiring/types';
 
@@ -73,9 +74,9 @@ export function PayrollCard({
         </p>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

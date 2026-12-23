@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Avatar } from '@/components/data/avatar';
 import { PageHeader } from '@/components/data/page-header';
 import { Button } from '@/components/ui/button';
+import { formatCalendarDate } from '@/lib/format';
 import { MyDetailsForm } from '@/modules/profile/components/my-details-form';
 import { getMyProfile } from '@/modules/profile/queries';
 import { requireSettingsSection } from '@/modules/settings/section-access';
@@ -41,6 +42,12 @@ export default async function MyDetailsPage() {
           Personal details
         </h2>
         <MyDetailsForm fullName={profile.fullName} email={profile.email} phone={profile.phone} />
+        {profile.dateOfBirth && (
+          <p className="mt-4 text-sm text-muted-foreground">
+            Date of birth: <span data-sensitive>{formatCalendarDate(profile.dateOfBirth)}</span>.
+            Only you see it here. Contact Meroidea if it’s wrong.
+          </p>
+        )}
       </section>
 
       <section

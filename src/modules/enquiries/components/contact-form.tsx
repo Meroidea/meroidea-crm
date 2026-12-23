@@ -10,6 +10,7 @@ import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { submitEnquiryAction } from '@/modules/enquiries/actions';
 import {
@@ -135,12 +136,14 @@ export function ContactForm() {
       </div>
 
       {formError && (
-        <p
+        <Notice
+          tone="error"
           role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text sm:col-span-2"
+          className="sm:col-span-2"
+          onDismiss={() => setFormError(null)}
         >
           {formError}
-        </p>
+        </Notice>
       )}
 
       <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">

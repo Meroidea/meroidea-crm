@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/data/empty-state';
 import { PageHeader } from '@/components/data/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { addDaysToDate, daysBetweenDates, mondayOf, zonedToday } from '@/lib/dates';
 import { RosterAgent } from '@/modules/ai/components/roster-agent';
 import { MeroAIRosterTimesheets } from '@/modules/ai/components/meroai-roster-timesheets';
@@ -110,16 +111,13 @@ export default async function RosterPage({ searchParams }: PageProps<'/roster'>)
       <div className="flex w-full flex-col gap-5">
         {header}
         {params.skipped && editable && (
-          <p
-            role="status"
-            className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text"
-          >
+          <Notice tone="warning" role="status" dismissible>
             {params.skipped === 1 ? '1 shift was' : `${params.skipped} shifts were`} not copied
             because the person already has a shift at that time.
-          </p>
+          </Notice>
         )}
         {roster.authorisedAt ? (
-          <p className="rounded-lg border bg-card px-4 py-3 text-sm">
+          <Notice tone="info">
             This roster has been authorised for pay and is locked.
             {canPay && (
               <>
@@ -132,7 +130,7 @@ export default async function RosterPage({ searchParams }: PageProps<'/roster'>)
                 </Link>
               </>
             )}
-          </p>
+          </Notice>
         ) : (
           canPay &&
           roster.status === 'published' && (

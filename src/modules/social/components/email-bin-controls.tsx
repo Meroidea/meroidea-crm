@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { cn } from '@/lib/utils';
 
 import {
@@ -48,7 +49,7 @@ function useRun() {
       if (then) then();
       else router.refresh();
     });
-  return { pending, error, run };
+  return { pending, error, run, setError };
 }
 
 function ForeverDialog({
@@ -200,7 +201,7 @@ export function ThreadBinControls({
   backHref: string;
 }) {
   const router = useRouter();
-  const { pending, error, run } = useRun();
+  const { pending, error, run, setError } = useRun();
   const [confirming, setConfirming] = useState(false);
   const ids = { conversationIds: [conversationId] };
   const leave = () => {
@@ -262,9 +263,9 @@ export function ThreadBinControls({
         </>
       )}
       {error && (
-        <p role="alert" className="w-full text-xs text-destructive-text">
+        <Notice tone="error" role="alert" size="sm" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <ForeverDialog
         open={confirming}
@@ -279,7 +280,7 @@ export function ThreadBinControls({
 
 /** Empties the Bin now (managers): everything in it, deleted for good. */
 export function EmptyBinButton() {
-  const { pending, error, run } = useRun();
+  const { pending, error, run, setError } = useRun();
   const [confirming, setConfirming] = useState(false);
   return (
     <>
@@ -295,9 +296,9 @@ export function EmptyBinButton() {
         Empty Bin
       </Button>
       {error && (
-        <span role="alert" className="text-xs text-destructive-text">
+        <Notice tone="error" role="alert" size="sm" onDismiss={() => setError(null)}>
           {error}
-        </span>
+        </Notice>
       )}
       <ForeverDialog
         open={confirming}

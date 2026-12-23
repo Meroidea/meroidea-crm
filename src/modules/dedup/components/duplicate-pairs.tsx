@@ -56,7 +56,7 @@ export function DuplicatePairs({
   kind: 'contact' | 'organization';
   pairs: ReviewPair[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [keepByPair, setKeepByPair] = useState<Record<string, string>>({});
   const [merging, setMerging] = useState<{ keep: PairSide; drop: PairSide } | null>(null);
 
@@ -65,7 +65,7 @@ export function DuplicatePairs({
 
   return (
     <div className="flex flex-col gap-3">
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       {pairs.map((pair) => {
         const keepId = keepOf(pair);
         const keep = pair.sides.find((side) => side.id === keepId) ?? pair.sides[0];

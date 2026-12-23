@@ -16,7 +16,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy policy"
-      updated="22 December 2026"
+      updated="23 December 2026"
       intro="This policy covers the Meroidea website and the Meroidea system that businesses sign in to. It says what personal information we handle, why we have it, and how to ask us about yours."
     >
       <LegalSection title="When you contact us">
@@ -45,6 +45,11 @@ export default function PrivacyPage() {
         <p>
           For people who sign in, we also keep account details such as name and email address, and a
           log of important actions, so the business can see who changed what.
+        </p>
+        <p>
+          We ask people who sign in for their date of birth once, to check they are old enough.
+          Nobody under 16 can use Meroidea, and a business can have a higher minimum age. If someone
+          is too young, we can see that, so a mistake can be put right.
         </p>
       </LegalSection>
 

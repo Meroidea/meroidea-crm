@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/data/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { zonedToday } from '@/lib/dates';
 import { formatCalendarDate } from '@/lib/format';
 import { BooksNav } from '@/modules/books/components/books-nav';
@@ -125,10 +126,10 @@ export default async function BooksPage({ searchParams }: PageProps<'/books'>) {
       </div>
       <BooksNav current="/books" />
       {justSetUp !== null && (
-        <p role="status" className="rounded-md bg-primary/5 px-3 py-2 text-sm">
+        <Notice tone="success" role="status">
           Your books are set up. {justSetUp} {justSetUp === 1 ? 'entry was' : 'entries were'}{' '}
           brought in from invoices and payslips.
-        </p>
+        </Notice>
       )}
 
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

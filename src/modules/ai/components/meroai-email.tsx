@@ -20,6 +20,7 @@ import { MeroOrb } from '@/components/motion/mero-orb';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { noteAction } from '@/modules/social/actions';
@@ -880,9 +881,9 @@ export function MeroAIThreadPanel({
         )}
 
         {error && (
-          <p role="alert" className="text-sm text-destructive-text">
+          <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
             {error}
-          </p>
+          </Notice>
         )}
       </div>
     </details>
@@ -1009,9 +1010,9 @@ export function MeroAIInbox() {
         ))}
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       {pending && (
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">

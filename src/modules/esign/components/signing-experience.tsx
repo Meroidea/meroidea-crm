@@ -7,6 +7,7 @@ import { useMemo, useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -120,9 +121,9 @@ export function CodeGate({ token, maskedEmail }: { token: string; maskedEmail: s
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </section>
   );
@@ -332,9 +333,9 @@ export function SigningForm({ token, view }: { token: string; view: SigningView 
             </span>
           </label>
           {error && (
-            <p role="alert" className="text-sm text-destructive-text">
+            <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
               {error}
-            </p>
+            </Notice>
           )}
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={submit} disabled={!ready || isPending}>

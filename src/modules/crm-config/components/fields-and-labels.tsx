@@ -9,6 +9,7 @@ import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { LABEL_KEYS, type LabelKey, type Labels } from '@/lib/tenant/labels';
 import { cn } from '@/lib/utils';
@@ -34,7 +35,7 @@ function FieldEdit({
   field?: CustomFieldDefinition;
   onDone: () => void;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [label, setLabel] = useState(field?.label ?? '');
   const [description, setDescription] = useState(field?.description ?? '');
   const [fieldType, setFieldType] = useState<CustomFieldType>(field?.fieldType ?? 'text');
@@ -129,7 +130,7 @@ function FieldEdit({
           Show in lists
         </label>
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <div className="flex justify-end gap-2">
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
@@ -149,7 +150,7 @@ export function CustomFieldsEditor({
   entity: CustomEntity;
   fields: CustomFieldDefinition[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   return (
     <div className={cn('flex max-w-3xl flex-col gap-3', isPending && 'opacity-80')}>
@@ -206,7 +207,7 @@ export function CustomFieldsEditor({
           <Plus aria-hidden /> Add field
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -221,7 +222,7 @@ const LABEL_NAMES: Record<LabelKey, string> = {
 };
 
 export function LabelsForm({ labels }: { labels: Labels }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [values, setValues] = useState(labels);
   const [saved, setSaved] = useState(false);
   const shown: readonly LabelKey[] = LABEL_KEYS;
@@ -258,15 +259,15 @@ export function LabelsForm({ labels }: { labels: Labels }) {
           />
         </fieldset>
       ))}
-      <ErrorNote error={error} />
-      <div className="flex items-center gap-3">
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save names'}
         </Button>
         {saved && (
-          <span role="status" className="text-sm text-muted-foreground">
+          <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
             Saved.
-          </span>
+          </Notice>
         )}
       </div>
     </form>

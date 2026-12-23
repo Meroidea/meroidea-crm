@@ -11,6 +11,7 @@ import { Field, fieldA11y } from '@/components/forms/field';
 import { uploadScan } from '@/components/upload/upload-scan';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -167,9 +168,9 @@ export function NewExpenseButton({ today, currency }: { today: string; currency:
               />
             </Field>
             {formError && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
                 {formError}
-              </p>
+              </Notice>
             )}
             <SheetFooter className="mt-auto px-0">
               <Button type="submit" disabled={isSubmitting}>
@@ -269,9 +270,9 @@ export function ExpenseActions({
         )}
       </div>
       {error && (
-        <p role="alert" className="text-xs text-destructive-text">
+        <Notice tone="error" role="alert" size="sm" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

@@ -17,7 +17,7 @@ export function EmailSenderControls({
   conversationId: string;
   markedNotCustomer: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="flex flex-col items-end gap-1">
       {markedNotCustomer ? (
@@ -42,7 +42,7 @@ export function EmailSenderControls({
           <UserX aria-hidden /> Not a customer
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

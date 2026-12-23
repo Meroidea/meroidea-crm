@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react';
 
 import { MeroOrb } from '@/components/motion/mero-orb';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { formatCalendarDate } from '@/lib/format';
 
 import { authoriseRosterTimesheetsAction } from '../actions';
@@ -48,13 +49,13 @@ export function MeroAIRosterTimesheets({
           Authorise timesheets with <span className="meroai-text">MeroAI</span>
         </p>
         {result ? (
-          <p className="text-muted-foreground" role="status">
+          <Notice tone="success" role="status" onDismiss={() => setResult(null)}>
             {result.authorised} timesheet{result.authorised === 1 ? '' : 's'} authorised for{' '}
             {formatCalendarDate(result.from)} to {formatCalendarDate(result.to)}
             {result.already ? `, ${result.already} already were` : ''}
             {result.needYou ? `, ${result.needYou} need you` : ''}. Check them in Timesheets, then
             run payroll from the pay period.
-          </p>
+          </Notice>
         ) : (
           <p className="text-muted-foreground">
             Uses each person’s clock-in and clock-out, or the rostered times when they did not
@@ -62,9 +63,9 @@ export function MeroAIRosterTimesheets({
           </p>
         )}
         {error && (
-          <p role="alert" className="text-destructive-text">
+          <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
             {error}
-          </p>
+          </Notice>
         )}
       </div>
       {result ? (

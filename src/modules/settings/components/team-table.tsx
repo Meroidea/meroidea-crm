@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react';
 import { Avatar } from '@/components/data/avatar';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Badge } from '@/components/ui/badge';
+import { Notice } from '@/components/ui/notice';
 import {
   type Delivery,
   InviteMember,
@@ -45,12 +46,9 @@ export function TeamTable({
       {canManage && <InviteMember roles={roles} />}
       {delivery && <LinkResult delivery={delivery} onDone={() => setDelivery(null)} />}
       {error && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <ul className="flex flex-col divide-y rounded-xl border bg-card">
         {members.map((member) => (

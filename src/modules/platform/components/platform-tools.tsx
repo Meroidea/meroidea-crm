@@ -20,7 +20,10 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice, MessageNotice } from '@/components/ui/notice';
+import { YOUNGEST_USER_AGE } from '@/lib/age';
 import { BUSINESS_TYPES, type FeatureKey } from '@/lib/features';
+import { failed, succeeded, warned, type NoticeMessage } from '@/lib/notice-message';
 import { FeatureTree } from '@/modules/platform/components/feature-tree';
 import type { AgreementLinkDelivery } from '@/modules/platform/service';
 import {
@@ -50,6 +53,7 @@ type NewBusiness = {
   primaryContactEmail: string;
   primaryContactPhone: string;
   adminName: string;
+  minimumUserAge: string;
   adminEmail: string;
   latitude: string;
   longitude: string;
@@ -100,6 +104,7 @@ export function NewBusinessForm() {
     primaryContactEmail: '',
     primaryContactPhone: '',
     adminName: '',
+    minimumUserAge: String(YOUNGEST_USER_AGE),
     adminEmail: '',
     latitude: '',
     longitude: '',
@@ -223,6 +228,16 @@ export function NewBusinessForm() {
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-3">
+        <legend className="mb-2 font-semibold">Who can use it</legend>
+        {field('minimumUserAge', 'Minimum age', { inputMode: 'numeric' })}
+        <p className="text-xs text-muted-foreground sm:col-span-3">
+          Everyone, their admin included, gives their date of birth when they first sign in. Anyone
+          younger than this can’t open the workspace. It can’t be under {YOUNGEST_USER_AGE}, and
+          only you can change it.
+        </p>
+      </fieldset>
+
+      <fieldset className="grid gap-4 sm:grid-cols-3">
         <legend className="mb-2 font-semibold">Location for clocking in</legend>
         {field('latitude', 'Latitude', { inputMode: 'decimal' })}
         {field('longitude', 'Longitude', { inputMode: 'decimal' })}
@@ -255,9 +270,9 @@ export function NewBusinessForm() {
         <FeatureTree value={features} onChange={setFeatures} />
       </fieldset>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <Button
         type="submit"
@@ -272,12 +287,20 @@ export function NewBusinessForm() {
 }
 
 /** What happened when features were saved, so a failed email is never mistaken for a sent one. */
-function featuresSavedNote({ notified, emailed }: { notified: number; emailed: boolean }) {
-  if (notified === 0) return 'Features saved.';
+function featuresSavedNote({
+  notified,
+  emailed,
+}: {
+  notified: number;
+  emailed: boolean;
+}): NoticeMessage {
+  if (notified === 0) return succeeded('Features saved.');
   const who = notified === 1 ? 'Their Admin has' : `Their ${notified} Admins have`;
   return emailed
-    ? `Features saved. ${who} been told in their workspace and by email.`
-    : `Features saved. ${who} been told in their workspace, but the email could not be sent (is email set up?), so let them know yourself.`;
+    ? succeeded(`Features saved. ${who} been told in their workspace and by email.`)
+    : warned(
+        `Features saved. ${who} been told in their workspace, but the email could not be sent (is email set up?), so let them know yourself.`,
+      );
 }
 
 export function BusinessControls({
@@ -291,14 +314,14 @@ export function BusinessControls({
 }) {
   const router = useRouter();
   const [features, setFeatures] = useState(initialFeatures);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
   const changed = [...features].sort().join() !== [...initialFeatures].sort().join();
   const suspended = status === 'suspended';
 
   const run = <T,>(
     action: () => Promise<{ ok: true; data: T } | { ok: false; error: { message: string } }>,
-    done: string | ((data: T) => string),
+    done: string | ((data: T) => NoticeMessage),
     then?: () => void,
   ) =>
     startTransition(async () => {
@@ -306,9 +329,9 @@ export function BusinessControls({
       setNote(
         result.ok
           ? typeof done === 'string'
-            ? done
+            ? succeeded(done)
             : done(result.data)
-          : (result.error.message ?? 'Something went wrong.'),
+          : failed(result.error.message ?? 'Something went wrong.'),
       );
       if (result.ok) {
         then?.();
@@ -392,11 +415,7 @@ export function BusinessControls({
           {suspended ? 'Reactivate' : 'Suspend'}
         </Button>
       </section>
-      {note && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {note}
-        </p>
-      )}
+      <MessageNotice message={note} onDismiss={() => setNote(null)} />
     </div>
   );
 }
@@ -460,9 +479,9 @@ export function DeleteBusiness({
             />
           </div>
           {error && (
-            <p role="alert" className="text-sm text-destructive-text">
+            <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
               {error}
-            </p>
+            </Notice>
           )}
           <Button
             type="submit"
@@ -495,7 +514,7 @@ export function BusinessLocation({
   const [lat, setLat] = useState(latitude ?? '');
   const [lng, setLng] = useState(longitude ?? '');
   const [radius, setRadius] = useState(String(radiusMetres));
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const save = (values: { latitude: string; longitude: string }) =>
@@ -507,10 +526,10 @@ export function BusinessLocation({
       });
       if (!result.ok) {
         return setNote(
-          Object.values(result.error.fieldErrors ?? {})[0]?.[0] ?? result.error.message,
+          failed(Object.values(result.error.fieldErrors ?? {})[0]?.[0] ?? result.error.message),
         );
       }
-      setNote(values.latitude ? 'Location saved.' : 'Location removed.');
+      setNote(succeeded(values.latitude ? 'Location saved.' : 'Location removed.'));
       router.refresh();
     });
 
@@ -589,11 +608,7 @@ export function BusinessLocation({
               Remove restriction
             </Button>
           )}
-          {note && (
-            <p role="status" className="text-sm text-muted-foreground">
-              {note}
-            </p>
-          )}
+          <MessageNotice message={note} onDismiss={() => setNote(null)} />
         </div>
       </form>
     </section>
@@ -617,9 +632,9 @@ export function SupportBanner({
         full access.
       </span>
       {error && (
-        <span role="alert" className="font-medium">
+        <Notice tone="error" role="alert" className="w-auto" onDismiss={() => setError(null)}>
           Could not leave: {error}
-        </span>
+        </Notice>
       )}
       <Button
         size="sm"
@@ -660,21 +675,25 @@ export function EncryptionKeyPanel({
   pending: number;
 }) {
   const router = useRouter();
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const reencrypt = () =>
     startTransition(async () => {
       const result = await reencryptPayrollDetailsAction();
       if (!result.ok) {
-        setNote(result.error.message);
+        setNote(failed(result.error.message));
         return;
       }
-      const { reencrypted, failed } = result.data;
+      const { reencrypted, failed: unopened } = result.data;
       setNote(
-        failed > 0
-          ? `Re-encrypted ${reencrypted}. ${failed} could not be opened with any configured key and were left unchanged. Keep the previous keys set until they are resolved.`
-          : `Re-encrypted ${reencrypted}. Nothing is left on an old key, so the previous keys can now be removed.`,
+        unopened > 0
+          ? warned(
+              `Re-encrypted ${reencrypted}. ${unopened} could not be opened with any configured key and were left unchanged. Keep the previous keys set until they are resolved.`,
+            )
+          : succeeded(
+              `Re-encrypted ${reencrypted}. Nothing is left on an old key, so the previous keys can now be removed.`,
+            ),
       );
       router.refresh();
     });
@@ -714,11 +733,7 @@ export function EncryptionKeyPanel({
           </Button>
         </>
       )}
-      {note && (
-        <p role="status" className="mt-3 text-sm text-muted-foreground">
-          {note}
-        </p>
-      )}
+      <MessageNotice message={note} onDismiss={() => setNote(null)} className="mt-3" />
     </section>
   );
 }
@@ -735,7 +750,7 @@ export function BusinessSeats({
 }) {
   const router = useRouter();
   const [value, setValue] = useState(seatLimit === null ? '' : String(seatLimit));
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -759,10 +774,12 @@ export function BusinessSeats({
             const result = await setBusinessSeatLimitAction({ tenantId, seatLimit: value.trim() });
             if (!result.ok) {
               return setNote(
-                Object.values(result.error.fieldErrors ?? {})[0]?.[0] ?? result.error.message,
+                failed(
+                  Object.values(result.error.fieldErrors ?? {})[0]?.[0] ?? result.error.message,
+                ),
               );
             }
-            setNote(value.trim() ? 'Seat limit saved.' : 'Seat limit removed.');
+            setNote(succeeded(value.trim() ? 'Seat limit saved.' : 'Seat limit removed.'));
             router.refresh();
           });
         }}
@@ -781,11 +798,7 @@ export function BusinessSeats({
         <Button type="submit" disabled={isPending}>
           Save
         </Button>
-        {note && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {note}
-          </p>
-        )}
+        <MessageNotice message={note} onDismiss={() => setNote(null)} />
       </form>
     </section>
   );
