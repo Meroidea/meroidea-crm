@@ -8,14 +8,15 @@ import { adminDb } from '@/server/db/admin';
 import { consumeRateLimit } from '@/server/rate-limit';
 
 import { emitStaleEvents, processAutomationEvents } from '@/modules/automations/runner';
+import { emailStaffWithoutLogin } from '@/modules/staff-files/reminders';
 
 import { sendNoticeEmails } from './service';
 
 /**
- * Lead and follow-up alerts (docs/leads.md §6.4) and document reminders (ADR-106). The checks
- * themselves are SQL functions, app.sweep_lead_alerts and app.sweep_document_alerts, which write
- * in-app notices with dedupe keys; this file runs it and
- * emails the notices that ask for an email. It works across businesses for the scheduler, so it
+ * Lead and follow-up alerts (docs/leads.md §6.4), document reminders (ADR-106) and staff document
+ * reminders (ADR-133). The checks themselves are SQL functions (app.sweep_lead_alerts,
+ * app.sweep_document_alerts, app.sweep_staff_document_alerts), which write in-app notices with
+ * dedupe keys; this file runs them and emails the notices that ask for an email. It works across businesses for the scheduler, so it
  * uses the privileged client and never takes a business id from a request: the scheduler covers
  * every business, and the app passes the signed-in person's own.
  */
@@ -26,10 +27,12 @@ const IN_APP_EVERY_SECONDS = 15 * 60;
 const EMAIL_WITHIN_HOURS = 48;
 const EMAIL_BATCH = 200;
 
-/** Lead and follow-up alerts, then document reminders (ADR-106), for one business. */
+/** Every check for one business. Each does nothing when the feature it belongs to is off. */
 export async function sweepTenant(tenantId: string): Promise<number> {
   const rows = (await adminDb().execute(
-    sql`select app.sweep_lead_alerts(${tenantId}::uuid) + app.sweep_document_alerts(${tenantId}::uuid) as added`,
+    sql`select app.sweep_lead_alerts(${tenantId}::uuid)
+             + app.sweep_document_alerts(${tenantId}::uuid)
+             + app.sweep_staff_document_alerts(${tenantId}::uuid) as added`,
   )) as unknown as { added: number }[];
   return rows[0]?.added ?? 0;
 }
@@ -105,24 +108,28 @@ export async function sendPendingAlertEmails(tenantId?: string): Promise<number>
   return claimed.length - failedIds.length;
 }
 
-/** The scheduler's run: every business with contacts switched on. */
+/** The scheduler's run: every business with contacts or staff switched on. */
 export async function sweepAllTenants(): Promise<{
   businesses: number;
   alerts: number;
   emails: number;
 }> {
   const open = await adminDb()
-    .select({ id: tenants.id })
+    .select({ id: tenants.id, name: tenants.name })
     .from(tenants)
     .where(
       and(
         inArray(tenants.status, [...OPEN_TENANT_STATUSES]),
-        sql`'contacts' = any(${tenants.features})`,
+        sql`${tenants.features} && array['contacts', 'staff']`,
       ),
     );
   let alerts = 0;
-  for (const tenant of open) alerts += await sweepTenant(tenant.id);
-  const emails = await sendPendingAlertEmails();
+  let emails = 0;
+  for (const tenant of open) {
+    alerts += await sweepTenant(tenant.id);
+    emails += await emailStaffWithoutLogin(tenant);
+  }
+  emails += await sendPendingAlertEmails();
   return { businesses: open.length, alerts, emails };
 }
 

@@ -63,6 +63,8 @@ const eslintConfig = defineConfig([
       'src/modules/leads/public.ts',
       // Scheduled lead alerts across businesses; in the app, only for the caller's own business.
       'src/modules/notifications/alerts.ts',
+      // Scheduled expiry reminders to staff who have no login (ADR-133).
+      'src/modules/staff-files/reminders.ts',
       // The platform owner's console works across every business by design (ADR-029).
       'src/modules/platform/service.ts',
       // The admin's service-agreement link: they cannot sign in until they accept (ADR-047).

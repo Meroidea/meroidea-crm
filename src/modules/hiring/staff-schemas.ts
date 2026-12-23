@@ -27,10 +27,24 @@ export const staffFiltersSchema = z.object({
   view: z.enum(STAFF_VIEWS).optional().catch(undefined),
 });
 
-export const PROFILE_SECTIONS = ['personal', 'pay', 'contract', 'payroll'] as const;
+export const PROFILE_SECTIONS = [
+  'personal',
+  'pay',
+  'attendance',
+  'leave',
+  'payroll',
+  'documents',
+] as const;
 export type ProfileSection = (typeof PROFILE_SECTIONS)[number];
+export const DOCUMENT_TABS = ['contracts', 'files', 'qualifications', 'notes'] as const;
+export type DocumentTab = (typeof DOCUMENT_TABS)[number];
 export const profileParamsSchema = z.object({
-  section: z.enum(PROFILE_SECTIONS).optional().catch(undefined),
+  // Contracts had a section of their own before ADR-133; old links and emails still say so.
+  section: z
+    .preprocess((value) => (value === 'contract' ? 'documents' : value), z.enum(PROFILE_SECTIONS))
+    .optional()
+    .catch(undefined),
+  tab: z.enum(DOCUMENT_TABS).optional().catch(undefined),
 });
 
 export const createDepartmentSchema = z.object({ name: required(60, 'Name the department') });

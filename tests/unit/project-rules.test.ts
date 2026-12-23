@@ -23,12 +23,22 @@ describe('rule 3: no industry words in core code', () => {
   const INDUSTRY_WORDS =
     /\b(students?|universit(?:y|ies)|ielts|visas?|enrolments?|coe|toefl|pte)\b/i;
 
+  /**
+   * An employer in any industry has to check a worker's right to work, and the owner asked for the
+   * document by this name (ADR-133). Only the staff file's own list of document kinds may use it.
+   */
+  const RIGHT_TO_WORK = { file: 'src/modules/staff-files/catalog.ts', word: /\bvisa\b/gi };
+
   it('src/ holds none of them', () => {
     const offenders = filesUnder('src', /\.(ts|tsx)$/).flatMap((file) =>
       readFileSync(file, 'utf8')
         .split('\n')
         .map((line, i) => ({ line, at: `${file.slice(ROOT.length + 1)}:${i + 1}` }))
-        .filter(({ line }) => INDUSTRY_WORDS.test(line))
+        .filter(({ line, at }) =>
+          INDUSTRY_WORDS.test(
+            at.startsWith(`${RIGHT_TO_WORK.file}:`) ? line.replace(RIGHT_TO_WORK.word, '') : line,
+          ),
+        )
         .map(({ at, line }) => `${at}  ${line.trim()}`),
     );
     expect(offenders).toEqual([]);

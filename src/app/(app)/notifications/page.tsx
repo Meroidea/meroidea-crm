@@ -20,7 +20,7 @@ export default async function NotificationsPage() {
     <div className="flex w-full max-w-3xl flex-col gap-5">
       <PageHeader
         title="Notifications"
-        description="Leads assigned to you, handovers to answer, approvals and overdue work."
+        description="Leads assigned to you, handovers to answer, approvals, overdue work and documents about to expire."
       />
       {items.length === 0 ? (
         <Card className="gap-0 overflow-hidden py-0">

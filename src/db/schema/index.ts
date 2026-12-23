@@ -5,6 +5,7 @@ export * from './sales';
 export * from './work';
 export * from './roster';
 export * from './hiring';
+export * from './staff-files';
 export * from './inventory';
 export * from './purchasing';
 export * from './finance';

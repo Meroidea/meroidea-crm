@@ -1,11 +1,18 @@
 import 'server-only';
 
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 
-import { departments, employeePayrollDetails, employees, employmentContracts } from '@/db/schema';
+import {
+  departments,
+  employeePayrollDetails,
+  employees,
+  employmentContracts,
+  users,
+} from '@/db/schema';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
 
+import type { Statement } from './compliance';
 import { toContractDetail } from './contract-view';
 import type { EmployeeDetail, EmployeeListRow } from './types';
 
@@ -90,6 +97,13 @@ export async function getEmployee(ctx: TenantContext, id: string): Promise<Emplo
       )
       .orderBy(desc(employmentContracts.createdAt));
     const contract = history[0];
+    const senderIds = history.flatMap((row) => (row.sentBy ? [row.sentBy] : []));
+    const senders = senderIds.length
+      ? await tx
+          .select({ id: users.id, fullName: users.fullName })
+          .from(users)
+          .where(inArray(users.id, senderIds))
+      : [];
 
     const [department] = employee.departmentId
       ? await tx
@@ -148,6 +162,15 @@ export async function getEmployee(ctx: TenantContext, id: string): Promise<Emplo
         positionTitle: row.positionTitle,
         startDate: row.startDate,
         createdAt: row.createdAt,
+        sentAt: row.sentAt,
+        sentByName: senders.find((sender) => sender.id === row.sentBy)?.fullName ?? null,
+        viewedAt: row.viewedAt,
+        acceptedAt: row.acceptedAt,
+        acceptedName: row.acceptedName,
+        acceptedIp: row.acceptedIp,
+        declinedAt: row.declinedAt,
+        body: row.body,
+        statements: row.statements as Statement[],
       })),
       payroll: payroll
         ? {

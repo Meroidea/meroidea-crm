@@ -123,6 +123,17 @@ export type ContractSummary = {
   positionTitle: string;
   startDate: string;
   createdAt: Date;
+  /** The signing record, in the order it happens. */
+  sentAt: Date | null;
+  sentByName: string | null;
+  viewedAt: Date | null;
+  acceptedAt: Date | null;
+  acceptedName: string | null;
+  acceptedIp: string | null;
+  declinedAt: Date | null;
+  /** The wording as sent; null while a draft. */
+  body: string | null;
+  statements: Statement[];
 };
 
 export type StaffRow = {

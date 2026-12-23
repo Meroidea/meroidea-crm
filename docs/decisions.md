@@ -4978,3 +4978,33 @@ closed. Success is green, error red, warning amber and information blue.
    Closing one in the notifications list marks it as read.
 4. *Not cards:* the error under a form field, "Saving…", "no results", badges and chat messages.
    They label something in place rather than notify.
+
+## ADR-133 — The staff profile and staff documents
+
+**Status.** Accepted (2026-12-23, owner's request).
+
+**Decision.** Opening someone in People → Staff shows everything the business holds about them in six
+sections: Personal details, Pay conditions, Time & attendance, Leave & availability, Payroll, and
+Documents & contracts.
+
+1. *It gathers, it doesn't copy.* Time, shifts, leave and pay are read from their own modules, and
+   each keeps its own permission and feature switch. What someone can't open is left out.
+2. *Pay conditions come from the contract.* A change of terms is a new contract, so they are shown,
+   not edited.
+3. *Staff documents have their own table.* `documents` is for customers' checklists, with different
+   people allowed to see it.
+4. *Reminders at 60, 30 and 7 days and once expired*, in the app and by email, to the person and to
+   everyone who manages staff. Someone with no login is emailed at the address on their record.
+   Documents that expired over a month before being recorded raise no reminder, but are flagged.
+5. *A person can send in their own renewal.* It waits for an admin to check it, and the old one keeps
+   reminding until then. Otherwise uploading any file would silence the warning.
+6. *Notes are for admins.* The app says that the person may still have a legal right to ask for them.
+   A note can be removed but not reworded.
+7. *Removing a document deletes the file*, not just the listing. The record that it existed stays.
+8. *Document numbers are not stored.* The file has them, and a passport number in a text field is a
+   risk with no use here.
+
+**Consequences.** Availability is a guide for whoever builds the roster; the roster does not enforce
+it. Reminders go out when the daily run or someone's visit triggers them, so an email can arrive up
+to a day into a stage. The right-to-work document type is named in the module's catalogue, the one
+exception to the industry-word test, because every employer has to check it.

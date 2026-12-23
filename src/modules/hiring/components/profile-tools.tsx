@@ -38,6 +38,8 @@ export function ProfileForm({
   departments,
   today,
   minimumUserAge,
+  onSaved,
+  onCancel,
 }: {
   employee: EmployeeDetail;
   departments: DepartmentRow[];
@@ -45,10 +47,11 @@ export function ProfileForm({
   today: string;
   /** Younger than this and they cannot use a login here (ADR-131). */
   minimumUserAge: number;
+  onSaved: () => void;
+  onCancel: () => void;
 }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const {
     register,
     handleSubmit,
@@ -78,7 +81,6 @@ export function ProfileForm({
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
-    setSaved(false);
     const result = await updateEmployeeProfileAction(values);
     if (!result.ok) {
       for (const [field, messages] of Object.entries(result.error.fieldErrors ?? {})) {
@@ -87,7 +89,7 @@ export function ProfileForm({
       setFormError(result.error.message);
       return;
     }
-    setSaved(true);
+    onSaved();
     router.refresh();
   });
 
@@ -188,11 +190,9 @@ export function ProfileForm({
         <Button type="submit" disabled={isSubmitting || !isDirty}>
           Save changes
         </Button>
-        {saved && !isDirty && (
-          <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
-            Saved.
-          </Notice>
-        )}
+        <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>
+          Cancel
+        </Button>
         {formError && (
           <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
             {formError}
@@ -359,18 +359,19 @@ export function EmployeeSwitcher({
   people,
 }: {
   currentId: string;
+  /** Kept when switching, with the tab: `documents&tab=notes`. */
   section: string;
   people: { id: string; name: string }[];
 }) {
   const router = useRouter();
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex w-full flex-col gap-1.5 sm:w-auto">
       <Label htmlFor="switch-employee" className="text-xs text-muted-foreground">
         Switch employee
       </Label>
       <NativeSelect
         id="switch-employee"
-        className="w-52"
+        className="w-full sm:w-52"
         value={currentId}
         onChange={(event) => router.push(`/staff/${event.target.value}?section=${section}`)}
       >

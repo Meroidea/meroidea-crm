@@ -37,6 +37,11 @@ export const NOTIFICATION_EMAIL: Record<string, string> = {
   document_expired: 'A document has expired',
   document_overdue: 'A requested document is overdue',
   document_uploaded: 'A customer uploaded a document',
+  staff_document_expiring: 'A staff document is due to expire soon',
+  staff_document_expired: 'A staff document has expired',
+  staff_document_uploaded: 'A staff member sent in a document to check',
+  my_document_expiring: 'One of your documents is due to expire soon',
+  my_document_expired: 'One of your documents has expired',
   quote_decided: 'A customer answered a quote',
   automation: 'An automation has something for you',
 };

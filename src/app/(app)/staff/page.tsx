@@ -1,4 +1,4 @@
-import { UserPlus, Users } from 'lucide-react';
+import { AlertTriangle, UserPlus, Users } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -16,6 +16,7 @@ import { DepartmentManager, DepartmentSelect } from '@/modules/hiring/components
 import { listDepartments, listStaff } from '@/modules/hiring/staff-queries';
 import { staffFiltersSchema } from '@/modules/hiring/staff-schemas';
 import type { StaffRow } from '@/modules/hiring/types';
+import { listStaffFileFlags, type StaffFileFlag } from '@/modules/staff-files/queries';
 import { requirePermission, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Staff' };
@@ -29,6 +30,34 @@ const STATUS: Record<StaffRow['status'], { label: string; className?: string }> 
   ended: { label: 'Ended', className: 'text-muted-foreground' },
 };
 
+/** Says what is wrong with someone's documents and opens them. Nothing when all is in order. */
+function FileFlag({ employeeId, flag }: { employeeId: string; flag: StaffFileFlag | undefined }) {
+  if (!flag) return null;
+  const words = [
+    flag.expired > 0 && `${flag.expired} expired`,
+    flag.soon > 0 && `${flag.soon} expiring`,
+    flag.toCheck > 0 && `${flag.toCheck} to check`,
+  ].filter(Boolean);
+  if (words.length === 0) return null;
+  return (
+    <Badge
+      asChild
+      variant="outline"
+      className={
+        flag.expired > 0
+          ? 'border-transparent bg-destructive/10 text-destructive-text'
+          : 'border-warning-border bg-warning text-warning-text'
+      }
+    >
+      <Link href={`/staff/${employeeId}?section=documents`}>
+        <AlertTriangle aria-hidden />
+        <span className="sr-only">Documents: </span>
+        {words.join(', ')}
+      </Link>
+    </Badge>
+  );
+}
+
 /** Tints cycle through the chart palette so each department keeps a recognisable marker. */
 const MARKERS = ['bg-chart-1', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5', 'bg-chart-2'];
 
@@ -36,9 +65,10 @@ export default async function StaffPage({ searchParams }: PageProps<'/staff'>) {
   const ctx = await requireTenantContext();
   requirePermission(ctx, 'employees.manage');
   const filters = staffFiltersSchema.parse(await searchParams);
-  const [{ rows, counts }, departments] = await Promise.all([
+  const [{ rows, counts }, departments, flags] = await Promise.all([
     listStaff(ctx, filters),
     listDepartments(ctx),
+    listStaffFileFlags(ctx),
   ]);
 
   const view = filters.view ?? 'current';
@@ -151,7 +181,7 @@ export default async function StaffPage({ searchParams }: PageProps<'/staff'>) {
                   >
                     <Link
                       href={`/staff/${person.id}`}
-                      className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      className="group flex w-full min-w-0 items-center gap-3 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:w-auto sm:flex-1"
                     >
                       <Avatar name={person.displayName} className="size-9 text-xs" />
                       <span className="min-w-0">
@@ -172,6 +202,7 @@ export default async function StaffPage({ searchParams }: PageProps<'/staff'>) {
                     <Badge variant="outline" className={STATUS[person.status].className}>
                       {STATUS[person.status].label}
                     </Badge>
+                    <FileFlag employeeId={person.id} flag={flags.get(person.id)} />
                     <DepartmentSelect
                       employeeId={person.id}
                       employeeName={person.displayName}
