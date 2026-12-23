@@ -101,7 +101,7 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   `#E8690F` and IDEA in navy `#0B3F7A` (ADR-126).
 - On the website, navy (`text-primary`) is for headings, buttons and step numbers. Orange
   (`text-logo-orange`) is for "your business", section icons and small highlights, never for buttons
-  or small text (3:1). The one exception is "Sign in" in the website's top bar, orange at the
+  or small text (3:1). The one exception is "Sign in" in the website's top bar and phone menu, orange at the
   owner's request. Neither rule applies inside a business, which has its own colour (ADR-126).
 - The hex colours in `meroidea-logo-art.ts` are artwork, the one exception to "tokens only".
 
