@@ -386,15 +386,15 @@ export function ShiftEditor({
             <div className="grid grid-cols-2 gap-3">
               <Field
                 name="teamId"
-                label="Team"
+                label="Position"
                 error={errors.teamId?.message}
-                hint={userId && teamsOf(userId).length === 0 ? 'Not in a team yet' : undefined}
+                hint={userId && teamsOf(userId).length === 0 ? 'No position yet' : undefined}
               >
                 <NativeSelect
                   {...fieldA11y('teamId', errors.teamId?.message)}
                   {...register('teamId')}
                 >
-                  <option value="">No team</option>
+                  <option value="">No position</option>
                   {teamsOf(userId).map((team) => (
                     <option key={team.id} value={team.id}>
                       {team.name}
@@ -650,7 +650,7 @@ export function ShiftEditor({
                   {copyDates.length === 1 ? 'day' : 'days'}
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                  Copies the shift as last saved, for the same person and team.
+                  Copies the shift as last saved, for the same person and position.
                 </p>
               </fieldset>
             )}

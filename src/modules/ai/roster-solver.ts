@@ -280,7 +280,7 @@ export function solveRoster(input: SolverInput): SolverResult {
   const warnings: string[] = [...grouped.values()].map(({ startTime, endTime, kind, count }) => {
     const lead = `${count} shift${count === 1 ? '' : 's'} from ${startTime} to ${endTime} ${count === 1 ? 'is' : 'are'} left vacant`;
     if (kind === 'no_one_in_team') {
-      return `${lead}: nobody who can be rostered is in ${count === 1 ? 'its' : 'their'} team. Add people to the team, or change the shifts' team.`;
+      return `${lead}: nobody who can be rostered holds ${count === 1 ? 'its' : 'their'} position. Add people to the position, or change the shifts' position.`;
     }
     if (kind === 'hours_cap') {
       return `${lead}: everyone free has reached ${hours} hours, so you may need more staff.`;

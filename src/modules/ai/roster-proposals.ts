@@ -86,7 +86,7 @@ export function proposeRemoveShifts(
     if (!team) {
       return {
         ok: false,
-        message: `There is no team called "${args.teamName ?? ''}".`,
+        message: `There is no position called "${args.teamName ?? ''}".`,
         extra: { teams: loaded.teams.map((item) => item.name) },
       };
     }

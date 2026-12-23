@@ -73,7 +73,7 @@ const TOOLS: Tool[] = [
   {
     name: 'roster_overview',
     description:
-      'Read the open roster: every shift (day, times, person or vacant, team), hours per person, and the check (vacant shifts, gaps in cover against trading hours, shifts on leave, people over hours). Use it to answer questions about the roster.',
+      'Read the open roster: every shift (day, times, person or vacant, position), hours per person, and the check (vacant shifts, gaps in cover against trading hours, shifts on leave, people over hours). Use it to answer questions about the roster.',
     parameters: { type: 'object', properties: {} },
     args: overviewArgs,
     async run(_args: z.output<typeof overviewArgs>, loaded, ctx) {
@@ -118,14 +118,18 @@ const TOOLS: Tool[] = [
   {
     name: 'propose_remove_shifts',
     description:
-      'Prepare removing shifts from the open roster, for the manager to confirm: all shifts, the vacant ones, one person’s, one day’s, or one team’s. Nothing is removed until they confirm.',
+      'Prepare removing shifts from the open roster, for the manager to confirm: all shifts, the vacant ones, one person’s, one day’s, or one position’s. Nothing is removed until they confirm.',
     parameters: {
       type: 'object',
       properties: {
         which: { type: 'string', enum: ['all', 'vacant', 'person', 'day', 'team'] },
         personName: { type: 'string', description: 'For which=person.' },
         date: { type: 'string', description: 'For which=day: YYYY-MM-DD.' },
-        teamName: { type: 'string', description: 'For which=team.' },
+        teamName: {
+          type: 'string',
+          description:
+            'The position, for which=team. A roster team is called a position in the app; say position.',
+        },
       },
       required: ['which'],
     },
@@ -153,7 +157,7 @@ const TOOLS: Tool[] = [
   {
     name: 'propose_fill_vacant',
     description:
-      'Work out who can take each vacant shift on the open roster (never on leave, never double-booked, in the shift’s team, ordinary hours capped, contracted hours first), for the manager to approve.',
+      'Work out who can take each vacant shift on the open roster (never on leave, never double-booked, holding the shift’s position, ordinary hours capped, contracted hours first), for the manager to approve.',
     parameters: { type: 'object', properties: {} },
     args: overviewArgs,
     async run(_args: z.output<typeof overviewArgs>, loaded, ctx) {
@@ -221,7 +225,7 @@ const TOOLS: Tool[] = [
       fromName ??= shift.userId ? (nameOf.get(shift.userId) ?? 'Former member') : null;
       return {
         kind: 'artifact',
-        reply: `Confirm to ${to ? `give this shift to ${to.fullName}` : 'leave this shift vacant'}. The roster checks they are free and in the shift’s team.`,
+        reply: `Confirm to ${to ? `give this shift to ${to.fullName}` : 'leave this shift vacant'}. The roster checks they are free and hold the shift’s position.`,
         artifact: {
           kind: 'change_shift',
           shiftId: shift.id,

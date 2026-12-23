@@ -155,7 +155,7 @@ function DayRow({
             {row.fullName}
           </p>
           <p className="mt-1 truncate text-xs text-muted-foreground">
-            {row.team?.name ?? (shift ? 'No team' : 'Not rostered this day')}
+            {row.team?.name ?? (shift ? 'No position' : 'Not rostered this day')}
           </p>
           {entry && (
             <p className="mt-1.5 text-xs text-muted-foreground">

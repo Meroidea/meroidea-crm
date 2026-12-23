@@ -160,7 +160,7 @@ describe('the solver for the agent', () => {
       }),
     );
     expect(result.shifts[0]).toMatchObject({ userId: null, vacantReason: 'no_one_in_team' });
-    expect(result.warnings[0]).toContain('nobody who can be rostered is in its team');
+    expect(result.warnings[0]).toContain('nobody who can be rostered holds its position');
   });
 
   it('says a shift is vacant because everyone free has reached the hours cap', () => {

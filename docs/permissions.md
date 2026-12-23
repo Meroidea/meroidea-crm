@@ -156,9 +156,9 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | `inventory.manage` | | Add and edit items, archive them, and record stock changes. Enforced again by RLS on the `inventory_*` tables |
 | `employees.manage` | | Hire, see employment records and contracts, send and withdraw offers. Enforced again by RLS on `employees` / `employment_contracts` |
 | `employees.view_sensitive` | | See that tax, bank and super details exist and reveal the numbers (each reveal audited). Enforced again by RLS on `employee_payroll_details` |
-| `rosters.view` | | See your own published shifts, the team each is in, and the workspace's loadings and public holidays |
-| `rosters.view_all` | | See everyone's published shifts and who is in each team. Enforced by RLS on `roster_shifts` / `roster_team_members` |
-| `rosters.manage` | | Create, edit, publish and delete rosters and shifts, including unpublished ones; manage teams, pay loadings, break rules and public holidays; email staff their roster. Enforced again by RLS on every roster table. Shift cost is shown only to someone who also holds `employees.manage`, because it is worked out from contract pay rates |
+| `rosters.view` | | See your own published shifts, the position each is in, and the workspace's loadings and public holidays |
+| `rosters.view_all` | | See everyone's published shifts and who holds each position. Enforced by RLS on `roster_shifts` / `roster_team_members` |
+| `rosters.manage` | | Create, edit, publish and delete rosters and shifts, including unpublished ones; manage positions, pay loadings, break rules and public holidays; email staff their roster. Enforced again by RLS on every roster table. Shift cost is shown only to someone who also holds `employees.manage`, because it is worked out from contract pay rates |
 | `reports.view` | ✓ | Dashboards and reports, limited to scope |
 | `reports.export` | | Download a library report as PDF or CSV (audited as an export, and kept in the report access log) |
 | `reports.library` | | Open Insight → Reports, the report library (ADR-120). Each report there also needs its sub-modules and the permissions for the data it reads (`books.view`; `books.view_payroll` for the Payroll Summary; `books.tax` for TPAR and FBT; `inventory.view`; `productivity.view`; `training.view_all`; `reports.view` at its scope for Sales and Leads). Reading the report access log needs `audit.view` (Admin only) |

@@ -94,10 +94,12 @@ export function TeamsSheet({
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>{draft ? (draft.id ? 'Edit team' : 'New team') : 'Teams'}</SheetTitle>
+          <SheetTitle>
+            {draft ? (draft.id ? 'Edit position' : 'New position') : 'Positions'}
+          </SheetTitle>
           <SheetDescription>
-            A team is a role, position or area people are rostered into, each with its own colour.
-            Someone can only be given a shift in a team they belong to.
+            A position is a role or area people are rostered into, each with its own colour. Someone
+            can only be given a shift in a position they hold.
           </SheetDescription>
         </SheetHeader>
 
@@ -148,14 +150,14 @@ export function TeamsSheet({
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
                   {others.length < TEAM_COLORS.length
-                    ? 'Each team has its own colour. Faded ones are already in use.'
-                    : 'Every colour is in use, so this team shares one.'}
+                    ? 'Each position has its own colour. Faded ones are already in use.'
+                    : 'Every colour is in use, so this position shares one.'}
                 </p>
               </fieldset>
 
               <fieldset>
                 <legend className="text-sm font-medium">
-                  People in this team ({draft.memberIds.length})
+                  People in this position ({draft.memberIds.length})
                 </legend>
                 <ul className="mt-2 max-h-72 divide-y overflow-y-auto rounded-lg border">
                   {people.map((person) => {
@@ -213,7 +215,7 @@ export function TeamsSheet({
                 {teams.length === 0 ? 'Close' : 'Back'}
               </Button>
               <Button type="button" disabled={isPending || !draft.name.trim()} onClick={save}>
-                Save team
+                Save position
               </Button>
             </SheetFooter>
           </>
@@ -259,7 +261,7 @@ export function TeamsSheet({
                 setDraft(blank(teams));
               }}
             >
-              <Plus aria-hidden /> New team
+              <Plus aria-hidden /> New position
             </Button>
           </div>
         )}

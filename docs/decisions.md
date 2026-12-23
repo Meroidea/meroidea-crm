@@ -4930,5 +4930,9 @@ business share a colour.
 4. *Everywhere the same:* roster, its colour key, MeroAI's plan and timesheets. A vacant shift takes its
    team's colour with a dashed edge; a shift without a team is grey.
 
+5. *Called positions.* People see "Position" on the roster, in timesheets and from MeroAI, because "team"
+   also means who reports to whom, and "role" means permissions. Code and tables keep `team`. The
+   timesheet workbook keeps "By Team", as it copies a layout payroll people already use.
+
 **Consequences.** Migration 0131 moves existing teams to the new colours: the oldest team keeps the
 nearest match to its old colour, and any that clashed get a free one.
