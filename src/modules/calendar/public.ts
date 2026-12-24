@@ -3,7 +3,7 @@ import 'server-only';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { calendarFeeds } from '@/db/schema';
-import { instantToZoned } from '@/lib/dates';
+import { instantToZoned, zonedDateTimeToInstant, zonedToday } from '@/lib/dates';
 import { listMyShiftsForCalendar } from '@/modules/roster/queries';
 import { listMyDatedTasks } from '@/modules/tasks/queries';
 import {
@@ -17,6 +17,7 @@ import { adminDb } from '@/server/db/admin';
 import { serverEnv } from '@/server/env';
 import { consumeRateLimit } from '@/server/rate-limit';
 
+import { listEntriesForFeed } from './entries-query';
 import { buildCalendar, type CalendarEvent } from './ical';
 
 /** createLinkToken's 32 random bytes, base64url without padding. */
@@ -110,6 +111,28 @@ async function events(ctx: TenantContext): Promise<CalendarEvent[]> {
         description: shift.breakMinutes > 0 ? `Break: ${shift.breakMinutes} minutes.` : undefined,
         url: `${appUrl}/roster`,
       });
+    }
+  }
+  if (hasPermission(ctx, 'calendar.view')) {
+    const zone = ctx.tenant.timezone;
+    for (const { item, entry } of await listEntriesForFeed(ctx, zonedToday(zone))) {
+      const shared = {
+        uid: `${item.key}@${host}`,
+        summary: item.title,
+        location: entry.location ?? undefined,
+        description: entry.note ?? undefined,
+        url: `${appUrl}/calendar?day=${item.startsOn}`,
+      };
+      list.push(
+        item.time
+          ? {
+              ...shared,
+              kind: 'timed',
+              start: zonedDateTimeToInstant(zone, item.startsOn, item.time.start),
+              end: zonedDateTimeToInstant(zone, item.endsOn, item.time.end),
+            }
+          : { ...shared, kind: 'all_day', date: item.startsOn, endDate: item.endsOn },
+      );
     }
   }
   return list;

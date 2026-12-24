@@ -57,7 +57,7 @@ Each permission family belongs to a sub-module the platform owner switches on pe
 **automations**; `tasks` → **tasks**; `rosters` → **roster**; `timeoff` → **timeoff**;
 `timesheets` → **timesheets**; `reviews` → **reviews**; `tickets` → **helpdesk**; `recruitment`,
 `projects`, `productivity`, `expenses`, `concerns`, `training`, `inventory`, `invoices`, `payroll`,
-`files`, `books`, `webhooks` → sub-modules of the same name. Leads and Pipeline have no family of
+`files`, `calendar`, `books`, `webhooks` → sub-modules of the same name. Leads and Pipeline have no family of
 their own; their pages check the switch. `settings`, `users`, `roles` and `audit` are always
 available. A grant whose
 feature is off is dropped when the context is built, for every role including Admin, and the
@@ -111,6 +111,10 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | `sales.record` | | Type in, correct and remove a day's takings and post it to the books (posting also needs `books.record`, in the database too). A point-of-sale key acts with its saver's permissions (ADR-117). Feature `daily_sales` |
 | `webhooks.manage` | | Settings › Webhooks: keys other systems send events in with (a point-of-sale key needs `sales.record`, an invoice-status key `invoices.manage`), outbound endpoints, test sends and retries (ADR-117). Feature `webhooks`, off by default |
 | `products.manage` | | Products |
+| `calendar.view` | | Open the calendar (ADR-141): their own dates, the ones shared with them, their role or everyone, and dates from other areas their role already covers (own shifts and public holidays with `rosters.view`; own approved leave with `timeoff.request`, everyone's with `timeoff.manage`; own tasks with `tasks.view`; projects due with `projects.view`). Feature `calendar`. Enforced again by RLS on `calendar_entries` |
+| `calendar.create` | | Add dates, private or shared with chosen people, and change or remove their own. Nobody else can read a private date, the Admin included |
+| `calendar.manage` | | Share dates with roles or everyone, see every date shared with a role, and change or remove shared ones someone else added |
+| `calendar.birthdays` | | See current staff's birthdays from their staff records: name, day and month, never the year or age. Read through `app.staff_birthdays()`; the staff record still needs `employees.manage`. Off for Staff by default |
 | `files.view` | | See the document library, open documents read-only, download any version |
 | `files.edit` | | Edit documents in the browser editor and save new versions (ADR-108). Enforced again by RLS and `app.library_documents_guard`: no renaming, moving or deleting |
 | `files.manage` | | Upload, create blank Word, Excel and PowerPoint files, rename, move and delete documents. Enforced again by RLS on `library_documents` |
@@ -210,6 +214,10 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | sales.record | ✓ | ✓ | | |
 | webhooks.manage | ✓ | | | |
 | products.manage | ✓ | | | |
+| calendar.view | ✓ | ✓ | ✓ | |
+| calendar.create | ✓ | ✓ | ✓ | |
+| calendar.manage | ✓ | ✓ | | |
+| calendar.birthdays | ✓ | ✓ | | |
 | files.view | ✓ | ✓ | ✓ | ✓ |
 | files.edit | ✓ | ✓ | ✓ | ✓ |
 | files.manage | ✓ | ✓ | | |

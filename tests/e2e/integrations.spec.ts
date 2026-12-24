@@ -62,7 +62,7 @@ test('a person gets a calendar link and finds the duplicates and mailbox screens
 
   await page.goto('/my-day');
   await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'Add to calendar' }).click();
+  await page.getByRole('button', { name: 'Show in my calendar app' }).click();
   await page.getByRole('button', { name: 'Make my calendar address' }).click();
   const address = page.getByLabel('Calendar address');
   await expect(address).toHaveValue(/\/api\/calendar\/[\w-]{43}\.ics$/, { timeout: 30_000 });

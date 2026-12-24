@@ -1002,6 +1002,20 @@
       "when": 1798070959627,
       "tag": "0142_award_rates_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1798081451150,
+      "tag": "0143_calendar_entries",
+      "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1798081453075,
+      "tag": "0144_calendar_rules",
+      "breakpoints": true
     }
   ]
 }

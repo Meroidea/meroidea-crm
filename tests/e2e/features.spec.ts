@@ -70,7 +70,7 @@ test('the console switches single sub-modules: only Documents under Work', async
   await consolePage.waitForLoadState('networkidle');
 
   await consolePage.getByRole('button', { name: 'All off' }).click();
-  await expect(consolePage.getByText('0 of 39 sub-modules switched on')).toBeVisible();
+  await expect(consolePage.getByText('0 of 40 sub-modules switched on')).toBeVisible();
 
   // A sub-module that needs others brings them along, and says so.
   await consolePage.getByRole('checkbox', { name: /^Pipeline/ }).check();
@@ -83,7 +83,7 @@ test('the console switches single sub-modules: only Documents under Work', async
 
   // Work: Documents on its own, the module's own box shows it is partly on.
   await consolePage.getByRole('checkbox', { name: /^Documents/ }).check();
-  await expect(consolePage.getByText('1 of 39 sub-modules switched on')).toBeVisible();
+  await expect(consolePage.getByText('1 of 40 sub-modules switched on')).toBeVisible();
   await expect(
     consolePage.getByRole('checkbox', { name: 'Work: every sub-module' }),
   ).toHaveJSProperty('indeterminate', true);

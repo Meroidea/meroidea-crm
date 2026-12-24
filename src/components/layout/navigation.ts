@@ -11,6 +11,7 @@ import {
   BarChart3,
   Boxes,
   Building2,
+  Calendar,
   CalendarCheck,
   CalendarDays,
   ClipboardList,
@@ -213,6 +214,14 @@ export const NAVIGATION: NavGroup[] = [
         label: { title: 'Tasks' },
         permission: 'tasks.view',
         feature: 'tasks',
+        available: true,
+      },
+      {
+        href: '/calendar',
+        icon: Calendar,
+        label: { title: 'Calendar' },
+        permission: 'calendar.view',
+        feature: 'calendar',
         available: true,
       },
       {

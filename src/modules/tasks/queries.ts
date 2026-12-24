@@ -4,7 +4,7 @@ import { and, asc, count, desc, eq, gte, ilike, isNull, lt, sql, type SQL } from
 
 import { contacts, opportunities, tasks, users } from '@/db/schema';
 import { likePattern } from '@/lib/cursor';
-import { startOfZonedDay } from '@/lib/dates';
+import { addDaysToDate, startOfZonedDay, zonedDateToInstant } from '@/lib/dates';
 import { scopeFilter } from '@/lib/permissions/scope';
 import { assignableOwners } from '@/modules/contacts/owners';
 import { listActiveMembers } from '@/modules/members/queries';
@@ -276,4 +276,31 @@ export async function getTaskSummary(
       .limit(1),
   );
   return row ?? null;
+}
+
+/** The person's own open tasks due between two days, for the calendar (ADR-141). */
+export async function listMyTasksDueBetween(
+  ctx: TenantContext,
+  from: string,
+  to: string,
+): Promise<{ id: string; title: string; dueAt: Date }[]> {
+  requirePermission(ctx, 'tasks.view');
+  const zone = ctx.tenant.timezone;
+  const rows = await withRls(ctx, (tx) =>
+    tx
+      .select({ id: tasks.id, title: tasks.title, dueAt: tasks.dueAt })
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.tenantId, ctx.tenantId),
+          eq(tasks.assignedTo, ctx.userId),
+          eq(tasks.status, 'open'),
+          isNull(tasks.deletedAt),
+          gte(tasks.dueAt, zonedDateToInstant(zone, from)),
+          lt(tasks.dueAt, zonedDateToInstant(zone, addDaysToDate(to, 1))),
+        ),
+      )
+      .orderBy(asc(tasks.dueAt)),
+  );
+  return rows.flatMap((row) => (row.dueAt ? [{ ...row, dueAt: row.dueAt }] : []));
 }

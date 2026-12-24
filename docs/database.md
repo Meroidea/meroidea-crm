@@ -1487,6 +1487,32 @@ only on sent or paid invoices; `app.invoice_balance(tenant, invoice)` (total les
 and credits) never below zero; a payment's allocations add up to its amount. RLS: `invoices.manage`
 plus the `invoices` feature switch.
 
+## 7e-1. Calendar 🟢 (migrations `0143` and `0144`, ADR-141)
+
+### calendar_entries
+| Column | Type | Notes |
+|---|---|---|
+| id, tenant_id | uuid | |
+| owner_user_id | uuid | Who added it; FK `(tenant_id, user_id)` to `tenant_memberships`; never granted for update |
+| title, kind | text | 1 to 160 characters; `event`, `meeting`, `birthday`, `deadline`, `reminder`, `other` |
+| starts_on, ends_on | date | First and last calendar day in the business's timezone; at most 366 days apart |
+| all_day, starts_at, ends_at | boolean, timestamptz | Times only when it is not all day |
+| repeats, repeats_until | text, date | `none`, `weekly`, `fortnightly`, `monthly`, `yearly`. Repeats are worked out when read (`src/modules/calendar/repeat.ts`), never stored |
+| location, note | text | |
+| audience | text | `me`, `people`, `roles`, `everyone` |
+| audience_user_ids, audience_role_ids | uuid[] | Filled only for `people` and `roles`; the `calendar_audience_check` trigger requires each to belong to the business |
+| updated_by, created_at, updated_at, deleted_at | | Soft delete |
+
+**RLS.** Read needs `calendar.view` and one of: the owner; `everyone`; named in `people`; own role in `roles`
+(or `calendar.manage`). Insert needs `calendar.create`, in one's own name, not from a support seat, and
+`calendar.manage` for `roles` and `everyone`. Update: the owner, or `calendar.manage` for a shared date,
+which can't then be made private. `feature_switch` on `calendar`.
+
+**Functions.** `app.my_role_id()`, `app.is_own_member()`, and `app.staff_birthdays()`: name, month and day of
+current staff, only with `calendar.birthdays` and the Staff sub-module on.
+
+---
+
 ## 7f. Document library 🟢
 
 Files live in the private `documents` storage bucket (no storage policies; server access only)

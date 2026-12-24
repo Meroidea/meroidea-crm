@@ -1,9 +1,9 @@
 import 'server-only';
 
-import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 
 import { leaveRequests, leaveTypes, users } from '@/db/schema';
-import { hasPermission, type TenantContext } from '@/server/context';
+import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
 
 import type { LeaveStatus } from './schemas';
@@ -117,5 +117,56 @@ export async function getMyLeaveTotals(
       .where(and(eq(leaveTypes.tenantId, ctx.tenantId), eq(leaveTypes.isActive, true)))
       .groupBy(leaveTypes.id, leaveTypes.name)
       .orderBy(asc(leaveTypes.name)),
+  );
+}
+
+/**
+ * Approved leave that touches two days, for the calendar (ADR-141): the person's own, and
+ * everyone's for whoever manages time off. The note stays on the Time off page.
+ */
+export async function listApprovedLeaveBetween(
+  ctx: TenantContext,
+  from: string,
+  to: string,
+): Promise<
+  {
+    id: string;
+    userId: string;
+    personName: string;
+    typeName: string;
+    startsOn: string;
+    endsOn: string;
+  }[]
+> {
+  const everyone = hasPermission(ctx, 'timeoff.manage');
+  if (!everyone) requirePermission(ctx, 'timeoff.request');
+  return withRls(ctx, (tx) =>
+    tx
+      .select({
+        id: leaveRequests.id,
+        userId: leaveRequests.userId,
+        personName: users.fullName,
+        typeName: leaveTypes.name,
+        startsOn: leaveRequests.startsOn,
+        endsOn: leaveRequests.endsOn,
+      })
+      .from(leaveRequests)
+      .innerJoin(
+        leaveTypes,
+        and(
+          eq(leaveTypes.tenantId, leaveRequests.tenantId),
+          eq(leaveTypes.id, leaveRequests.leaveTypeId),
+        ),
+      )
+      .innerJoin(users, eq(users.id, leaveRequests.userId))
+      .where(
+        and(
+          eq(leaveRequests.tenantId, ctx.tenantId),
+          everyone ? undefined : eq(leaveRequests.userId, ctx.userId),
+          eq(leaveRequests.status, 'approved'),
+          lte(leaveRequests.startsOn, to),
+          gte(leaveRequests.endsOn, from),
+        ),
+      ),
   );
 }

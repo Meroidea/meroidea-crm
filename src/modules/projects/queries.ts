@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, desc, eq, ilike, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 
 import { projects, projectTasks, taskTimeLogs, users } from '@/db/schema';
 import { likePattern } from '@/lib/cursor';
@@ -306,4 +306,28 @@ export async function searchProjectOptions(
       })),
     };
   });
+}
+
+/** Projects still under way that are due between two days, for the calendar (ADR-141). */
+export async function listProjectsDueBetween(
+  ctx: TenantContext,
+  from: string,
+  to: string,
+): Promise<{ id: string; name: string; dueOn: string }[]> {
+  requirePermission(ctx, 'projects.view');
+  const rows = await withRls(ctx, (tx) =>
+    tx
+      .select({ id: projects.id, name: projects.name, dueOn: projects.dueOn })
+      .from(projects)
+      .where(
+        and(
+          eq(projects.tenantId, ctx.tenantId),
+          isNull(projects.deletedAt),
+          ne(projects.status, 'completed'),
+          gte(projects.dueOn, from),
+          lte(projects.dueOn, to),
+        ),
+      ),
+  );
+  return rows.flatMap((row) => (row.dueOn ? [{ ...row, dueOn: row.dueOn }] : []));
 }

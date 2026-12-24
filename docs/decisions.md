@@ -5157,3 +5157,29 @@ dated record of the award rates that apply to each person.
 7. *Everyone can see their own.* Pay rate, penalties, allowances and the history show on the staff
    profile and on the person's own Profile and password page.
 8. *Logins without a staff profile* are listed too, and setting one up links it to the login they have.
+
+## ADR-141 — A calendar people add dates to
+
+**Status.** Accepted (2026-12-24, owner's request). Extends ADR-117.
+
+**Decision.** Work gains a Calendar sub-module (`calendar`, the fortieth). People add events, meetings,
+birthdays and other dates, and choose who sees each one.
+
+1. *Four audiences.* Only me, chosen people, roles, or everyone. Staff share with chosen people; sharing with
+   a role or everyone needs `calendar.manage`, because it puts a date in front of people who did not ask.
+2. *Private means private.* No permission opens someone's private date, the Admin's included, and the
+   audit log records its kind and audience, never its title. A calendar people don't trust goes unused.
+   Whoever has access to the database itself could still read it.
+3. *Other areas are read, not copied.* Shifts, time off, tasks, projects and public holidays come from where
+   they live, only for people whose role already covers that area. The calendar gives nobody new access.
+4. *Birthdays show the day and month.* They come from staff records, through a function that never returns the
+   year. The date someone gives at the age check stays private (ADR-131). Seeing them is its own permission,
+   off for Staff by default: that date was collected to employ them, so the Admin decides who else sees it.
+5. *Repeats are worked out when read.* One row is one series. The 31st falls on a shorter month's last day and
+   29 February on the 28th. Times stay the same on the clock across daylight saving.
+6. *The feed follows.* A person's calendar address (ADR-117) now also holds the dates they can see. Birthdays,
+   leave and holidays stay out of it: anyone with the address can read it.
+7. *Off until switched on.* Existing roles have the permissions; the platform owner turns the sub-module on.
+   Support seats can look but not add: the calendar is the business's own.
+
+**Not built.** Reminders ahead of a date, replies to a meeting, and editing one repeat on its own.

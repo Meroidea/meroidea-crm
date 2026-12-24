@@ -35,3 +35,4 @@ export * from './automations';
 export * from './portal';
 export * from './integrations';
 export * from './reports';
+export * from './calendar';

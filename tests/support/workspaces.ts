@@ -89,6 +89,7 @@ export async function destroyWorkspace(tenantId: string, userIds: string[]): Pro
   for (const table of [
     // Integrations (ADR-117) point at memberships, accounts, keys and endpoints.
     'calendar_feeds',
+    'calendar_entries',
     'webhook_deliveries',
     'webhook_endpoints',
     'webhook_receipts',

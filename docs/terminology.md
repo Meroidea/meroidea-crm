@@ -23,6 +23,7 @@ UI via `tenants.labels`, but the **code name never changes**.
 | **Revenue** | Money expected/received. Direct (`opportunities.amount`, e.g. service fee) and item-level (`opportunity_items.expected_revenue`, e.g. institution commission). | Service fee · Commission | Fee · Commission |
 | **Activity** | Something that **happened**: call, email, meeting, message, note, or a system event. Immutable history. | Interaction | — |
 | **Task** | Something that **should happen**: a follow-up with an assignee and due date. | Follow-up | — |
+| **Calendar entry** | A date someone put on the calendar: an event, meeting, birthday. Called "a date" on screen. Distinct from *Task* (someone has to do it) and *Activity* (it happened). | — | — |
 | **Document type** | A kind of file a tenant tracks (Passport, Transcript). | — | Contract, ID |
 | **Document requirement** | A checklist item on an opportunity: type + status (pending/received/verified/rejected/waived). | Checklist item | — |
 | **Document** | An uploaded file. May satisfy a requirement. | — | — |

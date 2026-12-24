@@ -1,6 +1,7 @@
 /**
  * A minimal iCalendar (RFC 5545) writer for the personal calendar feed (ADR-117). Hand-written
- * rather than a dependency: the feed has two kinds of event and nothing recurring.
+ * rather than a dependency: the feed has two kinds of event, and a repeating
+ * date is written out once for each day it falls on.
  */
 
 export type CalendarEvent =
@@ -9,7 +10,10 @@ export type CalendarEvent =
       kind: 'all_day';
       /** YYYY-MM-DD, the day in the business's timezone. */
       date: string;
+      /** The last day, when it covers more than one. */
+      endDate?: string;
       summary: string;
+      location?: string;
       description?: string;
       url?: string;
     }
@@ -19,6 +23,7 @@ export type CalendarEvent =
       start: Date;
       end: Date;
       summary: string;
+      location?: string;
       description?: string;
       url?: string;
     };
@@ -92,13 +97,14 @@ export function buildCalendar(input: {
     if (event.kind === 'all_day') {
       lines.push(
         `DTSTART;VALUE=DATE:${event.date.replace(/-/g, '')}`,
-        `DTEND;VALUE=DATE:${dayAfter(event.date)}`,
+        `DTEND;VALUE=DATE:${dayAfter(event.endDate ?? event.date)}`,
         'TRANSP:TRANSPARENT',
       );
     } else {
       lines.push(`DTSTART:${stamp(event.start)}`, `DTEND:${stamp(event.end)}`);
     }
     lines.push(`SUMMARY:${escapeText(event.summary)}`);
+    if (event.location) lines.push(`LOCATION:${escapeText(event.location)}`);
     if (event.description) lines.push(`DESCRIPTION:${escapeText(event.description)}`);
     if (event.url) lines.push(`URL:${event.url}`);
     lines.push('END:VEVENT');

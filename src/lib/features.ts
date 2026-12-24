@@ -107,6 +107,12 @@ export const MODULES = [
         description: 'Follow-ups and the task list, also shown in My Day.',
       },
       {
+        key: 'calendar',
+        label: 'Calendar',
+        description:
+          'Events, meetings, birthdays and other dates, private or shared with people, roles or everyone, beside shifts, leave and tasks.',
+      },
+      {
         key: 'files',
         label: 'Documents',
         description:
@@ -375,6 +381,7 @@ const FAMILY_FEATURE: Record<string, FeatureKey> = {
   organizations: 'organizations',
   reports: 'reports',
   tasks: 'tasks',
+  calendar: 'calendar',
   rosters: 'roster',
   timeoff: 'timeoff',
   timesheets: 'timesheets',
@@ -492,6 +499,7 @@ const SALES = [
 
 const SHOP = [
   ...PEOPLE,
+  'calendar',
   'inventory',
   'suppliers',
   'orders',
@@ -536,6 +544,7 @@ export const BUSINESS_TYPES = [
     features: [
       ...SALES,
       'tasks',
+      'calendar',
       'timeoff',
       'staff',
       'recruitment',
@@ -559,6 +568,7 @@ export const BUSINESS_TYPES = [
     features: [
       ...SALES,
       'tasks',
+      'calendar',
       ...PEOPLE,
       'projects',
       'productivity',

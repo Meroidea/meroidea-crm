@@ -42,7 +42,7 @@ test('no page is wider than the screen, even with a very long email address', as
   await expect(page).toHaveURL(/\/contacts\/[0-9a-f-]{36}$/, { timeout: 30_000 });
   const contact = new URL(page.url()).pathname;
 
-  for (const path of ['/dashboard', '/contacts', contact, '/settings/business']) {
+  for (const path of ['/dashboard', '/contacts', contact, '/calendar', '/settings/business']) {
     await expectNoOverflow(page, path);
   }
 });
