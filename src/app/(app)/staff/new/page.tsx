@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
 import { listHireLoginRoles } from '@/modules/access/queries';
 import { HireForm } from '@/modules/hiring/components/hire-form';
+import { getHiringDefaults } from '@/modules/hiring/hiring-defaults';
 import { getApplicant, getOpening } from '@/modules/recruitment/queries';
 import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
 import { isEncryptionConfigured } from '@/server/crypto';
@@ -27,6 +28,7 @@ export default async function NewHirePage({ searchParams }: PageProps<'/staff/ne
   const opening = applicant ? await getOpening(ctx, applicant.jobOpeningId) : null;
   // Only someone who may give logins chooses one here; otherwise none is made on acceptance.
   const loginRoles = hasPermission(ctx, 'users.manage') ? await listHireLoginRoles(ctx) : undefined;
+  const defaults = await getHiringDefaults(ctx);
   const [firstName = '', ...rest] = applicant?.fullName.trim().split(/\s+/) ?? [];
   const initial = applicant
     ? {
@@ -74,6 +76,7 @@ export default async function NewHirePage({ searchParams }: PageProps<'/staff/ne
             currency={ctx.tenant.currency}
             initial={initial}
             loginRoles={loginRoles}
+            defaults={defaults}
           />
         </CardContent>
       </Card>

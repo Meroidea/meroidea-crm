@@ -70,6 +70,21 @@ function payStretches(agreements: Contract[], shifts: WorkedShift[]) {
 }
 
 /**
+ * Whether pay under these terms is fully worked out here: the award has written-down rules and
+ * the pay database lists every rate they need, or there is no award to apply.
+ */
+function paidByAwardRules(terms: Contract): boolean {
+  if (terms.employmentType === 'contractor') return true;
+  if (!terms.awardName && !terms.awardCode) return true;
+  const interpreter = awardInterpreter(terms.awardCode);
+  return (
+    !!interpreter &&
+    !!terms.rateSchedule &&
+    interpreter.missingRates(terms.rateSchedule).length === 0
+  );
+}
+
+/**
  * Signs off a pay period and drafts a payslip for each person. The hours are either the
  * published roster's shifts or, when the business clocks in and out, the approved timesheet
  * entries that started in the roster's period. The roster's shifts are locked from this point, so a payslip always matches them.
@@ -88,13 +103,13 @@ export async function authoriseRoster(
   created: number;
   skipped: SkippedPerson[];
   taxByHand: SkippedPerson[];
-  /** Paid under two sets of conditions in one period, so someone should look it over. */
+  /** Payslips someone should look over before releasing, with the reason for each. */
   toCheck: SkippedPerson[];
 }> {
   requirePermission(ctx, 'payroll.manage');
   const rules: RosterRules = hasPermission(ctx, 'rosters.view')
     ? await getRosterRules(ctx)
-    : { loadings: ORDINARY_LOADINGS, breakRules: [], holidays: [] };
+    : { loadings: ORDINARY_LOADINGS, breakRules: [], holidays: [], tradesLate: false };
   return withRls(ctx, async (tx) => {
     const [roster] = await tx
       .select()
@@ -367,6 +382,13 @@ export async function authoriseRoster(
             hourly.length < stretches.length
               ? 'Pay conditions changed during this period, and part of it is on a salary. Only the hourly days are on the payslip, so add the salary for the rest.'
               : 'Pay conditions changed during this period. The days before and after were worked out separately, so check any overtime that builds up over the whole week.',
+        });
+      }
+      const byHand = hourly.find((stretch) => !paidByAwardRules(stretch.contract));
+      if (byHand) {
+        toCheck.push({
+          name,
+          reason: `Overtime, evening and night rates under ${byHand.contract.awardName ?? 'their award'} are not worked out automatically for this person. The hours were paid at their rate with the weekend and public holiday loading, so check them against the award.`,
         });
       }
       const gross = centsToAmount(pay.grossCents);

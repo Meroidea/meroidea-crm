@@ -8,6 +8,7 @@ import {
   buildRateSchedule,
   EMPLOYEE_KIND_LABEL,
   employeeKindOf,
+  type AwardEmployeeKind,
   type AwardEmployment,
   type AwardRateSchedule,
 } from '@/modules/hiring/award-rates';
@@ -81,7 +82,7 @@ const allowanceRow = z
   .loose();
 
 /**
- * The database keeps every past version of a row; only the one in force today is wanted. A row
+ * The database keeps every past version of a row; only the one in force on the day is wanted. A row
  * that did not change is published again each year with the same dates, so of the rows in force
  * only the latest year's edition is kept.
  */
@@ -94,8 +95,8 @@ const inForce = <
   },
 >(
   rows: T[],
+  day: string = today(),
 ): T[] => {
-  const day = today();
   const current = rows.filter(
     (row) =>
       (!row.operative_to || row.operative_to.slice(0, 10) >= day) &&
@@ -107,12 +108,12 @@ const inForce = <
 };
 
 export type AwardOption = { code: string; name: string };
-export type ClassificationOption = { ref: string; label: string };
-export type MinimumRate = {
-  /** Dollars per hour, as published or derived from the weekly rate over 38 hours. */
+export type ClassificationOption = {
+  ref: string;
+  label: string;
+  kind: AwardEmployeeKind;
+  /** The hourly base rate as published or worked out, to tell apart rows with the same name. */
   hourly: string | null;
-  weekly: string | null;
-  operativeFrom: string | null;
 };
 
 export function isFairWorkConfigured(): boolean {
@@ -182,27 +183,45 @@ export async function searchAwards(name: string): Promise<AwardOption[]> {
   return [...current.values()].sort((a, b) => a.name.localeCompare(b.name)).slice(0, 25);
 }
 
+/** The later of today and the day asked about: past rates are never offered. */
+const rateDay = (on?: string | null) => (on && on > today() ? on : today());
+
 /**
- * The classifications that currently carry a rate, read from the pay-rate rows so each one says
+ * The classifications that carry a rate on a day, read from the pay-rate rows so each one says
  * who it is for: an adult, a junior of a given age, or an apprentice in a given year.
  */
-export async function listClassifications(awardCode: string): Promise<ClassificationOption[]> {
-  const rows = inForce(await get(`/${encodeURIComponent(awardCode)}/pay-rates`, {}, payRateRow));
-  const seen = new Map<string, ClassificationOption & { level: number; kind: string }>();
+export async function listClassifications(
+  awardCode: string,
+  on?: string | null,
+): Promise<ClassificationOption[]> {
+  const rows = inForce(
+    await get(`/${encodeURIComponent(awardCode)}/pay-rates`, {}, payRateRow),
+    rateDay(on),
+  );
+  const seen = new Map<string, ClassificationOption & { level: number }>();
   for (const row of rows) {
     if (!row.classification_fixed_id || !row.base_rate) continue;
     // Awards put the level in either field and the job titles in the other; lead with the
     // shorter one so the level reads first. A bare number in the parent field is an internal code.
-    const parts = [row.parent_classification_name, row.classification]
-      .flatMap((part) => (part && !/^\d+$/.test(part.trim()) ? [part.trim()] : []))
-      .sort((a, b) => a.length - b.length);
+    const parts = [
+      ...new Set(
+        [row.parent_classification_name, row.classification].flatMap((part) =>
+          part && !/^\d+$/.test(part.trim()) ? [part.trim()] : [],
+        ),
+      ),
+    ].sort((a, b) => a.length - b.length);
     if (parts.length === 0) continue;
     const kind = employeeKindOf(row.employee_rate_type_code);
+    // Some awards publish a level twice: bare, and with the allowances paid for all purposes.
+    const allPurpose = /^ordinary hourly$/i.test(row.base_rate_type?.trim() ?? '');
     seen.set(String(row.classification_fixed_id), {
       ref: String(row.classification_fixed_id),
-      label: `${EMPLOYEE_KIND_LABEL[kind]}: ${parts.join(' — ')}`,
+      label: `${EMPLOYEE_KIND_LABEL[kind]}: ${parts.join(' — ')}${
+        allPurpose ? ' (with all-purpose allowances)' : ''
+      }`,
       level: row.classification_level ?? 0,
-      kind: EMPLOYEE_KIND_LABEL[kind],
+      kind,
+      hourly: baseRates(row, awardCode).hourly,
     });
   }
   return [...seen.values()]
@@ -212,32 +231,21 @@ export async function listClassifications(awardCode: string): Promise<Classifica
         a.level - b.level ||
         a.label.localeCompare(b.label, undefined, { numeric: true }),
     )
-    .map(({ ref, label }) => ({ ref, label }));
+    .map(({ ref, label, kind, hourly }) => ({ ref, label, kind, hourly }));
 }
 
-async function currentPayRate(awardCode: string, classificationRef: string) {
+async function currentPayRate(awardCode: string, classificationRef: string, day: string) {
   const rows = inForce(
     await get(
       `/${encodeURIComponent(awardCode)}/pay-rates`,
       { classification_fixed_id: classificationRef },
       payRateRow,
     ),
+    day,
   );
   return rows
     .filter((row) => String(row.classification_fixed_id) === classificationRef && row.base_rate)
     .sort((a, b) => (b.operative_from ?? '').localeCompare(a.operative_from ?? ''))[0];
-}
-
-/** The base minimum currently in force for one classification, or null when none is published. */
-export async function getMinimumRate(
-  awardCode: string,
-  classificationRef: string,
-): Promise<MinimumRate | null> {
-  const rate = await currentPayRate(awardCode, classificationRef);
-  if (!rate) return null;
-  const { hourly, weekly } = baseRates(rate);
-  if (!hourly && !weekly) return null;
-  return { hourly, weekly, operativeFrom: rate.operative_from?.slice(0, 10) ?? null };
 }
 
 /**
@@ -249,8 +257,11 @@ export async function getAwardRates(
   awardCode: string,
   classificationRef: string,
   employment: AwardEmployment,
+  /** The day the rates are for, such as a start date; never earlier than today. */
+  on?: string | null,
 ): Promise<AwardRateSchedule | null> {
-  const payRate = await currentPayRate(awardCode, classificationRef);
+  const day = rateDay(on);
+  const payRate = await currentPayRate(awardCode, classificationRef, day);
   if (!payRate) return null;
   const award = `/${encodeURIComponent(awardCode)}`;
   const [penalties, wage, expense] = await Promise.all([
@@ -265,8 +276,8 @@ export async function getAwardRates(
     classificationRef,
     employment,
     payRate,
-    penalties: inForce(penalties),
-    allowances: [...inForce(wage), ...inForce(expense)],
+    penalties: inForce(penalties, day),
+    allowances: [...inForce(wage, day), ...inForce(expense, day)],
     today: today(),
   });
 }

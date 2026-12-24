@@ -505,14 +505,34 @@ const SHOP = [
   'reports',
 ] as const satisfies readonly FeatureKey[];
 
-/** A starting set of features for each kind of business; the platform owner adjusts from here. */
+/**
+ * A starting set of features for each kind of business; the platform owner adjusts from here.
+ * `award` is the one hiring suggests first (ADR-137). It is only a suggestion: which award covers
+ * someone depends on the business and the job, and whoever hires them can choose another.
+ */
 export const BUSINESS_TYPES = [
-  { key: 'restaurant', label: 'Restaurant or cafe', features: [...SHOP] },
-  { key: 'grocery', label: 'Grocery store', features: [...SHOP] },
-  { key: 'retail', label: 'Retail shop', features: [...SHOP, 'invoices'] },
+  {
+    key: 'restaurant',
+    label: 'Restaurant or cafe',
+    features: [...SHOP],
+    award: { code: 'MA000119', name: 'Restaurant Industry Award 2020' },
+  },
+  {
+    key: 'grocery',
+    label: 'Grocery store',
+    features: [...SHOP],
+    award: { code: 'MA000004', name: 'General Retail Industry Award 2020' },
+  },
+  {
+    key: 'retail',
+    label: 'Retail shop',
+    features: [...SHOP, 'invoices'],
+    award: { code: 'MA000004', name: 'General Retail Industry Award 2020' },
+  },
   {
     key: 'consultancy',
     label: 'Education or migration consultancy',
+    award: { code: 'MA000002', name: 'Clerks—Private Sector Award 2020' },
     features: [
       ...SALES,
       'tasks',
@@ -535,6 +555,7 @@ export const BUSINESS_TYPES = [
   {
     key: 'services',
     label: 'Service business',
+    award: { code: 'MA000002', name: 'Clerks—Private Sector Award 2020' },
     features: [
       ...SALES,
       'tasks',
@@ -551,7 +572,12 @@ export const BUSINESS_TYPES = [
       'automations',
     ],
   },
-  { key: 'other', label: 'Something else', features: [] },
-] as const satisfies readonly { key: string; label: string; features: readonly FeatureKey[] }[];
+  { key: 'other', label: 'Something else', features: [], award: null },
+] as const satisfies readonly {
+  key: string;
+  label: string;
+  features: readonly FeatureKey[];
+  award: { code: string; name: string } | null;
+}[];
 
 export type BusinessTypeKey = (typeof BUSINESS_TYPES)[number]['key'];

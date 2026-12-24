@@ -96,6 +96,7 @@ const NO_RULES: RosterRules = {
   loadings: ORDINARY_LOADINGS,
   breakRules: DEFAULT_BREAK_RULES,
   holidays: [],
+  tradesLate: false,
 };
 
 /**

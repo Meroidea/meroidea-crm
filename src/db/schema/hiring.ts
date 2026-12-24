@@ -19,6 +19,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import type { AwardRateSchedule } from '@/modules/hiring/award-rates';
+import type { ContractDetails } from '@/modules/hiring/contract-fields';
 
 import { roles, tenants } from './tenancy';
 
@@ -194,6 +195,11 @@ export const employmentContracts = pgTable(
     employerSignedBy: uuid(),
     employerSignedName: text(),
     employerSignedIp: text(),
+    /**
+     * What the business filled in and chose for the wording (ADR-138): duties, work pattern,
+     * optional clauses, terms of its own. Null for contracts made before that existed.
+     */
+    details: jsonb().$type<ContractDetails>(),
     /** The exact wording the person was shown, kept so later template edits can't change it. */
     body: text(),
     /** Statutory statements given with the contract: [{ key, title, url }]. */

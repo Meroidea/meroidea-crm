@@ -2,6 +2,16 @@ import { addDaysToDate, daysBetweenDates } from '@/lib/dates';
 import { formatCalendarDate } from '@/lib/format';
 
 import { EMPLOYMENT_TYPE_LABELS, type EmploymentType, type Statement } from './compliance';
+import { emptyDetails, type ContractDetails, type ContractShape } from './contract-fields';
+import { plainLines, plainText } from './contract-format';
+import {
+  assemble,
+  detailReader,
+  employerParty,
+  salarySection,
+  statementSection,
+  type Section,
+} from './templates';
 
 /*
  * Changes to pay conditions (ADR-135). Each is its own agreement that takes over on its start date,
@@ -98,37 +108,78 @@ export function termChanges(before: PayTerms, after: PayTerms): TermChange[] {
 /** The wording both sides sign for a change: what moves, from when, and that the rest stands. */
 export function changeWording(input: {
   employerName: string;
+  employerLegalName?: string | null;
   employeeName: string;
   startDate: string;
   before: PayTerms;
   after: PayTerms;
   reason: string | null;
   statements: Statement[];
+  details?: ContractDetails | null;
 }): string {
   const { after } = input;
   const contractor = after.employmentType === 'contractor';
-  const sections: [string, string[]][] = [
-    [
-      'Change to your pay conditions',
-      [
-        `Between ${input.employerName} ("we", "us") and ${input.employeeName} ("you").`,
-        `From ${formatCalendarDate(input.startDate)} your pay conditions change as set out below. Until then, your current conditions stay as they are.`,
-        ...(input.reason ? [`Reason: ${input.reason}`] : []),
+  const shape: ContractShape = {
+    employmentType: after.employmentType,
+    payBasis: after.payBasis,
+    awardCode: after.awardCode,
+    change: true,
+  };
+  const details = input.details ?? emptyDetails(shape);
+  const read = detailReader(shape, details);
+  const from = formatCalendarDate(input.startDate);
+  const party = employerParty(input);
+  const pattern = read.many('workPattern');
+  const fixedFor = read.many('fixedTermReason');
+  const table = (rows: [string, string][]) =>
+    rows.map(([label, value]) => `| ${label} | ${plainText(value)}`).join('\n');
+
+  const sections: Section[] = [
+    {
+      heading: 'What changes',
+      blocks: [
+        table(
+          termChanges(input.before, after).map(({ label, from: was, to }) => [
+            label,
+            `${was} → ${to}`,
+          ]),
+        ),
       ],
-    ],
-    [
-      'What changes',
-      termChanges(input.before, after).map(({ label, from, to }) => `${label}: ${from} → ${to}`),
-    ],
-    [
-      `Your conditions from ${formatCalendarDate(input.startDate)}`,
-      described(after)
-        .filter(([label]) => !(contractor && (label === 'Award' || label === 'Classification')))
-        .map(([label, value]) => `${label}: ${value}`),
-    ],
-    [
-      'Everything else',
-      [
+    },
+    {
+      heading: `Your conditions from ${from}`,
+      blocks: [
+        table(
+          described(after).filter(
+            ([label]) => !(contractor && (label === 'Award' || label === 'Classification')),
+          ),
+        ),
+        ...(pattern.length > 0
+          ? [
+              after.employmentType === 'part_time'
+                ? 'These are your agreed days, start and finish times and meal breaks. They change only if we both agree in writing, or in another way an award that covers you allows:'
+                : 'You normally work:',
+              pattern.map((line) => `- ${line}`).join('\n'),
+            ]
+          : []),
+        ...(fixedFor.length > 0 ? [`It is for a fixed term because: ${fixedFor.join(' ')}`] : []),
+        ...(after.employmentType === 'casual' && input.before.employmentType !== 'casual'
+          ? [
+              'As a casual you have no firm advance commitment to continuing and indefinite work. Your rate includes the casual loading, paid instead of entitlements such as paid annual leave and paid personal leave. Leave you have already built up is dealt with as the law requires.',
+            ]
+          : []),
+      ],
+    },
+    ...(after.payBasis === 'annual' && after.awardCode && !contractor ? [salarySection(read)] : []),
+    ...details.extra.flatMap((term) => {
+      const lines = plainLines(term.text);
+      return lines.length > 0
+        ? [{ heading: plainText(term.heading) || 'Additional term', blocks: lines }]
+        : [];
+    }),
+    {
+      heading: 'Everything else',
+      blocks: [
         'All other terms of your contract stay the same. Your service continues without a break.',
         ...(contractor
           ? []
@@ -137,23 +188,18 @@ export function changeWording(input: {
             ]),
         'This change applies only once both of us have signed it.',
       ],
-    ],
+    },
+    ...statementSection(input.statements, 'change'),
   ];
-  if (input.statements.length > 0) {
-    sections.push([
-      'Statements given to you with this change',
-      input.statements.map((statement) => `${statement.title}: ${statement.url}`),
-    ]);
-  }
-  sections.push([
-    'About this wording',
+  return assemble(
+    'Change to your pay conditions',
     [
-      'STARTER TEMPLATE. This wording was generated from a general template and has not been reviewed for your circumstances. The employer is responsible for having it checked before relying on it.',
+      `Between ${party} (“we”, “us”) and ${plainText(input.employeeName)} (“you”).`,
+      `From ${from} your pay conditions change as set out below. Until then, your current conditions stay as they are.`,
+      ...(input.reason ? [`Reason: ${plainText(input.reason)}`] : []),
     ],
-  ]);
-  return sections
-    .map(([heading, paragraphs]) => [`## ${heading}`, ...paragraphs].join('\n\n'))
-    .join('\n\n');
+    sections,
+  );
 }
 
 type Joined = {

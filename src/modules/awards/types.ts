@@ -65,6 +65,10 @@ export type AwardPayInput = {
    * actually worked. Lets a rule that turns on working beyond the roster be applied.
    */
   rosteredMinutesByDate?: Record<string, number>;
+  /**
+   * True when the business trades late, for an award whose ordinary hours run later when it does.
+   */
+  tradesLate?: boolean;
 };
 
 export type AwardPay = {
@@ -83,7 +87,11 @@ export type AwardInterpreter = {
   name: string;
   /** The date the award text was consolidated to when these rules were written. */
   textAsAt: string;
+  /** What it works out from the hours, in plain words, for whoever is setting someone's pay. */
+  applied: string[];
   /** Parts of the award this does not apply; shown wherever its figures are. */
   notApplied: string[];
+  /** The rates the rules need that the pay database does not list for this classification. */
+  missingRates: (schedule: AwardRateSchedule) => string[];
   pay: (input: AwardPayInput) => AwardPay;
 };

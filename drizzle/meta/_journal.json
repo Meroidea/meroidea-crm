@@ -974,6 +974,20 @@
       "when": 1798027368195,
       "tag": "0138_pay_condition_change_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1798068963272,
+      "tag": "0139_contract_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1798069928239,
+      "tag": "0140_roster_trades_late",
+      "breakpoints": true
     }
   ]
 }

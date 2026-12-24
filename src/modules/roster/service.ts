@@ -872,6 +872,7 @@ export async function saveRules(
     sundayLoading: input.sunday.toFixed(2),
     publicHolidayLoading: input.publicHoliday.toFixed(2),
     breakRules: [...input.breakRules].sort((a, b) => a.fromMinutes - b.fromMinutes),
+    tradesLate: input.tradesLate,
     updatedBy: ctx.userId,
   };
   return withRls(ctx, async (tx) => {
@@ -888,6 +889,7 @@ export async function saveRules(
         sunday: input.sunday,
         publicHoliday: input.publicHoliday,
         breakRules: input.breakRules.length,
+        tradesLate: input.tradesLate,
       },
     });
     return { saved: true as const };

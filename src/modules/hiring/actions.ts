@@ -3,26 +3,22 @@
 import { headers } from 'next/headers';
 
 import { authedAction } from '@/server/action';
-import {
-  getAwardRates,
-  getMinimumRate,
-  listClassifications,
-  searchAwards,
-} from '@/server/fair-work';
+import { getAwardRates, listClassifications, searchAwards } from '@/server/fair-work';
 import { clientAddress } from '@/server/request';
 
 import {
   awardSearchSchema,
   classificationListSchema,
+  contractDetailsSchema,
   contractIdSchema,
   createHireSchema,
   employeeIdSchema,
   awardRatesSchema,
-  minimumRateSchema,
   payChangeSchema,
   signPayChangeSchema,
 } from './schemas';
 import { createPayChange, signPayChange } from './pay-change-service';
+import { saveContractDetails } from './contract-details-service';
 import * as hiringService from './service';
 
 const PATHS = ['/staff'];
@@ -40,6 +36,11 @@ export const createPayChangeAction = authedAction(
 export const signPayChangeAction = authedAction(
   { permission: 'employees.manage', input: signPayChangeSchema, revalidate: PATHS },
   async (ctx, input) => signPayChange(ctx, input, clientAddress(await headers())),
+);
+
+export const saveContractDetailsAction = authedAction(
+  { permission: 'employees.manage', input: contractDetailsSchema, revalidate: PATHS },
+  (ctx, input) => saveContractDetails(ctx, input),
 );
 
 export const sendContractAction = authedAction(
@@ -66,17 +67,13 @@ export const searchAwardsAction = authedAction(
 
 export const listClassificationsAction = authedAction(
   { permission: 'employees.manage', input: classificationListSchema },
-  (_ctx, input) => listClassifications(input.awardCode),
-);
-
-export const getMinimumRateAction = authedAction(
-  { permission: 'employees.manage', input: minimumRateSchema },
-  (_ctx, input) => getMinimumRate(input.awardCode, input.classificationRef),
+  (_ctx, input) => listClassifications(input.awardCode, input.on),
 );
 
 export const getAwardRatesAction = authedAction(
   { permission: 'employees.manage', input: awardRatesSchema },
-  (_ctx, input) => getAwardRates(input.awardCode, input.classificationRef, input.employmentType),
+  (_ctx, input) =>
+    getAwardRates(input.awardCode, input.classificationRef, input.employmentType, input.on),
 );
 
 export const refreshAwardRatesAction = authedAction(

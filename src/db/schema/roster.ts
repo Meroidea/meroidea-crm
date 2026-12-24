@@ -176,6 +176,8 @@ export const workforceSettings = pgTable('workforce_settings', {
   sundayLoading: numeric({ precision: 4, scale: 2 }).notNull().default('1'),
   publicHolidayLoading: numeric({ precision: 4, scale: 2 }).notNull().default('1'),
   breakRules: jsonb().$type<BreakRule[]>().notNull().default([]),
+  /** Trades past the usual hours, which some awards let ordinary hours follow (ADR-139). */
+  tradesLate: boolean().notNull().default(false),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid(),

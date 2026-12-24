@@ -14,7 +14,7 @@ import { hasPermission, requirePermission, type TenantContext } from '@/server/c
 import { withRls } from '@/server/db/with-rls';
 
 import type { Statement } from './compliance';
-import { toContractDetail } from './contract-view';
+import { payChangeData, payTerms, toContractDetail } from './contract-view';
 import { currentAgreement } from './pay-changes';
 import type { EmployeeDetail } from './types';
 
@@ -107,7 +107,14 @@ export async function getEmployee(ctx: TenantContext, id: string): Promise<Emplo
       endReason: employee.endReason,
       status: employee.status,
       employmentBasis: employee.employmentBasis,
-      contract: contract ? toContractDetail(contract, employee, ctx.tenant.name) : null,
+      contract: contract
+        ? toContractDetail(
+            contract,
+            employee,
+            ctx.tenant,
+            history.find((row) => row.id === contract.supersedesId),
+          )
+        : null,
       contracts: history.map((row) => ({
         id: row.id,
         status: row.status,
@@ -135,18 +142,14 @@ export async function getEmployee(ctx: TenantContext, id: string): Promise<Emplo
         minimumRate: row.minimumRate,
         belowMinimumReason: row.belowMinimumReason,
         contractorAbn: row.contractorAbn,
-        terms: {
-          employmentType: row.employmentType,
-          positionTitle: row.positionTitle,
-          endDate: row.endDate,
-          hoursPerWeek: row.hoursPerWeek,
-          payBasis: row.payBasis,
-          payRate: row.payRate,
-          currency: row.currency,
-          awardCode: row.awardCode,
-          awardName: row.awardName,
-          classification: row.classification,
-        },
+        details: row.details,
+        changeData: (() => {
+          const before = history.find((item) => item.id === row.supersedesId);
+          return row.status === 'draft' && before
+            ? payChangeData(row, before, employee, ctx.tenant)
+            : null;
+        })(),
+        terms: payTerms(row),
       })),
       payroll: payroll
         ? {

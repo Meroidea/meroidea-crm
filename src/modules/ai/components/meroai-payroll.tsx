@@ -75,7 +75,7 @@ export function MeroAIPayroll({
           result.taxByHand.length
             ? `Payroll authorised: ${result.created} payslips drafted. Enter tax for ${result.taxByHand.length} on the Payroll screen, then release them.`
             : result.toCheck.length
-              ? `Payroll authorised: ${result.created} payslips drafted. Pay conditions changed during the period for ${result.toCheck.length}, so check those on the Payroll screen, then release them.`
+              ? `Payroll authorised: ${result.created} payslips drafted. ${result.toCheck.length} need checking first. See why below, then release them on the Payroll screen.`
               : `Payroll done: ${result.released} payslips released.`
         }
         action={
@@ -89,6 +89,12 @@ export function MeroAIPayroll({
             {result.emailConfigured
               ? `${result.emailed} of ${result.released} people emailed that their payslip is ready.`
               : 'Email is not set up, so nobody was emailed; staff see their payslip under My payslips.'}
+          </p>
+        )}
+        {result.toCheck.length > 0 && (
+          <p>
+            To check:{' '}
+            {result.toCheck.map((person) => `${person.name} (${person.reason})`).join('; ')}
           </p>
         )}
         {result.skipped.length > 0 && (

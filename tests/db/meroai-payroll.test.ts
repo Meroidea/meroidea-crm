@@ -15,7 +15,7 @@ import {
 import { runPayrollSchema } from '@/modules/ai/schemas';
 import { acceptOffer } from '@/modules/hiring/public';
 import { acceptOfferSchema, createHireSchema } from '@/modules/hiring/schemas';
-import { createHire, payrollBinding, sendContract } from '@/modules/hiring/service';
+import { createHire, payrollBinding } from '@/modules/hiring/service';
 import { linkEmployeeLogin } from '@/modules/hiring/staff-service';
 import { listPayslipsForRoster } from '@/modules/payroll/queries';
 import { createRosterSchema, publishRosterSchema, saveShiftSchema } from '@/modules/roster/schemas';
@@ -32,6 +32,7 @@ import {
   destroyWorkspace,
   handedOver,
 } from '../support/workspaces';
+import { sendFilled } from '../support/contracts';
 
 // MeroAI and pay (ADR-084), against the real database and RLS: MeroAI authorises a roster's
 // timesheets without paying anything; a manager can unauthorise and change a shift; payroll runs
@@ -76,7 +77,7 @@ async function hire(firstName: string) {
       payRate: '40',
     }),
   );
-  const link = handedOver(await sendContract(owner, hired.contractId));
+  const link = handedOver(await sendFilled(owner, hired.contractId));
   await acceptOffer(
     acceptOfferSchema.parse({
       token: link.split('/offer/')[1],

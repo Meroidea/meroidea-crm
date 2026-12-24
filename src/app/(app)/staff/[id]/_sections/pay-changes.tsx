@@ -2,13 +2,14 @@ import { Badge } from '@/components/ui/badge';
 import { Notice } from '@/components/ui/notice';
 import { formatCalendarDate, formatDateTime } from '@/lib/format';
 import { ContractActions } from '@/modules/hiring/components/contract-actions';
-import { ContractBody } from '@/modules/hiring/components/contract-body';
+import { ContractDocument } from '@/modules/hiring/components/contract-document';
 import { SignPayChange } from '@/modules/hiring/components/pay-change-tools';
 import { checkOffer } from '@/modules/hiring/compliance';
 import { termChanges } from '@/modules/hiring/pay-changes';
 import type { ContractSummary, EmployeeDetail } from '@/modules/hiring/types';
 import type { TenantContext } from '@/server/context';
 
+import { letterheadOf, PrintLink, signaturesOf } from './contract-page';
 import { Nothing, Panel, Warnings } from './parts';
 import { SigningLog } from './signing-log';
 
@@ -30,6 +31,12 @@ function Changes({ change, all }: { change: ContractSummary; all: ContractSummar
     </dl>
   );
 }
+
+/** The heading and signatures around a change's wording. */
+const pageOf = (ctx: TenantContext, employee: EmployeeDetail) => (change: ContractSummary) => ({
+  letterhead: letterheadOf(ctx),
+  signatures: signaturesOf(ctx, change, `${employee.firstName} ${employee.lastName}`),
+});
 
 /** Where a change stands today, in words. */
 function standing(change: ContractSummary, inForceId: string | undefined, today: string): string {
@@ -63,6 +70,7 @@ export function PendingPayChange({
   );
   if (!pending) return null;
   const late = pending.startDate < today;
+  const page = pageOf(ctx, employee);
   const kindChanges = contract && contract.employmentType !== pending.employmentType;
   return (
     <section
@@ -118,13 +126,13 @@ export function PendingPayChange({
           </p>
         )
       )}
-      {pending.body && (
+      {pending.body && pending.status === 'sent' && (
         <details className="group">
           <summary className="cursor-pointer text-sm font-medium underline-offset-4 hover:underline">
             Read the exact wording
           </summary>
-          <div className="mt-3 rounded-lg border p-4">
-            <ContractBody body={pending.body} />
+          <div className="mt-3">
+            <ContractDocument {...page(pending)} body={pending.body} />
           </div>
         </details>
       )}
@@ -133,6 +141,13 @@ export function PendingPayChange({
         email={employee.email}
         draft={pending.status === 'draft'}
         canSign={!ctx.isSupport && !late}
+        change={
+          pending.changeData && {
+            data: pending.changeData,
+            details: pending.details ?? { fields: {}, clauses: [], extra: [] },
+            letterhead: letterheadOf(ctx),
+          }
+        }
       />
       {pending.status === 'sent' && (
         <ContractActions
@@ -157,6 +172,7 @@ export function PayChangeLog({
 }) {
   const { contracts, contract } = employee;
   const changes = contracts.filter((item) => item.supersedesId);
+  const page = pageOf(ctx, employee);
   return (
     <Panel
       title="Pay condition changes"
@@ -186,8 +202,9 @@ export function PayChangeLog({
                       <summary className="cursor-pointer text-sm font-medium underline-offset-4 hover:underline">
                         Exact wording
                       </summary>
-                      <div className="mt-3 rounded-lg border p-4">
-                        <ContractBody body={change.body} />
+                      <div className="mt-3 flex flex-col gap-3">
+                        <PrintLink employeeId={employee.id} contractId={change.id} />
+                        <ContractDocument {...page(change)} body={change.body} />
                       </div>
                     </details>
                   )}

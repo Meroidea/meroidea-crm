@@ -10,7 +10,7 @@ import { createContactSchema } from '@/modules/contacts/schemas';
 import { createContact } from '@/modules/contacts/service';
 import { acceptOffer } from '@/modules/hiring/public';
 import { acceptOfferSchema, createHireSchema } from '@/modules/hiring/schemas';
-import { createHire, sendContract } from '@/modules/hiring/service';
+import { createHire } from '@/modules/hiring/service';
 import { deleteBusinessSchema } from '@/modules/platform/schemas';
 import { deleteBusiness, setBusinessStatus } from '@/modules/platform/service';
 import { createRosterSchema, saveShiftSchema } from '@/modules/roster/schemas';
@@ -28,6 +28,7 @@ import {
   destroyWorkspace,
   handedOver,
 } from '../support/workspaces';
+import { sendFilled } from '../support/contracts';
 
 const stamp = Date.now();
 const mail = (name: string) => `${name}-${stamp}@example.com`;
@@ -110,7 +111,7 @@ beforeAll(async () => {
       payRate: '35',
     }),
   );
-  const link = handedOver(await sendContract(owner, hired.contractId));
+  const link = handedOver(await sendFilled(owner, hired.contractId));
   await acceptOffer(
     acceptOfferSchema.parse({
       token: link.split('/offer/')[1],

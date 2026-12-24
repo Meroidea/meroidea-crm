@@ -11,7 +11,7 @@ import { inviteMemberSchema } from '@/modules/access/schemas';
 import { inviteMember } from '@/modules/access/service';
 import { acceptOffer, getOfferByToken } from '@/modules/hiring/public';
 import { acceptOfferSchema, createHireSchema } from '@/modules/hiring/schemas';
-import { createHire, sendContract } from '@/modules/hiring/service';
+import { createHire } from '@/modules/hiring/service';
 import { updateProfileSchema } from '@/modules/hiring/staff-schemas';
 import { updateEmployeeProfile } from '@/modules/hiring/staff-service';
 import { listTasks } from '@/modules/tasks/queries';
@@ -27,6 +27,7 @@ import {
   destroyWorkspace,
   handedOver,
 } from '../support/workspaces';
+import { sendFilled } from '../support/contracts';
 
 /*
  * ADR-048: a business's roles are Admin, Manager and Staff; everyone added joins the business's
@@ -111,7 +112,7 @@ const hire = (name: string, overrides: Record<string, unknown> = {}) =>
 /** Hires, sends the contract and accepts it as the new hire would. Returns what was made. */
 async function hireAndAccept(name: string, overrides: Record<string, unknown> = {}) {
   const created = await createHire(admin, hire(name, overrides));
-  const sent = await sendContract(admin, created.contractId);
+  const sent = await sendFilled(admin, created.contractId);
   const token = handedOver(sent).split('/offer/')[1] ?? '';
   await acceptOffer(
     acceptOfferSchema.parse({

@@ -37,6 +37,7 @@ import {
   destroyWorkspace,
   handedOver,
 } from '../support/workspaces';
+import { fillContract, sendFilled } from '../support/contracts';
 
 const stamp = Date.now();
 const mail = (name: string) => `${name}-${stamp}@example.com`;
@@ -98,7 +99,7 @@ async function working(first: string) {
       payRate: '35.50',
     }),
   );
-  await sign(tokenOf(await sendContract(owner, hired.contractId)), first);
+  await sign(tokenOf(await sendFilled(owner, hired.contractId)), first);
   await linkEmployeeLogin(owner, { employeeId: hired.employeeId, userId });
   return { id: hired.employeeId, contractId: hired.contractId, userId };
 }
@@ -116,8 +117,10 @@ const change = (employeeId: string, values: Record<string, unknown> = {}) =>
     ...values,
   });
 
-const signFor = async (id: string) =>
-  tokenOf(await signPayChange(owner, { id, fullName: ownerName }, '203.0.113.9'));
+const signFor = async (id: string) => {
+  await fillContract(owner, id);
+  return tokenOf(await signPayChange(owner, { id, fullName: ownerName }, '203.0.113.9'));
+};
 
 beforeAll(async () => {
   const alpha = await createWorkspace('Changes Alpha', mail('changes-alpha'));
@@ -147,6 +150,12 @@ describe('changing pay conditions', () => {
   it('applies only after both have signed, and only from its date', async () => {
     const ada = await working('Ada');
     const { contractId } = await createPayChange(owner, change(ada.id));
+    // Part-time needs its agreed days and times before anyone can sign.
+    await expectCode(
+      () => signPayChange(owner, { id: contractId, fullName: ownerName }, null),
+      'VALIDATION',
+    );
+    await fillContract(owner, contractId);
     // Unsigned by the business, it cannot be sent.
     await expectCode(() => sendContract(owner, contractId), 'CONFLICT');
     await expectCode(

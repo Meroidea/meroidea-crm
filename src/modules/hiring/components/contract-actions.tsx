@@ -8,7 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { sendContractAction, withdrawContractAction } from '@/modules/hiring/actions';
-import type { ContractStatus } from '@/modules/hiring/types';
+import type { ContractDetails } from '@/modules/hiring/contract-fields';
+import type { ContractData } from '@/modules/hiring/templates';
+import type { ContractStatus, Letterhead } from '@/modules/hiring/types';
+
+import { ContractEditor, type Sent } from './contract-editor';
 
 /** Send, re-send and withdraw. The link is shown once, right after sending, to copy if needed. */
 export function ContractActions({
@@ -16,17 +20,18 @@ export function ContractActions({
   status,
   email,
   change = false,
+  draft,
 }: {
   contractId: string;
   status: ContractStatus;
   email: string;
   /** A change to pay conditions: it is signed before it is first sent, by another form. */
   change?: boolean;
+  /** What a hire's draft is filled in from; it is sent from the editor this opens. */
+  draft?: { data: ContractData; details: ContractDetails; letterhead: Letterhead };
 }) {
   const router = useRouter();
-  const [sent, setSent] = useState<{ emailed: true } | { emailed: false; link: string } | null>(
-    null,
-  );
+  const [sent, setSent] = useState<Sent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -49,18 +54,27 @@ export function ContractActions({
     });
 
   if (status !== 'draft' && status !== 'sent') return null;
+  if (status === 'draft') {
+    return draft ? (
+      <ContractEditor
+        contractId={contractId}
+        data={draft.data}
+        initial={draft.details}
+        letterhead={draft.letterhead}
+        onSent={setSent}
+      />
+    ) : null;
+  }
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         <Button onClick={send} disabled={isPending}>
-          <Send aria-hidden /> {status === 'draft' ? 'Send for acceptance' : 'Send a new link'}
+          <Send aria-hidden /> Send a new link
         </Button>
-        {status === 'sent' && (
-          <Button variant="outline" onClick={withdraw} disabled={isPending}>
-            <Undo2 aria-hidden /> {change ? 'Withdraw change' : 'Withdraw offer'}
-          </Button>
-        )}
+        <Button variant="outline" onClick={withdraw} disabled={isPending}>
+          <Undo2 aria-hidden /> {change ? 'Withdraw change' : 'Withdraw offer'}
+        </Button>
       </div>
 
       {sent && <SentLink sent={sent} email={email} />}
@@ -74,13 +88,7 @@ export function ContractActions({
 }
 
 /** What happened to the link after sending; the link itself when the business must pass it on. */
-export function SentLink({
-  sent,
-  email,
-}: {
-  sent: { emailed: true } | { emailed: false; link: string };
-  email: string;
-}) {
+export function SentLink({ sent, email }: { sent: Sent; email: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="rounded-lg border bg-muted/60 p-3">

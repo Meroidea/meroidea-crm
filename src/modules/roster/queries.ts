@@ -300,6 +300,7 @@ export async function getRosterRules(ctx: TenantContext): Promise<RosterRules> {
           }
         : ORDINARY_LOADINGS,
       breakRules: settings ? settings.breakRules : DEFAULT_BREAK_RULES,
+      tradesLate: settings?.tradesLate ?? false,
       holidays,
     };
   });

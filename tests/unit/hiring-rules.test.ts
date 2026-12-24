@@ -225,14 +225,17 @@ describe('contract wording', () => {
     statements: statementsFor('AU', 'casual'),
   };
 
-  it('states the terms, the award and the statements, and marks itself as a template', () => {
+  it('states the terms, the award and the statements', () => {
     const body = renderContract(data);
     expect(body).toContain('Sam Example');
     expect(body).toContain('$35.50 per hour');
     expect(body).toContain('casual loading');
     expect(body).toContain('Example Award 2020 (MA000002), classification: Level 2');
+    expect(body).toContain('no firm advance commitment');
     expect(body).toContain('Casual Employment Information Statement');
-    expect(body).toContain('STARTER TEMPLATE');
+    // Nothing a casual does not get is promised to them.
+    expect(body).not.toContain('4 weeks of paid annual leave');
+    expect(body).not.toContain('one more week if you are over 45');
   });
 
   it('writes a contractor agreement without employee entitlements', () => {

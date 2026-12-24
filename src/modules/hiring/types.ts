@@ -1,6 +1,9 @@
 import type { AwardRateSchedule } from './award-rates';
 import type { EmploymentType, Statement } from './compliance';
+import type { ContractDetails } from './contract-fields';
+import type { PayChangeData } from './contract-view';
 import type { PayTerms } from './pay-changes';
+import type { ContractData } from './templates';
 
 export type ContractStatus = 'draft' | 'sent' | 'accepted' | 'declined' | 'withdrawn';
 
@@ -27,6 +30,9 @@ export type ContractDetail = {
   belowMinimumReason: string | null;
   contractorAbn: string | null;
   probationMonths: number | null;
+  details: ContractDetails;
+  /** What a hire's draft is worded from, for the live preview; null once it is sent. */
+  draft: ContractData | null;
   /** The frozen wording once sent; a preview rendered from current terms while a draft. */
   body: string;
   statements: Statement[];
@@ -89,11 +95,21 @@ export type RevealedPayroll = {
 };
 
 /** What the person holding the one-time link sees. Nothing here identifies other people. */
+/** The business's own heading on a contract. */
+export type Letterhead = {
+  name: string;
+  legalName: string | null;
+  businessNumber: string | null;
+  color: string | null;
+};
+
 export type PublicOffer = {
   /** Set when it is a change to their pay conditions, already signed by the business. */
   change: { startDate: string; signedByName: string | null; signedAt: Date | null } | null;
   status: 'sent' | 'accepted' | 'declined';
   employerName: string;
+  letterhead: Letterhead;
+  employeeName: string;
   /** The employer's timezone, for showing when the offer was accepted. */
   timezone: string;
   firstName: string;
@@ -101,7 +117,9 @@ export type PublicOffer = {
   positionTitle: string;
   body: string;
   statements: Statement[];
+  sentAt: Date | null;
   acceptedAt: Date | null;
+  acceptedName: string | null;
   /** Tax, bank and super details are still wanted from this person. */
   payrollWanted: boolean;
   payrollReceived: boolean;
@@ -138,6 +156,9 @@ export type ContractSummary = {
   employerSignedIp: string | null;
   tokenExpiresAt: Date | null;
   terms: PayTerms;
+  details: ContractDetails | null;
+  /** What a drafted change is worded from, for the live preview. */
+  changeData: PayChangeData | null;
   classificationRef: string | null;
   minimumRate: string | null;
   belowMinimumReason: string | null;

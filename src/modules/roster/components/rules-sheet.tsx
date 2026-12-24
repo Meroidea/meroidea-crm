@@ -44,6 +44,7 @@ export function RulesSheet({ rules, onClose }: { rules: RosterRules; onClose: ()
       paid: rule.paid,
     })),
   );
+  const [tradesLate, setTradesLate] = useState(rules.tradesLate);
   const [holiday, setHoliday] = useState({ day: '', name: '' });
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -79,6 +80,7 @@ export function RulesSheet({ rules, onClose }: { rules: RosterRules; onClose: ()
             minutes: row.minutes,
             paid: row.paid,
           })),
+          tradesLate,
         }),
       onClose,
     );
@@ -121,7 +123,25 @@ export function RulesSheet({ rules, onClose }: { rules: RosterRules; onClose: ()
               ))}
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              A whole shift is costed at the rate of the day it starts on.
+              A whole shift is costed at the rate of the day it starts on. Staff whose award
+              Meroidea works out are paid the award’s own rates instead.
+            </p>
+          </fieldset>
+
+          <fieldset>
+            <legend className="text-sm font-medium">Late trading</legend>
+            <label className="mt-2 flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 accent-primary"
+                checked={tradesLate}
+                onChange={(event) => setTradesLate(event.target.checked)}
+              />
+              We trade after 9 pm on weekdays, or after 6 pm at weekends
+            </label>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Some awards let ordinary hours run later for a business that trades late. Leave this
+              off if you close earlier: later hours are then paid as overtime.
             </p>
           </fieldset>
 
@@ -273,7 +293,7 @@ export function RulesSheet({ rules, onClose }: { rules: RosterRules; onClose: ()
             Close
           </Button>
           <Button type="button" disabled={isPending} onClick={save}>
-            Save loadings and breaks
+            Save rules
           </Button>
         </SheetFooter>
       </SheetContent>

@@ -142,6 +142,7 @@ export function payslipLinesFor(input: {
     input.rates,
     input.holidays,
     input.weeks,
+    input.rules.tradesLate,
     input.rosteredMinutesByDate,
   );
   if (pay) {

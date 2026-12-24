@@ -15,12 +15,19 @@ import { serverEnv } from '@/server/env';
 import { getAwardRates, isFairWorkConfigured } from '@/server/fair-work';
 
 import type { AwardRateSchedule } from './award-rates';
+import { ageAt, ageProblem, monthsBetween } from './award-choice';
 import { checkOffer, statementsFor } from './compliance';
+import { contractShape, detailsToStartFrom } from './contract-details-service';
+import { emptyDetails, missingDetails } from './contract-fields';
 import { contractWording } from './contract-view';
 import { normalizeDigits } from './identifiers';
+import { getPayPeriod } from './profile-queries';
 import type { CreateHireInput, PayChangeInput } from './schemas';
 import type { RevealedPayroll } from './types';
 import { renderEmail } from '@/server/email-template';
+
+const UNDER_18 =
+  'They are under 18. State and territory rules may limit the hours and kinds of work they can do, or need a permit or a parent’s consent. Check these before they start.';
 
 /** How long a new hire has to open their link and respond. */
 const LINK_DAYS = 14;
@@ -37,6 +44,11 @@ export const payrollBinding = (tenantId: string, employeeId: string, field: stri
 export async function resolveTerms(
   country: string | null,
   input: Omit<PayChangeInput, 'employeeId' | 'changeReason'>,
+  person: {
+    dateOfBirth: string | null;
+    /** The day they started working here; the start date itself for a new hire. */
+    workingSince: string;
+  },
 ) {
   const contractor = input.employmentType === 'contractor';
 
@@ -54,7 +66,19 @@ export async function resolveTerms(
       input.awardCode,
       input.classificationRef,
       input.employmentType,
+      // A start after the yearly increase is held to the new rates, once they are published.
+      input.startDate,
     );
+    if (rateSchedule?.employeeKind === 'junior') {
+      const problem = ageProblem(
+        { kind: 'junior', label: input.classification ?? '' },
+        ageAt(person.dateOfBirth, input.startDate),
+        monthsBetween(person.workingSince, input.startDate),
+      );
+      if (problem) {
+        throw new AppError('VALIDATION', `${problem}.`, { classification: [problem] });
+      }
+    }
     if (rateSchedule?.minimumHourly) {
       minimumRate = rateSchedule.minimumHourly;
       rateSource = 'fair_work';
@@ -77,8 +101,11 @@ export async function resolveTerms(
   };
   const { errors, warnings } = checkOffer(country, {
     ...terms,
+    minimumAnnual: rateSchedule?.baseAnnual ?? null,
     minimumIncludesCasualLoading: input.employmentType === 'casual' && rateSource === 'fair_work',
   });
+  const age = ageAt(person.dateOfBirth, input.startDate);
+  if (country === 'AU' && !contractor && age !== null && age < 18) warnings.push(UNDER_18);
   if (Object.keys(errors).length > 0) {
     throw new AppError(
       'VALIDATION',
@@ -118,7 +145,17 @@ export async function createHire(
   requirePermission(ctx, 'employees.manage');
   // Choosing a login for them is giving someone access, which is users.manage's to decide.
   if (input.loginRoleId) requirePermission(ctx, 'users.manage');
-  const { terms, warnings } = await resolveTerms(ctx.tenant.country, input);
+  if (input.dateOfBirth && input.dateOfBirth >= input.startDate) {
+    throw new AppError('VALIDATION', 'Check their date of birth.', {
+      dateOfBirth: ['This is after the day they start'],
+    });
+  }
+  const { terms, warnings } = await resolveTerms(ctx.tenant.country, input, {
+    dateOfBirth: input.dateOfBirth,
+    workingSince: input.startDate,
+  });
+  const payPeriod = await getPayPeriod(ctx);
+  const payCycle = payPeriod && ({ 7: 'Weekly', 14: 'Fortnightly' } as const)[payPeriod.days];
 
   return withRls(ctx, async (tx) => {
     if (input.loginRoleId) {
@@ -143,12 +180,20 @@ export async function createHire(
         lastName: input.lastName,
         email: input.email.toLowerCase(),
         phone: input.phone,
+        dateOfBirth: input.dateOfBirth,
         createdBy: ctx.userId,
         updatedBy: ctx.userId,
       })
       .returning({ id: employees.id, employeeNumber: employees.employeeNumber });
     if (!employee) throw new AppError('INTERNAL', 'Could not save the new hire.');
 
+    const details = await detailsToStartFrom(
+      tx,
+      ctx,
+      contractShape({ ...terms, supersedesId: null }),
+      input.positionTitle,
+      payCycle ? { payCycle } : {},
+    );
     const [contract] = await tx
       .insert(employmentContracts)
       .values({
@@ -157,6 +202,7 @@ export async function createHire(
         currency: ctx.tenant.currency,
         probationMonths: input.employmentType === 'contractor' ? null : input.probationMonths,
         statements: statementsFor(ctx.tenant.country, input.employmentType),
+        details,
         createdBy: ctx.userId,
         updatedBy: ctx.userId,
         ...terms,
@@ -299,6 +345,17 @@ export async function sendContract(
       .limit(1);
     if (!employee) throw new AppError('NOT_FOUND', 'That contract was not found.');
 
+    if (contract.status === 'draft') {
+      const shape = contractShape(contract);
+      const missing = missingDetails(shape, contract.details ?? emptyDetails(shape));
+      if (missing.length > 0) {
+        throw new AppError(
+          'VALIDATION',
+          `Fill in the missing details first: ${missing.map((field) => field.label.toLowerCase()).join(', ')}.`,
+        );
+      }
+    }
+
     const now = new Date();
     let expires = new Date(now.getTime() + LINK_DAYS * 86_400_000);
     if (contract.supersedesId) {
@@ -329,7 +386,7 @@ export async function sendContract(
             }
           : {}),
         // Wording is frozen the first time it is sent; a re-send delivers the same text.
-        body: contract.body ?? contractWording(contract, employee, ctx.tenant.name),
+        body: contract.body ?? contractWording(contract, employee, ctx.tenant),
         tokenHash: hash,
         tokenExpiresAt: expires,
         sentAt: now,
@@ -467,6 +524,7 @@ export async function refreshAwardRates(
         employmentType: employmentContracts.employmentType,
         awardCode: employmentContracts.awardCode,
         classificationRef: employmentContracts.classificationRef,
+        startDate: employmentContracts.startDate,
       })
       .from(employmentContracts)
       .where(
@@ -495,6 +553,7 @@ export async function refreshAwardRates(
     contract.awardCode,
     contract.classificationRef,
     contract.employmentType,
+    contract.startDate,
   );
   if (!schedule) {
     throw new AppError(

@@ -33,7 +33,7 @@ export async function PaySection({
   const awardNow = contract?.rateSchedule?.minimumHourly ?? null;
   const payWarnings = contract
     ? [
-        ...(isBelowMinimum(contract)
+        ...(isBelowMinimum({ ...contract, minimumAnnual: contract.rateSchedule?.baseAnnual })
           ? [
               `The ${contract.payBasis === 'hourly' ? 'hourly rate' : 'salary'} is less than the minimum recorded for their classification (${formatMoney(contract.minimumRate, contract.currency)} an hour).${contract.belowMinimumReason ? ` Reason recorded: ${contract.belowMinimumReason}.` : ''}`,
             ]
@@ -87,6 +87,12 @@ export async function PaySection({
             contractor: latest.employmentType === 'contractor',
             earliest,
             cycles: payPeriod ? upcomingCycles(payPeriod, earliest) : [],
+            dateOfBirth: employee.dateOfBirth,
+            workingSince:
+              employee.contracts
+                .filter((item) => item.status === 'accepted')
+                .map((item) => item.startDate)
+                .sort()[0] ?? earliest,
             current: {
               firstName: employee.firstName,
               lastName: employee.lastName,

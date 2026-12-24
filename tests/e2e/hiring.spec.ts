@@ -30,6 +30,15 @@ test('a hire accepts their offer and gets the Staff login the admin chose for th
 
   await expect(page).toHaveURL(/\/staff\/[0-9a-f-]{36}\?section=contract$/, { timeout: 30_000 });
   const staffUrl = page.url();
+  await page.waitForLoadState('networkidle');
+  // The contract can't go out until its blanks are filled in (ADR-138).
+  await page.getByRole('button', { name: 'Send for acceptance' }).click();
+  await expect(page.getByLabel(/^Main duties/)).toHaveAttribute('aria-invalid', 'true');
+  await page.getByLabel(/^Work location/).fill('1 Example Street, Sydney');
+  await page.getByLabel(/^Main duties/).fill('Make coffee\nServe customers');
+  await page.getByLabel(/^Paid every/).selectOption({ index: 1 });
+  const preview = page.getByRole('region', { name: 'Contract preview' });
+  await expect(preview.getByText('Serve customers')).toBeVisible();
   await page.getByRole('button', { name: 'Send for acceptance' }).click();
   const offerLink = await page.getByLabel('One-time link').inputValue();
   expect(offerLink).toMatch(/\/offer\/[\w-]{40,50}$/);
@@ -112,6 +121,7 @@ test('a hire accepts their offer and gets the Staff login the admin chose for th
   await expect(page.getByText('Waiting for your signature').first()).toBeVisible({
     timeout: 30_000,
   });
+  await page.getByLabel(/^Agreed days and times/).fill('Monday to Thursday, 9 am to 2 pm');
   await page.getByLabel('Type your full name to sign for the business').fill('Robin Admin');
   await page.getByRole('button', { name: 'Sign and send' }).click();
   const changeLink = await page.getByLabel('One-time link').inputValue();
