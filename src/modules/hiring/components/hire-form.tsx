@@ -74,6 +74,7 @@ export function HireForm({
   fairWorkConnected,
   currency,
   initial,
+  memberId,
   loginRoles,
   defaults,
   change,
@@ -91,13 +92,15 @@ export function HireForm({
   /** Set to change someone's pay conditions; the person themselves is then not asked about. */
   change?: PayChangeMode;
   /** Carried over from a successful applicant, so nothing is typed twice. */
+  /** Set when the staff profile is for someone who already has a login. */
+  memberId?: string;
   initial?: {
     firstName: string;
     lastName: string;
     email: string;
     phone: string;
-    positionTitle: string;
-    employmentType: 'casual' | 'part_time' | 'full_time' | 'fixed_term' | 'contractor';
+    positionTitle?: string;
+    employmentType?: 'casual' | 'part_time' | 'full_time' | 'fixed_term' | 'contractor';
   };
 }) {
   const router = useRouter();
@@ -145,6 +148,7 @@ export function HireForm({
       lastName: initial?.lastName ?? '',
       email: initial?.email ?? '',
       loginRoleId: loginRoles?.[0]?.id ?? '',
+      memberId: memberId ?? '',
       phone: initial?.phone ?? '',
       dateOfBirth: '',
       employmentType: initial?.employmentType ?? 'full_time',

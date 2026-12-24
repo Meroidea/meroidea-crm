@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
 import { listHireLoginRoles } from '@/modules/access/queries';
 import { HireForm } from '@/modules/hiring/components/hire-form';
+import { getMemberToHire } from '@/modules/hiring/award-level-service';
 import { getHiringDefaults } from '@/modules/hiring/hiring-defaults';
 import { getApplicant, getOpening } from '@/modules/recruitment/queries';
 import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
@@ -20,16 +21,21 @@ export default async function NewHirePage({ searchParams }: PageProps<'/staff/ne
   requirePermission(ctx, 'employees.manage');
 
   // Arriving from recruitment: carry the successful applicant's details into the form.
-  const from = z.object({ applicant: z.uuid() }).safeParse(await searchParams);
+  const params = await searchParams;
+  const from = z.object({ applicant: z.uuid() }).safeParse(params);
   const applicant =
     from.success && hasPermission(ctx, 'recruitment.manage')
       ? await getApplicant(ctx, from.data.applicant)
       : null;
+  // Arriving from the staff list: a profile for someone who already has a login.
+  const forMember = z.object({ member: z.uuid() }).safeParse(params);
+  const member = forMember.success ? await getMemberToHire(ctx, forMember.data.member) : null;
   const opening = applicant ? await getOpening(ctx, applicant.jobOpeningId) : null;
   // Only someone who may give logins chooses one here; otherwise none is made on acceptance.
-  const loginRoles = hasPermission(ctx, 'users.manage') ? await listHireLoginRoles(ctx) : undefined;
+  const loginRoles =
+    !member && hasPermission(ctx, 'users.manage') ? await listHireLoginRoles(ctx) : undefined;
   const defaults = await getHiringDefaults(ctx);
-  const [firstName = '', ...rest] = applicant?.fullName.trim().split(/\s+/) ?? [];
+  const [firstName = '', ...rest] = (applicant?.fullName ?? member?.name ?? '').trim().split(/\s+/);
   const initial = applicant
     ? {
         firstName,
@@ -43,7 +49,9 @@ export default async function NewHirePage({ searchParams }: PageProps<'/staff/ne
             ? ('contractor' as const)
             : (opening?.employmentType ?? ('full_time' as const)),
       }
-    : undefined;
+    : member
+      ? { firstName, lastName: rest.join(' '), email: member.email, phone: member.phone ?? '' }
+      : undefined;
 
   const gaps = [
     !isEmailConfigured() &&
@@ -57,8 +65,12 @@ export default async function NewHirePage({ searchParams }: PageProps<'/staff/ne
   return (
     <div className="flex w-full max-w-4xl flex-col gap-5">
       <PageHeader
-        title="Hire someone"
-        description="Nothing is sent from this page. You review the contract and any warnings next."
+        title={member ? 'Set up a staff profile' : 'Hire someone'}
+        description={
+          member
+            ? `${member.name ?? member.email} already has a login. Add their pay conditions, then send them the contract to accept.`
+            : 'Nothing is sent from this page. You review the contract and any warnings next.'
+        }
       />
       {gaps.length > 0 && (
         <Notice tone="warning" title="Finish this before you hire">
@@ -75,6 +87,7 @@ export default async function NewHirePage({ searchParams }: PageProps<'/staff/ne
             fairWorkConnected={isFairWorkConfigured()}
             currency={ctx.tenant.currency}
             initial={initial}
+            memberId={member?.id}
             loginRoles={loginRoles}
             defaults={defaults}
           />

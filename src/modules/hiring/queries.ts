@@ -13,6 +13,8 @@ import { zonedToday } from '@/lib/dates';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
 
+import { withRatesOn } from './award-in-force';
+import { readAwardRates } from './award-sync';
 import type { Statement } from './compliance';
 import { payChangeData, payTerms, toContractDetail } from './contract-view';
 import { currentAgreement } from './pay-changes';
@@ -86,7 +88,30 @@ export async function getEmployee(ctx: TenantContext, id: string): Promise<Emplo
           .limit(1)
       : [];
 
+    const awardRows = (await readAwardRates(tx, ctx.tenantId, [id])).filter(
+      (row) => row.contractId === contract?.id,
+    );
+    const paid = contract && withRatesOn(contract, awardRows, zonedToday(ctx.tenant.timezone));
+
     return {
+      ratesNow: paid
+        ? {
+            payRate: paid.payRate,
+            raised: Number(paid.payRate) !== Number(contract.payRate),
+            awardCode: paid.awardCode,
+            awardName: paid.awardName,
+            classification: paid.classification,
+            classificationRef: paid.classificationRef,
+            schedule: paid.rateSchedule,
+            history: awardRows
+              .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom))
+              .map(({ effectiveFrom, reason, schedule }) => ({
+                effectiveFrom,
+                reason,
+                minimumHourly: schedule.minimumHourly,
+              })),
+          }
+        : null,
       id: employee.id,
       employeeNumber: employee.employeeNumber,
       firstName: employee.firstName,

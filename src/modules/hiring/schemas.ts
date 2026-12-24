@@ -63,6 +63,11 @@ export const createHireSchema = z.object({
     .union([z.uuid(), z.literal('')])
     .nullish()
     .transform((value) => value || null),
+  /** Set when this is a staff profile for someone who already has a login here. */
+  memberId: z
+    .union([z.uuid(), z.literal('')])
+    .nullish()
+    .transform((value) => value || null),
 });
 
 /** A change to someone's pay conditions (ADR-135): the same terms as a hire, without the person. */
@@ -74,6 +79,7 @@ export const payChangeSchema = createHireSchema
     phone: true,
     dateOfBirth: true,
     loginRoleId: true,
+    memberId: true,
     probationMonths: true,
   })
   .extend({ employeeId: z.uuid(), changeReason: text(300, 'Say why the conditions change') });
@@ -106,6 +112,14 @@ export const contractDetailsSchema = z.object({
 
 export const contractIdSchema = z.object({ id: z.uuid() });
 export const employeeIdSchema = z.object({ id: z.uuid() });
+
+/** The award level an admin confirms for someone whose contract has none to look rates up by. */
+export const awardLevelSchema = z.object({
+  employeeId: z.uuid(),
+  awardCode: z.string().regex(/^MA\d{6}$/, 'Choose their award'),
+  classificationRef: text(40, 'Choose their award level'),
+});
+export type AwardLevelInput = z.infer<typeof awardLevelSchema>;
 
 export const awardSearchSchema = z.object({ name: z.string().trim().min(3).max(80) });
 /** The day the rates are for: a start date once one is typed. */

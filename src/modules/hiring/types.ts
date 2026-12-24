@@ -1,3 +1,4 @@
+import type { AwardRateReason } from './award-in-force';
 import type { AwardRateSchedule } from './award-rates';
 import type { EmploymentType, Statement } from './compliance';
 import type { ContractDetails } from './contract-fields';
@@ -54,7 +55,23 @@ export type PayrollSummary = {
   superFundName: string | null;
 };
 
+/** The award rates and pay in force today (ADR-140). */
+export type RatesNow = {
+  /** What they are paid today: the agreed rate, or the award's minimum where that is higher. */
+  payRate: string;
+  raised: boolean;
+  awardCode: string | null;
+  awardName: string | null;
+  classification: string | null;
+  classificationRef: string | null;
+  schedule: AwardRateSchedule | null;
+  /** Newest first. */
+  history: { effectiveFrom: string; reason: AwardRateReason; minimumHourly: string | null }[];
+};
+
 export type EmployeeDetail = {
+  /** Null while there is no contract. */
+  ratesNow: RatesNow | null;
   id: string;
   /** The Employee ID: assigned at hire, never changed. */
   employeeNumber: number;

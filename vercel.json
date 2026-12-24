@@ -5,6 +5,10 @@
   "regions": ["syd1"],
   "crons": [
     {
+      "path": "/api/cron/award-rates",
+      "schedule": "20 18 * * *"
+    },
+    {
       "path": "/api/cron/lead-alerts",
       "schedule": "40 20 * * *"
     },

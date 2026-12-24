@@ -988,6 +988,20 @@
       "when": 1798069928239,
       "tag": "0140_roster_trades_late",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1798070957781,
+      "tag": "0141_award_rates_kept",
+      "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1798070959627,
+      "tag": "0142_award_rates_rules",
+      "breakpoints": true
     }
   ]
 }

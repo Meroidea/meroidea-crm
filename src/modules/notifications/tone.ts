@@ -6,6 +6,7 @@ const TONES: Record<string, NoticeTone> = {
   document_uploaded: 'success',
   pay_change_signed: 'success',
   pay_change_declined: 'warning',
+  award_level_needed: 'warning',
   first_contact_overdue: 'error',
   acceptance_overdue: 'error',
   task_overdue: 'error',

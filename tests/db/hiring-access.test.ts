@@ -23,11 +23,11 @@ import {
 import { removePendingHire } from '@/modules/hiring/staff-service';
 import {
   createHire,
-  refreshAwardRates,
   revealPayrollDetails,
   sendContract,
   withdrawContract,
 } from '@/modules/hiring/service';
+import { refreshAwardRates } from '@/modules/hiring/award-level-service';
 import type { TenantContext } from '@/server/context';
 import { adminDb } from '@/server/db/admin';
 import { withRls } from '@/server/db/with-rls';
@@ -424,15 +424,15 @@ describe('declining and withdrawing', () => {
 describe('reading award rates again for a contract', () => {
   it('is for whoever manages employee records, in their own workspace only', async () => {
     const created = await createHire(owner, hire({ email: mail('award-rates') }));
-    await expectCode(() => refreshAwardRates(manager, created.contractId), 'FORBIDDEN');
-    await expectCode(() => refreshAwardRates(member, created.contractId), 'FORBIDDEN');
-    await expectCode(() => refreshAwardRates(outsider, created.contractId), 'NOT_FOUND');
+    await expectCode(() => refreshAwardRates(manager, created.employeeId), 'FORBIDDEN');
+    await expectCode(() => refreshAwardRates(member, created.employeeId), 'FORBIDDEN');
+    await expectCode(() => refreshAwardRates(outsider, created.employeeId), 'NOT_FOUND');
   });
 
   it('refuses, without guessing, when the classification was typed in by hand', async () => {
     const created = await createHire(owner, hire({ email: mail('award-typed') }));
     // The contract names an award but no classification from the pay database to look up.
-    await expectCode(() => refreshAwardRates(owner, created.contractId), 'CONFLICT');
+    await expectCode(() => refreshAwardRates(owner, created.employeeId), 'CONFLICT');
   });
 });
 

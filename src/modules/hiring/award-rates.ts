@@ -112,6 +112,11 @@ export const EMPLOYEE_KIND_LABEL: Record<AwardEmployeeKind, string> = {
 export const employeeKindOf = (code: string | null | undefined): AwardEmployeeKind =>
   KINDS[code ?? ''] ?? 'other';
 
+/** The kind a saved classification was listed under: its label starts with it. */
+export const employeeKindOfLabel = (label: string): AwardEmployeeKind =>
+  (Object.entries(EMPLOYEE_KIND_LABEL).find(([, name]) => label.startsWith(`${name}: `))?.[0] as
+    AwardEmployeeKind | undefined) ?? 'other';
+
 const money = (value: number) => value.toFixed(2);
 
 const CASUAL = /casual/i;

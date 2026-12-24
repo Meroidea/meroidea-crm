@@ -201,6 +201,7 @@ export async function destroyWorkspace(tenantId: string, userIds: string[]): Pro
     'supplier_items',
     'suppliers',
     'employee_payroll_details',
+    'employee_award_rates',
     'employment_contracts',
     'employee_documents',
     'employee_notes',

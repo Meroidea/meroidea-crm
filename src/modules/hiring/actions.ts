@@ -3,10 +3,12 @@
 import { headers } from 'next/headers';
 
 import { authedAction } from '@/server/action';
+import { confirmAwardLevel, refreshAwardRates } from '@/modules/hiring/award-level-service';
 import { getAwardRates, listClassifications, searchAwards } from '@/server/fair-work';
 import { clientAddress } from '@/server/request';
 
 import {
+  awardLevelSchema,
   awardSearchSchema,
   classificationListSchema,
   contractDetailsSchema,
@@ -77,6 +79,11 @@ export const getAwardRatesAction = authedAction(
 );
 
 export const refreshAwardRatesAction = authedAction(
-  { permission: 'employees.manage', input: contractIdSchema, revalidate: ['/staff', '/roster'] },
-  (ctx, input) => hiringService.refreshAwardRates(ctx, input.id),
+  { permission: 'employees.manage', input: employeeIdSchema, revalidate: ['/staff', '/roster'] },
+  (ctx, input) => refreshAwardRates(ctx, input.id),
+);
+
+export const confirmAwardLevelAction = authedAction(
+  { permission: 'employees.manage', input: awardLevelSchema, revalidate: ['/staff', '/roster'] },
+  (ctx, input) => confirmAwardLevel(ctx, input),
 );

@@ -62,7 +62,7 @@ export function AwardRateTable({
                     <span className="text-muted-foreground"> (clause {allowance.clause})</span>
                   )}
                 </th>
-                <td className="px-3 py-1.5 text-right font-medium whitespace-nowrap tabular-nums">
+                <td className="px-3 py-1.5 text-right font-medium tabular-nums">
                   {formatMoney(allowance.amount, currency)}
                   {allowance.frequency && (
                     <span className="block text-xs font-normal text-muted-foreground">

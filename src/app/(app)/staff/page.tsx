@@ -11,9 +11,11 @@ import { withParams } from '@/components/data/url';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { formatCalendarDate } from '@/lib/format';
 import { EMPLOYMENT_TYPE_LABELS } from '@/modules/hiring/compliance';
 import { DepartmentManager, DepartmentSelect } from '@/modules/hiring/components/department-tools';
+import { listPayGaps, type PayGaps } from '@/modules/hiring/award-level-service';
 import { listDepartments, listStaff } from '@/modules/hiring/staff-queries';
 import { staffFiltersSchema } from '@/modules/hiring/staff-schemas';
 import type { ContractStatus, StaffRow } from '@/modules/hiring/types';
@@ -68,6 +70,49 @@ function FileFlag({ employeeId, flag }: { employeeId: string; flag: StaffFileFla
   );
 }
 
+/** People whose pay rates can't be shown yet, each linked to what would settle it (ADR-140). */
+function PayGapsNotice({ gaps }: { gaps: PayGaps }) {
+  const groups = [
+    {
+      title: 'Confirm their award level',
+      people: gaps.withoutLevel.map(({ employeeId, name }) => ({
+        key: employeeId,
+        name,
+        href: `/staff/${employeeId}?section=pay`,
+      })),
+    },
+    {
+      title: 'Has a login but no staff profile',
+      people: gaps.withoutProfile.map(({ userId, name }) => ({
+        key: userId,
+        name,
+        href: `/staff/new?member=${userId}`,
+      })),
+    },
+  ].filter((group) => group.people.length > 0);
+  if (groups.length === 0) return null;
+  return (
+    <Notice tone="warning" title="Some people’s pay rates aren’t set up yet">
+      <div className="flex flex-col gap-2">
+        {groups.map((group) => (
+          <div key={group.title}>
+            <p className="font-medium">{group.title}</p>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1">
+              {group.people.map((person) => (
+                <li key={person.key}>
+                  <Link href={person.href} className="underline underline-offset-2">
+                    {person.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Notice>
+  );
+}
+
 /** Tints cycle through the chart palette so each department keeps a recognisable marker. */
 const MARKERS = ['bg-chart-1', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5', 'bg-chart-2'];
 
@@ -75,10 +120,11 @@ export default async function StaffPage({ searchParams }: PageProps<'/staff'>) {
   const ctx = await requireTenantContext();
   requirePermission(ctx, 'employees.manage');
   const filters = staffFiltersSchema.parse(await searchParams);
-  const [{ rows, counts }, departments, flags] = await Promise.all([
+  const [{ rows, counts }, departments, flags, gaps] = await Promise.all([
     listStaff(ctx, filters),
     listDepartments(ctx),
     listStaffFileFlags(ctx),
+    listPayGaps(ctx),
   ]);
 
   const view = filters.view ?? 'current';
@@ -134,6 +180,7 @@ export default async function StaffPage({ searchParams }: PageProps<'/staff'>) {
           </>
         }
       />
+      <PayGapsNotice gaps={gaps} />
       <StatusCountBar label="Staff by status" items={items} />
       <FilterBar
         filters={current}
