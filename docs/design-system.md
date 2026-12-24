@@ -21,6 +21,7 @@ tokens only (`bg-primary`, `text-muted-foreground`, `border-destructive`) — ne
 | `--info` (custom) | `#1489CD` | badges, counters |
 | `--chart-1…5` | `#0B3F7A`, `#98BDFF`, `#7DA0FA`, `#1489CD`, `#F3797E` | charts (validate with the dataviz skill before shipping) |
 | `--roster-*` | 16 colours, listed in `globals.css` | roster teams only, one each (ADR-130): dots, and tints up to 55% under `--foreground`. No team is grey |
+| `--calendar-*` | 10 colours, listed in `globals.css` | kinds of date on the calendar (ADR-141): dots, and 16% tints under `--foreground`, always beside words |
 | `--destructive` | `#F3797E` fill; darker shade for text | delete, errors, negative trends |
 | `--radius` | `12px` cards, `8px` inputs/buttons | |
 

@@ -14,7 +14,7 @@ import {
   rosters,
   workforceSettings,
 } from '@/db/schema';
-import { instantToZoned, zonedToday } from '@/lib/dates';
+import { addDaysToDate, instantToZoned, zonedDateToInstant, zonedToday } from '@/lib/dates';
 import { awardInterpreter } from '@/modules/awards';
 import { withRatesOn } from '@/modules/hiring/award-in-force';
 import { dayLoadings } from '@/modules/hiring/award-rates';
@@ -609,5 +609,31 @@ export async function listMyShiftsForCalendar(
       )
       .orderBy(asc(rosterShifts.startsAt))
       .limit(limit),
+  );
+}
+
+/** The person's own published shifts that start between two days, for the calendar (ADR-141). */
+export async function listMyShiftsBetween(
+  ctx: TenantContext,
+  from: string,
+  to: string,
+): Promise<{ id: string; startsAt: Date; endsAt: Date }[]> {
+  requirePermission(ctx, 'rosters.view');
+  const zone = ctx.tenant.timezone;
+  return withRls(ctx, (tx) =>
+    tx
+      .select({ id: rosterShifts.id, startsAt: rosterShifts.startsAt, endsAt: rosterShifts.endsAt })
+      .from(rosterShifts)
+      .where(
+        and(
+          eq(rosterShifts.tenantId, ctx.tenantId),
+          eq(rosterShifts.userId, ctx.userId),
+          isNull(rosterShifts.deletedAt),
+          isNotNull(rosterShifts.publishedAt),
+          gte(rosterShifts.startsAt, zonedDateToInstant(zone, from)),
+          lt(rosterShifts.startsAt, zonedDateToInstant(zone, addDaysToDate(to, 1))),
+        ),
+      )
+      .orderBy(asc(rosterShifts.startsAt)),
   );
 }

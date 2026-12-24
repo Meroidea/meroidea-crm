@@ -160,6 +160,17 @@
   --roster-coral: #ff9a8a;
   --roster-olive: #6d7300;
   --roster-lavender: #b79cf7;
+  /* The calendar's kinds of date (ADR-141): dots, and light tints under --foreground. */
+  --calendar-event: #1489cd;
+  --calendar-meeting: #7b3ff2;
+  --calendar-birthday: #ec3f96;
+  --calendar-deadline: #d92626;
+  --calendar-other: #6b7280;
+  --calendar-holiday: #17914a;
+  --calendar-shift: #0b3f7a;
+  --calendar-leave: #0fb5a6;
+  --calendar-task: #f57c00;
+  --calendar-project: #8a5327;
   --radius: 12px;
   --sidebar: #ffffff;
   --sidebar-foreground: #1f2937;

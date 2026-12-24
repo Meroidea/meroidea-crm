@@ -16,6 +16,9 @@ import { zonedToday } from '@/lib/dates';
 import { formatCalendarDate, formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { CalendarSubscribe } from '@/modules/calendar/components/calendar-subscribe';
+import { TodayOnCalendar } from '@/modules/calendar/components/today-on-calendar';
+import { listTodayOnCalendar } from '@/modules/calendar/entries-query';
+import { feedIncludes } from '@/modules/calendar/feed-includes';
 import { getMyCalendarFeed } from '@/modules/calendar/queries';
 import { listQuietDeals } from '@/modules/reports/queries';
 import { listMyUpcomingShifts, type UpcomingShift } from '@/modules/roster/queries';
@@ -125,16 +128,20 @@ export default async function MyDayPage() {
     month: 'long',
   }).format(new Date());
   const seesShifts = hasPermission(ctx, 'rosters.view');
+  const includes = feedIncludes(ctx);
+  const today = zonedToday(ctx.tenant.timezone);
+  const seesCalendar = hasPermission(ctx, 'calendar.view');
   // Deals going quiet only for someone who can see deals: a business without opportunities, or
   // a role without them, gets no card rather than a false "all is well".
   const quietDeals = hasPermission(ctx, 'opportunities.view') ? listQuietDeals(ctx) : null;
 
   // My Day is in every business (ADR-118). Without tasks it shows what else is the person's day.
   if (!hasPermission(ctx, 'tasks.view')) {
-    const [quiet, shifts, feed] = await Promise.all([
+    const [quiet, shifts, dates, feed] = await Promise.all([
       quietDeals,
       seesShifts ? listMyUpcomingShifts(ctx, 7) : [],
-      seesShifts ? getMyCalendarFeed(ctx) : null,
+      listTodayOnCalendar(ctx, today),
+      includes ? getMyCalendarFeed(ctx) : null,
     ]);
     return (
       <div className="flex w-full max-w-5xl flex-col gap-5">
@@ -142,9 +149,9 @@ export default async function MyDayPage() {
           title="My Day"
           description={now}
           actions={
-            seesShifts && (
+            includes && (
               <CalendarSubscribe
-                includes="your shifts"
+                includes={includes}
                 feed={
                   feed && {
                     created: formatDateTime(ctx, feed.createdAt),
@@ -155,12 +162,13 @@ export default async function MyDayPage() {
             )
           }
         />
+        {seesCalendar && <TodayOnCalendar items={dates} today={today} />}
         {seesShifts || quiet ? (
           <div className={cn('grid gap-5', seesShifts && quiet && 'lg:grid-cols-[1.5fr_1fr]')}>
-            {seesShifts && <Shifts shifts={shifts} today={zonedToday(ctx.tenant.timezone)} />}
+            {seesShifts && <Shifts shifts={shifts} today={today} />}
             {quiet && <QuietDeals deals={quiet} />}
           </div>
-        ) : (
+        ) : seesCalendar ? null : (
           <Card>
             <CardContent className="py-10 text-center text-sm text-muted-foreground">
               Nothing is planned for you here today. Use the menu to open your areas of work.
@@ -171,7 +179,12 @@ export default async function MyDayPage() {
     );
   }
 
-  const [day, quiet, feed] = await Promise.all([getMyDay(ctx), quietDeals, getMyCalendarFeed(ctx)]);
+  const [day, quiet, dates, feed] = await Promise.all([
+    getMyDay(ctx),
+    quietDeals,
+    listTodayOnCalendar(ctx, today),
+    getMyCalendarFeed(ctx),
+  ]);
   const total = day.overdue.length + day.today.length;
 
   return (
@@ -185,7 +198,7 @@ export default async function MyDayPage() {
         }
         actions={
           <CalendarSubscribe
-            includes={hasPermission(ctx, 'rosters.view') ? 'your tasks and shifts' : 'your tasks'}
+            includes={includes ?? 'your tasks'}
             feed={
               feed && {
                 created: formatDateTime(ctx, feed.createdAt),
@@ -223,6 +236,8 @@ export default async function MyDayPage() {
       {hasPermission(ctx, 'tasks.manage') && (
         <TaskQuickAdd currentUserId={ctx.userId} placeholder="What else is on your list today?" />
       )}
+
+      {dates.length > 0 && <TodayOnCalendar items={dates} today={today} />}
 
       <div className={cn('grid gap-5', quiet && 'lg:grid-cols-[1.5fr_1fr]')}>
         <div className="flex flex-col gap-5">
