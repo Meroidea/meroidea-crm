@@ -16,7 +16,9 @@ import {
 } from '@/db/schema';
 import { instantToZoned, zonedToday } from '@/lib/dates';
 import { awardInterpreter } from '@/modules/awards';
+import { withRatesOn } from '@/modules/hiring/award-in-force';
 import { dayLoadings } from '@/modules/hiring/award-rates';
+import { readAwardRates } from '@/modules/hiring/award-sync';
 import { agreementOn } from '@/modules/hiring/pay-changes';
 import { hasFeature, hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
@@ -300,6 +302,7 @@ export async function getRosterRules(ctx: TenantContext): Promise<RosterRules> {
           }
         : ORDINARY_LOADINGS,
       breakRules: settings ? settings.breakRules : DEFAULT_BREAK_RULES,
+      tradesLate: settings?.tradesLate ?? false,
       holidays,
     };
   });
@@ -339,9 +342,11 @@ export async function listPayRates(
   day = zonedToday(ctx.tenant.timezone),
 ): Promise<RosterRates | null> {
   if (!hasPermission(ctx, 'employees.manage')) return null;
-  const rows = await withRls(ctx, (tx) =>
-    tx
+  const { rows, awardRates } = await withRls(ctx, async (tx) => ({
+    awardRates: await readAwardRates(tx, ctx.tenantId),
+    rows: await tx
       .select({
+        id: employmentContracts.id,
         userId: employees.userId,
         status: employmentContracts.status,
         startDate: employmentContracts.startDate,
@@ -350,6 +355,10 @@ export async function listPayRates(
         payRate: employmentContracts.payRate,
         rateSchedule: employmentContracts.rateSchedule,
         awardCode: employmentContracts.awardCode,
+        awardName: employmentContracts.awardName,
+        classification: employmentContracts.classification,
+        classificationRef: employmentContracts.classificationRef,
+        belowMinimumReason: employmentContracts.belowMinimumReason,
         employmentType: employmentContracts.employmentType,
         dateOfBirth: employees.dateOfBirth,
       })
@@ -371,10 +380,11 @@ export async function listPayRates(
         ),
       )
       .orderBy(desc(employmentContracts.acceptedAt)),
-  );
+  }));
   const rates: RosterRates = {};
   const today = zonedToday(ctx.tenant.timezone);
-  for (const row of inForce(rows, day)) {
+  for (const agreed of inForce(rows, day)) {
+    const row = withRatesOn(agreed, awardRates, day);
     // An annual salary means roster hours are not what is paid.
     if (!row.userId || row.payBasis !== 'hourly') continue;
     const schedule = row.rateSchedule;

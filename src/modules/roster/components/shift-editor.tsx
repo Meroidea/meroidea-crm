@@ -169,6 +169,7 @@ export function ShiftEditor({
       rates,
       holidays,
       weeks,
+      rules.tradesLate,
     );
     if (!pay) return null;
     return {
@@ -191,6 +192,7 @@ export function ShiftEditor({
     paidMinutes,
     holidays,
     weeks,
+    rules.tradesLate,
   ]);
   const warnings = shiftWarnings(
     {

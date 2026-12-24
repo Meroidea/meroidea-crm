@@ -1,8 +1,13 @@
 import { Notice } from '@/components/ui/notice';
 import { zonedToday } from '@/lib/dates';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
+import { getAwardLevelChoice } from '@/modules/hiring/award-level-service';
+import { moveForAge } from '@/modules/hiring/award-in-force';
+import { employeeKindOfLabel } from '@/modules/hiring/award-rates';
+import { AwardLevelForm } from '@/modules/hiring/components/award-level-form';
 import { AwardRateTable } from '@/modules/hiring/components/award-rate-table';
 import { AwardRatesRefresh } from '@/modules/hiring/components/award-rates-refresh';
+import { RateHistory } from '@/modules/hiring/components/rate-history';
 import { ChangePayConditions } from '@/modules/hiring/components/pay-change-tools';
 import { checkOffer, EMPLOYMENT_TYPE_LABELS, isBelowMinimum } from '@/modules/hiring/compliance';
 import { getEarliestPayChange } from '@/modules/hiring/pay-change-service';
@@ -10,12 +15,37 @@ import { agreementOn, upcomingCycles } from '@/modules/hiring/pay-changes';
 import { getPayPeriod, listStaffPositions } from '@/modules/hiring/profile-queries';
 import type { EmployeeDetail } from '@/modules/hiring/types';
 import { type TenantContext } from '@/server/context';
-import { isFairWorkConfigured } from '@/server/fair-work';
+import { awardCheckedOn, isFairWorkConfigured, listClassifications } from '@/server/fair-work';
 
 import { Warnings } from './parts';
 import { PayChangeLog, PendingPayChange } from './pay-changes';
 
 const PAY_PERIOD: Record<number, string> = { 7: 'Weekly', 14: 'Fortnightly' };
+
+/** On a junior rate that has to change now, where only a person can say what comes next. */
+async function outgrown(
+  employee: EmployeeDetail,
+  label: string | null,
+  awardCode: string | null,
+  today: string,
+): Promise<boolean> {
+  if (!label || !awardCode || employeeKindOfLabel(label) !== 'junior') return false;
+  const workingSince = employee.contracts
+    .filter((item) => item.status === 'accepted')
+    .map((item) => item.startDate)
+    .sort()[0];
+  if (!workingSince) return false;
+  const levels = await listClassifications(awardCode, today).catch(() => null);
+  if (!levels) return false;
+  return (
+    moveForAge(
+      { ref: '', label, kind: 'junior' },
+      levels,
+      { dateOfBirth: employee.dateOfBirth, workingSince },
+      today,
+    ).to === 'ask'
+  );
+}
 
 export async function PaySection({
   ctx,
@@ -30,33 +60,48 @@ export async function PaySection({
     getPayPeriod(ctx),
     listStaffPositions(ctx, employee.userId),
   ]);
-  const awardNow = contract?.rateSchedule?.minimumHourly ?? null;
+  const rates = employee.ratesNow;
+  const awardNow = rates?.schedule?.minimumHourly ?? null;
+  const salaried = contract?.payBasis === 'annual';
+  const today = zonedToday(ctx.tenant.timezone);
+  const needsLevel =
+    contract?.status === 'accepted' &&
+    employee.status !== 'ended' &&
+    !contractor &&
+    ctx.tenant.country === 'AU' &&
+    isFairWorkConfigured() &&
+    (!rates?.classificationRef ||
+      (await outgrown(employee, rates.classification, rates.awardCode, today)));
+  const checkedOn = rates?.awardCode ? await awardCheckedOn(rates.awardCode) : null;
+  const levelChoice = needsLevel ? await getAwardLevelChoice(ctx, employee.id) : null;
   const payWarnings = contract
     ? [
-        ...(isBelowMinimum(contract)
+        ...(!rates?.raised &&
+        isBelowMinimum({ ...contract, minimumAnnual: contract.rateSchedule?.baseAnnual })
           ? [
               `The ${contract.payBasis === 'hourly' ? 'hourly rate' : 'salary'} is less than the minimum recorded for their classification (${formatMoney(contract.minimumRate, contract.currency)} an hour).${contract.belowMinimumReason ? ` Reason recorded: ${contract.belowMinimumReason}.` : ''}`,
             ]
           : []),
         // The award may have moved since the contract was agreed: compare with the latest read.
         ...(awardNow &&
+        salaried &&
         awardNow !== contract.minimumRate &&
         isBelowMinimum({ ...contract, minimumRate: awardNow })
           ? [
-              `The award minimum is now ${formatMoney(awardNow, contract.currency)} an hour (read ${formatCalendarDate(contract.rateSchedule?.fetchedOn)}), which is more than the agreed ${contract.payBasis === 'hourly' ? 'rate' : 'salary'}. Pay at least the award rate, and change their pay conditions if the terms need to change.`,
+              `The award minimum is now ${formatMoney(awardNow, contract.currency)} an hour (read ${formatCalendarDate(rates?.schedule?.fetchedOn)}), which is more than the agreed salary. Change their pay conditions so the salary covers at least the award.`,
             ]
           : []),
         ...checkOffer(ctx.tenant.country, {
           ...contract,
+          payRate: rates?.payRate ?? contract.payRate,
           // A later read of the award counts as the minimum having been checked.
           minimumRate: contract.minimumRate ?? awardNow,
           minimumIncludesCasualLoading:
-            contract.employmentType === 'casual' && Boolean(contract.rateSchedule?.minimumHourly),
+            contract.employmentType === 'casual' && Boolean(rates?.schedule?.minimumHourly),
         }).warnings,
       ]
     : [];
 
-  const today = zonedToday(ctx.tenant.timezone);
   const open = employee.contracts.some(
     (item) => item.supersedesId && (item.status === 'draft' || item.status === 'sent'),
   );
@@ -64,6 +109,8 @@ export async function PaySection({
   const earliest = canChange ? await getEarliestPayChange(ctx, employee.id) : null;
   // A change already signed for a later day is what the next one follows on from.
   const latest = agreementOn(employee.contracts, '9999-12-31');
+  // The latest agreement is the one in force unless another is signed for a later day.
+  const inForce = latest?.id === contract?.id ? rates : null;
   const next = employee.contracts
     .filter((item) => item.supersedesId && item.status === 'accepted' && item.startDate > today)
     .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
@@ -77,6 +124,7 @@ export async function PaySection({
           Both of you have signed. The conditions below apply until then.
         </Notice>
       )}
+      {levelChoice && <AwardLevelForm employeeId={employee.id} choice={levelChoice} />}
       <PendingPayChange ctx={ctx} employee={employee} today={today} />
       {earliest && latest && (
         <ChangePayConditions
@@ -87,6 +135,12 @@ export async function PaySection({
             contractor: latest.employmentType === 'contractor',
             earliest,
             cycles: payPeriod ? upcomingCycles(payPeriod, earliest) : [],
+            dateOfBirth: employee.dateOfBirth,
+            workingSince:
+              employee.contracts
+                .filter((item) => item.status === 'accepted')
+                .map((item) => item.startDate)
+                .sort()[0] ?? earliest,
             current: {
               firstName: employee.firstName,
               lastName: employee.lastName,
@@ -96,11 +150,11 @@ export async function PaySection({
               endDate: latest.terms.endDate ?? '',
               hoursPerWeek: latest.terms.hoursPerWeek ?? '',
               payBasis: latest.terms.payBasis,
-              payRate: latest.terms.payRate,
-              awardCode: latest.terms.awardCode ?? '',
-              awardName: latest.terms.awardName ?? '',
-              classification: latest.terms.classification ?? '',
-              classificationRef: latest.classificationRef ?? '',
+              payRate: inForce?.payRate ?? latest.terms.payRate,
+              awardCode: inForce?.awardCode ?? latest.terms.awardCode ?? '',
+              awardName: inForce?.awardName ?? latest.terms.awardName ?? '',
+              classification: inForce?.classification ?? latest.terms.classification ?? '',
+              classificationRef: inForce?.classificationRef ?? latest.classificationRef ?? '',
               minimumRate: latest.minimumRate ?? '',
               belowMinimumReason: latest.belowMinimumReason ?? '',
               contractorAbn: latest.contractorAbn ?? '',
@@ -126,8 +180,8 @@ export async function PaySection({
               ...(contractor
                 ? [['ABN', contract.contractorAbn ?? '—']]
                 : [
-                    ['Industry award', contract.awardName ?? contract.awardCode ?? 'None recorded'],
-                    ['Classification', contract.classification ?? '—'],
+                    ['Industry award', rates?.awardName ?? rates?.awardCode ?? 'None recorded'],
+                    ['Classification', rates?.classification ?? '—'],
                   ]),
               [
                 'Hours',
@@ -158,16 +212,24 @@ export async function PaySection({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border">
           <p className="border-b bg-muted/50 px-4 py-2.5 text-sm font-medium">
-            {contractor ? 'Agreed fee' : 'Agreed rate'}
+            {contractor ? 'Agreed fee' : rates?.raised ? 'Pay rate now' : 'Agreed rate'}
           </p>
-          <p className="px-4 py-4">
-            <span className="text-3xl font-semibold tracking-tight tabular-nums">
-              {formatMoney(contract.payRate, contract.currency)}
-            </span>{' '}
-            <span className="text-muted-foreground">
-              {contract.payBasis === 'hourly' ? '/ hour' : '/ year'}
-            </span>
-          </p>
+          <div className="px-4 py-4">
+            <p>
+              <span className="text-3xl font-semibold tracking-tight tabular-nums">
+                {formatMoney(rates?.payRate ?? contract.payRate, contract.currency)}
+              </span>{' '}
+              <span className="text-muted-foreground">
+                {contract.payBasis === 'hourly' ? '/ hour' : '/ year'}
+              </span>
+            </p>
+            {rates?.raised && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                The contract says {formatMoney(contract.payRate, contract.currency)}. The award’s
+                minimum is now higher, so the roster and payroll use the award rate.
+              </p>
+            )}
+          </div>
         </div>
         {!contractor && (
           <div className="rounded-xl border">
@@ -175,17 +237,17 @@ export async function PaySection({
               Minimum for the classification
             </p>
             <div className="px-4 py-4">
-              {contract.minimumRate ? (
+              {awardNow || contract.minimumRate ? (
                 <>
                   <p>
                     <span className="text-3xl font-semibold tracking-tight tabular-nums">
-                      {formatMoney(contract.minimumRate, contract.currency)}
+                      {formatMoney(awardNow ?? contract.minimumRate!, contract.currency)}
                     </span>{' '}
                     <span className="text-muted-foreground">/ hour</span>
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {contract.rateSource === 'fair_work'
-                      ? 'From the Fair Work pay database when the contract was created.'
+                    {awardNow
+                      ? `From the Fair Work pay database, last checked ${formatCalendarDate(checkedOn ?? rates?.schedule?.fetchedOn)}.`
                       : 'Entered by hand when the contract was created; not verified.'}
                   </p>
                 </>
@@ -196,21 +258,21 @@ export async function PaySection({
           </div>
         )}
       </div>
-      {!contractor && contract.awardCode && (
+      {!contractor && rates?.classificationRef && (
         <div className="flex flex-col gap-3 rounded-xl border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-medium">Award rates</p>
-            <AwardRatesRefresh contractId={contract.id} hasRates={Boolean(contract.rateSchedule)} />
+            <AwardRatesRefresh employeeId={employee.id} hasRates={Boolean(rates.schedule)} />
           </div>
-          {contract.rateSchedule ? (
-            <AwardRateTable schedule={contract.rateSchedule} currency={contract.currency} />
+          {rates.schedule ? (
+            <AwardRateTable schedule={rates.schedule} currency={contract.currency} />
           ) : (
             <p className="text-sm text-muted-foreground">
-              {contract.classificationRef
-                ? 'The award’s penalty rates and allowances have not been read for this contract yet.'
-                : 'This contract’s classification was typed in rather than chosen from the pay database, so its award rates cannot be looked up.'}
+              The award’s penalty rates and allowances have not been read yet. Meroidea checks every
+              morning, or you can look them up now.
             </p>
           )}
+          <RateHistory history={rates.history} currency={contract.currency} />
         </div>
       )}
       <PayChangeLog ctx={ctx} employee={employee} today={today} />

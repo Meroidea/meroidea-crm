@@ -2,8 +2,14 @@ import 'server-only';
 
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
-import { employeePayrollDetails, employees, employmentContracts, roles } from '@/db/schema';
-import { addDaysToDate, zonedDateToInstant } from '@/lib/dates';
+import {
+  employeePayrollDetails,
+  employees,
+  employmentContracts,
+  roles,
+  tenantMemberships,
+} from '@/db/schema';
+import { addDaysToDate, zonedDateToInstant, zonedToday } from '@/lib/dates';
 import { AppError } from '@/lib/errors';
 import { formatCalendarDate } from '@/lib/format';
 import { audit } from '@/server/audit';
@@ -15,12 +21,19 @@ import { serverEnv } from '@/server/env';
 import { getAwardRates, isFairWorkConfigured } from '@/server/fair-work';
 
 import type { AwardRateSchedule } from './award-rates';
+import { ageAt, ageProblem, monthsBetween } from './award-choice';
 import { checkOffer, statementsFor } from './compliance';
+import { contractShape, detailsToStartFrom } from './contract-details-service';
+import { emptyDetails, missingDetails } from './contract-fields';
 import { contractWording } from './contract-view';
 import { normalizeDigits } from './identifiers';
+import { getPayPeriod } from './profile-queries';
 import type { CreateHireInput, PayChangeInput } from './schemas';
 import type { RevealedPayroll } from './types';
 import { renderEmail } from '@/server/email-template';
+
+const UNDER_18 =
+  'They are under 18. State and territory rules may limit the hours and kinds of work they can do, or need a permit or a parent’s consent. Check these before they start.';
 
 /** How long a new hire has to open their link and respond. */
 const LINK_DAYS = 14;
@@ -37,6 +50,11 @@ export const payrollBinding = (tenantId: string, employeeId: string, field: stri
 export async function resolveTerms(
   country: string | null,
   input: Omit<PayChangeInput, 'employeeId' | 'changeReason'>,
+  person: {
+    dateOfBirth: string | null;
+    /** The day they started working here; the start date itself for a new hire. */
+    workingSince: string;
+  },
 ) {
   const contractor = input.employmentType === 'contractor';
 
@@ -54,7 +72,19 @@ export async function resolveTerms(
       input.awardCode,
       input.classificationRef,
       input.employmentType,
+      // A start after the yearly increase is held to the new rates, once they are published.
+      input.startDate,
     );
+    if (rateSchedule?.employeeKind === 'junior') {
+      const problem = ageProblem(
+        { kind: 'junior', label: input.classification ?? '' },
+        ageAt(person.dateOfBirth, input.startDate),
+        monthsBetween(person.workingSince, input.startDate),
+      );
+      if (problem) {
+        throw new AppError('VALIDATION', `${problem}.`, { classification: [problem] });
+      }
+    }
     if (rateSchedule?.minimumHourly) {
       minimumRate = rateSchedule.minimumHourly;
       rateSource = 'fair_work';
@@ -77,8 +107,11 @@ export async function resolveTerms(
   };
   const { errors, warnings } = checkOffer(country, {
     ...terms,
+    minimumAnnual: rateSchedule?.baseAnnual ?? null,
     minimumIncludesCasualLoading: input.employmentType === 'casual' && rateSource === 'fair_work',
   });
+  const age = ageAt(person.dateOfBirth, input.startDate);
+  if (country === 'AU' && !contractor && age !== null && age < 18) warnings.push(UNDER_18);
   if (Object.keys(errors).length > 0) {
     throw new AppError(
       'VALIDATION',
@@ -100,6 +133,45 @@ export async function resolveTerms(
   };
 }
 
+/** A login that can be given a staff profile: active here, old enough, and without one already. */
+async function assertCanHaveProfile(
+  tx: Tx,
+  ctx: TenantContext,
+  userId: string,
+  dateOfBirth: string | null,
+) {
+  const [member] = await tx
+    .select({ id: tenantMemberships.id })
+    .from(tenantMemberships)
+    .where(
+      and(
+        eq(tenantMemberships.tenantId, ctx.tenantId),
+        eq(tenantMemberships.userId, userId),
+        eq(tenantMemberships.status, 'active'),
+      ),
+    )
+    .limit(1);
+  if (!member) throw new AppError('NOT_FOUND', 'That login is not active in this workspace.');
+  const age = ageAt(dateOfBirth, zonedToday(ctx.tenant.timezone));
+  if (age !== null && age < ctx.tenant.minimumUserAge) {
+    throw new AppError('VALIDATION', 'Check their date of birth.', {
+      dateOfBirth: [`Logins here are for people ${ctx.tenant.minimumUserAge} or older`],
+    });
+  }
+  const [taken] = await tx
+    .select({ id: employees.id })
+    .from(employees)
+    .where(
+      and(
+        eq(employees.tenantId, ctx.tenantId),
+        eq(employees.userId, userId),
+        isNull(employees.deletedAt),
+      ),
+    )
+    .limit(1);
+  if (taken) throw new AppError('CONFLICT', 'That login already has a staff profile.');
+}
+
 /**
  * Records a new hire and a draft contract. Nothing is sent yet: the admin reviews the wording
  * and any warnings first. The minimum rate is read from the pay database here, on the server,
@@ -118,7 +190,17 @@ export async function createHire(
   requirePermission(ctx, 'employees.manage');
   // Choosing a login for them is giving someone access, which is users.manage's to decide.
   if (input.loginRoleId) requirePermission(ctx, 'users.manage');
-  const { terms, warnings } = await resolveTerms(ctx.tenant.country, input);
+  if (input.dateOfBirth && input.dateOfBirth >= input.startDate) {
+    throw new AppError('VALIDATION', 'Check their date of birth.', {
+      dateOfBirth: ['This is after the day they start'],
+    });
+  }
+  const { terms, warnings } = await resolveTerms(ctx.tenant.country, input, {
+    dateOfBirth: input.dateOfBirth,
+    workingSince: input.startDate,
+  });
+  const payPeriod = await getPayPeriod(ctx);
+  const payCycle = payPeriod && ({ 7: 'Weekly', 14: 'Fortnightly' } as const)[payPeriod.days];
 
   return withRls(ctx, async (tx) => {
     if (input.loginRoleId) {
@@ -134,21 +216,32 @@ export async function createHire(
         });
       }
     }
+    if (input.memberId) await assertCanHaveProfile(tx, ctx, input.memberId, input.dateOfBirth);
     const [employee] = await tx
       .insert(employees)
       .values({
         tenantId: ctx.tenantId,
-        loginRoleId: input.loginRoleId,
+        // They already have a login, so none is made when they accept.
+        loginRoleId: input.memberId ? null : input.loginRoleId,
+        userId: input.memberId,
         firstName: input.firstName,
         lastName: input.lastName,
         email: input.email.toLowerCase(),
         phone: input.phone,
+        dateOfBirth: input.dateOfBirth,
         createdBy: ctx.userId,
         updatedBy: ctx.userId,
       })
       .returning({ id: employees.id, employeeNumber: employees.employeeNumber });
     if (!employee) throw new AppError('INTERNAL', 'Could not save the new hire.');
 
+    const details = await detailsToStartFrom(
+      tx,
+      ctx,
+      contractShape({ ...terms, supersedesId: null }),
+      input.positionTitle,
+      payCycle ? { payCycle } : {},
+    );
     const [contract] = await tx
       .insert(employmentContracts)
       .values({
@@ -157,6 +250,7 @@ export async function createHire(
         currency: ctx.tenant.currency,
         probationMonths: input.employmentType === 'contractor' ? null : input.probationMonths,
         statements: statementsFor(ctx.tenant.country, input.employmentType),
+        details,
         createdBy: ctx.userId,
         updatedBy: ctx.userId,
         ...terms,
@@ -299,6 +393,17 @@ export async function sendContract(
       .limit(1);
     if (!employee) throw new AppError('NOT_FOUND', 'That contract was not found.');
 
+    if (contract.status === 'draft') {
+      const shape = contractShape(contract);
+      const missing = missingDetails(shape, contract.details ?? emptyDetails(shape));
+      if (missing.length > 0) {
+        throw new AppError(
+          'VALIDATION',
+          `Fill in the missing details first: ${missing.map((field) => field.label.toLowerCase()).join(', ')}.`,
+        );
+      }
+    }
+
     const now = new Date();
     let expires = new Date(now.getTime() + LINK_DAYS * 86_400_000);
     if (contract.supersedesId) {
@@ -329,7 +434,7 @@ export async function sendContract(
             }
           : {}),
         // Wording is frozen the first time it is sent; a re-send delivers the same text.
-        body: contract.body ?? contractWording(contract, employee, ctx.tenant.name),
+        body: contract.body ?? contractWording(contract, employee, ctx.tenant),
         tokenHash: hash,
         tokenExpiresAt: expires,
         sentAt: now,
@@ -447,77 +552,5 @@ export async function revealPayrollDetails(
       bankAccount: read(row.bankAccountCiphertext, 'account'),
       superMemberNumber: read(row.superMemberCiphertext, 'super'),
     };
-  });
-}
-
-/**
- * Reads the award's rates again for a contract and stores them beside it. The contract's own
- * terms and wording do not change: this only updates what the pay is compared with, so a rate
- * that was lawful when agreed is flagged if the award has since moved above it.
- */
-export async function refreshAwardRates(
-  ctx: TenantContext,
-  contractId: string,
-): Promise<{ minimumHourly: string | null; fetchedOn: string }> {
-  requirePermission(ctx, 'employees.manage');
-  const [contract] = await withRls(ctx, (tx) =>
-    tx
-      .select({
-        id: employmentContracts.id,
-        employmentType: employmentContracts.employmentType,
-        awardCode: employmentContracts.awardCode,
-        classificationRef: employmentContracts.classificationRef,
-      })
-      .from(employmentContracts)
-      .where(
-        and(
-          eq(employmentContracts.tenantId, ctx.tenantId),
-          eq(employmentContracts.id, contractId),
-          isNull(employmentContracts.deletedAt),
-        ),
-      )
-      .limit(1),
-  );
-  if (!contract) throw new AppError('NOT_FOUND', 'That contract was not found.');
-  if (contract.employmentType === 'contractor' || !contract.awardCode) {
-    throw new AppError('CONFLICT', 'No award is recorded on this contract.');
-  }
-  if (!contract.classificationRef) {
-    throw new AppError(
-      'CONFLICT',
-      'This contract’s classification was typed in, not chosen from the pay database, so its rates cannot be looked up.',
-    );
-  }
-  if (!isFairWorkConfigured()) {
-    throw new AppError('CONFLICT', 'The Fair Work pay database is not connected to this system.');
-  }
-  const schedule = await getAwardRates(
-    contract.awardCode,
-    contract.classificationRef,
-    contract.employmentType,
-  );
-  if (!schedule) {
-    throw new AppError(
-      'CONFLICT',
-      'The pay database has no current rate for this classification. It may have been renamed in the award.',
-    );
-  }
-  return withRls(ctx, async (tx) => {
-    await tx
-      .update(employmentContracts)
-      .set({ rateSchedule: schedule, updatedBy: ctx.userId })
-      .where(
-        and(
-          eq(employmentContracts.tenantId, ctx.tenantId),
-          eq(employmentContracts.id, contract.id),
-        ),
-      );
-    await audit(tx, ctx, {
-      action: 'update',
-      entityType: 'employment_contract',
-      entityId: contract.id,
-      context: { awardRatesRead: schedule.fetchedOn, minimumHourly: schedule.minimumHourly },
-    });
-    return { minimumHourly: schedule.minimumHourly, fetchedOn: schedule.fetchedOn };
   });
 }

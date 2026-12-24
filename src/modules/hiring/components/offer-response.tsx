@@ -265,7 +265,7 @@ export function PayrollForm({ token }: { token: string }) {
 
 export function Done({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-3 rounded-lg border bg-accent/60 p-4">
+    <div className="no-print flex items-start gap-3 rounded-lg border bg-accent/60 p-4">
       <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
       <div>
         <p className="font-medium">{title}</p>

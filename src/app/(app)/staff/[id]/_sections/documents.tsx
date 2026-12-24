@@ -8,7 +8,7 @@ import { formatCalendarDate, formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { checkOffer, EMPLOYMENT_TYPE_LABELS } from '@/modules/hiring/compliance';
 import { ContractActions } from '@/modules/hiring/components/contract-actions';
-import { ContractBody } from '@/modules/hiring/components/contract-body';
+import { ContractDocument } from '@/modules/hiring/components/contract-document';
 import { DOCUMENT_TABS, type DocumentTab } from '@/modules/hiring/staff-schemas';
 import type { EmployeeDetail } from '@/modules/hiring/types';
 import { staffDocumentState, TAB_CATEGORIES } from '@/modules/staff-files/catalog';
@@ -17,6 +17,7 @@ import { StaffNotes } from '@/modules/staff-files/components/staff-notes';
 import { listStaffNotes, type StaffDocumentRow } from '@/modules/staff-files/queries';
 import type { TenantContext } from '@/server/context';
 
+import { letterheadOf, PrintLink, signaturesOf } from './contract-page';
 import { Nothing, Panel, Warnings } from './parts';
 import { CONTRACT_STATUS, SigningLog } from './signing-log';
 
@@ -75,22 +76,33 @@ function ContractsTab({
             <>
               <Warnings
                 title="Check before sending"
-                items={checkOffer(ctx.tenant.country, contract).warnings}
+                items={
+                  checkOffer(ctx.tenant.country, {
+                    ...contract,
+                    minimumIncludesCasualLoading:
+                      contract.employmentType === 'casual' && contract.rateSource === 'fair_work',
+                  }).warnings
+                }
               />
               <p className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
-                This wording is a starting template, not legal advice, and has not been reviewed by
-                a lawyer for your business. Have it checked before you rely on it.
+                The wording follows current workplace law and the details you give, but it is not
+                legal advice. Have a lawyer check it once for each kind of contract you use.
               </p>
-              <div className="rounded-xl border bg-muted/30 p-5">
-                <p className="mb-4 text-xs font-semibold text-muted-foreground">Preview</p>
-                <ContractBody body={contract.body} />
-              </div>
             </>
           )}
           <ContractActions
             contractId={contract.id}
             status={contract.status}
             email={employee.email}
+            draft={
+              contract.draft
+                ? {
+                    data: contract.draft,
+                    details: contract.details,
+                    letterhead: letterheadOf(ctx),
+                  }
+                : undefined
+            }
           />
         </Panel>
       )}
@@ -122,12 +134,18 @@ function ContractsTab({
                   <div className="flex flex-col gap-5 border-t p-4">
                     <SigningLog ctx={ctx} contract={item} />
                     {item.body && (
-                      <div className="rounded-xl border bg-muted/30 p-5">
-                        <p className="mb-4 text-xs font-semibold text-muted-foreground">
-                          Wording as sent
-                        </p>
-                        <ContractBody body={item.body} />
-                      </div>
+                      <>
+                        <PrintLink employeeId={employee.id} contractId={item.id} />
+                        <ContractDocument
+                          letterhead={letterheadOf(ctx)}
+                          body={item.body}
+                          signatures={signaturesOf(
+                            ctx,
+                            item,
+                            `${employee.firstName} ${employee.lastName}`,
+                          )}
+                        />
+                      </>
                     )}
                   </div>
                 </details>

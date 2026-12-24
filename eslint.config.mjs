@@ -73,6 +73,11 @@ const eslintConfig = defineConfig([
       'src/modules/files/editor-save.ts',
       // Re-sealing payroll details onto a new key, across businesses, for platform owners (ADR-040).
       'src/modules/hiring/key-rotation.ts',
+      // Our copy of Fair Work's published rates: public data with no tenant, closed to every signed-in
+      // role so nobody can put a wrong rate in it (ADR-140).
+      'src/server/award-store.ts',
+      // The daily award rates run across businesses, called only by the scheduler's route (ADR-140).
+      'src/modules/hiring/award-daily.ts',
       // Per-sender counters for the public forms; no tenant data, no session (ADR-039).
       'src/server/rate-limit.ts',
       // The website's "Let's talk" form: no session; it only ever inserts a new enquiry.

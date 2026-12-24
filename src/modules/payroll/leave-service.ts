@@ -217,7 +217,8 @@ export async function leaveLiability(ctx: TenantContext, asAt?: string): Promise
       select e.id as "employeeId", e.first_name || ' ' || e.last_name as name,
              e.long_service_state as "longServiceState",
              c.employment_type::text as "employmentType", c.pay_basis::text as "payBasis",
-             c.pay_rate::text as "payRate", c.hours_per_week::text as "hoursPerWeek",
+             (case when c.pay_basis = 'hourly' and c.below_minimum_reason is null
+                then greatest(c.pay_rate, r.minimum) else c.pay_rate end)::text as "payRate", c.hours_per_week::text as "hoursPerWeek",
              (select min(c2.start_date)::text from employment_contracts c2
               where c2.tenant_id = e.tenant_id and c2.employee_id = e.id and c2.status = 'accepted'
                 and c2.deleted_at is null) as "commencementDate",
@@ -231,10 +232,17 @@ export async function leaveLiability(ctx: TenantContext, asAt?: string): Promise
           and c.deleted_at is null and c.start_date <= ${day}::date
         order by c.start_date desc, c.accepted_at desc limit 1
       ) c on true
+      -- The award's minimum that day, where it has passed the agreed rate (ADR-140).
+      left join lateral (
+        select (a.schedule->>'minimumHourly')::numeric as minimum from employee_award_rates a
+        where a.tenant_id = e.tenant_id and a.contract_id = c.id and a.effective_from <= ${day}::date
+        order by a.effective_from desc, a.created_at desc limit 1
+      ) r on true
       left join leave_transactions t
         on t.tenant_id = e.tenant_id and t.employee_id = e.id and t.effective_date <= ${day}::date
       where e.tenant_id = ${ctx.tenantId} and e.deleted_at is null and e.status <> 'pending'
-      group by e.id, c.employment_type, c.pay_basis, c.pay_rate, c.hours_per_week
+      group by e.id, c.employment_type, c.pay_basis, c.pay_rate, c.hours_per_week,
+        c.below_minimum_reason, r.minimum
       having coalesce(sum(t.units), 0) <> 0 or e.status = 'active'
       order by e.last_name, e.first_name
       limit 2000`)) as unknown as {

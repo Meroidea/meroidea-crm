@@ -24,6 +24,7 @@ import type { RosterRules } from '@/modules/roster/types';
 import rows from '../fixtures/fwc-award-rows.json';
 
 const rules: RosterRules = {
+  tradesLate: false,
   loadings: { saturday: 1.25, sunday: 1.5, publicHoliday: 2.5 },
   breakRules: DEFAULT_BREAK_RULES,
   holidays: [{ id: 'h', day: '2026-10-05', name: 'Labour Day' }],

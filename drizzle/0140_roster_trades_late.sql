@@ -1,0 +1,1 @@
+ALTER TABLE "workforce_settings" ADD COLUMN "trades_late" boolean DEFAULT false NOT NULL;

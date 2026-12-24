@@ -13,8 +13,10 @@ import { zonedToday } from '@/lib/dates';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
 
+import { withRatesOn } from './award-in-force';
+import { readAwardRates } from './award-sync';
 import type { Statement } from './compliance';
-import { toContractDetail } from './contract-view';
+import { payChangeData, payTerms, toContractDetail } from './contract-view';
 import { currentAgreement } from './pay-changes';
 import type { EmployeeDetail } from './types';
 
@@ -86,7 +88,30 @@ export async function getEmployee(ctx: TenantContext, id: string): Promise<Emplo
           .limit(1)
       : [];
 
+    const awardRows = (await readAwardRates(tx, ctx.tenantId, [id])).filter(
+      (row) => row.contractId === contract?.id,
+    );
+    const paid = contract && withRatesOn(contract, awardRows, zonedToday(ctx.tenant.timezone));
+
     return {
+      ratesNow: paid
+        ? {
+            payRate: paid.payRate,
+            raised: Number(paid.payRate) !== Number(contract.payRate),
+            awardCode: paid.awardCode,
+            awardName: paid.awardName,
+            classification: paid.classification,
+            classificationRef: paid.classificationRef,
+            schedule: paid.rateSchedule,
+            history: awardRows
+              .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom))
+              .map(({ effectiveFrom, reason, schedule }) => ({
+                effectiveFrom,
+                reason,
+                minimumHourly: schedule.minimumHourly,
+              })),
+          }
+        : null,
       id: employee.id,
       employeeNumber: employee.employeeNumber,
       firstName: employee.firstName,
@@ -107,7 +132,14 @@ export async function getEmployee(ctx: TenantContext, id: string): Promise<Emplo
       endReason: employee.endReason,
       status: employee.status,
       employmentBasis: employee.employmentBasis,
-      contract: contract ? toContractDetail(contract, employee, ctx.tenant.name) : null,
+      contract: contract
+        ? toContractDetail(
+            contract,
+            employee,
+            ctx.tenant,
+            history.find((row) => row.id === contract.supersedesId),
+          )
+        : null,
       contracts: history.map((row) => ({
         id: row.id,
         status: row.status,
@@ -135,18 +167,14 @@ export async function getEmployee(ctx: TenantContext, id: string): Promise<Emplo
         minimumRate: row.minimumRate,
         belowMinimumReason: row.belowMinimumReason,
         contractorAbn: row.contractorAbn,
-        terms: {
-          employmentType: row.employmentType,
-          positionTitle: row.positionTitle,
-          endDate: row.endDate,
-          hoursPerWeek: row.hoursPerWeek,
-          payBasis: row.payBasis,
-          payRate: row.payRate,
-          currency: row.currency,
-          awardCode: row.awardCode,
-          awardName: row.awardName,
-          classification: row.classification,
-        },
+        details: row.details,
+        changeData: (() => {
+          const before = history.find((item) => item.id === row.supersedesId);
+          return row.status === 'draft' && before
+            ? payChangeData(row, before, employee, ctx.tenant)
+            : null;
+        })(),
+        terms: payTerms(row),
       })),
       payroll: payroll
         ? {

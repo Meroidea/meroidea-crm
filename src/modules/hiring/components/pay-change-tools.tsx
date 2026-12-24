@@ -8,9 +8,20 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
-import { signPayChangeAction, withdrawContractAction } from '@/modules/hiring/actions';
+import {
+  saveContractDetailsAction,
+  signPayChangeAction,
+  withdrawContractAction,
+} from '@/modules/hiring/actions';
+import type { ContractDetails, ContractShape } from '@/modules/hiring/contract-fields';
+import type { PayChangeData } from '@/modules/hiring/contract-view';
+import { changeWording } from '@/modules/hiring/pay-changes';
+import type { Letterhead } from '@/modules/hiring/types';
 
 import { SentLink } from './contract-actions';
+import { ContractDetailsForm, detailProblems, focusFirst } from './contract-details-form';
+import { ContractDocument } from './contract-document';
+import type { Sent } from './contract-editor';
 import { HireForm, type PayChangeMode } from './hire-form';
 
 /** Opens the form that prepares a change. Nothing is signed or sent from it. */
@@ -56,8 +67,6 @@ export function ChangePayConditions({
   );
 }
 
-type Sent = { emailed: true } | { emailed: false; link: string };
-
 /**
  * Signs a prepared change for the business and sends it, or drops it. Kept on the page after
  * sending too, because the link can only be shown once.
@@ -67,22 +76,44 @@ export function SignPayChange({
   email,
   draft,
   canSign,
+  change,
 }: {
   contractId: string;
   email: string;
   draft: boolean;
   canSign: boolean;
+  /** What a draft is worded from; null once it has been sent. */
+  change: { data: PayChangeData; details: ContractDetails; letterhead: Letterhead } | null;
 }) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [checked, setChecked] = useState(false);
+  const [details, setDetails] = useState<ContractDetails>(
+    change?.details ?? { fields: {}, clauses: [], extra: [] },
+  );
+  const shape: ContractShape | null = change && {
+    employmentType: change.data.after.employmentType,
+    payBasis: change.data.after.payBasis,
+    awardCode: change.data.after.awardCode,
+    change: true,
+  };
+  const found = shape ? detailProblems(shape, details) : {};
 
   const sign = (event: FormEvent) => {
     event.preventDefault();
+    setChecked(true);
+    if (Object.keys(found).length > 0) {
+      setError('Fill in the details marked above before signing.');
+      focusFirst(found);
+      return;
+    }
     startTransition(async () => {
       setError(null);
+      const saved = await saveContractDetailsAction({ id: contractId, details });
+      if (!saved.ok) return setError(saved.error.message);
       const result = await signPayChangeAction({ id: contractId, fullName: name });
       if (!result.ok) {
         return setError(result.error.fieldErrors?.fullName?.[0] ?? result.error.message);
@@ -101,7 +132,32 @@ export function SignPayChange({
 
   if (!draft) return sent ? <SentLink sent={sent} email={email} /> : null;
   return (
-    <form onSubmit={sign} className="flex flex-col gap-3">
+    <form onSubmit={sign} noValidate className="flex flex-col gap-5">
+      {change && shape && (
+        <>
+          <ContractDetailsForm
+            shape={shape}
+            details={details}
+            problems={checked ? found : {}}
+            onChange={setDetails}
+          />
+          <details>
+            <summary className="cursor-pointer text-sm font-medium underline-offset-4 hover:underline">
+              Read the exact wording
+            </summary>
+            <div className="mt-3">
+              <ContractDocument
+                letterhead={change.letterhead}
+                body={changeWording({ ...change.data, details })}
+                signatures={[
+                  { party: `For ${change.letterhead.name}`, name: null, did: 'Signed', when: null },
+                  { party: change.data.employeeName, name: null, did: 'Signed', when: null },
+                ]}
+              />
+            </div>
+          </details>
+        </>
+      )}
       {canSign ? (
         <div className="flex max-w-md flex-col gap-1.5">
           <Label htmlFor="sign-pay-change">Type your full name to sign for the business</Label>

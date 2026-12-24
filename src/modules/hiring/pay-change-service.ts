@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { employees, employmentContracts, users } from '@/db/schema';
 import { AppError } from '@/lib/errors';
@@ -9,6 +9,8 @@ import { requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
 
 import { statementsFor } from './compliance';
+import { contractShape } from './contract-details-service';
+import { emptyDetails } from './contract-fields';
 import { agreementOn, changeWording, termChanges } from './pay-changes';
 import type { PayChangeInput } from './schemas';
 import { assertStillAhead, earliestPayChange, resolveTerms, sendContract } from './service';
@@ -17,6 +19,36 @@ import { assertStillAhead, earliestPayChange, resolveTerms, sendContract } from 
 export async function getEarliestPayChange(ctx: TenantContext, employeeId: string) {
   requirePermission(ctx, 'employees.manage');
   return withRls(ctx, (tx) => earliestPayChange(tx, employeeId));
+}
+
+/** Their age and how long they have worked here decide which junior rate can be used. */
+async function aboutPerson(ctx: TenantContext, employeeId: string, startDate: string) {
+  const [row] = await withRls(ctx, (tx) =>
+    tx
+      .select({
+        dateOfBirth: employees.dateOfBirth,
+        workingSince: sql<string | null>`min(${employmentContracts.startDate})::text`,
+      })
+      .from(employees)
+      .leftJoin(
+        employmentContracts,
+        and(
+          eq(employmentContracts.tenantId, employees.tenantId),
+          eq(employmentContracts.employeeId, employees.id),
+          eq(employmentContracts.status, 'accepted'),
+          isNull(employmentContracts.deletedAt),
+        ),
+      )
+      .where(
+        and(
+          eq(employees.tenantId, ctx.tenantId),
+          eq(employees.id, employeeId),
+          isNull(employees.deletedAt),
+        ),
+      )
+      .groupBy(employees.id),
+  );
+  return { dateOfBirth: row?.dateOfBirth ?? null, workingSince: row?.workingSince ?? startDate };
 }
 
 /**
@@ -29,7 +61,11 @@ export async function createPayChange(
 ): Promise<{ contractId: string; warnings: string[] }> {
   requirePermission(ctx, 'employees.manage');
   const { employeeId, changeReason, ...wanted } = input;
-  const { terms, warnings } = await resolveTerms(ctx.tenant.country, wanted);
+  const { terms, warnings } = await resolveTerms(
+    ctx.tenant.country,
+    wanted,
+    await aboutPerson(ctx, employeeId, input.startDate),
+  );
 
   return withRls(ctx, async (tx) => {
     const [employee] = await tx
@@ -106,8 +142,10 @@ export async function createPayChange(
         changeReason,
         probationMonths: before.probationMonths,
         statements,
+        details: emptyDetails(contractShape({ ...after, supersedesId: before.id })),
         body: changeWording({
           employerName: ctx.tenant.name,
+          employerLegalName: ctx.tenant.legalName,
           employeeName: `${employee.firstName} ${employee.lastName}`,
           startDate: input.startDate,
           before,

@@ -7,6 +7,8 @@ import { PageHeader } from '@/components/data/page-header';
 import { Button } from '@/components/ui/button';
 import { zonedToday } from '@/lib/dates';
 import { formatCalendarDate } from '@/lib/format';
+import { MyPayRatesCard } from '@/modules/hiring/components/my-pay-rates';
+import { getMyPayRates } from '@/modules/hiring/award-level-service';
 import { MyDetailsForm } from '@/modules/profile/components/my-details-form';
 import { getMyProfile } from '@/modules/profile/queries';
 import { OWN_CATEGORIES } from '@/modules/staff-files/catalog';
@@ -22,7 +24,11 @@ export const metadata: Metadata = { title: SECTION.title };
 export default async function MyDetailsPage() {
   const ctx = await requireTenantContext();
   requireSettingsSection(ctx, SECTION.key);
-  const [profile, documents] = await Promise.all([getMyProfile(ctx), listMyStaffDocuments(ctx)]);
+  const [profile, documents, payRates] = await Promise.all([
+    getMyProfile(ctx),
+    listMyStaffDocuments(ctx),
+    getMyPayRates(ctx),
+  ]);
 
   return (
     <>
@@ -77,6 +83,8 @@ export default async function MyDetailsPage() {
           </Link>
         </Button>
       </section>
+
+      {payRates && <MyPayRatesCard rates={payRates} businessName={profile.businessName} />}
 
       {documents && (
         <section

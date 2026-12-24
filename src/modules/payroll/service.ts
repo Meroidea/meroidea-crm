@@ -22,7 +22,9 @@ import {
 import { AppError } from '@/lib/errors';
 import { awardInterpreter } from '@/modules/awards';
 import { recordPayslipsInBooks } from '@/modules/books/hooks';
+import { withRatesOn, type AwardRateRow } from '@/modules/hiring/award-in-force';
 import { dayLoadings } from '@/modules/hiring/award-rates';
+import { readAwardRates } from '@/modules/hiring/award-sync';
 import { agreementOn } from '@/modules/hiring/pay-changes';
 import { getRosterRules } from '@/modules/roster/queries';
 import { centsToAmount, ORDINARY_LOADINGS } from '@/modules/roster/rules';
@@ -47,19 +49,28 @@ type Contract = typeof employmentContracts.$inferSelect;
 
 /**
  * Someone's worked shifts grouped by the pay conditions in force on each day. A change that leaves
- * pay alone, such as a new position title, does not split the period.
+ * pay alone, such as a new position title, does not split the period. The award's rates are the
+ * ones for that day too, and lift the pay where its minimum has passed the agreed rate (ADR-140).
  */
-function payStretches(agreements: Contract[], shifts: WorkedShift[]) {
+function payStretches(
+  agreements: Contract[],
+  shifts: WorkedShift[],
+  awardRates: AwardRateRow[],
+  periodStart: string,
+) {
   const stretches = new Map<string, { contract: Contract; shifts: WorkedShift[] }>();
   for (const shift of [...shifts].sort((a, b) => a.date.localeCompare(b.date))) {
-    const contract = agreementOn(agreements, shift.date);
-    if (!contract) continue;
+    const agreed = agreementOn(agreements, shift.date);
+    if (!agreed) continue;
+    const contract = withRatesOn(agreed, awardRates, shift.date, periodStart);
     const key = [
       contract.employmentType,
       contract.payBasis,
       contract.payRate,
       contract.awardCode,
       contract.classificationRef ?? contract.classification,
+      contract.rateSchedule?.operativeFrom,
+      contract.rateSchedule?.minimumHourly,
     ].join('|');
     const stretch = stretches.get(key) ?? { contract, shifts: [] };
     stretch.contract = contract;
@@ -67,6 +78,21 @@ function payStretches(agreements: Contract[], shifts: WorkedShift[]) {
     stretches.set(key, stretch);
   }
   return [...stretches.values()];
+}
+
+/**
+ * Whether pay under these terms is fully worked out here: the award has written-down rules and
+ * the pay database lists every rate they need, or there is no award to apply.
+ */
+function paidByAwardRules(terms: Contract): boolean {
+  if (terms.employmentType === 'contractor') return true;
+  if (!terms.awardName && !terms.awardCode) return true;
+  const interpreter = awardInterpreter(terms.awardCode);
+  return (
+    !!interpreter &&
+    !!terms.rateSchedule &&
+    interpreter.missingRates(terms.rateSchedule).length === 0
+  );
 }
 
 /**
@@ -88,13 +114,13 @@ export async function authoriseRoster(
   created: number;
   skipped: SkippedPerson[];
   taxByHand: SkippedPerson[];
-  /** Paid under two sets of conditions in one period, so someone should look it over. */
+  /** Payslips someone should look over before releasing, with the reason for each. */
   toCheck: SkippedPerson[];
 }> {
   requirePermission(ctx, 'payroll.manage');
   const rules: RosterRules = hasPermission(ctx, 'rosters.view')
     ? await getRosterRules(ctx)
-    : { loadings: ORDINARY_LOADINGS, breakRules: [], holidays: [] };
+    : { loadings: ORDINARY_LOADINGS, breakRules: [], holidays: [], tradesLate: false };
   return withRls(ctx, async (tx) => {
     const [roster] = await tx
       .select()
@@ -246,6 +272,11 @@ export async function authoriseRoster(
           )
           .orderBy(desc(employmentContracts.acceptedAt))
       : [];
+    const awardRates = await readAwardRates(
+      tx,
+      ctx.tenantId,
+      staff.map((employee) => employee.id),
+    );
     // Fund names and tax declarations are only readable with the sensitive-details permission;
     // without it the fund is left off the payslip and the tax is entered by hand, rather than
     // failing the pay run. The tax file number itself is never read, only whether there is one.
@@ -300,6 +331,8 @@ export async function authoriseRoster(
       const stretches = payStretches(
         agreements,
         workedShifts.filter((shift) => shift.userId === userId),
+        awardRates.filter((row) => row.employeeId === employee.id),
+        roster.startsOn,
       );
       const hourly = stretches.filter((stretch) => stretch.contract.payBasis === 'hourly');
       const last = hourly.at(-1);
@@ -367,6 +400,13 @@ export async function authoriseRoster(
             hourly.length < stretches.length
               ? 'Pay conditions changed during this period, and part of it is on a salary. Only the hourly days are on the payslip, so add the salary for the rest.'
               : 'Pay conditions changed during this period. The days before and after were worked out separately, so check any overtime that builds up over the whole week.',
+        });
+      }
+      const byHand = hourly.find((stretch) => !paidByAwardRules(stretch.contract));
+      if (byHand) {
+        toCheck.push({
+          name,
+          reason: `Overtime, evening and night rates under ${byHand.contract.awardName ?? 'their award'} are not worked out automatically for this person. The hours were paid at their rate with the weekend and public holiday loading, so check them against the award.`,
         });
       }
       const gross = centsToAmount(pay.grossCents);

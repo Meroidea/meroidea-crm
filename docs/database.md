@@ -1016,6 +1016,7 @@ How a business costs and fills its shifts. No row means ordinary rates and the d
 rules in `src/modules/roster/rules.ts`.
 ```sql
 -- workforce_settings: one row per tenant
+-- trades_late boolean not null default false: ordinary hours run later under some awards (ADR-139, migration 0140)
 tenant_id              uuid primary key
 saturday_loading       numeric(4,2) not null default 1   -- multiplier of the contract hourly rate
 sunday_loading         numeric(4,2) not null default 1
@@ -1109,6 +1110,7 @@ probation_months integer
 supersedes_id    uuid                  -- a change to pay conditions: fk (tenant_id, employee_id, supersedes_id) -> employment_contracts. Null for the contract someone was hired on
 change_reason    text
 employer_signed_at, employer_signed_by, employer_signed_name, employer_signed_ip   -- the business's signature on a change
+details          jsonb                 -- what the business filled in and chose for the wording (ADR-138, migration 0139). Null = nothing yet
 body             text                  -- wording as sent; check: not null once status <> 'draft'
 statements       jsonb not null default '[]'   -- statutory statements given: [{ key, title, url }]
 status           contract_status not null default 'draft'   -- draft | sent | accepted | declined | withdrawn
@@ -1119,6 +1121,25 @@ accepted_at, accepted_name, accepted_ip, accepted_user_agent
 declined_at
 created_at, updated_at, created_by, updated_by, deleted_at
 ```
+
+### award_data, employee_award_rates (ADR-140, migrations 0141 and 0142)
+```sql
+award_data:            award_code, kind, item_key, rows jsonb, checked_at     -- pk (award_code, kind, item_key)
+employee_award_rates:  id, tenant_id, employee_id, contract_id   -- fk (tenant_id, employee_id, contract_id) -> employment_contracts
+                       award_code, award_name, classification_ref, classification, schedule jsonb
+                       effective_from date
+                       reason (first_read | award_change | birthday | confirmed)
+                       created_at, created_by                    -- created_by null = the daily check
+```
+`award_data` is our copy of what the Fair Work Commission publishes. It is public reference data with
+no `tenant_id`; RLS is on with no policy and no grant, so only the server reads or writes it
+(`src/server/award-store.ts`).
+
+`employee_award_rates` says which award rates apply to an agreement from which day. Rows are only ever
+added. RLS: everything with `employees.manage`; a person reads their own; an admin adds in their own
+name; the `staff` feature switch applies. `awardRatesOn()` in `src/modules/hiring/award-in-force.ts`
+picks the row for a day. `app.my_pay_conditions()` gives a signed-in person the pay terms of their own
+accepted contracts, without the reason a lower rate was allowed, only that there was one.
 
 ### employee_documents (ADR-133, migrations 0134, 0135)
 What a business keeps on file about one of its staff. A renewal is a new row naming the one it
@@ -3022,6 +3043,7 @@ Defined in custom migrations; each calls a SQL function that inserts `notificati
 | `app.claim_staff_document_emails` 🟢 (ADR-133, migration `0135`) | daily, straight after | the same stages for staff with no active login: returned once each to `staff-files/reminders.ts`, which emails the address on their staff record, and released again if sending fails |
 | `purgeExpiredDocumentBin` 🟢 (ADR-110) | daily, `/api/cron/document-bin` (vercel.json, 15:40 UTC) | for every business, documents in the Bin for 30 days or more: `app.library_bin_purge` marks each removed for good and returns its version paths (minus any a signature request pinned); a system `delete` audit row (`permanent: true, bin: 'expired'`) in the same transaction; the objects are removed after the commit. The row stays as the record of what was deleted, by whom and when (`files/bin-sweep.ts`) |
 | `removeAbandonedUploads` 🟢 (ADR-106) | daily, `/api/cron/document-uploads` (vercel.json) | removes objects in the `documents` bucket shaped like checklist uploads (`{tenant}/contacts/{contact}/{uuid}.{ext}`) or staff documents (`{tenant}/staff/{employee}/{uuid}.{ext}`) that are older than 24 hours and named by no `documents` or `employee_documents` row, removed rows included: an upload whose finish step never ran. Reads `storage.objects` through the privileged connection (`documents/upload-sweep.ts`) |
+| `runDailyAwardRates` 🟢 (ADR-140) | daily, `/api/cron/award-rates` (vercel.json, 18:20 UTC) | updates `award_data`: awards in use first, then new or changed ones, then the rest every 14 days, stopping when its time is up and carrying on the next day. Then checks everyone employed under an accepted agreement in Australia, adds `employee_award_rates` rows where a rate changed or a junior had a birthday, and notifies the person and whoever manages staff (`hiring/award-daily.ts`) |
 | `runAllAutomations` 🟢 (ADR-114) | daily with the lead alerts (`/api/cron/lead-alerts`); for one business at most every 15 minutes while its people use the app (`sweepIfDue`); and right after any Server Action that leaves an event waiting (`after()`) | `app.automation_emit_stale` records quiet opportunities for businesses with a stale rule, then waiting events are claimed (`for update skip locked`, 10-minute claim, 5 tries) and each matching rule runs as its `run_as_user_id` through the module services (`automations/runner.ts`, allowed `adminDb` only to read rules and events and write runs). Prunes runs and events older than 90 days |
 | `purge_soft_deleted` 🟡 | weekly | hard-delete rows soft-deleted > 90 days (and their files) |
 | `sla_sweep` 🟢 | every 5 min | `app.sla_sweep()` (ADR-069): sets `*_breached_at` on running targets past due, and notifies (`sla_at_risk`, `sla_breached`, dedupe key per ticket and target) the assignee, the policy's escalation person on a breach, or everyone with `tickets.manage` when nobody else applies. Scheduled by migration `0078` where `pg_cron` is available |

@@ -5085,3 +5085,75 @@ and the pay run says so.
 4. *No migration.* The new code ignores a stored `hiring` key, and saving a business's features drops it.
    The previous build still needs that key while a release rolls out.
 5. *The code stays in `src/modules/hiring`.* Moving it would change no behaviour.
+
+## ADR-137 — Award rates fill themselves in at hire
+
+**Status.** Accepted (2026-12-24, owner's request). Refines ADR-042.
+
+**Decision.** Choosing the employment type, position and date of birth is enough to suggest the award,
+the level and the rate. The admin can change each one.
+
+1. *Which award.* First the one used for that position before, then the business's latest, then the
+   usual one for its kind of business. It is a suggestion: which award covers someone depends on the
+   work and the business, which no database settles.
+2. *Which level.* Only levels their age and service allow are offered. The level turns on the duties, so
+   it is suggested only from an earlier hire in the same position, never guessed from the title.
+3. *Which rate.* The published ordinary-hour rate for that level and employment type, casual loading
+   included. A lower rate still needs a recorded reason.
+
+## ADR-138 — Contracts have placeholders to fill in
+
+**Status.** Accepted (2026-12-24, owner's request).
+
+**Decision.** A draft contract is generated for the employment type, with named blanks and optional
+clauses the admin completes beside a live preview. `employment_contracts.details` keeps the answers.
+
+1. *Nothing goes out half finished.* Required blanks are checked again on the server when it is sent or
+   signed, then the wording is frozen as before.
+2. *What the law requires is not editable.* The admin fills in blanks, chooses clauses and adds their own
+   terms; statutory statements and minimum entitlements stay as written.
+3. *It is not legal advice.* The wording follows the rules as read on the day it was written. A lawyer
+   should review each contract type once before a business relies on it.
+
+## ADR-139 — One award engine, five awards
+
+**Status.** Accepted (2026-12-24, owner's request). Extends ADR-043.
+
+**Decision.** `src/modules/awards/engine.ts` works out pay from a table of one award's rules. Restaurant
+(MA000119), Hospitality (MA000009), Retail (MA000004), Fast Food (MA000003) and Clerks (MA000002) are
+written down, each with what it does not cover.
+
+1. *Rates and rules are different things.* The pay database gives every award's rates. It does not say
+   which hours they apply to, so those rules are written from each award's text with clause references.
+2. *Other awards are not guessed.* Their rates and allowances show, ordinary hours and whole-day rates
+   are paid, and the payslip is flagged to check for overtime and evening rates.
+3. *Late trading is a setting.* Some awards let ordinary hours run later where the business trades late,
+   so the business says so (`workforce_settings.trades_late`).
+
+## ADR-140 — Award rates stay current by themselves
+
+**Status.** Accepted (2026-12-24, owner's request). Refines ADR-042 and ADR-137.
+
+**Context.** Rates were read once, at hire. People hired another way had none, and a July increase
+needed someone to notice it.
+
+**Decision.** Meroidea keeps its own copy of the Fair Work pay database, checks it every day, and keeps a
+dated record of the award rates that apply to each person.
+
+1. *Our copy answers first.* `award_data` is used if it was checked within a day; otherwise Fair Work is
+   asked, and if it can't be reached the saved copy is used and its date is shown.
+2. *`adminDb` for that copy.* It belongs to no business and nobody signed in may touch it, so a wrong rate
+   can't be put in it. The daily run also uses `adminDb`: it acts for no user and works across businesses.
+3. *The signed contract never changes.* A new `employee_award_rates` row says what applies from when. An
+   hourly rate below the new minimum is paid at the minimum. A rate above it stays as agreed. A lower
+   rate allowed for a recorded reason stays as well.
+4. *From when.* An award increase starts with the first full pay period on or after its date. A junior
+   moves up on their birthday, or after the service their award names.
+5. *Salaries are flagged, not raised.* Whether a salary covers the award depends on the hours worked, and
+   changing it is a change to pay conditions (ADR-135).
+6. *A person confirms the level once.* Position and age don't settle an award level: it depends on the
+   duties. Someone with none recorded, or a junior with more than one possible next level, is listed on
+   the staff page with the likely level already chosen. After that it needs a signed change.
+7. *Everyone can see their own.* Pay rate, penalties, allowances and the history show on the staff
+   profile and on the person's own Profile and password page.
+8. *Logins without a staff profile* are listed too, and setting one up links it to the login they have.

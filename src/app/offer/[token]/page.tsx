@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { PrintButton } from '@/components/data/print-button';
 import { DotBackground } from '@/components/layout/dot-background';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatCalendarDate, formatDateTime } from '@/lib/format';
 import { EMPLOYMENT_TYPE_LABELS } from '@/modules/hiring/compliance';
-import { ContractBody } from '@/modules/hiring/components/contract-body';
+import { ContractDocument } from '@/modules/hiring/components/contract-document';
 import { AcceptOffer, Done, PayrollForm } from '@/modules/hiring/components/offer-response';
 import { getOfferByToken } from '@/modules/hiring/public';
 
@@ -20,10 +21,13 @@ export default async function OfferPage({ params }: PageProps<'/offer/[token]'>)
   const { token } = await params;
   const offer = /^[A-Za-z0-9_-]{40,50}$/.test(token) ? await getOfferByToken(token) : null;
 
+  const when = (at: Date | null) =>
+    offer && at ? formatDateTime({ tenant: { timezone: offer.timezone } }, at) : null;
+
   return (
-    <div className="relative isolate flex min-h-svh flex-col items-center px-4 py-10">
+    <div className="relative isolate flex min-h-svh flex-col items-center px-4 py-10 print:p-0">
       <DotBackground />
-      <div className="flex w-full max-w-2xl flex-col gap-5">
+      <div className="flex w-full max-w-3xl flex-col gap-5">
         {!offer ? (
           <Card>
             <CardHeader>
@@ -36,7 +40,7 @@ export default async function OfferPage({ params }: PageProps<'/offer/[token]'>)
           </Card>
         ) : (
           <>
-            <header>
+            <header className="no-print">
               <p className="text-xs font-semibold text-muted-foreground">{offer.employerName}</p>
               <h1 className="mt-2 text-2xl font-semibold tracking-tight">
                 {offer.change
@@ -89,7 +93,7 @@ export default async function OfferPage({ params }: PageProps<'/offer/[token]'>)
             )}
 
             {offer.status === 'accepted' && offer.payrollWanted && (
-              <Card>
+              <Card className="no-print">
                 <CardHeader>
                   <CardTitle>One more step: tax, bank and super</CardTitle>
                 </CardHeader>
@@ -112,14 +116,30 @@ export default async function OfferPage({ params }: PageProps<'/offer/[token]'>)
               </Card>
             )}
 
-            <Card>
-              <CardContent>
-                <ContractBody body={offer.body} />
-              </CardContent>
-            </Card>
+            <div className="no-print self-end">
+              <PrintButton />
+            </div>
+            <ContractDocument
+              letterhead={offer.letterhead}
+              body={offer.body}
+              signatures={[
+                {
+                  party: `For ${offer.employerName}`,
+                  name: offer.change ? offer.change.signedByName : offer.employerName,
+                  did: offer.change ? 'Signed' : 'Offered',
+                  when: when(offer.change ? offer.change.signedAt : offer.sentAt),
+                },
+                {
+                  party: offer.employeeName,
+                  name: offer.acceptedName,
+                  did: offer.change ? 'Signed' : 'Accepted',
+                  when: when(offer.acceptedAt),
+                },
+              ]}
+            />
 
             {offer.status === 'sent' && (
-              <Card>
+              <Card className="no-print">
                 <CardHeader>
                   <CardTitle>Your response</CardTitle>
                 </CardHeader>

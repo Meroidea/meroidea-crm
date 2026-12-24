@@ -974,6 +974,34 @@
       "when": 1798027368195,
       "tag": "0138_pay_condition_change_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1798068963272,
+      "tag": "0139_contract_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1798069928239,
+      "tag": "0140_roster_trades_late",
+      "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1798070957781,
+      "tag": "0141_award_rates_kept",
+      "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1798070959627,
+      "tag": "0142_award_rates_rules",
+      "breakpoints": true
     }
   ]
 }

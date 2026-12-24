@@ -348,7 +348,13 @@ describe('teams, vacant shifts and breaks', () => {
   it('never shows or changes another workspace’s teams, rules or holidays', async () => {
     await saveRules(
       owner,
-      saveRulesSchema.parse({ saturday: 1.25, sunday: 1.5, publicHoliday: 2.5, breakRules: [] }),
+      saveRulesSchema.parse({
+        saturday: 1.25,
+        sunday: 1.5,
+        publicHoliday: 2.5,
+        breakRules: [],
+        tradesLate: true,
+      }),
     );
     await addHoliday(owner, addHolidaySchema.parse({ day: '2031-03-07', name: 'Founders day' }));
 
@@ -357,6 +363,7 @@ describe('teams, vacant shifts and breaks', () => {
       loadings: { saturday: 1, sunday: 1, publicHoliday: 1 },
       breakRules: DEFAULT_BREAK_RULES,
       holidays: [],
+      tradesLate: false,
     });
     await expectCode(() => deleteTeam(outsider, teamId), 'NOT_FOUND');
     await expectCode(
@@ -382,6 +389,7 @@ describe('teams, vacant shifts and breaks', () => {
 
     const own = await getRosterRules(member);
     expect(own.loadings).toEqual({ saturday: 1.25, sunday: 1.5, publicHoliday: 2.5 });
+    expect(own.tradesLate).toBe(true);
     expect(own.holidays.map((holiday) => holiday.day)).toEqual(['2031-03-07']);
   });
 

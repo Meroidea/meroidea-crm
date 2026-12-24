@@ -23,11 +23,11 @@ import {
 import { removePendingHire } from '@/modules/hiring/staff-service';
 import {
   createHire,
-  refreshAwardRates,
   revealPayrollDetails,
   sendContract,
   withdrawContract,
 } from '@/modules/hiring/service';
+import { refreshAwardRates } from '@/modules/hiring/award-level-service';
 import type { TenantContext } from '@/server/context';
 import { adminDb } from '@/server/db/admin';
 import { withRls } from '@/server/db/with-rls';
@@ -39,6 +39,7 @@ import {
   destroyWorkspace,
   handedOver,
 } from '../support/workspaces';
+import { sendFilled } from '../support/contracts';
 
 const stamp = Date.now();
 const mail = (name: string) => `${name}-${stamp}@example.com`;
@@ -194,7 +195,7 @@ describe('sending and accepting a contract', () => {
   });
 
   it('freezes the wording and issues a link when sent; no email provider means it is not emailed', async () => {
-    const sent = await sendContract(owner, contractId);
+    const sent = await sendFilled(owner, contractId);
     token = tokenOf(handedOver(sent));
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(sent.emailed).toBe(false);
@@ -344,7 +345,7 @@ describe('sending and accepting a contract', () => {
 describe('declining and withdrawing', () => {
   it('records a decline and leaves the person pending', async () => {
     const created = await createHire(owner, hire({ email: mail('decline') }));
-    const token = tokenOf(handedOver(await sendContract(owner, created.contractId)));
+    const token = tokenOf(handedOver(await sendFilled(owner, created.contractId)));
     await declineOffer(token, META);
     const detail = await getEmployee(owner, created.employeeId);
     expect(detail?.status).toBe('pending');
@@ -353,8 +354,8 @@ describe('declining and withdrawing', () => {
 
   it('kills the link when the owner withdraws, and a re-send replaces the old link', async () => {
     const created = await createHire(owner, hire({ email: mail('withdraw') }));
-    const first = tokenOf(handedOver(await sendContract(owner, created.contractId)));
-    const second = tokenOf(handedOver(await sendContract(owner, created.contractId)));
+    const first = tokenOf(handedOver(await sendFilled(owner, created.contractId)));
+    const second = tokenOf(handedOver(await sendFilled(owner, created.contractId)));
     expect(await getOfferByToken(first)).toBeNull();
     expect(await getOfferByToken(second)).not.toBeNull();
 
@@ -365,7 +366,7 @@ describe('declining and withdrawing', () => {
 
   it('lets a hire who never started be removed, once no offer is out', async () => {
     const created = await createHire(owner, hire({ email: mail('never-started') }));
-    const token = tokenOf(handedOver(await sendContract(owner, created.contractId)));
+    const token = tokenOf(handedOver(await sendFilled(owner, created.contractId)));
     await expectCode(() => removePendingHire(owner, created.employeeId), 'CONFLICT');
     await declineOffer(token, META);
     await expectCode(() => removePendingHire(manager, created.employeeId), 'FORBIDDEN');
@@ -384,7 +385,7 @@ describe('declining and withdrawing', () => {
 
   it('takes no acceptance while the business is suspended or its staff feature is off', async () => {
     const created = await createHire(owner, hire({ email: mail('closed') }));
-    const token = tokenOf(handedOver(await sendContract(owner, created.contractId)));
+    const token = tokenOf(handedOver(await sendFilled(owner, created.contractId)));
     const accept = () =>
       acceptOffer(
         acceptOfferSchema.parse({
@@ -423,15 +424,15 @@ describe('declining and withdrawing', () => {
 describe('reading award rates again for a contract', () => {
   it('is for whoever manages employee records, in their own workspace only', async () => {
     const created = await createHire(owner, hire({ email: mail('award-rates') }));
-    await expectCode(() => refreshAwardRates(manager, created.contractId), 'FORBIDDEN');
-    await expectCode(() => refreshAwardRates(member, created.contractId), 'FORBIDDEN');
-    await expectCode(() => refreshAwardRates(outsider, created.contractId), 'NOT_FOUND');
+    await expectCode(() => refreshAwardRates(manager, created.employeeId), 'FORBIDDEN');
+    await expectCode(() => refreshAwardRates(member, created.employeeId), 'FORBIDDEN');
+    await expectCode(() => refreshAwardRates(outsider, created.employeeId), 'NOT_FOUND');
   });
 
   it('refuses, without guessing, when the classification was typed in by hand', async () => {
     const created = await createHire(owner, hire({ email: mail('award-typed') }));
     // The contract names an award but no classification from the pay database to look up.
-    await expectCode(() => refreshAwardRates(owner, created.contractId), 'CONFLICT');
+    await expectCode(() => refreshAwardRates(owner, created.employeeId), 'CONFLICT');
   });
 });
 

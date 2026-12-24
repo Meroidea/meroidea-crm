@@ -43,6 +43,9 @@ async function findByToken(db: Db | Tx, token: string, lock = false) {
       employee: employees,
       tenantName: tenants.name,
       timezone: tenants.timezone,
+      legalName: tenants.legalName,
+      businessNumber: tenants.businessNumber,
+      color: tenants.primaryColor,
     })
     .from(employmentContracts)
     .innerJoin(
@@ -127,6 +130,12 @@ export async function getOfferByToken(token: string): Promise<PublicOffer | null
   return {
     status: contract.status,
     employerName: row.tenantName,
+    letterhead: {
+      name: row.tenantName,
+      legalName: row.legalName,
+      businessNumber: row.businessNumber,
+      color: row.color,
+    },
     timezone: row.timezone,
     firstName: employee.firstName,
     change: contract.supersedesId
@@ -140,7 +149,10 @@ export async function getOfferByToken(token: string): Promise<PublicOffer | null
     positionTitle: contract.positionTitle,
     body: contract.body ?? '',
     statements: contract.statements as Statement[],
+    sentAt: contract.sentAt,
     acceptedAt: contract.acceptedAt,
+    acceptedName: contract.acceptedName,
+    employeeName: `${employee.firstName} ${employee.lastName}`,
     payrollWanted: contract.status === 'accepted' && employeeOfRecord && !received,
     payrollReceived: received,
     payrollAvailable: isEncryptionConfigured(),

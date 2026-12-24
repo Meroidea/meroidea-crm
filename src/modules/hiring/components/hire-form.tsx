@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { Field, fieldA11y } from '@/components/forms/field';
@@ -22,7 +22,18 @@ import {
   listClassificationsAction,
   searchAwardsAction,
 } from '@/modules/hiring/actions';
-import type { AwardRateSchedule } from '@/modules/hiring/award-rates';
+import {
+  ageAt,
+  classificationsFor,
+  juniorWarning,
+  minimumSalary,
+  monthsBetween,
+} from '@/modules/hiring/award-choice';
+import {
+  EMPLOYEE_KIND_LABEL,
+  type AwardEmployeeKind,
+  type AwardRateSchedule,
+} from '@/modules/hiring/award-rates';
 import { AwardRateTable } from '@/modules/hiring/components/award-rate-table';
 import {
   EMPLOYMENT_TYPE_HINTS,
@@ -31,9 +42,17 @@ import {
   isBelowMinimum,
   type EmploymentType,
 } from '@/modules/hiring/compliance';
+import type { HiringDefaults } from '@/modules/hiring/hiring-defaults';
 import { createHireSchema, type HireFormValues } from '@/modules/hiring/schemas';
 
 type Option = { value: string; label: string };
+type ClassificationOption = {
+  ref: string;
+  label: string;
+  kind: AwardEmployeeKind;
+  hourly: string | null;
+};
+const KINDS = Object.keys(EMPLOYEE_KIND_LABEL) as AwardEmployeeKind[];
 
 /** Changing the conditions of someone who already works here (ADR-135), instead of hiring. */
 export type PayChangeMode = {
@@ -43,6 +62,9 @@ export type PayChangeMode = {
   earliest: string;
   /** Pay cycles a change could start with, when the roster shows how long they are. */
   cycles: { from: string; to: string }[];
+  dateOfBirth: string | null;
+  /** The day their first agreement here started. */
+  workingSince: string;
   current: Partial<HireFormValues> & { employmentType: EmploymentType };
   onDone: () => void;
   onCancel: () => void;
@@ -52,7 +74,9 @@ export function HireForm({
   fairWorkConnected,
   currency,
   initial,
+  memberId,
   loginRoles,
+  defaults,
   change,
 }: {
   /** The Fair Work pay database is connected, so awards and minimums are looked up, not typed. */
@@ -63,47 +87,50 @@ export function HireForm({
    * hiring may not give logins, and then no login is made.
    */
   loginRoles?: { id: string; name: string }[];
+  /** What earlier hires and the kind of business let the form fill in (ADR-137). */
+  defaults?: HiringDefaults;
   /** Set to change someone's pay conditions; the person themselves is then not asked about. */
   change?: PayChangeMode;
   /** Carried over from a successful applicant, so nothing is typed twice. */
+  /** Set when the staff profile is for someone who already has a login. */
+  memberId?: string;
   initial?: {
     firstName: string;
     lastName: string;
     email: string;
     phone: string;
-    positionTitle: string;
-    employmentType: 'casual' | 'part_time' | 'full_time' | 'fixed_term' | 'contractor';
+    positionTitle?: string;
+    employmentType?: 'casual' | 'part_time' | 'full_time' | 'fixed_term' | 'contractor';
   };
 }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const [awardQuery, setAwardQuery] = useState('');
-  const [awards, setAwards] = useState<Option[]>(() =>
-    change?.current.awardCode
-      ? [
-          {
-            value: change.current.awardCode,
-            label: change.current.awardName ?? change.current.awardCode,
-          },
-        ]
-      : [],
-  );
-  const [classifications, setClassifications] = useState<Option[]>(() =>
-    change?.current.classificationRef
-      ? [
-          {
-            value: change.current.classificationRef,
-            label: change.current.classification ?? change.current.classificationRef,
-          },
-        ]
-      : [],
-  );
+  const [awards, setAwards] = useState<Option[]>(() => {
+    const known = [
+      ...(change?.current.awardCode
+        ? [{ code: change.current.awardCode, name: change.current.awardName ?? '' }]
+        : []),
+      ...(defaults?.award ? [defaults.award] : []),
+      ...(defaults?.positions ?? []).map((position) => position.award),
+    ];
+    return [...new Map(known.map((award) => [award.code, award.name || award.code]))].map(
+      ([value, label]) => ({ value, label }),
+    );
+  });
+  const [levels, setLevels] = useState<{ key: string; items: ClassificationOption[] } | null>(null);
+  const [reading, setReading] = useState<{
+    key: string;
+    schedule: AwardRateSchedule | null;
+    note: NoticeMessage | null;
+  } | null>(null);
+  /** The amount this form filled in, so one the admin typed is never replaced. */
+  const filledPay = useRef<string | null>(null);
   /** A pay cycle's first day, or "date" for a day picked by hand. */
   const [starts, setStarts] = useState(change?.cycles[0]?.from ?? 'date');
   const [changeReason, setChangeReason] = useState('');
   const [reasonError, setReasonError] = useState<string>();
   const [lookupNote, setLookupNote] = useState<NoticeMessage | null>(null);
-  const [schedule, setSchedule] = useState<AwardRateSchedule | null>(null);
   const [isLooking, startLookup] = useTransition();
   const {
     register,
@@ -111,6 +138,7 @@ export function HireForm({
     control,
     setValue,
     setError,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<HireFormValues, unknown, HireFormValues>({
     // Submits what was typed; the Server Action parses it with the same schema.
@@ -120,7 +148,9 @@ export function HireForm({
       lastName: initial?.lastName ?? '',
       email: initial?.email ?? '',
       loginRoleId: loginRoles?.[0]?.id ?? '',
+      memberId: memberId ?? '',
       phone: initial?.phone ?? '',
+      dateOfBirth: '',
       employmentType: initial?.employmentType ?? 'full_time',
       positionTitle: initial?.positionTitle ?? '',
       startDate: '',
@@ -128,8 +158,8 @@ export function HireForm({
       hoursPerWeek: '38',
       payBasis: 'hourly',
       payRate: '',
-      awardCode: '',
-      awardName: '',
+      awardCode: fairWorkConnected ? (defaults?.award?.code ?? '') : '',
+      awardName: fairWorkConnected ? (defaults?.award?.name ?? '') : '',
       classification: '',
       classificationRef: '',
       minimumRate: '',
@@ -141,34 +171,131 @@ export function HireForm({
     },
   });
 
-  // The other levels of the award they are on, so a change of level needs no new search.
-  const currentAward = change?.current.awardCode;
+  const [
+    type,
+    payBasis,
+    payRate,
+    hoursPerWeek,
+    minimumRate,
+    awardCode,
+    classificationRef,
+    startDate,
+    dateOfBirth,
+  ] = useWatch({
+    control,
+    name: [
+      'employmentType',
+      'payBasis',
+      'payRate',
+      'hoursPerWeek',
+      'minimumRate',
+      'awardCode',
+      'classificationRef',
+      'startDate',
+      'dateOfBirth',
+    ],
+  });
+  const contractor = type === 'contractor';
+  const born = change ? change.dateOfBirth : typeof dateOfBirth === 'string' ? dateOfBirth : '';
+  const age = ageAt(born, startDate);
+  const serviceMonths =
+    change && /^\d{4}-\d{2}-\d{2}$/.test(startDate)
+      ? monthsBetween(change.workingSince, startDate)
+      : change
+        ? null
+        : 0;
+
+  // Rates are read for the day they start, so an increase published ahead of time is used.
+  const on = /^20\d{2}-\d{2}-\d{2}$/.test(startDate) ? startDate : '';
+  const award = fairWorkConnected && !contractor && awardCode ? awardCode : '';
+  const levelsKey = award && `${award}|${on}`;
+  const loadedLevels = levels?.key === levelsKey ? levels.items : null;
+  const choices = useMemo(
+    () => (loadedLevels ? classificationsFor(loadedLevels, age, serviceMonths) : []),
+    [loadedLevels, age, serviceMonths],
+  );
   useEffect(() => {
-    if (!fairWorkConnected || !currentAward) return;
+    if (!levelsKey) return;
     let left = false;
-    void listClassificationsAction({ awardCode: currentAward }).then((result) => {
-      if (left || !result.ok || result.data.length === 0) return;
-      setClassifications(result.data.map((item) => ({ value: item.ref, label: item.label })));
+    void listClassificationsAction({ awardCode: award, on }).then((result) => {
+      if (left) return;
+      if (result.ok) setLevels({ key: levelsKey, items: result.data });
+      else setLookupNote(failed(result.error.message));
     });
     return () => {
       left = true;
     };
-  }, [fairWorkConnected, currentAward]);
+  }, [levelsKey, award, on]);
 
-  const [type, payBasis, payRate, hoursPerWeek, minimumRate, awardCode, classificationRef] =
-    useWatch({
-      control,
-      name: [
-        'employmentType',
-        'payBasis',
-        'payRate',
-        'hoursPerWeek',
-        'minimumRate',
-        'awardCode',
-        'classificationRef',
-      ],
+  // A level the award no longer has, or that is too low for their age, can't stay chosen.
+  const gone =
+    loadedLevels !== null &&
+    Boolean(classificationRef) &&
+    !choices.some((item) => item.ref === classificationRef);
+  useEffect(() => {
+    if (!gone) return;
+    setValue('classificationRef', '');
+    setValue('classification', '');
+  }, [gone, setValue]);
+  const picked = choices.find((item) => item.ref === classificationRef);
+
+  // The minimum depends on the level, the kind of employment and the day, so it follows all three.
+  const ratesKey =
+    award && classificationRef && type !== 'contractor'
+      ? `${award}|${classificationRef}|${type}|${on}`
+      : '';
+  const current = reading?.key === ratesKey ? reading : null;
+  const schedule = current?.schedule ?? null;
+  useEffect(() => {
+    if (!fairWorkConnected) return;
+    setValue('minimumRate', '');
+    if (!ratesKey || !classificationRef || type === 'contractor') return;
+    let left = false;
+    void getAwardRatesAction({
+      awardCode: award,
+      classificationRef,
+      employmentType: type,
+      on,
+    }).then((result) => {
+      if (left) return;
+      if (!result.ok) {
+        setReading({ key: ratesKey, schedule: null, note: failed(result.error.message) });
+        return;
+      }
+      const minimum = result.data?.minimumHourly;
+      if (minimum) setValue('minimumRate', minimum);
+      setReading({
+        key: ratesKey,
+        schedule: result.data,
+        note: minimum
+          ? null
+          : warned(
+              result.data?.minimumBasis ??
+                'No minimum rate is published for that classification. Check the award.',
+            ),
+      });
     });
-  const contractor = type === 'contractor';
+    return () => {
+      left = true;
+    };
+  }, [fairWorkConnected, ratesKey, award, classificationRef, type, on, setValue]);
+
+  const weekly = typeof hoursPerWeek === 'string' && hoursPerWeek ? hoursPerWeek : null;
+  const minimumPay = !schedule?.minimumHourly
+    ? null
+    : payBasis === 'hourly'
+      ? schedule.minimumHourly
+      : schedule.baseAnnual && Number(weekly ?? 38) === 38
+        ? schedule.baseAnnual
+        : minimumSalary(schedule.minimumHourly, weekly);
+  useEffect(() => {
+    if (!minimumPay) return;
+    const typed = getValues('payRate');
+    if (typed && typed !== filledPay.current) return;
+    filledPay.current = minimumPay;
+    setValue('payRate', minimumPay);
+  }, [minimumPay, getValues, setValue]);
+
   const endsOnDate = type === 'fixed_term' || contractor;
   const validMoney = (value: unknown): value is string =>
     typeof value === 'string' && /^\d{1,9}(\.\d{1,2})?$/.test(value);
@@ -180,12 +307,13 @@ export function HireForm({
       employmentType: type,
       startDate: '',
       endDate: null,
-      hoursPerWeek: typeof hoursPerWeek === 'string' && hoursPerWeek ? hoursPerWeek : null,
+      hoursPerWeek: weekly,
       payBasis,
       payRate,
       awardCode: null,
       classification: null,
       minimumRate,
+      minimumAnnual: schedule?.baseAnnual ?? null,
       belowMinimumReason: null,
       contractorAbn: null,
     });
@@ -200,54 +328,30 @@ export function HireForm({
         setLookupNote(informed('No award matched. Try a shorter word.'));
     });
 
-  /** The minimum depends on the kind of employment, so it is read again when either changes. */
-  const loadRates = (code: string, ref: string, employment: EmploymentType) => {
-    setValue('minimumRate', '');
-    setSchedule(null);
-    if (!code || !ref || employment === 'contractor') return;
-    startLookup(async () => {
-      setLookupNote(null);
-      const result = await getAwardRatesAction({
-        awardCode: code,
-        classificationRef: ref,
-        employmentType: employment,
-      });
-      if (!result.ok) return setLookupNote(failed(result.error.message));
-      setSchedule(result.data);
-      if (result.data?.minimumHourly) setValue('minimumRate', result.data.minimumHourly);
-      else {
-        setLookupNote(
-          warned(
-            result.data?.minimumBasis ??
-              'No minimum rate is published for that classification. Check the award.',
-          ),
-        );
-      }
-    });
-  };
-
   const chooseAward = (code: string) => {
-    const award = awards.find((option) => option.value === code);
+    setLookupNote(null);
     setValue('awardCode', code);
-    setValue('awardName', award?.label ?? '');
+    setValue('awardName', awards.find((option) => option.value === code)?.label ?? '');
     setValue('classification', '');
     setValue('classificationRef', '');
-    setValue('minimumRate', '');
-    setSchedule(null);
-    setClassifications([]);
-    if (!code) return;
-    startLookup(async () => {
-      const result = await listClassificationsAction({ awardCode: code });
-      if (!result.ok) return setLookupNote(failed(result.error.message));
-      setClassifications(result.data.map((item) => ({ value: item.ref, label: item.label })));
-    });
   };
 
   const chooseClassification = (ref: string) => {
-    const picked = classifications.find((option) => option.value === ref);
     setValue('classificationRef', ref);
-    setValue('classification', picked?.label ?? '');
-    loadRates(typeof awardCode === 'string' ? awardCode : '', ref, type);
+    setValue('classification', choices.find((option) => option.ref === ref)?.label ?? '');
+  };
+
+  /** The same job as before gets the same award and level, ready to change. */
+  const choosePosition = (title: string) => {
+    if (!fairWorkConnected || classificationRef) return;
+    const known = defaults?.positions.find(
+      (position) => position.title.toLowerCase() === title.trim().toLowerCase(),
+    );
+    if (!known) return;
+    setValue('awardCode', known.award.code);
+    setValue('awardName', known.award.name);
+    setValue('classificationRef', known.classificationRef);
+    setValue('classification', known.classification);
   };
 
   const onSubmit = handleSubmit(async (values) => {
@@ -297,6 +401,14 @@ export function HireForm({
           </Field>
           <Field name="phone" label="Phone" error={errors.phone?.message}>
             <Input type="tel" autoComplete="off" {...input('phone')} />
+          </Field>
+          <Field
+            name="dateOfBirth"
+            label="Date of birth"
+            hint="Needed for anyone under 21: awards pay juniors by age"
+            error={errors.dateOfBirth?.message}
+          >
+            <Input type="date" autoComplete="off" {...input('dateOfBirth')} />
           </Field>
           {loginRoles && (
             <Field
@@ -397,14 +509,7 @@ export function HireForm({
                   type="radio"
                   value={option}
                   className="sr-only"
-                  {...register('employmentType', {
-                    onChange: (event: { target: { value: string } }) =>
-                      loadRates(
-                        typeof awardCode === 'string' ? awardCode : '',
-                        typeof classificationRef === 'string' ? classificationRef : '',
-                        event.target.value as EmploymentType,
-                      ),
-                  })}
+                  {...register('employmentType')}
                 />
                 <span className="text-sm font-medium">{EMPLOYMENT_TYPE_LABELS[option]}</span>
                 <span className="text-xs text-muted-foreground">
@@ -415,7 +520,22 @@ export function HireForm({
           </div>
         </fieldset>
         <Field name="positionTitle" label="Position" error={errors.positionTitle?.message} required>
-          <Input {...input('positionTitle')} />
+          <Input
+            list={defaults?.positions.length ? 'past-positions' : undefined}
+            autoComplete="off"
+            {...fieldA11y('positionTitle', errors.positionTitle?.message)}
+            {...register('positionTitle', {
+              onChange: (event: { target: { value: string } }) =>
+                choosePosition(event.target.value),
+            })}
+          />
+          {defaults && defaults.positions.length > 0 && (
+            <datalist id="past-positions">
+              {defaults.positions.map((position) => (
+                <option key={position.title} value={position.title} />
+              ))}
+            </datalist>
+          )}
         </Field>
         {!change && (
           <Field name="startDate" label="Start date" error={errors.startDate?.message} required>
@@ -521,23 +641,51 @@ export function HireForm({
                   {...fieldA11y('classification', errors.classification?.message)}
                   value={typeof classificationRef === 'string' ? classificationRef : ''}
                   onChange={(event) => chooseClassification(event.target.value)}
-                  disabled={classifications.length === 0}
+                  disabled={choices.length === 0}
                 >
                   <option value="">
-                    {classifications.length ? 'Choose a classification' : '—'}
+                    {choices.length
+                      ? 'Choose a classification'
+                      : award && !loadedLevels
+                        ? 'Loading…'
+                        : 'Choose an award first'}
                   </option>
-                  {classifications.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))}
+                  {KINDS.map((kind) => {
+                    const items = choices.filter((item) => item.kind === kind);
+                    return items.length > 0 ? (
+                      <optgroup key={kind} label={EMPLOYEE_KIND_LABEL[kind]}>
+                        {items.map((item) => (
+                          <option key={item.ref} value={item.ref}>
+                            {item.label.replace(`${EMPLOYEE_KIND_LABEL[kind]}: `, '')}
+                            {item.hourly &&
+                              `, $${item.hourly} an hour${type === 'casual' ? ' before casual loading' : ''}`}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null;
+                  })}
                 </NativeSelect>
               </Field>
+              {defaults?.awardIsSuggestion && !change && awardCode === defaults.award?.code && (
+                <p className="text-xs text-muted-foreground sm:col-span-2">
+                  Suggested for your kind of business. Check that it covers this job: some jobs come
+                  under another award.
+                </p>
+              )}
               <MessageNotice
-                message={lookupNote}
-                onDismiss={() => setLookupNote(null)}
+                message={lookupNote ?? current?.note ?? null}
+                onDismiss={() => {
+                  setLookupNote(null);
+                  setReading((shown) => shown && { ...shown, note: null });
+                }}
                 className="sm:col-span-2"
               />
+              {picked && juniorWarning(picked.kind, picked.label) && (
+                <Notice tone="info" className="sm:col-span-2">
+                  {age === null && 'Add their date of birth: this rate can’t be used without it. '}
+                  {juniorWarning(picked.kind, picked.label)}
+                </Notice>
+              )}
               {schedule && (
                 <details className="rounded-lg border px-3 py-2 sm:col-span-2" open>
                   <summary className="cursor-pointer text-sm font-medium">
@@ -612,6 +760,19 @@ export function HireForm({
             an hour
             {fairWorkConnected ? ' (Fair Work pay database)' : ' (entered by you, not verified)'}.
             {below && ' The pay you entered is below it.'}
+            {minimumPay && payRate !== minimumPay && (
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto px-1 py-0"
+                onClick={() => {
+                  filledPay.current = minimumPay;
+                  setValue('payRate', minimumPay, { shouldValidate: true });
+                }}
+              >
+                Use the minimum
+              </Button>
+            )}
           </Notice>
         )}
         {below && (

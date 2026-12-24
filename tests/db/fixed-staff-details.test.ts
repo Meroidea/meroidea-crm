@@ -15,7 +15,7 @@ import {
   createHireSchema,
   payrollDetailsSchema,
 } from '@/modules/hiring/schemas';
-import { createHire, revealPayrollDetails, sendContract } from '@/modules/hiring/service';
+import { createHire, revealPayrollDetails } from '@/modules/hiring/service';
 import { getEmployeeStp } from '@/modules/hiring/staff-queries';
 import {
   endEmploymentSchema,
@@ -41,6 +41,7 @@ import {
   destroyWorkspace,
   handedOver,
 } from '../support/workspaces';
+import { sendFilled } from '../support/contracts';
 
 const stamp = Date.now();
 const mail = (name: string) => `${name}-${stamp}@example.com`;
@@ -85,8 +86,7 @@ async function hired(first: string, overrides: Record<string, unknown> = {}) {
     }),
   );
   const accept = async () => {
-    const token =
-      handedOver(await sendContract(owner, created.contractId)).split('/offer/')[1] ?? '';
+    const token = handedOver(await sendFilled(owner, created.contractId)).split('/offer/')[1] ?? '';
     await acceptOffer(
       acceptOfferSchema.parse({
         token,

@@ -124,6 +124,7 @@ export const saveRulesSchema = z.object({
     )
     .max(8, 'That is too many break rules')
     .default([]),
+  tradesLate: z.boolean().default(false),
 });
 
 export const addHolidaySchema = z.object({
