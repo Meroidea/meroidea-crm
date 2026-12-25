@@ -155,8 +155,9 @@ created_at, updated_at
 ```
 Created by a trigger on `auth.users` insert (or by the invite action).
 
-RLS: a person reads themselves and colleagues with an **active** membership in a shared tenant
-(`users_read_colleagues`). People with `users.manage` also read every member of the active
+RLS: a person reads themselves and colleagues with an **active** membership in the active tenant
+(`users_read_colleagues`), and edits only themselves, with a tenant open (`users_update_self`; ADR-143,
+migration 0145). `app.keep_login_email` on `auth.users` refuses a changed email from the sign-in service. People with `users.manage` also read every member of the active
 tenant whatever their status (`users_read_managed`, migration 0025), so a deactivated login can
 be switched back on.
 

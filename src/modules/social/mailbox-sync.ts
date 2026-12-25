@@ -190,7 +190,13 @@ async function readOne(
   const message = await imap.fetchOne(String(uid), { source: true }, { uid: true });
   if (!message || !message.source) return false;
 
-  const parsed = await simpleParser(message.source, { skipImageLinks: true, skipTextLinks: true });
+  // HTML is turned into text by our own reader below (ADR-143).
+  const parsed = await simpleParser(message.source, {
+    skipImageLinks: true,
+    skipTextLinks: true,
+    skipHtmlToText: true,
+    skipTextToHtml: true,
+  });
   const from = parsed.from?.value[0];
   const sender = parseAddress(from?.address ?? '').email;
   // Mail from the mailbox itself (its own sent copies, some bounces) is not a customer's.

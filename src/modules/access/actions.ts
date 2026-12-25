@@ -3,6 +3,7 @@
 import { headers } from 'next/headers';
 
 import { AppError, toActionError, type ActionResult } from '@/lib/errors';
+import { isGuessablePassword } from '@/lib/password-strength';
 import { authedAction } from '@/server/action';
 import { isEmailConfigured } from '@/server/email';
 import { consumeRateLimit, enforceRateLimit } from '@/server/rate-limit';
@@ -71,6 +72,10 @@ export async function setPasswordAction(raw: unknown): Promise<ActionResult<null
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) throw new AppError('UNAUTHENTICATED', 'That link has expired. Ask for a new one.');
+    if (user.email && isGuessablePassword(password, user.email)) {
+      const message = 'Leave your email address out of your password';
+      throw new AppError('VALIDATION', message, { password: [message] });
+    }
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw new AppError('VALIDATION', error.message, { password: [error.message] });
     return { ok: true, data: null };

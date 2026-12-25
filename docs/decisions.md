@@ -5203,3 +5203,33 @@ so the cause is not confirmed. Ten pages were being asked for at once.
 4. *The reason is kept.* The text of a refusal is logged and saved without our key.
 5. *The owner is told.* The platform console says when the last check did not finish or did not run, with
    the Commission's own answer, and how many awards are held in full.
+
+## ADR-143 — Security review, second pass: the fourteen common ways in
+
+**Status.** Accepted (2026-12-25, owner's request). Follows ADR-059.
+
+**Context.** The owner asked for the whole system to be checked against fourteen common attacks: hidden admin
+pages, changed ids, keys in the browser, edited prices, negative quantities, faked payments, repeated
+requests, roles chosen at sign-up, guessed codes, instructions hidden in text for the AI, scripts in names,
+disguised uploads, secrets in Git, and direct database access.
+
+**Decision.**
+
+1. *Decided once.* Approving, declining, paying back or withdrawing an expense, and deciding or cancelling
+   leave, lock the row first. Payments and credits already did, with a database check behind them.
+   `tests/db/once-only.test.ts` asks for each several times at the same moment.
+2. *A password link is not a way up.* It signs its holder in. Only an Admin can send one to an Admin, only an
+   Admin is handed one that could not be emailed, and nobody sends one to a platform owner.
+3. *Profiles need an open business.* Reading colleagues and editing your own profile now need the active
+   business, as every other table does.
+4. *A login keeps its email.* `app.keep_login_email` refuses a change from the sign-in service. The console and
+   joining a second business go by that address. A wrong address means adding the person again (ADR-134).
+5. *Easy passwords are refused.* Common words with digits added, keyboard runs, repeated patterns and the
+   person's own address (`src/lib/password-strength.ts`). Ten characters alone let these through.
+6. *Email is read in one pass.* `htmlToText` takes time in line with the message's length, whatever is in it,
+   and the mail library no longer converts HTML itself.
+7. *Dependencies.* Updated within their ranges. What `npm audit --omit=dev` still lists is the mail library's
+   HTML converter, which point 6 switches off.
+
+**Not done here.** A nonce-based script policy (ADR-059), and two-step sign-in. Leaked-password checks and the
+exposed schemas are settings in the Supabase dashboard, for the owner to change.

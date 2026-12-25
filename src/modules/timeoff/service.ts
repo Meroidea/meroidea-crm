@@ -11,6 +11,7 @@ import { withRls, type Tx } from '@/server/db/with-rls';
 
 import type { DecideLeaveInput, LeaveTypeInput, RequestLeaveInput } from './schemas';
 
+/** Locked: every caller changes its status next, and two at once must not both succeed. */
 async function findRequest(tx: Tx, ctx: TenantContext, id: string) {
   const [request] = await tx
     .select({
@@ -20,7 +21,8 @@ async function findRequest(tx: Tx, ctx: TenantContext, id: string) {
     })
     .from(leaveRequests)
     .where(and(eq(leaveRequests.tenantId, ctx.tenantId), eq(leaveRequests.id, id)))
-    .limit(1);
+    .limit(1)
+    .for('update');
   // RLS hides other people's requests, so "not yours" and "does not exist" look the same.
   if (!request) throw new AppError('NOT_FOUND', 'That request was not found.');
   return request;

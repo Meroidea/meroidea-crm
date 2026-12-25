@@ -107,6 +107,78 @@ describe('a person’s own profile', () => {
   });
 });
 
+describe('a password link signs its holder in, so it is not a way up', () => {
+  let keeper: TenantContext;
+
+  beforeAll(async () => {
+    // Someone trusted to add and remove people, without being an Admin.
+    const id = await addMember(tenantId, mail('review-keeper'), 'Kim Keeper', 'manager');
+    userIds.push(id);
+    await adminDb().execute(sql`
+      insert into role_permissions (tenant_id, role_id, permission, scope)
+      select tenant_id, id, 'users.manage', null from roles
+      where tenant_id = ${tenantId} and key = 'manager'
+      on conflict do nothing`);
+    keeper = await contextFor(id, tenantId);
+  });
+
+  it('is refused for an Admin unless an Admin asks', async () => {
+    expect(await errorCode(() => sendPasswordLink(keeper, owner.userId))).toBe('FORBIDDEN');
+    expect(await errorCode(() => sendPasswordLink(owner, owner.userId))).toBe('OK');
+  });
+
+  it('is never handed to someone who is not an Admin when the email does not go', async () => {
+    expect(await errorCode(() => sendPasswordLink(keeper, member.userId))).toBe('INTERNAL');
+    expect(await errorCode(() => sendPasswordLink(owner, member.userId))).toBe('OK');
+  });
+});
+
+describe('a login used outside the app', () => {
+  // What the data API runs as: a signed-in person, with no business open.
+  const direct = <T>(run: (tx: Parameters<Parameters<typeof withRls>[1]>[0]) => Promise<T>) =>
+    adminDb().transaction(async (tx) => {
+      await tx.execute(
+        sql`select set_config('request.jwt.claims', ${JSON.stringify(member.claims)}, true)`,
+      );
+      await tx.execute(sql`set local role authenticated`);
+      return run(tx as unknown as Parameters<Parameters<typeof withRls>[1]>[0]);
+    });
+
+  it('sees its own details and nobody else’s', async () => {
+    const rows = (await direct((tx) => tx.execute(sql`select id from users`))) as unknown as {
+      id: string;
+    }[];
+    expect(rows.map((row) => row.id)).toEqual([member.userId]);
+    const inside = (await withRls(member, (tx) =>
+      tx.execute(sql`select id from users where id = ${owner.userId}`),
+    )) as unknown as unknown[];
+    expect(inside).toHaveLength(1);
+  });
+
+  it('cannot edit its profile around the app', async () => {
+    const touched = (await direct((tx) =>
+      tx.execute(
+        sql`update users set full_name = 'Changed' where id = ${member.userId} returning id`,
+      ),
+    )) as unknown as unknown[];
+    expect(touched).toHaveLength(0);
+  });
+
+  it('cannot move to another email address, which is what a login is known by', async () => {
+    const email = mail('review-mover');
+    const id = await createAuthUser(email, 'Mo Mover');
+    userIds.push(id);
+    const admin = createSupabaseAdminClient();
+    const { error } = await admin.auth.admin.updateUserById(id, { email: mail('review-moved') });
+    expect(error).not.toBeNull();
+    const { data } = await admin.auth.admin.getUserById(id);
+    expect(data.user?.email).toBe(email);
+    // Everything else about the login still works.
+    const changed = await admin.auth.admin.updateUserById(id, { password: 'kettle-moss-tram-9' });
+    expect(changed.error).toBeNull();
+  });
+});
+
 describe('workspace settings', () => {
   it('are saved under row-level security with an audit entry', async () => {
     const labels = { ...resolveLabels({}), opportunity: { singular: 'Deal', plural: 'Deals' } };
