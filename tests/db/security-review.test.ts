@@ -3,7 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { AppError } from '@/lib/errors';
 import { resolveLabels } from '@/lib/tenant/labels';
-import { sendPasswordLink, setMemberStatus } from '@/modules/access/service';
+import { listTwoStepMembers } from '@/modules/access/queries';
+import { resetTwoStep, sendPasswordLink, setMemberStatus } from '@/modules/access/service';
 import { updateLabels } from '@/modules/settings/workspace';
 import type { TenantContext } from '@/server/context';
 import { adminDb } from '@/server/db/admin';
@@ -104,6 +105,128 @@ describe('a person’s own profile', () => {
         sql`update users set email = ${mail('review-member')} where id = ${member.userId}`,
       );
     }
+  });
+});
+
+describe('a password link signs its holder in, so it is not a way up', () => {
+  let keeper: TenantContext;
+
+  beforeAll(async () => {
+    // Someone trusted to add and remove people, without being an Admin.
+    const id = await addMember(tenantId, mail('review-keeper'), 'Kim Keeper', 'manager');
+    userIds.push(id);
+    await adminDb().execute(sql`
+      insert into role_permissions (tenant_id, role_id, permission, scope)
+      select tenant_id, id, 'users.manage', null from roles
+      where tenant_id = ${tenantId} and key = 'manager'
+      on conflict do nothing`);
+    keeper = await contextFor(id, tenantId);
+  });
+
+  it('is refused for an Admin unless an Admin asks', async () => {
+    expect(await errorCode(() => sendPasswordLink(keeper, owner.userId))).toBe('FORBIDDEN');
+    expect(await errorCode(() => sendPasswordLink(owner, owner.userId))).toBe('OK');
+  });
+
+  it('is never handed to someone who is not an Admin when the email does not go', async () => {
+    expect(await errorCode(() => sendPasswordLink(keeper, member.userId))).toBe('INTERNAL');
+    expect(await errorCode(() => sendPasswordLink(owner, member.userId))).toBe('OK');
+  });
+});
+
+describe('two-step sign-in', () => {
+  // As if the person had set up an authenticator app.
+  const enrol = (userId: string) =>
+    adminDb().execute(sql`
+      insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+      values (gen_random_uuid(), ${userId}, 'Device 1', 'totp', 'verified', now(), now(), 'TEST')`);
+
+  it('shows who has it on only to someone who manages people, in their own business', async () => {
+    const other = await createWorkspace(`Review Two ${stamp}`, mail('review-two'));
+    try {
+      await enrol(member.userId);
+      const elsewhere = await contextFor(other.ownerId, other.tenantId);
+      expect([...(await listTwoStepMembers(owner))]).toEqual([member.userId]);
+      expect((await listTwoStepMembers(elsewhere)).size).toBe(0);
+      // The database says so too, whatever the caller forgot to check.
+      const rows = (await withRls(member, (tx) =>
+        tx.execute(sql`select app.members_with_two_step()`),
+      )) as unknown as unknown[];
+      expect(rows).toHaveLength(0);
+      expect(await errorCode(() => resetTwoStep(elsewhere, member.userId))).toBe('NOT_FOUND');
+    } finally {
+      await destroyWorkspace(other.tenantId, [other.ownerId]);
+    }
+  });
+
+  it('keeps the live inbox shut until the code is entered', async () => {
+    // Asked straight of the database, as the live connection does, with a password or a code used.
+    const allowed = async (aal: string) => {
+      const [row] = (await adminDb().transaction(async (tx) => {
+        const claims = JSON.stringify({ ...owner.claims, aal });
+        await tx.execute(sql`select set_config('request.jwt.claims', ${claims}, true)`);
+        return tx.execute(sql`select app.social_channel_allowed(${`social:${tenantId}`}) as ok`);
+      })) as unknown as { ok: boolean }[];
+      return row?.ok;
+    };
+    expect(await allowed('aal1')).toBe(true);
+    await enrol(owner.userId);
+    expect(await allowed('aal1')).toBe(false);
+    expect(await allowed('aal2')).toBe(true);
+    await adminDb().execute(sql`delete from auth.mfa_factors where user_id = ${owner.userId}`);
+  });
+
+  it('is reset by an Admin, for someone else, and by nobody else', async () => {
+    expect(await errorCode(() => resetTwoStep(member, owner.userId))).toBe('FORBIDDEN');
+    expect(await errorCode(() => resetTwoStep(owner, owner.userId))).toBe('CONFLICT');
+    expect(await errorCode(() => resetTwoStep(owner, member.userId))).toBe('OK');
+    expect((await listTwoStepMembers(owner)).size).toBe(0);
+  });
+});
+
+describe('a login used outside the app', () => {
+  // What the data API runs as: a signed-in person, with no business open.
+  const direct = <T>(run: (tx: Parameters<Parameters<typeof withRls>[1]>[0]) => Promise<T>) =>
+    adminDb().transaction(async (tx) => {
+      await tx.execute(
+        sql`select set_config('request.jwt.claims', ${JSON.stringify(member.claims)}, true)`,
+      );
+      await tx.execute(sql`set local role authenticated`);
+      return run(tx as unknown as Parameters<Parameters<typeof withRls>[1]>[0]);
+    });
+
+  it('sees its own details and nobody else’s', async () => {
+    const rows = (await direct((tx) => tx.execute(sql`select id from users`))) as unknown as {
+      id: string;
+    }[];
+    expect(rows.map((row) => row.id)).toEqual([member.userId]);
+    const inside = (await withRls(member, (tx) =>
+      tx.execute(sql`select id from users where id = ${owner.userId}`),
+    )) as unknown as unknown[];
+    expect(inside).toHaveLength(1);
+  });
+
+  it('cannot edit its profile around the app', async () => {
+    const touched = (await direct((tx) =>
+      tx.execute(
+        sql`update users set full_name = 'Changed' where id = ${member.userId} returning id`,
+      ),
+    )) as unknown as unknown[];
+    expect(touched).toHaveLength(0);
+  });
+
+  it('cannot move to another email address, which is what a login is known by', async () => {
+    const email = mail('review-mover');
+    const id = await createAuthUser(email, 'Mo Mover');
+    userIds.push(id);
+    const admin = createSupabaseAdminClient();
+    const { error } = await admin.auth.admin.updateUserById(id, { email: mail('review-moved') });
+    expect(error).not.toBeNull();
+    const { data } = await admin.auth.admin.getUserById(id);
+    expect(data.user?.email).toBe(email);
+    // Everything else about the login still works.
+    const changed = await admin.auth.admin.updateUserById(id, { password: 'kettle-moss-tram-9' });
+    expect(changed.error).toBeNull();
   });
 });
 

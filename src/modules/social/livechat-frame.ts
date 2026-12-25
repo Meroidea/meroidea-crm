@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { BASE_POLICY } from '@/lib/script-policy';
+
 import { findChatWidget, frameAncestorsFor } from './livechat-widget';
 
 /*
@@ -11,7 +13,7 @@ const CACHE_MS = 60_000;
 const CACHE_MAX = 500;
 const cache = new Map<string, { policy: string; until: number }>();
 
-const BASE = "base-uri 'self'; form-action 'self'; object-src 'none'";
+const BASE = BASE_POLICY;
 
 export async function chatFramePolicy(key: string, now = Date.now()): Promise<string> {
   const hit = cache.get(key);

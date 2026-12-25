@@ -1,5 +1,6 @@
 'use client';
 
+import { ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
@@ -23,17 +24,21 @@ type Member = {
   roleId: string;
   roleName: string;
   teamName: string | null;
+  hasTwoStep: boolean;
 };
 
 export function TeamTable({
   members,
   roles,
   canManage,
+  canResetTwoStep,
   currentUserId,
 }: {
   members: Member[];
   roles: { id: string; name: string; key: string }[];
   canManage: boolean;
+  /** Only an Admin may turn off someone else’s second step. */
+  canResetTwoStep: boolean;
   currentUserId: string;
 }) {
   const router = useRouter();
@@ -66,6 +71,11 @@ export function TeamTable({
                 {member.teamName && `, ${member.teamName}`}
               </p>
             </div>
+            {member.hasTwoStep && (
+              <Badge variant="secondary">
+                <ShieldCheck aria-hidden /> Two-step on
+              </Badge>
+            )}
             {member.status !== 'active' && <Badge variant="outline">{member.status}</Badge>}
             {canManage ? (
               <NativeSelect
@@ -100,6 +110,7 @@ export function TeamTable({
                 name={member.fullName}
                 status={member.status}
                 isSelf={member.userId === currentUserId}
+                canResetTwoStep={canResetTwoStep && member.hasTwoStep}
                 onError={setError}
                 onDelivery={setDelivery}
               />

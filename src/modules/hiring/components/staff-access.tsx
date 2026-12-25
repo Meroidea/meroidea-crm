@@ -1,13 +1,13 @@
 'use client';
 
-import { KeyRound } from 'lucide-react';
+import { KeyRound, Smartphone } from 'lucide-react';
 import { useState } from 'react';
 
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { sendPasswordLinkAction } from '@/modules/access/actions';
+import { resetTwoStepAction, sendPasswordLinkAction } from '@/modules/access/actions';
 import { LinkResult, type Delivery } from '@/modules/access/components/team-tools';
 import { changeMemberRoleAction } from '@/modules/settings/actions';
 
@@ -18,6 +18,7 @@ export function StaffAccessTools({
   roleId,
   roles,
   canSendLink,
+  canResetTwoStep,
 }: {
   userId: string;
   name: string;
@@ -25,6 +26,8 @@ export function StaffAccessTools({
   roles: { id: string; name: string }[];
   /** False while the login is switched off: a link would not let them in. */
   canSendLink: boolean;
+  /** True for an Admin, when the person has two-step sign-in on. */
+  canResetTwoStep: boolean;
 }) {
   const { run, error, isPending, setError } = useActionRunner();
   const [delivery, setDelivery] = useState<Delivery | null>(null);
@@ -64,6 +67,16 @@ export function StaffAccessTools({
             }
           >
             <KeyRound aria-hidden /> Send password reset link
+          </Button>
+        )}
+        {canResetTwoStep && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isPending}
+            onClick={() => run(() => resetTwoStepAction({ userId }))}
+          >
+            <Smartphone aria-hidden /> Reset two-step sign-in
           </Button>
         )}
       </div>

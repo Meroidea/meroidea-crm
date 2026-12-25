@@ -48,28 +48,83 @@ const ENTITIES: Record<string, string> = {
   nbsp: ' ',
 };
 
+/** More markup than any real email has; the words of a longer one are cut here. */
+const MAX_HTML_CHARS = 2_000_000;
+/** Elements whose contents are never words for the reader. */
+const HIDDEN = new Set(['script', 'style', 'head', 'title']);
+const ENDS_LINE = new Set([
+  'p',
+  'div',
+  'li',
+  'tr',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'blockquote',
+]);
+
+function decodeEntities(text: string): string {
+  return text.replace(/&(#x[0-9a-f]{1,8}|#\d{1,8}|[a-z]{2,8});/gi, (whole, code: string) => {
+    if (code[0] !== '#') return ENTITIES[code.toLowerCase()] ?? whole;
+    const point =
+      code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+    return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : '';
+  });
+}
+
+/** The line without the spaces and tabs at its end. */
+function trimLineEnd(line: string): string {
+  let end = line.length;
+  while (end > 0 && (line[end - 1] === ' ' || line[end - 1] === '\t')) end -= 1;
+  return line.slice(0, end);
+}
+
 /**
  * Plain words from an HTML email, for messages sent without a text part. The result is shown
  * as text, never as HTML, so nothing in it can run.
+ *
+ * Anyone can email a business, so the markup may be hostile. It is read once from start to end,
+ * never searched again from each "<", so the time taken grows only with its length (ADR-143).
  */
-export function htmlToText(html: string): string {
-  return html
-    .replace(/<(script|style|head|title)[\s\S]*?<\/\1>/gi, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|tr|h[1-6]|blockquote)>/gi, '\n')
-    .replace(/<li[^>]*>/gi, '• ')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code: string) => {
-      if (code[0] === '#') {
-        const point =
-          code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : Number(code.slice(1));
-        return Number.isFinite(point) && point > 0 && point <= 0x10ffff
-          ? String.fromCodePoint(point)
-          : '';
-      }
-      return ENTITIES[code.toLowerCase()] ?? whole;
-    })
-    .replace(/[ \t]+\n/g, '\n')
+export function htmlToText(input: string): string {
+  const html = input.slice(0, MAX_HTML_CHARS);
+  const out: string[] = [];
+  const neverClosed = new Set<string>();
+  let at = 0;
+  while (at < html.length) {
+    const open = html.indexOf('<', at);
+    const close = open === -1 ? -1 : html.indexOf('>', open + 1);
+    if (close === -1) break;
+    out.push(html.slice(at, open));
+    if (close === open + 1) {
+      out.push('<>');
+      at = close + 1;
+      continue;
+    }
+    at = close + 1;
+    const [, slash, rawName] = /^<(\/?)([a-z][a-z0-9]{0,15})(?![a-z0-9])/i.exec(
+      html.slice(open, open + 20),
+    ) ?? ['', '', ''];
+    const name = rawName!.toLowerCase();
+    if (name === 'br') out.push('\n');
+    else if (slash) {
+      if (ENDS_LINE.has(name)) out.push('\n');
+    } else if (name === 'li') out.push('\u2022 ');
+    else if (HIDDEN.has(name) && !neverClosed.has(name)) {
+      const end = new RegExp(`</${name}\\s{0,20}>`, 'gi');
+      end.lastIndex = at;
+      if (end.exec(html)) at = end.lastIndex;
+      else neverClosed.add(name);
+    }
+  }
+  out.push(html.slice(at));
+  return decodeEntities(out.join(''))
+    .split('\n')
+    .map(trimLineEnd)
+    .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }

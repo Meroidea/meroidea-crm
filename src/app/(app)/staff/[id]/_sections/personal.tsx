@@ -4,7 +4,7 @@ import { ageOn } from '@/lib/age';
 import { formatCalendarDate, formatDateTime } from '@/lib/format';
 import { Notice } from '@/components/ui/notice';
 import { InviteMember } from '@/modules/access/components/team-tools';
-import { listRoleOptions } from '@/modules/access/queries';
+import { listRoleOptions, listTwoStepMembers } from '@/modules/access/queries';
 import { PersonalDetails } from '@/modules/hiring/components/personal-details';
 import {
   EndEmployment,
@@ -217,6 +217,11 @@ export async function PersonalSection({
                 roleId={access.roleId}
                 roles={roles.map(({ id, name }) => ({ id, name }))}
                 canSendLink={access.status !== 'deactivated'}
+                canResetTwoStep={
+                  ctx.roleKey === 'owner' &&
+                  access.userId !== ctx.userId &&
+                  (await listTwoStepMembers(ctx)).has(access.userId)
+                }
               />
             ) : (
               <p className="text-sm text-muted-foreground">

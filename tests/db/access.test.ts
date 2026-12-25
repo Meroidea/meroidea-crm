@@ -189,4 +189,10 @@ describe('password rules', () => {
       setPasswordSchema.safeParse({ password: 'long-enough-1', confirm: 'long-enough-1' }).success,
     ).toBe(true);
   });
+
+  it('refuses one that is long enough but easy to guess', () => {
+    expect(
+      setPasswordSchema.safeParse({ password: 'Password123!', confirm: 'Password123!' }).success,
+    ).toBe(false);
+  });
 });

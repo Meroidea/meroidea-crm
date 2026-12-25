@@ -2,13 +2,19 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { publicEnv } from '@/lib/env.public';
+import { BASE_POLICY, isBuiltOnce, scriptPolicy } from '@/lib/script-policy';
 import { chatFramePolicy } from '@/modules/social/livechat-frame';
 
 /**
- * Refreshes the Supabase session cookie on every navigation. Authorization itself happens in
- * pages and actions via getTenantContext() — proxy checks are optimistic only (Next.js docs).
+ * Refreshes the Supabase session cookie on every navigation, and says which scripts the page may
+ * run (ADR-144). Authorization itself happens in pages and actions via getTenantContext():
+ * proxy checks are optimistic only (Next.js docs).
  */
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const policy = await contentPolicy(pathname);
+  // Next.js reads the number from the request's own policy and puts it on its scripts.
+  if (policy) request.headers.set('Content-Security-Policy', policy);
   const response = NextResponse.next({ request });
 
   const supabase = createServerClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey, {
@@ -27,13 +33,23 @@ export async function proxy(request: NextRequest) {
 
   await supabase.auth.getUser();
 
-  // A live chat widget's page may be framed only by the sites its business listed (ADR-072).
-  const chat = /^\/chat\/([^/]+)\/?$/.exec(request.nextUrl.pathname);
-  if (chat?.[1]) {
-    response.headers.set('Content-Security-Policy', await chatFramePolicy(chat[1]));
-  }
-
+  if (policy) response.headers.set('Content-Security-Policy', policy);
   return response;
+}
+
+/** Null where next.config.ts already says enough: pages built once, and routes with no page. */
+async function contentPolicy(pathname: string): Promise<string | null> {
+  if (pathname.startsWith('/api/') || isBuiltOnce(pathname)) return null;
+  const scripts = scriptPolicy(
+    Buffer.from(crypto.randomUUID()).toString('base64'),
+    process.env.NODE_ENV === 'development',
+  );
+  // A live chat widget's page may be framed only by the sites its business listed (ADR-072).
+  const chat = /^\/chat\/([^/]+)\/?$/.exec(pathname);
+  if (chat?.[1]) return `${await chatFramePolicy(chat[1])}; ${scripts}`;
+  // Website forms are embedded on the business's own site.
+  const ancestors = pathname.startsWith('/f/') ? '*' : "'none'";
+  return `frame-ancestors ${ancestors}; ${BASE_POLICY}; ${scripts}`;
 }
 
 export const config = {

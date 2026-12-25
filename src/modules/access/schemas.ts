@@ -1,9 +1,15 @@
 import { z } from 'zod';
 
+import { isGuessablePassword } from '@/lib/password-strength';
+
 const password = z
   .string()
   .min(10, 'Use at least 10 characters')
-  .max(72, 'Passwords can be at most 72 characters');
+  .max(72, 'Passwords can be at most 72 characters')
+  .refine(
+    (value) => !isGuessablePassword(value),
+    'That password is easy to guess. Try a few unrelated words',
+  );
 
 export const inviteMemberSchema = z.object({
   fullName: z.string().trim().min(2, 'Enter their name').max(120),

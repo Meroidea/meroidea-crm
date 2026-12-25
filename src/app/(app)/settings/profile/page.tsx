@@ -9,6 +9,7 @@ import { zonedToday } from '@/lib/dates';
 import { formatCalendarDate } from '@/lib/format';
 import { MyPayRatesCard } from '@/modules/hiring/components/my-pay-rates';
 import { getMyPayRates } from '@/modules/hiring/award-level-service';
+import { TwoStepSettings } from '@/modules/auth/components/two-step';
 import { MyDetailsForm } from '@/modules/profile/components/my-details-form';
 import { getMyProfile } from '@/modules/profile/queries';
 import { OWN_CATEGORIES } from '@/modules/staff-files/catalog';
@@ -17,6 +18,8 @@ import { listMyStaffDocuments } from '@/modules/staff-files/queries';
 import { requireSettingsSection } from '@/modules/settings/section-access';
 import { settingsSection } from '@/modules/settings/sections';
 import { requireTenantContext } from '@/server/context';
+import { isPlatformOwnerEmail } from '@/server/platform-owners';
+import { getSignedIn } from '@/server/session';
 
 const SECTION = settingsSection('profile');
 export const metadata: Metadata = { title: SECTION.title };
@@ -24,10 +27,11 @@ export const metadata: Metadata = { title: SECTION.title };
 export default async function MyDetailsPage() {
   const ctx = await requireTenantContext();
   requireSettingsSection(ctx, SECTION.key);
-  const [profile, documents, payRates] = await Promise.all([
+  const [profile, documents, payRates, signedIn] = await Promise.all([
     getMyProfile(ctx),
     listMyStaffDocuments(ctx),
     getMyPayRates(ctx),
+    getSignedIn(),
   ]);
 
   return (
@@ -74,7 +78,8 @@ export default async function MyDetailsPage() {
             Password
           </h2>
           <p className="text-sm text-muted-foreground">
-            Choose a new one at any time. You stay signed in on this device.
+            Choose a new one at any time. You stay signed in here and are signed out everywhere
+            else.
           </p>
         </div>
         <Button asChild variant="outline">
@@ -83,6 +88,13 @@ export default async function MyDetailsPage() {
           </Link>
         </Button>
       </section>
+
+      <TwoStepSettings
+        devices={(signedIn?.user.factors ?? [])
+          .filter((factor) => factor.status === 'verified')
+          .map((factor) => ({ id: factor.id, name: factor.friendly_name || 'Device' }))}
+        required={isPlatformOwnerEmail(ctx.email)}
+      />
 
       {payRates && <MyPayRatesCard rates={payRates} businessName={profile.businessName} />}
 
