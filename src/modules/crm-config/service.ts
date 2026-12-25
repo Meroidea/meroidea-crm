@@ -92,7 +92,10 @@ async function assertTeam(tx: Tx, ctx: TenantContext, teamId: string | null) {
     .from(teams)
     .where(and(eq(teams.tenantId, ctx.tenantId), eq(teams.id, teamId)))
     .limit(1);
-  if (!team) throw new AppError('VALIDATION', 'That team was not found.', { teamId: ['Invalid'] });
+  if (!team)
+    throw new AppError('VALIDATION', 'That team was not found.', {
+      teamId: ['Choose one from the list'],
+    });
 }
 
 // ── Sources and sub-sources ──────────────────────────────────────────────────
@@ -450,7 +453,7 @@ async function assertItemPipeline(tx: Tx, ctx: TenantContext, id: string | null)
     .limit(1);
   if (!pipeline) {
     throw new AppError('VALIDATION', 'Choose one of your item pipelines.', {
-      itemPipelineId: ['Invalid'],
+      itemPipelineId: ['Choose one from the list'],
     });
   }
 }
@@ -767,7 +770,7 @@ export function saveItemStageAdvance(
           'VALIDATION',
           'Choose an open or won stage of an opportunity pipeline.',
           {
-            advancesParentToStageId: ['Invalid'],
+            advancesParentToStageId: ['Choose one from the list'],
           },
         );
       }
@@ -798,7 +801,9 @@ export function saveCustomField(
   return configure(ctx, async (tx) => {
     const picklist = input.fieldType === 'select' || input.fieldType === 'multi_select';
     if (picklist && input.choices.length === 0) {
-      throw new AppError('VALIDATION', 'Add the options to pick from.', { choices: ['Required'] });
+      throw new AppError('VALIDATION', 'Add the options to pick from.', {
+        choices: ['Add at least one option'],
+      });
     }
     const labels = input.choices.map((label) => label.trim().toLowerCase());
     if (new Set(labels).size !== labels.length) {
@@ -1060,7 +1065,10 @@ export function saveWebForm(ctx: TenantContext, input: WebFormInput): Promise<Re
       .from(leadSources)
       .where(and(eq(leadSources.tenantId, ctx.tenantId), eq(leadSources.id, input.sourceId)))
       .limit(1);
-    if (!source) throw new AppError('VALIDATION', 'Choose a source.', { sourceId: ['Invalid'] });
+    if (!source)
+      throw new AppError('VALIDATION', 'Choose a source.', {
+        sourceId: ['Choose one from the list'],
+      });
     if (input.subSourceId) {
       const [sub] = await tx
         .select({ id: leadSubSources.id })
@@ -1075,7 +1083,7 @@ export function saveWebForm(ctx: TenantContext, input: WebFormInput): Promise<Re
         .limit(1);
       if (!sub)
         throw new AppError('VALIDATION', 'Choose a sub-source of that source.', {
-          subSourceId: ['Invalid'],
+          subSourceId: ['Choose one from the list'],
         });
     }
     await assertFormFields(tx, ctx, input.fields);

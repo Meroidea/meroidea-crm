@@ -192,7 +192,7 @@ export default async function ProjectPage({ params }: PageProps<'/projects/[id]'
                   })}
                   {column.length === 0 && (
                     <li className="px-2 py-4 text-center text-xs text-muted-foreground">
-                      Nothing here
+                      No tasks at this stage yet
                     </li>
                   )}
                 </ul>

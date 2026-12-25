@@ -154,14 +154,15 @@ export default async function LeadsPage({ searchParams }: PageProps<'/leads'>) {
       <Card className="gap-0 overflow-hidden py-0">
         {page.items.length === 0 ? (
           <EmptyState
+            clearHref={isFiltered && '/leads'}
             icon={Inbox}
             title={isFiltered ? 'No leads match' : 'No leads in this list'}
             description={
               isFiltered
                 ? 'Try a different search or clear the filters.'
                 : view === 'mine'
-                  ? 'Leads assigned to you, or handed to you to accept, show up here.'
-                  : 'All clear.'
+                  ? 'Leads assigned to you appear here. Until then, pick one up from the list everyone shares.'
+                  : 'Every lead has been dealt with. New ones arrive from your web forms, or when you add one.'
             }
           />
         ) : (

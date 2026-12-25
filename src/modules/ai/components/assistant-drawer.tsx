@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition, type KeyboardEvent } from 'react';
 
 import { MeroOrb } from '@/components/motion/mero-orb';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import {
@@ -428,15 +429,16 @@ export function AssistantDrawer({
               rows={2}
               className="max-h-40 min-h-10 flex-1 resize-none"
             />
-            <Button
+            <ActionButton
               type="submit"
               size="icon"
               className="meroai-button rounded-full"
               aria-label="Send"
-              disabled={pending || !prompt.trim()}
+              disabled={pending}
+              reason={!prompt.trim() && 'Type a message first'}
             >
               <Send aria-hidden />
-            </Button>
+            </ActionButton>
           </form>
           <p className="text-[11px] text-muted-foreground">
             AI can be wrong. Check every draft before you approve it.

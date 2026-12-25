@@ -200,18 +200,8 @@ export function FeatureTree({
                       'requires' in feature ? feature.requires : [];
                     return (
                       <li key={key}>
-                        <label
-                          className={cn(
-                            'flex h-full cursor-pointer items-start gap-2.5 rounded-md border bg-card px-3 py-2 transition-colors',
-                            on ? 'border-primary' : 'hover:bg-muted',
-                          )}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={on}
-                            onChange={() => toggleFeature(key)}
-                            className="mt-0.5 size-4 shrink-0 accent-primary"
-                          />
+                        <label className="choice-card flex h-full items-start py-2 pl-3">
+                          <input type="checkbox" checked={on} onChange={() => toggleFeature(key)} />
                           <span className="min-w-0">
                             <span className="block text-sm font-medium">{feature.label}</span>
                             <span className="block text-xs text-muted-foreground">

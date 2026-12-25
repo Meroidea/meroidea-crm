@@ -3,6 +3,7 @@
 import { Save } from 'lucide-react';
 import { useRef, useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
@@ -96,9 +97,11 @@ export function SignatureForm({
           Signature saved.
         </Notice>
       )}
-      <Button type="submit" className="w-fit" disabled={isPending}>
-        <Save aria-hidden /> {isPending ? 'Saving…' : 'Save signature'}
-      </Button>
+      <FormActions>
+        <Button type="submit" disabled={isPending}>
+          <Save aria-hidden /> {isPending ? 'Saving…' : 'Save signature'}
+        </Button>
+      </FormActions>
       <p className="text-xs text-muted-foreground">
         Only you see and use your signature. Leave it empty to remove it.
       </p>

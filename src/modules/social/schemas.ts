@@ -57,7 +57,7 @@ const emailAddress = z
   .trim()
   .toLowerCase()
   .max(254, 'That address is too long')
-  .pipe(z.email('Check the email addresses'));
+  .pipe(z.email('Enter each email address like name@example.com'));
 
 /** Recipients one email can have, To, Cc and Bcc together (Resend takes up to 50 in each). */
 export const MAX_EMAIL_RECIPIENTS = 50;

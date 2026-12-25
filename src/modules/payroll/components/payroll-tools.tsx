@@ -4,6 +4,7 @@ import { CircleCheck, Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -100,11 +101,10 @@ export function AuthoriseForm({
               ],
             ] as const
           ).map(([value, label, hint]) => (
-            <label key={value} className="flex items-start gap-2 text-sm">
+            <label key={value} className="choice-card flex items-start px-3 py-2.5 text-sm">
               <input
                 type="radio"
                 name="hours-from"
-                className="mt-1"
                 checked={hoursFrom === value}
                 onChange={() => setHoursFrom(value)}
               />
@@ -156,9 +156,11 @@ export function AuthoriseForm({
           {error}
         </Notice>
       )}
-      <Button type="submit" disabled={isPending} className="self-start">
-        <CircleCheck aria-hidden /> Authorise and draft payslips
-      </Button>
+      <FormActions>
+        <Button type="submit" disabled={isPending}>
+          <CircleCheck aria-hidden /> Authorise and draft payslips
+        </Button>
+      </FormActions>
     </form>
   );
 }

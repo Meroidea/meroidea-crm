@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
@@ -56,14 +57,14 @@ function TemplateEdit({ template, onDone }: { template?: Template; onDone: () =>
         <Textarea id="tpl-body" rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
       </Field>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <div className="flex justify-end gap-2">
+      <FormActions>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" size="sm" disabled={isPending}>
           Save template
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -74,7 +75,9 @@ export function TemplatesEditor({ templates }: { templates: Template[] }) {
   return (
     <div className={cn('flex max-w-3xl flex-col gap-3', isPending && 'opacity-80')}>
       {templates.length === 0 && editing !== 'new' && (
-        <p className="text-sm text-muted-foreground">No templates yet.</p>
+        <p className="text-sm text-muted-foreground">
+          No templates yet. Write an email once, then send it to anyone in two clicks.
+        </p>
       )}
       <ul className="flex flex-col gap-2">
         {templates.map((template) => (
@@ -281,14 +284,14 @@ function SequenceEdit({
         </Button>
       </fieldset>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <div className="flex justify-end gap-2">
+      <FormActions>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" size="sm" disabled={isPending}>
           Save sequence
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -305,7 +308,9 @@ export function SequencesEditor({
   return (
     <div className={cn('flex max-w-3xl flex-col gap-3', isPending && 'opacity-80')}>
       {sequences.length === 0 && editing !== 'new' && (
-        <p className="text-sm text-muted-foreground">No sequences yet.</p>
+        <p className="text-sm text-muted-foreground">
+          No sequences yet. Put a few templates in order and they send themselves, days apart.
+        </p>
       )}
       <ul className="flex flex-col gap-2">
         {sequences.map((sequence) => (

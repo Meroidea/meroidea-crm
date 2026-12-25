@@ -75,7 +75,9 @@ export function ArticlePicker({
           />
           <ul className="max-h-60 overflow-y-auto text-sm" aria-label="Help articles">
             {results.length === 0 && (
-              <li className="px-2 py-1.5 text-muted-foreground">No published article matches.</li>
+              <li className="px-2 py-1.5 text-muted-foreground">
+                No published article matches. Try another word.
+              </li>
             )}
             {results.map((article) => (
               <li key={article.id}>

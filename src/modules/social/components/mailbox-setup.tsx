@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
@@ -218,9 +219,11 @@ export function MailboxConnect({
           is being read in; new mail follows while the app is in use.
         </Notice>
       )}
-      <Button type="submit" className="w-fit" disabled={isPending}>
-        <Inbox aria-hidden /> {isPending ? 'Checking the servers…' : 'Connect mailbox'}
-      </Button>
+      <FormActions>
+        <Button type="submit" disabled={isPending}>
+          <Inbox aria-hidden /> {isPending ? 'Checking the servers…' : 'Connect mailbox'}
+        </Button>
+      </FormActions>
     </form>
   );
 }
@@ -346,9 +349,11 @@ function MailboxSettingsDialog({
             passwordHint="Leave empty to keep the current one."
           />
           <ErrorNote error={error} onDismiss={() => setError(null)} />
-          <Button type="submit" className="w-fit" disabled={isPending}>
-            {isPending ? 'Checking the servers…' : 'Save'}
-          </Button>
+          <FormActions>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? 'Checking the servers…' : 'Save'}
+            </Button>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

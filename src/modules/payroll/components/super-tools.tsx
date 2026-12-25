@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -231,11 +233,15 @@ export function RecordSuperPaymentForm({
           Payment recorded.
         </Notice>
       )}
-      <div>
-        <Button type="submit" disabled={isPending || ids.length === 0}>
+      <FormActions>
+        <ActionButton
+          type="submit"
+          disabled={isPending}
+          reason={ids.length === 0 && 'Tick at least one amount first'}
+        >
           Record super payment
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }
@@ -313,15 +319,16 @@ export function SuperPaymentActions({
               </option>
             ))}
           </NativeSelect>
-          <Button
+          <ActionButton
             size="sm"
-            disabled={isPending || !bank}
+            disabled={isPending}
+            reason={!bank && 'Choose the bank account first'}
             onClick={() =>
               run(() => postSuperPaymentAction({ paymentId, bankAccountId: bank }), done)
             }
           >
             Record
-          </Button>
+          </ActionButton>
         </div>
       )}
       {mode === 'void' && (

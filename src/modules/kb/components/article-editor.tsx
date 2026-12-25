@@ -13,7 +13,6 @@ import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { cn } from '@/lib/utils';
 import { deleteArticleAction, saveArticleAction } from '@/modules/kb/actions';
 
 import { ARTICLE_STATUS_LABELS, ARTICLE_STATUSES, articleSchema, articleSlug } from '../schemas';
@@ -73,7 +72,7 @@ export function ArticleEditor({
         run(
           () => saveArticleAction(values),
           (data) => {
-            if (!article) router.push(`/kb/${data.id}`);
+            if (!article) router.replace(`/kb/${data.id}`);
           },
         ),
       )}
@@ -91,7 +90,7 @@ export function ArticleEditor({
           <Textarea id="summary" rows={2} {...form.register('summary')} />
         </Field>
         <div className="flex flex-col gap-1.5">
-          <div role="tablist" aria-label="Article body" className="flex gap-1">
+          <div role="tablist" aria-label="Article body" className="flex gap-1.5">
             {(['write', 'preview'] as const).map((key) => (
               <button
                 key={key}
@@ -99,10 +98,7 @@ export function ArticleEditor({
                 role="tab"
                 aria-selected={tab === key}
                 onClick={() => setTab(key)}
-                className={cn(
-                  'rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground',
-                  tab === key && 'bg-accent font-medium text-foreground',
-                )}
+                className="choice-chip px-3 py-1.5 text-sm"
               >
                 {key === 'write' ? 'Write' : 'Preview'}
               </button>
@@ -129,7 +125,9 @@ export function ArticleEditor({
               {body ? (
                 <Markdown>{body}</Markdown>
               ) : (
-                <p className="text-sm text-muted-foreground">Nothing written yet.</p>
+                <p className="text-sm text-muted-foreground">
+                  Nothing written yet. Choose “Write” and start with the short answer.
+                </p>
               )}
             </div>
           )}
@@ -178,23 +176,25 @@ export function ArticleEditor({
           </a>
         )}
         {article && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="w-fit text-destructive-text"
-            disabled={isPending}
-            onClick={() => {
-              if (window.confirm('Delete this article? It disappears from the portal.')) {
-                run(
-                  () => deleteArticleAction({ id: article.id }),
-                  () => router.push('/kb'),
-                );
-              }
-            }}
-          >
-            <Trash2 aria-hidden /> Delete
-          </Button>
+          <div className="mt-4 border-t pt-4">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-fit text-destructive-text"
+              disabled={isPending}
+              onClick={() => {
+                if (window.confirm('Delete this article? It disappears from the portal.')) {
+                  run(
+                    () => deleteArticleAction({ id: article.id }),
+                    () => router.replace('/kb'),
+                  );
+                }
+              }}
+            >
+              <Trash2 aria-hidden /> Delete
+            </Button>
+          </div>
         )}
       </aside>
     </form>

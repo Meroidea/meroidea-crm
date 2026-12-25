@@ -4,6 +4,7 @@ import { Check, Copy, KeyRound, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -189,14 +190,14 @@ export function InviteMember({
           {error}
         </Notice>
       )}
-      <div className="flex gap-2">
+      <FormActions>
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Adding…' : 'Add and send link'}
         </Button>
         <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

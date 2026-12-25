@@ -55,7 +55,7 @@ export default async function ProjectsPage() {
         <h2 className="font-medium">My tasks</h2>
         {myTasks.length === 0 ? (
           <p className="rounded-xl border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
-            Nothing is assigned to you right now.
+            Nothing is assigned to you right now. Open a project below to see what is still free.
           </p>
         ) : (
           <ul className="flex flex-col divide-y rounded-xl border bg-card">

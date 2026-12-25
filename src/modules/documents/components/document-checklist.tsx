@@ -14,10 +14,12 @@ import {
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { FileTypeIcon } from '@/components/data/file-type-icon';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -366,14 +368,15 @@ function RequirementRow({
               placeholder="e.g. Blurry, or the wrong page"
             />
           </Field>
-          <Button
+          <ActionButton
             type="submit"
             size="sm"
             variant="destructive"
-            disabled={isPending || !reason.trim()}
+            disabled={isPending}
+            reason={!reason.trim() && 'Say what is wrong first, so they can fix it'}
           >
             Reject
-          </Button>
+          </ActionButton>
         </form>
       )}
 
@@ -418,14 +421,14 @@ function RequirementRow({
               onChange={(event) => setDetails({ ...details, notes: event.target.value })}
             />
           </Field>
-          <div className="flex justify-end gap-2 sm:col-span-2">
+          <FormActions className="sm:col-span-2">
             <Button type="button" size="sm" variant="ghost" onClick={() => setMode('idle')}>
               Cancel
             </Button>
             <Button type="submit" size="sm" disabled={isPending}>
               Save
             </Button>
-          </div>
+          </FormActions>
         </form>
       )}
       <ErrorNote error={error} onDismiss={() => setError(null)} />
@@ -550,18 +553,23 @@ function AddDocument({
           </NativeSelect>
         </Field>
       )}
-      <div className="flex gap-2">
+      <FormActions>
         <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-        <Button
+        <ActionButton
           type="submit"
           size="sm"
-          disabled={isPending || !typeId || (type?.level === 'item' && !itemId)}
+          disabled={isPending}
+          reason={
+            !typeId
+              ? 'Choose the document first'
+              : type?.level === 'item' && !itemId && 'Choose which one it is for'
+          }
         >
           Add
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
     </form>
   );

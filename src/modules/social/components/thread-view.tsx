@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode } from 'react';
 
 import { ErrorNote } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { uploadScan } from '@/components/upload/upload-scan';
@@ -376,7 +377,11 @@ export function ThreadView({
         aria-label="Messages"
         aria-live="polite"
       >
-        {shown.length === 0 && <li className="text-sm text-muted-foreground">No messages yet.</li>}
+        {shown.length === 0 && (
+          <li className="text-sm text-muted-foreground">
+            No messages yet. Write the first one below.
+          </li>
+        )}
         {shown.map((message, index) => {
           if (email && message.direction !== 'note') {
             return (
@@ -539,13 +544,14 @@ export function ThreadView({
             email && 'lg:min-h-0 lg:overflow-y-auto',
           )}
         >
-          <div role="tablist" aria-label="What to write" className="flex gap-1">
+          <div role="tablist" aria-label="What to write" className="flex gap-1.5">
             <Button
               type="button"
               role="tab"
               aria-selected={mode === 'reply'}
-              variant={mode === 'reply' ? 'secondary' : 'ghost'}
+              variant="ghost"
               size="sm"
+              className="choice-chip"
               onClick={() => {
                 setMode('reply');
                 setPicker(null);
@@ -557,8 +563,9 @@ export function ThreadView({
               type="button"
               role="tab"
               aria-selected={mode === 'note'}
-              variant={mode === 'note' ? 'secondary' : 'ghost'}
+              variant="ghost"
               size="sm"
+              className="choice-chip"
               onClick={() => {
                 setMode('note');
                 setPicker(null);
@@ -647,7 +654,9 @@ export function ThreadView({
                     className="absolute bottom-full left-0 z-10 mb-1 max-h-64 w-full overflow-y-auto rounded-lg border bg-popover p-1 text-sm shadow-md"
                   >
                     {matches.length === 0 && (
-                      <li className="px-2 py-1.5 text-muted-foreground">No saved reply matches.</li>
+                      <li className="px-2 py-1.5 text-muted-foreground">
+                        No saved reply matches. Try another word.
+                      </li>
                     )}
                     {matches.map((reply) => (
                       <li key={reply.id}>
@@ -728,13 +737,24 @@ export function ThreadView({
                     </>
                   )}
                   {mode === 'note' ? (
-                    <Button type="submit" size="sm" variant="secondary" disabled={!note.trim()}>
+                    <ActionButton
+                      type="submit"
+                      size="sm"
+                      variant="secondary"
+                      reason={!note.trim() && 'Write the note first'}
+                    >
                       <BookmarkPlus aria-hidden /> Save note
-                    </Button>
+                    </ActionButton>
                   ) : (
-                    <Button type="submit" size="sm" disabled={!file && body.trim().length === 0}>
+                    <ActionButton
+                      type="submit"
+                      size="sm"
+                      reason={
+                        !file && body.trim().length === 0 && 'Write a message or add a file first'
+                      }
+                    >
                       <Send aria-hidden /> Send
-                    </Button>
+                    </ActionButton>
                   )}
                 </div>
               </div>

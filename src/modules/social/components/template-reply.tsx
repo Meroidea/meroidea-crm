@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote } from '@/components/forms/use-action-runner';
-import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/ui/action-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { templateReplyAction } from '@/modules/social/actions';
@@ -149,12 +150,17 @@ export function TemplateReply({
           )}
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <FormActions>
         <p className="text-xs text-muted-foreground">Meta charges your business for templates.</p>
-        <Button type="submit" size="sm" disabled={!ready || isPending}>
+        <ActionButton
+          type="submit"
+          size="sm"
+          disabled={isPending}
+          reason={!ready && 'Fill in every blank in the template first'}
+        >
           <Send aria-hidden /> {isPending ? 'Sending…' : 'Send template'}
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
     </form>
   );

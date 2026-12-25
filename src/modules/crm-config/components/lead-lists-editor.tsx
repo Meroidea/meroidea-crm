@@ -3,9 +3,11 @@
 import { ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { stageColorVar } from '@/lib/stage-color';
@@ -155,14 +157,14 @@ export function SourcesEditor({ sources }: { sources: SourceRow[] }) {
                     setNewSub((current) => ({ ...current, [source.id]: event.target.value }))
                   }
                 />
-                <Button
+                <ActionButton
                   type="submit"
                   size="sm"
                   variant="outline"
-                  disabled={!(newSub[source.id] ?? '').trim()}
+                  reason={!(newSub[source.id] ?? '').trim() && 'Enter a name first'}
                 >
                   <Plus aria-hidden /> Add
-                </Button>
+                </ActionButton>
               </form>
             </div>
           </li>
@@ -185,9 +187,13 @@ export function SourcesEditor({ sources }: { sources: SourceRow[] }) {
           value={newSource}
           onChange={(event) => setNewSource(event.target.value)}
         />
-        <Button type="submit" variant="outline" disabled={!newSource.trim()}>
+        <ActionButton
+          type="submit"
+          variant="outline"
+          reason={!newSource.trim() && 'Enter a source name first'}
+        >
           <Plus aria-hidden /> Add source
-        </Button>
+        </ActionButton>
       </form>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
@@ -288,14 +294,19 @@ function StatusEdit({ status, onDone }: { status?: StatusRow; onDone: () => void
         </label>
       )}
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <div className="flex justify-end gap-2">
+      <FormActions>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" size="sm" disabled={isPending || !name.trim()}>
+        <ActionButton
+          type="submit"
+          size="sm"
+          disabled={isPending}
+          reason={!name.trim() && 'Enter a name first'}
+        >
           Save
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }
@@ -444,9 +455,9 @@ export function ReasonsEditor({
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <Button type="submit" variant="outline" disabled={!name.trim()}>
+        <ActionButton type="submit" variant="outline" reason={!name.trim() && 'Enter a name first'}>
           <Plus aria-hidden /> Add
-        </Button>
+        </ActionButton>
       </form>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>

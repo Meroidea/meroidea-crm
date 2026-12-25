@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 
+import { useLeaveForm } from '@/components/layout/scroll-memory';
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,6 +36,7 @@ export function InvoiceEditor({
   currency: string;
 }) {
   const router = useRouter();
+  const leave = useLeaveForm();
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -80,7 +83,7 @@ export function InvoiceEditor({
       setFormError(result.error.message);
       return;
     }
-    router.push(`/invoices/${result.data.id}`);
+    leave.saved(`/invoices/${result.data.id}`);
     router.refresh();
   });
 
@@ -227,14 +230,14 @@ export function InvoiceEditor({
           {formError}
         </Notice>
       )}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => router.push('/invoices')}>
+      <FormActions sticky>
+        <Button type="button" variant="outline" onClick={() => leave.cancel('/invoices')}>
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
           {invoice ? 'Save draft' : 'Create draft'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

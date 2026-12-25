@@ -312,7 +312,9 @@ export async function moveItemStage(
     let lostReasonId: string | null = null;
     if (target.category === 'lost') {
       if (!input.lostReasonId) {
-        throw new AppError('VALIDATION', 'Choose why it was lost.', { lostReasonId: ['Required'] });
+        throw new AppError('VALIDATION', 'Choose why it was lost.', {
+          lostReasonId: ['Choose one from the list'],
+        });
       }
       const [reason] = await tx
         .select({ id: lostReasons.id })
@@ -320,7 +322,9 @@ export async function moveItemStage(
         .where(and(eq(lostReasons.tenantId, ctx.tenantId), eq(lostReasons.id, input.lostReasonId)))
         .limit(1);
       if (!reason) {
-        throw new AppError('VALIDATION', 'Choose why it was lost.', { lostReasonId: ['Invalid'] });
+        throw new AppError('VALIDATION', 'Choose why it was lost.', {
+          lostReasonId: ['Choose one from the list'],
+        });
       }
       lostReasonId = reason.id;
     }

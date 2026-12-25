@@ -4,6 +4,7 @@ import { Ban, Download, FileSignature, RotateCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import {
@@ -152,10 +153,11 @@ export function VoidRequestButton({ requestId }: { requestId: string }) {
             )}
           </div>
           <SheetFooter>
-            <Button
+            <ActionButton
               type="button"
               variant="destructive"
-              disabled={isPending || !reason.trim()}
+              disabled={isPending}
+              reason={!reason.trim() && 'Give a reason first'}
               onClick={() =>
                 startTransition(async () => {
                   const result = await voidSignRequestAction({ id: requestId, reason });
@@ -167,7 +169,7 @@ export function VoidRequestButton({ requestId }: { requestId: string }) {
               }
             >
               Void request
-            </Button>
+            </ActionButton>
           </SheetFooter>
         </SheetContent>
       </Sheet>

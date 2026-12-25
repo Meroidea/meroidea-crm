@@ -173,6 +173,7 @@ export function ProjectButton({ project, people }: { project?: ProjectValues; pe
             <SheetFooter className="mt-auto flex-row justify-between px-0">
               {project?.id ? (
                 <Button
+                  className="text-destructive-text"
                   type="button"
                   variant="ghost"
                   disabled={isPending}
@@ -315,6 +316,7 @@ export function TaskButton({
             <SheetFooter className="mt-auto flex-row justify-between px-0">
               {task?.id ? (
                 <Button
+                  className="text-destructive-text"
                   type="button"
                   variant="ghost"
                   disabled={isPending}

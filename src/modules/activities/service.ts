@@ -167,7 +167,7 @@ export async function logActivity(
       const allowed = [...readCrmSettings(ctx.tenant.settings).callOutcomes, ...CALL_OUTCOMES];
       if (!allowed.includes(input.outcome)) {
         throw new AppError('VALIDATION', 'Choose one of the call outcomes.', {
-          outcome: ['Invalid'],
+          outcome: ['Choose one from the list'],
         });
       }
       outcome = input.outcome;

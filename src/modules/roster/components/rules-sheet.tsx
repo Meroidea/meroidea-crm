@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react';
 
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -60,7 +61,9 @@ export function RulesSheet({ rules, onClose }: { rules: RosterRules; onClose: ()
     startTransition(async () => {
       const result = await action();
       if (!result.ok) {
-        setError(result.error?.message ?? 'Something went wrong.');
+        setError(
+          result.error?.message ?? 'That didn’t go through. Check your connection, then try again.',
+        );
         setFieldErrors(result.error?.fieldErrors ?? {});
         return;
       }
@@ -262,10 +265,15 @@ export function RulesSheet({ rules, onClose }: { rules: RosterRules; onClose: ()
                   {...fieldA11y('holiday-name')}
                 />
               </Field>
-              <Button
+              <ActionButton
                 type="button"
                 variant="outline"
-                disabled={isPending || !holiday.day || !holiday.name.trim()}
+                disabled={isPending}
+                reason={
+                  !holiday.day
+                    ? 'Choose the date first'
+                    : !holiday.name.trim() && 'Enter the holiday’s name first'
+                }
                 onClick={() =>
                   run(
                     () => addHolidayAction(holiday),
@@ -274,7 +282,7 @@ export function RulesSheet({ rules, onClose }: { rules: RosterRules; onClose: ()
                 }
               >
                 Add
-              </Button>
+              </ActionButton>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
               Holidays are saved as soon as you add or remove them.

@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -172,12 +174,13 @@ export function WorkersCompPolicyForm({
           ))}
         </div>
       </fieldset>
-      <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+      <FormActions className="sm:col-span-3">
         <Button type="submit" size="sm" variant="outline" disabled={isPending}>
           {initial ? 'Save' : 'Add policy'}
         </Button>
         {initial && (
           <Button
+            className="text-destructive-text"
             type="button"
             size="sm"
             variant="ghost"
@@ -188,7 +191,7 @@ export function WorkersCompPolicyForm({
           </Button>
         )}
         <ErrorNote error={error} onDismiss={() => setError(null)} />
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -280,12 +283,17 @@ export function RecordDeclarationForm({
         The parts counted match my insurer’s wage definition, and actual wages of $
         {(total / 100).toLocaleString('en-AU', { minimumFractionDigits: 2 })} are what I declared.
       </label>
-      <div className="flex flex-wrap items-center gap-2 sm:col-span-4">
-        <Button type="submit" size="sm" disabled={isPending || !checked}>
+      <FormActions className="sm:col-span-4">
+        <ActionButton
+          type="submit"
+          size="sm"
+          disabled={isPending}
+          reason={!checked && 'Tick the box to confirm first'}
+        >
           Record declaration
-        </Button>
+        </ActionButton>
         <ErrorNote error={error} onDismiss={() => setError(null)} />
-      </div>
+      </FormActions>
     </form>
   );
 }

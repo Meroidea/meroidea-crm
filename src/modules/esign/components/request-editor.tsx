@@ -19,6 +19,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -451,14 +452,16 @@ export function RequestEditor({ request }: { request: SignRequestDetail }) {
               </li>
             ))}
           </ol>
-          <Button
+          <ActionButton
             type="button"
             variant="outline"
             onClick={addSigner}
-            disabled={signers.length >= MAX_SIGNERS}
+            reason={
+              signers.length >= MAX_SIGNERS && `A document can have up to ${MAX_SIGNERS} signers`
+            }
           >
             <Plus aria-hidden /> Add signer
-          </Button>
+          </ActionButton>
         </section>
 
         <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">

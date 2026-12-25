@@ -215,11 +215,10 @@ export function WhatsAppConnect({
     <div className="flex flex-col gap-3">
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-medium">Which number?</legend>
-        <Label className="flex items-start gap-2 font-normal">
+        <Label className="choice-card flex items-start px-3 py-2.5 leading-normal font-normal">
           <input
             type="radio"
             name="whatsapp-kind"
-            className="mt-0.5"
             checked={kind === 'app'}
             onChange={() => setKind('app')}
           />
@@ -230,11 +229,10 @@ export function WhatsAppConnect({
             </span>
           </span>
         </Label>
-        <Label className="flex items-start gap-2 font-normal">
+        <Label className="choice-card flex items-start px-3 py-2.5 leading-normal font-normal">
           <input
             type="radio"
             name="whatsapp-kind"
-            className="mt-0.5"
             checked={kind === 'new'}
             onChange={() => setKind('new')}
           />

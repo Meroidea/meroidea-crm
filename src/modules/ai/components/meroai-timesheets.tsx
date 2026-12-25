@@ -6,6 +6,7 @@ import { useState, useTransition, type ReactNode } from 'react';
 
 import { MeroOrb } from '@/components/motion/mero-orb';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -391,15 +392,16 @@ export function MeroAITimesheets({
           )}
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button
+            <ActionButton
               className="meroai-button"
               onClick={authorise}
-              disabled={pending || chosen.length === 0}
+              disabled={pending}
+              reason={chosen.length === 0 && 'Tick at least one shift first'}
             >
               {pending && rows
                 ? 'Authorising…'
                 : `Authorise ${chosen.length} timesheet${chosen.length === 1 ? '' : 's'}`}
-            </Button>
+            </ActionButton>
             <p className="text-sm text-muted-foreground">
               {formatHours(chosen.reduce((sum, row) => sum + row.workedMinutes, 0))} to pay
               {chosen.some((row) => row.edited) &&

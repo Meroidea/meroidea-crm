@@ -3,6 +3,7 @@
 import { Copy, Link2, Mail, Send, X } from 'lucide-react';
 import { useId, useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
@@ -138,22 +139,20 @@ export function PortalShare({
             </Field>
             <fieldset className="flex flex-col gap-1.5">
               <legend className="mb-1 text-sm font-medium">Send it</legend>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="choice-card flex items-center px-3 py-2 text-sm">
                 <input
                   type="radio"
                   name={`${ids}-delivery`}
-                  className="size-4 accent-primary"
                   checked={delivery === 'email'}
                   disabled={!hasEmail}
                   onChange={() => setDelivery('email')}
                 />
                 By email{!hasEmail && ' (no address on file)'}
               </label>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="choice-card flex items-center px-3 py-2 text-sm">
                 <input
                   type="radio"
                   name={`${ids}-delivery`}
-                  className="size-4 accent-primary"
                   checked={delivery === 'copy'}
                   onChange={() => setDelivery('copy')}
                 />
@@ -166,14 +165,14 @@ export function PortalShare({
             quotes sent to them, and documents you asked for. Anyone with the link can see it, so
             close it if it goes to the wrong person.
           </p>
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" size="sm" disabled={isPending}>
               <Send aria-hidden /> {delivery === 'email' ? 'Send' : 'Create link'}
             </Button>
-          </div>
+          </FormActions>
           <ErrorNote error={error} onDismiss={() => setError(null)} />
         </form>
       )}

@@ -77,7 +77,7 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contact
         title={label.plural}
         description={`People your team works with.  ${counts.all.toLocaleString('en-AU')} in view.`}
         actions={
-          <div className="flex flex-wrap gap-2">
+          <>
             {hasPermission(ctx, 'contacts.merge') && hasPermission(ctx, 'contacts.edit') && (
               <Button asChild variant="outline">
                 <Link href="/contacts/duplicates">
@@ -92,7 +92,7 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contact
                 </Link>
               </Button>
             )}
-          </div>
+          </>
         }
       />
 
@@ -126,6 +126,7 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contact
       <Card className="gap-0 overflow-hidden py-0">
         {page.items.length === 0 ? (
           <EmptyState
+            clearHref={isFiltered && '/contacts'}
             icon={Users}
             title={
               isFiltered

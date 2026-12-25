@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
@@ -141,11 +142,11 @@ export function StpDetailsForm({
             Saved.
           </Notice>
         )}
-        <div>
+        <FormActions>
           <Button type="submit" variant="outline" disabled={isPending}>
             Save STP details
           </Button>
-        </div>
+        </FormActions>
       </div>
     </form>
   );

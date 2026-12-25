@@ -31,6 +31,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -202,9 +203,14 @@ function NewKeyDialog({ kinds }: { kinds: { key: string; label: string }[] }) {
   });
   return (
     <>
-      <Button type="button" size="sm" onClick={() => setOpen(true)} disabled={kinds.length === 0}>
+      <ActionButton
+        type="button"
+        size="sm"
+        onClick={() => setOpen(true)}
+        reason={kinds.length === 0 && 'There is nothing to connect for the features you have'}
+      >
         <Plus aria-hidden /> New key
-      </Button>
+      </ActionButton>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
@@ -432,7 +438,9 @@ export function WebhookKeys({
         <NewKeyDialog kinds={kinds} />
       </div>
       {keys.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No keys yet.</p>
+        <p className="text-sm text-muted-foreground">
+          No keys yet. Create one for each system that sends information to Meroidea.
+        </p>
       ) : (
         <ul className="divide-y">
           {keys.map((webhookKey) => (
@@ -674,17 +682,19 @@ export function WebhookEndpoints({
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <Button
+        <ActionButton
           type="button"
           size="sm"
           onClick={() => setAdding(true)}
-          disabled={events.length === 0}
+          reason={events.length === 0 && 'There are no events for the features you have'}
         >
           <Plus aria-hidden /> Add an endpoint
-        </Button>
+        </ActionButton>
       </div>
       {endpoints.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No endpoints yet.</p>
+        <p className="text-sm text-muted-foreground">
+          No endpoints yet. Add the address that should be told when something changes.
+        </p>
       ) : (
         <ul className="divide-y">
           {endpoints.map((endpoint) => (

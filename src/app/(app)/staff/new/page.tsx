@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { z } from 'zod';
 
+import { FormSteps } from '@/components/forms/form-steps';
 import { PageHeader } from '@/components/data/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
@@ -71,6 +72,10 @@ export default async function NewHirePage({ searchParams }: PageProps<'/staff/ne
             ? `${member.name ?? member.email} already has a login. Add their pay conditions, then send them the contract to accept.`
             : 'Nothing is sent from this page. You review the contract and any warnings next.'
         }
+      />
+      <FormSteps
+        steps={['Fill in their details', 'Review the contract', 'Send it to accept']}
+        current={1}
       />
       {gaps.length > 0 && (
         <Notice tone="warning" title="Finish this before you hire">

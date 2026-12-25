@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y, searchA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { SearchSelect, type SearchOption } from '@/components/forms/search-select';
@@ -287,11 +288,11 @@ function ItemForm({
           {formError}
         </Notice>
       )}
-      <div className="flex justify-end gap-2">
+      <FormActions>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving…' : item ? 'Save' : `Add ${names.item.singular.toLowerCase()}`}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

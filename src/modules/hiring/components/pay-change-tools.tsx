@@ -1,9 +1,11 @@
 'use client';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { PenLine, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition, type FormEvent } from 'react';
 
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -178,16 +180,26 @@ export function SignPayChange({
       ) : (
         <Notice tone="info">Someone from the business has to sign this change.</Notice>
       )}
-      <div className="flex flex-wrap gap-2">
+      <FormActions>
         {canSign && (
-          <Button type="submit" disabled={isPending || !name.trim()}>
+          <ActionButton
+            type="submit"
+            disabled={isPending}
+            reason={!name.trim() && 'Type your full name to sign'}
+          >
             <PenLine aria-hidden /> Sign and send
-          </Button>
+          </ActionButton>
         )}
-        <Button type="button" variant="outline" onClick={discard} disabled={isPending}>
+        <Button
+          type="button"
+          variant="outline"
+          className="text-destructive-text"
+          onClick={discard}
+          disabled={isPending}
+        >
           <Trash2 aria-hidden /> Discard change
         </Button>
-      </div>
+      </FormActions>
       {error && (
         <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}

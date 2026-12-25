@@ -87,8 +87,8 @@ export default async function TasksPage({ searchParams }: PageProps<'/tasks'>) {
           {tasks.length === 0 ? (
             <EmptyState
               icon={ListChecks}
-              title="No tasks here"
-              description="Add a follow-up above, or from any contact or opportunity."
+              title="Nothing to do here"
+              description="Write your next follow-up in the box above and give it a day. You will be reminded when it is due."
             />
           ) : (
             <TaskList

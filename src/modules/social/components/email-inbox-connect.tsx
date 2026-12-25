@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
@@ -86,9 +87,11 @@ export function EmailInboxConnect({
           support address to it; replies are sent from it.
         </Notice>
       )}
-      <Button type="submit" className="w-fit" disabled={isPending}>
-        <Mail aria-hidden /> {isPending ? 'Creating…' : 'Create email inbox'}
-      </Button>
+      <FormActions>
+        <Button type="submit" disabled={isPending}>
+          <Mail aria-hidden /> {isPending ? 'Creating…' : 'Create email inbox'}
+        </Button>
+      </FormActions>
     </form>
   );
 }

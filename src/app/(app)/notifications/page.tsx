@@ -26,8 +26,8 @@ export default async function NotificationsPage() {
         <Card className="gap-0 overflow-hidden py-0">
           <EmptyState
             icon={Bell}
-            title="No unread notifications"
-            description="New notices show up here."
+            title="You are all caught up"
+            description="When something needs you, such as a task, a shift or an approval, it appears here."
           />
         </Card>
       ) : (

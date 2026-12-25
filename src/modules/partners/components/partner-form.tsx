@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
+import { useLeaveForm } from '@/components/layout/scroll-memory';
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y, searchA11y } from '@/components/forms/field';
 import { FormSection } from '@/components/forms/form-section';
 import { NativeSelect } from '@/components/forms/native-select';
@@ -40,6 +42,7 @@ export function PartnerForm({
   currency: string;
 }) {
   const router = useRouter();
+  const leave = useLeaveForm();
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -68,7 +71,7 @@ export function PartnerForm({
       setFormError(result.error.message);
       return;
     }
-    router.push(`/partners/${result.data.id}`);
+    leave.saved(`/partners/${result.data.id}`);
     router.refresh();
   });
 
@@ -157,14 +160,14 @@ export function PartnerForm({
           {formError}
         </Notice>
       )}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={() => router.back()}>
+      <FormActions sticky>
+        <Button type="button" variant="ghost" onClick={() => leave.cancel('/partners')}>
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving…' : `Add ${partnerLabel.toLowerCase()}`}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

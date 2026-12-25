@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { FormSection } from '@/components/forms/form-section';
@@ -19,6 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -245,10 +247,14 @@ export function ProfileForm({
         </Field>
       </FormSection>
 
-      <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-        <Button type="submit" disabled={isSubmitting || !isDirty}>
+      <FormActions>
+        <ActionButton
+          type="submit"
+          disabled={isSubmitting}
+          reason={!isDirty && 'Nothing has changed yet'}
+        >
           Save changes
-        </Button>
+        </ActionButton>
         <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>
           Cancel
         </Button>
@@ -257,7 +263,7 @@ export function ProfileForm({
             {formError}
           </Notice>
         )}
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -349,13 +355,16 @@ export function EndEmployment({
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <Button
+            <ActionButton
               variant="destructive"
-              disabled={isPending || !endedOn || !cessationType}
+              disabled={isPending}
+              reason={
+                !endedOn ? 'Choose their last day' : !cessationType && 'Choose why they are leaving'
+              }
               onClick={confirm}
             >
               End employment
-            </Button>
+            </ActionButton>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -376,7 +385,7 @@ export function RemovePendingHire({ employeeId, name }: { employeeId: string; na
       const result = await removePendingHireAction({ id: employeeId });
       if (!result.ok) return setError(result.error.message);
       setOpen(false);
-      router.push('/staff');
+      router.replace('/staff');
       router.refresh();
     });
 

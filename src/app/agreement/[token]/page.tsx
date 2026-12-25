@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { FormSteps } from '@/components/forms/form-steps';
 import { MeroideaLogo } from '@/components/brand/meroidea-logo';
 import { DotBackground } from '@/components/layout/dot-background';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,6 +37,10 @@ export default async function AgreementPage({ params }: PageProps<'/agreement/[t
           </Card>
         ) : (
           <>
+            <FormSteps
+              steps={['Read and accept the agreement', 'Choose your password', 'Sign in']}
+              current={1}
+            />
             <header>
               <p className="text-xs font-semibold text-muted-foreground">
                 {agreement.businessName}

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useFieldArray, useForm, useWatch, type FieldErrors } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
@@ -119,7 +120,7 @@ export function MoneyForm({
         setFormError(Object.values(result.error.fieldErrors ?? {})[0]?.[0] ?? result.error.message);
         return;
       }
-      router.push(`/books/entries/${result.data.id}`);
+      router.replace(`/books/entries/${result.data.id}`);
       router.refresh();
     },
     (invalid) => setFormError(firstError(invalid)),
@@ -265,11 +266,11 @@ export function MoneyForm({
       </section>
 
       <FormError message={formError} onDismiss={() => setFormError(null)} />
-      <div>
+      <FormActions sticky>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving…' : kind === 'money_in' ? 'Record money in' : 'Record money out'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -298,7 +299,7 @@ export function TransferForm({ today, accounts }: { today: string; accounts: Acc
       setFormError(null);
       const result = await recordTransferAction(values);
       if (!result.ok) return setFormError(result.error.message);
-      router.push(`/books/entries/${result.data.id}`);
+      router.replace(`/books/entries/${result.data.id}`);
       router.refresh();
     },
     (invalid) => setFormError(firstError(invalid)),
@@ -342,11 +343,11 @@ export function TransferForm({ today, accounts }: { today: string; accounts: Acc
         </Field>
       </section>
       <FormError message={formError} onDismiss={() => setFormError(null)} />
-      <div>
+      <FormActions sticky>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving…' : 'Record transfer'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -404,7 +405,7 @@ export function JournalForm({
         lines: values.lines.filter((line) => line.accountId),
       });
       if (!result.ok) return setFormError(result.error.message);
-      router.push(`/books/entries/${result.data.id}`);
+      router.replace(`/books/entries/${result.data.id}`);
       router.refresh();
     },
     (invalid) => setFormError(firstError(invalid)),
@@ -511,7 +512,7 @@ export function JournalForm({
       </section>
 
       <FormError message={formError} onDismiss={() => setFormError(null)} />
-      <div>
+      <FormActions sticky>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting
             ? 'Saving…'
@@ -519,7 +520,7 @@ export function JournalForm({
               ? 'Save opening balances'
               : 'Post journal'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

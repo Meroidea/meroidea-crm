@@ -14,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/ui/action-button';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -77,9 +77,10 @@ export function ContactActions({
           <ErrorNote error={error} onDismiss={() => setError(null)} />
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <Button
+            <ActionButton
               variant="destructive"
-              disabled={isPending || typed.trim().toUpperCase() !== 'ERASE'}
+              disabled={isPending}
+              reason={typed.trim().toUpperCase() !== 'ERASE' && 'Type ERASE to continue'}
               onClick={() =>
                 run(
                   () => anonymizeContactAction({ id: contactId }),
@@ -88,7 +89,7 @@ export function ContactActions({
               }
             >
               {isPending ? 'Erasing…' : 'Erase for good'}
-            </Button>
+            </ActionButton>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

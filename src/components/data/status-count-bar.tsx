@@ -32,7 +32,8 @@ export function StatusCountBar({ items, label }: { items: CountItem[]; label: st
     // On a phone the row scrolls sideways; the fade at its right edge shows there is more.
     <nav
       aria-label={label}
-      className="-mx-4 overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] px-4 md:mx-0 md:[mask-image:none] md:px-0"
+      data-keep-scroll={`counts-${label}`}
+      className="-mx-4 -mb-3 overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] px-4 pt-1 pb-4 md:-mx-1 md:-mb-2 md:[mask-image:none] md:px-1 md:pt-1 md:pb-3"
     >
       <ul className="flex w-max gap-2 md:w-auto md:flex-wrap">
         {items.map((item) => (
@@ -41,10 +42,7 @@ export function StatusCountBar({ items, label }: { items: CountItem[]; label: st
               href={item.href}
               scroll={false}
               aria-current={item.active ? 'true' : undefined}
-              className={cn(
-                'flex min-w-28 flex-col gap-0.5 rounded-lg border bg-card px-3.5 py-2 text-left transition-colors hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
-                item.active && 'border-primary bg-accent',
-              )}
+              className="choice-card flex min-w-28 flex-col gap-0.5 py-2 pr-9 pl-3.5 text-left"
             >
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <span

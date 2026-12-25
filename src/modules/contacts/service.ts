@@ -310,7 +310,7 @@ export async function updateContact(
       }
       if (!allowedLeadTypes(config.settings).includes(input.leadType)) {
         throw new AppError('VALIDATION', 'That lead type is switched off.', {
-          leadType: ['Invalid'],
+          leadType: ['Choose one from the list'],
         });
       }
       leadType = input.leadType;

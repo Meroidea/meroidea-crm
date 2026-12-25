@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useRef, useState, useTransition } from 'react';
 
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
@@ -181,14 +182,15 @@ export function ReportMeroAI({
           aria-label="Your question about this report"
           className="min-h-0 flex-1 resize-none"
         />
-        <Button
+        <ActionButton
           type="submit"
           size="icon"
-          disabled={pending || !question.trim()}
+          disabled={pending}
+          reason={!question.trim() && 'Type a question first'}
           aria-label="Ask MeroAI"
         >
           <Send aria-hidden />
-        </Button>
+        </ActionButton>
       </form>
     </section>
   );

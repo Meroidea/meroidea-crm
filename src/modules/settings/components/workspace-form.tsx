@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -44,12 +45,12 @@ export function WorkspaceForm({ initial }: { initial: Workspace }) {
       {field('timezone', 'Timezone', 'IANA name, e.g. Australia/Sydney. Dates and "today" use it.')}
       {field('currency', 'Default currency', '3-letter code, e.g. AUD')}
       {field('country', 'Country', '2-letter code, used to read local phone numbers')}
-      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+      <FormActions className="sm:col-span-2">
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save'}
         </Button>
         <MessageNotice message={message} onDismiss={() => setMessage(null)} />
-      </div>
+      </FormActions>
     </form>
   );
 }

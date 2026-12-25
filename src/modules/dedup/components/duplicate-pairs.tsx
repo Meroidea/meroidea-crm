@@ -21,7 +21,6 @@ import { mergeContactsAction } from '@/modules/contacts/actions';
 import { dismissDuplicateAction } from '@/modules/dedup/actions';
 import type { MatchReason } from '@/modules/dedup/types';
 import { mergeOrganizationsAction } from '@/modules/organizations/actions';
-import { cn } from '@/lib/utils';
 
 export type PairSide = {
   id: string;
@@ -84,17 +83,10 @@ export function DuplicatePairs({
               {pair.sides.map((side) => {
                 const kept = side.id === keep.id;
                 return (
-                  <label
-                    key={side.id}
-                    className={cn(
-                      'flex min-w-0 cursor-pointer gap-3 rounded-md border p-3',
-                      kept ? 'border-primary bg-primary/5' : 'border-border',
-                    )}
-                  >
+                  <label key={side.id} className="choice-card flex min-w-0 p-3">
                     <input
                       type="radio"
                       name={`keep-${pair.key}`}
-                      className="mt-1 accent-primary"
                       checked={kept}
                       onChange={() => setKeepByPair((now) => ({ ...now, [pair.key]: side.id }))}
                     />

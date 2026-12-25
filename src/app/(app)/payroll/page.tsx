@@ -30,7 +30,7 @@ export default async function PayrollPage({ searchParams }: PageProps<'/payroll'
         title="Payroll"
         description="Authorise each roster’s worked hours, add tax, and release payslips to staff."
         actions={
-          <div className="flex flex-wrap gap-2">
+          <>
             <Button asChild variant="outline" size="sm">
               <Link href="/payroll/leave">Leave and leave liability</Link>
             </Button>
@@ -46,7 +46,7 @@ export default async function PayrollPage({ searchParams }: PageProps<'/payroll'
             <Button asChild variant="outline" size="sm">
               <Link href="/payroll/workers-comp">Workers’ compensation</Link>
             </Button>
-          </div>
+          </>
         }
       />
       <Notice tone="info" title="How pay is worked out" dismissible>

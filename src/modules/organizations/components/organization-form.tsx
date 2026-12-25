@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { useLeaveForm } from '@/components/layout/scroll-memory';
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { FormSection } from '@/components/forms/form-section';
 import { Button } from '@/components/ui/button';
@@ -32,6 +34,7 @@ export function OrganizationForm({
   knownTypes: string[];
 }) {
   const router = useRouter();
+  const leave = useLeaveForm();
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -56,7 +59,7 @@ export function OrganizationForm({
       setFormError(result.error.message);
       return;
     }
-    router.push(`/organizations/${result.data.id}`);
+    leave.saved(`/organizations/${result.data.id}`);
     router.refresh();
   });
 
@@ -121,8 +124,8 @@ export function OrganizationForm({
         </Notice>
       )}
 
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={() => router.back()}>
+      <FormActions sticky>
+        <Button type="button" variant="ghost" onClick={() => leave.cancel('/organizations')}>
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
@@ -132,7 +135,7 @@ export function OrganizationForm({
               ? 'Save changes'
               : `Create ${label.singular.toLowerCase()}`}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

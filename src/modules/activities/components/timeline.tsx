@@ -88,7 +88,7 @@ export function Timeline({
   items,
   timezone,
   showRecord = false,
-  emptyText = 'Nothing logged yet.',
+  emptyText = 'Nothing logged yet. Write down your first call, email or meeting.',
 }: {
   items: TimelineItem[];
   timezone: string;

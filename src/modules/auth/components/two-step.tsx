@@ -4,7 +4,9 @@ import { ShieldCheck, Smartphone } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormSteps } from '@/components/forms/form-steps';
 import { announceNavigation } from '@/components/motion/navigation-progress';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -74,9 +76,14 @@ function CodeForm({
           {error}
         </Notice>
       )}
-      <Button type="submit" size="lg" disabled={isPending || code.length < 6}>
+      <ActionButton
+        type="submit"
+        size="lg"
+        disabled={isPending}
+        reason={code.length < 6 && 'Enter all 6 digits'}
+      >
         {isPending ? 'Checking\u2026' : button}
-      </Button>
+      </ActionButton>
     </form>
   );
 }
@@ -98,6 +105,8 @@ export function TwoStepCode({ next }: { next: string }) {
   );
 }
 
+const SETUP_STEPS = ['Get your phone ready', 'Scan and type the code'];
+
 /** Scan, then type the first code. `next` is set where setup is part of signing in. */
 export function TwoStepSetup({ next, onDone }: { next?: string; onDone?: () => void }) {
   const router = useRouter();
@@ -110,6 +119,7 @@ export function TwoStepSetup({ next, onDone }: { next?: string; onDone?: () => v
   if (!setup) {
     return (
       <div className="flex flex-col gap-4">
+        <FormSteps steps={SETUP_STEPS} current={1} />
         <Button
           type="button"
           size="lg"
@@ -136,6 +146,7 @@ export function TwoStepSetup({ next, onDone }: { next?: string; onDone?: () => v
 
   return (
     <div className="flex flex-col gap-5">
+      <FormSteps steps={SETUP_STEPS} current={2} />
       <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm">
         <li>
           Open an authenticator app on your phone, such as Google Authenticator, Microsoft

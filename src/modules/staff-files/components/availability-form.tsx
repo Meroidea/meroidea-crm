@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
@@ -96,11 +97,11 @@ export function AvailabilityForm({
           Availability saved.
         </Notice>
       )}
-      <div>
+      <FormActions>
         <Button type="submit" disabled={isPending}>
           Save availability
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

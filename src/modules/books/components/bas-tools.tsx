@@ -5,9 +5,11 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -226,11 +228,11 @@ export function BasSettingsForm({ defaults }: { defaults: BasSettingsFormValues 
             Saved.
           </Notice>
         )}
-        <div>
+        <FormActions>
           <Button type="submit" disabled={isPending}>
             Save GST and BAS settings
           </Button>
-        </div>
+        </FormActions>
       </div>
     </form>
   );
@@ -341,11 +343,11 @@ export function BasAdjustmentsForm({
           Saved. The labels above now include these.
         </Notice>
       )}
-      <div>
+      <FormActions>
         <Button type="submit" variant="outline" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save and recalculate'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -457,11 +459,15 @@ export function LodgeBasForm({
           : 'An IAS reports no GST, so recording it leaves the books open for the BAS. A payslip released into this period later appears on the next statement with withholding.'}
       </p>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <div>
-        <Button type="submit" disabled={isPending || !acknowledged}>
+      <FormActions>
+        <ActionButton
+          type="submit"
+          disabled={isPending}
+          reason={!acknowledged && 'Tick the box to confirm first'}
+        >
           {isPending ? 'Recording…' : 'Record as lodged'}
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }
@@ -494,14 +500,15 @@ export function VoidBasForm({ id }: { id: string }) {
       />
       <ErrorNote error={error} onDismiss={() => setError(null)} />
       <div className="flex gap-2">
-        <Button
+        <ActionButton
           variant="destructive"
           size="sm"
-          disabled={isPending || reason.trim().length < 3}
+          disabled={isPending}
+          reason={reason.trim().length < 3 && 'Say why first'}
           onClick={() => run(() => voidBasLodgementAction({ id, reason }))}
         >
           {isPending ? 'Voiding…' : 'Void the record'}
-        </Button>
+        </ActionButton>
         <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
           Keep it
         </Button>

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -187,7 +188,7 @@ export function TradingHoursForm({ days }: { days: TradingDay[] }) {
       }}
     >
       <TradingWeekFields value={value} onChange={setValue} errors={errors} disabled={pending} />
-      <div className="flex items-center gap-3">
+      <FormActions>
         <Button type="submit" disabled={pending}>
           {pending ? 'Saving…' : 'Save trading hours'}
         </Button>
@@ -202,7 +203,7 @@ export function TradingHoursForm({ days }: { days: TradingDay[] }) {
             {message.text}
           </p>
         )}
-      </div>
+      </FormActions>
     </form>
   );
 }

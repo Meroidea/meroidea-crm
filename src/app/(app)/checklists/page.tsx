@@ -20,11 +20,20 @@ import { requirePermission, requireTenantContext } from '@/server/context';
 export const metadata: Metadata = { title: 'Checklists' };
 
 const VIEW_LABELS: Record<WorklistView, { title: string; empty: string }> = {
-  overdue: { title: 'Overdue', empty: 'Nothing is past its due date.' },
-  chase: { title: 'To collect', empty: 'Nothing is waiting to be collected.' },
-  verify: { title: 'To verify', empty: 'Nothing is waiting to be verified.' },
+  overdue: {
+    title: 'Overdue',
+    empty: 'Nothing is past its due date. Look at “To collect” to stay ahead.',
+  },
+  chase: { title: 'To collect', empty: 'Every document you need has been sent in.' },
+  verify: {
+    title: 'To verify',
+    empty: 'You have checked everything. New uploads wait here for you to verify.',
+  },
   expiring: { title: 'Expiring', empty: 'Nothing expires in the next 60 days.' },
-  expired: { title: 'Expired', empty: 'Nothing has expired.' },
+  expired: {
+    title: 'Expired',
+    empty: 'Nothing has expired. You will see it under “Expiring” 60 days before it does.',
+  },
 };
 
 /**

@@ -11,7 +11,9 @@ export function RecordQuotes({ quotes, newHref }: { quotes: QuoteRow[]; newHref:
   return (
     <div className="flex flex-col gap-2">
       {quotes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No quotes yet.</p>
+        <p className="text-sm text-muted-foreground">
+          No quotes yet. Prepare one and email it for them to accept online.
+        </p>
       ) : (
         <ul className="divide-y">
           {quotes.map((quote) => (

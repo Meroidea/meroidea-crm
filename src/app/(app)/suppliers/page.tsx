@@ -51,7 +51,7 @@ export default async function SuppliersPage() {
             <EmptyState
               icon={Truck}
               title="No suppliers yet"
-              description="Add a supplier and upload their price list to start ordering."
+              description="Add a supplier, upload their price list, then place your first order from here."
             />
           </CardContent>
         </Card>

@@ -2,7 +2,7 @@
 
 import { Download } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/ui/action-button';
 import { IMPORT_OUTCOME_LABELS, type ImportReportRow } from '@/modules/imports/schemas';
 import { toCsv } from '@/lib/csv';
 
@@ -32,8 +32,12 @@ export function ImportReportDownload({
     URL.revokeObjectURL(url);
   };
   return (
-    <Button variant="outline" onClick={download} disabled={rows.length === 0}>
+    <ActionButton
+      variant="outline"
+      onClick={download}
+      reason={rows.length === 0 && 'There are no rows to download'}
+    >
       <Download aria-hidden /> Download report
-    </Button>
+    </ActionButton>
   );
 }

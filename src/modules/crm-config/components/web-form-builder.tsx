@@ -8,6 +8,7 @@ import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote } from '@/components/forms/use-action-runner';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -591,14 +592,15 @@ export function WebFormBuilder({
                   <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>
                     Cancel
                   </Button>
-                  <Button
+                  <ActionButton
                     type="button"
                     size="sm"
-                    disabled={isPending || !question.label.trim()}
+                    disabled={isPending}
+                    reason={!question.label.trim() && 'Write the question first'}
                     onClick={createQuestion}
                   >
                     Add question
-                  </Button>
+                  </ActionButton>
                 </div>
               </div>
             )}

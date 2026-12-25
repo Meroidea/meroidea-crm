@@ -6,8 +6,10 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -110,14 +112,24 @@ export function AcceptOffer({
         />
       </Field>
 
-      <div className="flex flex-wrap gap-2">
-        <Button size="lg" onClick={() => respond(true)} disabled={!ready || isPending}>
+      <FormActions>
+        <ActionButton
+          size="lg"
+          onClick={() => respond(true)}
+          disabled={isPending}
+          reason={
+            !ready &&
+            (!readContract || !readStatements
+              ? 'Tick the box above to confirm you have read it'
+              : 'Type your full name first')
+          }
+        >
           {change ? 'Sign the change' : `Accept ${contractor ? 'agreement' : 'offer'}`}
-        </Button>
+        </ActionButton>
         <Button size="lg" variant="outline" onClick={() => respond(false)} disabled={isPending}>
           Decline
         </Button>
-      </div>
+      </FormActions>
     </div>
   );
 }
@@ -256,9 +268,11 @@ export function PayrollForm({ token }: { token: string }) {
           {formError}
         </Notice>
       )}
-      <Button type="submit" size="lg" disabled={isSubmitting} className="self-start">
-        Send my details securely
-      </Button>
+      <FormActions>
+        <Button type="submit" size="lg" disabled={isSubmitting}>
+          Send my details securely
+        </Button>
+      </FormActions>
     </form>
   );
 }

@@ -6,10 +6,12 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { saveCsv } from '@/components/data/csv-download';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -89,11 +91,11 @@ export function SetupBooksForm({ defaultStart }: { defaultStart: string }) {
       </Field>
       <div className="flex flex-col gap-2 sm:col-span-3">
         <ErrorNote error={error} onDismiss={() => setError(null)} />
-        <div>
+        <FormActions>
           <Button type="submit" disabled={isPending}>
             {isPending ? 'Setting up…' : 'Set up the books'}
           </Button>
-        </div>
+        </FormActions>
       </div>
     </form>
   );
@@ -235,10 +237,11 @@ export function ReportExport({
   const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="no-print flex flex-col items-end gap-1">
-      <Button
+      <ActionButton
         size="sm"
         variant="outline"
-        disabled={isPending || rows.length === 0}
+        disabled={isPending}
+        reason={rows.length === 0 && 'Add at least one opening balance first'}
         onClick={() =>
           run(
             () => recordBooksExportAction(report),
@@ -247,7 +250,7 @@ export function ReportExport({
         }
       >
         Export CSV
-      </Button>
+      </ActionButton>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
@@ -331,11 +334,11 @@ export function BooksSettingsForm({
             Saved.
           </Notice>
         )}
-        <div>
+        <FormActions>
           <Button type="submit" disabled={isPending}>
             Save settings
           </Button>
-        </div>
+        </FormActions>
       </div>
     </form>
   );
@@ -445,11 +448,11 @@ export function AccountForm({
             Saved.
           </Notice>
         )}
-        <div>
+        <FormActions>
           <Button type="submit" disabled={isPending}>
             {account ? 'Save account' : 'Add account'}
           </Button>
-        </div>
+        </FormActions>
       </div>
     </form>
   );

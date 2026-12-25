@@ -4,6 +4,7 @@ import { Check, Copy, Lock, Plus, Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote } from '@/components/forms/use-action-runner';
@@ -296,7 +297,7 @@ export function ReplyBox({
         });
       }}
     >
-      <div role="tablist" aria-label="What to write" className="flex gap-1">
+      <div role="tablist" aria-label="What to write" className="flex gap-1.5">
         {(
           [
             ['reply', channel ? `Reply on ${channel}` : 'Reply to customer'],
@@ -309,10 +310,7 @@ export function ReplyBox({
             role="tab"
             aria-selected={mode === key}
             onClick={() => setMode(key)}
-            className={cn(
-              'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground',
-              mode === key && 'bg-accent font-medium text-foreground',
-            )}
+            className="choice-chip gap-1.5 px-3 py-1.5 text-sm"
           >
             {key === 'note' && <Lock aria-hidden className="size-3.5" />}
             {label}
@@ -327,7 +325,7 @@ export function ReplyBox({
         value={body}
         onChange={(event) => setBody(event.target.value)}
       />
-      <div className="flex flex-wrap items-center gap-2">
+      <FormActions>
         <Button type="submit" disabled={isPending}>
           <Send aria-hidden /> {mode === 'reply' ? 'Send reply' : 'Add note'}
         </Button>
@@ -356,7 +354,7 @@ export function ReplyBox({
             </NativeSelect>
           </label>
         )}
-      </div>
+      </FormActions>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
       {sent === 'channel' && (
         <Notice tone="success" role="status" onDismiss={() => setSent(null)}>

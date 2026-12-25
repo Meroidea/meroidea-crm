@@ -4,6 +4,9 @@ import { Check, Download, Mail, PenLine } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 
+import { FormSteps } from '@/components/forms/form-steps';
+import { FormActions } from '@/components/forms/form-actions';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -104,14 +107,18 @@ export function CodeGate({ token, maskedEmail }: { token: string; maskedEmail: s
               autoFocus
             />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={isPending || code.length !== 6}>
+          <FormActions>
+            <ActionButton
+              type="submit"
+              disabled={isPending}
+              reason={code.length !== 6 && 'Enter all 6 digits'}
+            >
               Continue
-            </Button>
+            </ActionButton>
             <Button type="button" variant="ghost" onClick={send} disabled={isPending}>
               Send a new code
             </Button>
-          </div>
+          </FormActions>
         </form>
       ) : (
         <div>
@@ -307,6 +314,11 @@ export function SigningForm({ token, view }: { token: string; view: SigningView 
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 px-4 py-3 shadow-[0_-4px_16px_rgb(0_0_0/0.06)] backdrop-blur">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-2.5">
+          <FormSteps
+            steps={['Fill in your fields', 'Agree to sign electronically', 'Finish and sign']}
+            current={remaining.length > 0 ? 1 : consent ? 3 : 2}
+            compact
+          />
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="text-muted-foreground">
               {remaining.length === 0
@@ -337,10 +349,18 @@ export function SigningForm({ token, view }: { token: string; view: SigningView 
               {error}
             </Notice>
           )}
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={submit} disabled={!ready || isPending}>
+          <FormActions>
+            <ActionButton
+              type="button"
+              onClick={submit}
+              disabled={isPending}
+              reason={
+                !ready &&
+                (remaining.length > 0 ? 'Fill in every field first' : 'Tick the box to agree first')
+              }
+            >
               <Check aria-hidden /> Finish and sign
-            </Button>
+            </ActionButton>
             <Button
               type="button"
               variant="ghost"
@@ -349,7 +369,7 @@ export function SigningForm({ token, view }: { token: string; view: SigningView 
             >
               Decline
             </Button>
-          </div>
+          </FormActions>
         </div>
       </div>
 
@@ -401,12 +421,12 @@ export function SigningForm({ token, view }: { token: string; view: SigningView 
               onChange={(event) => setDraft(event.target.value)}
               autoFocus
             />
-            <div className="flex justify-end gap-2">
+            <FormActions>
               <Button type="button" variant="outline" onClick={() => setEditing(null)}>
                 Cancel
               </Button>
               <Button type="submit">Done</Button>
-            </div>
+            </FormActions>
           </form>
         </SheetContent>
       </Sheet>
@@ -431,14 +451,15 @@ export function SigningForm({ token, view }: { token: string; view: SigningView 
               <Button type="button" variant="outline" onClick={() => setDeclining(false)}>
                 Cancel
               </Button>
-              <Button
+              <ActionButton
                 type="button"
                 variant="destructive"
                 onClick={decline}
-                disabled={isPending || !reason.trim()}
+                disabled={isPending}
+                reason={!reason.trim() && 'Say why first, so they can put it right'}
               >
                 Decline
-              </Button>
+              </ActionButton>
             </div>
           </div>
         </SheetContent>

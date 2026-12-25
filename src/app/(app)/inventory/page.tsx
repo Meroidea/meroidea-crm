@@ -81,7 +81,7 @@ export default async function InventoryPage({ searchParams }: PageProps<'/invent
         title="Inventory"
         description="Current stock, items running low and the history of each change."
         actions={
-          <div className="flex flex-wrap gap-2">
+          <>
             {canValue && (
               <Button asChild variant="outline" size="sm">
                 <Link href="/reports/stock-valuation">Stock valuation</Link>
@@ -93,7 +93,7 @@ export default async function InventoryPage({ searchParams }: PageProps<'/invent
                 currency={ctx.tenant.currency}
               />
             )}
-          </div>
+          </>
         }
       />
 
@@ -126,13 +126,14 @@ export default async function InventoryPage({ searchParams }: PageProps<'/invent
         <Card>
           <CardContent>
             <EmptyState
+              clearHref={summary.items + summary.archived > 0 && '/inventory'}
               icon={Boxes}
               title={
                 summary.items + summary.archived === 0 ? 'Nothing tracked yet' : 'Nothing matches'
               }
               description={
                 summary.items + summary.archived === 0
-                  ? 'Add the things you keep in stock, with how many you have today.'
+                  ? 'Add the things you keep in stock, with how many you have today. You will then be warned before you run out.'
                   : 'Try a different search, category or stock level.'
               }
             />

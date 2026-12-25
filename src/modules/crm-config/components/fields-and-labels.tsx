@@ -3,10 +3,12 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -131,14 +133,19 @@ function FieldEdit({
         </label>
       </div>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <div className="flex justify-end gap-2">
+      <FormActions>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" size="sm" disabled={isPending || !label.trim()}>
+        <ActionButton
+          type="submit"
+          size="sm"
+          disabled={isPending}
+          reason={!label.trim() && 'Enter a label first'}
+        >
           Save field
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }
@@ -155,7 +162,9 @@ export function CustomFieldsEditor({
   return (
     <div className={cn('flex max-w-3xl flex-col gap-3', isPending && 'opacity-80')}>
       {fields.length === 0 && editing !== 'new' && (
-        <p className="text-sm text-muted-foreground">No fields of your own yet.</p>
+        <p className="text-sm text-muted-foreground">
+          No fields of your own yet. Add one for anything you ask every time.
+        </p>
       )}
       <ul className="flex flex-col gap-2">
         {fields.map((field) => (
@@ -260,7 +269,7 @@ export function LabelsForm({ labels }: { labels: Labels }) {
         </fieldset>
       ))}
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <div className="flex flex-wrap items-center gap-3">
+      <FormActions>
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save names'}
         </Button>
@@ -269,7 +278,7 @@ export function LabelsForm({ labels }: { labels: Labels }) {
             Saved.
           </Notice>
         )}
-      </div>
+      </FormActions>
     </form>
   );
 }

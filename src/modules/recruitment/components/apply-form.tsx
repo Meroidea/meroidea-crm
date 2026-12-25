@@ -79,7 +79,9 @@ export function ApplyForm({ token }: { token: string }) {
               if (resume) await uploadScan.clean(resume.name);
               return setDone(true);
             }
-            const message = reply.error?.message ?? 'Something went wrong. Try again.';
+            const message =
+              reply.error?.message ??
+              'That didn’t go through. Check your connection, then try again.';
             const fileProblem = reply.error?.fieldErrors?.resume?.[0];
             if (resume && (message.startsWith(BLOCKED_PREFIX) || fileProblem)) {
               setError('Your application was not sent because of the résumé.');

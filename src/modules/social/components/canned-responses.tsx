@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -112,14 +113,14 @@ function ReplyForm({
         </label>
       )}
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <div className="flex gap-2">
+      <FormActions>
         <Button type="submit" size="sm" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save'}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -146,7 +147,7 @@ export function CannedResponses({
       <ErrorNote error={error} onDismiss={() => setError(null)} />
       {replies.length === 0 ? (
         <p className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">
-          No saved replies yet.
+          No saved replies yet. Save an answer you type often, then insert it in one click.
         </p>
       ) : (
         <ul className="divide-y overflow-hidden rounded-xl border bg-card">

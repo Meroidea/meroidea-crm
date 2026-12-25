@@ -3,9 +3,11 @@
 import { Copy, Link2, Mail, Send, X } from 'lucide-react';
 import { useId, useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -81,10 +83,9 @@ function RequestForm({
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1 text-sm font-medium">Documents to ask for</legend>
         {open.map((requirement) => (
-          <label key={requirement.id} className="flex items-center gap-2 text-sm">
+          <label key={requirement.id} className="choice-card flex items-center px-3 py-2 text-sm">
             <input
               type="checkbox"
-              className="size-4 accent-primary"
               checked={chosen.includes(requirement.id)}
               onChange={(event) =>
                 setChosen((current) =>
@@ -124,22 +125,20 @@ function RequestForm({
         </Field>
         <fieldset className="flex flex-col gap-1.5">
           <legend className="mb-1 text-sm font-medium">Send it</legend>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="choice-card flex items-center px-3 py-2 text-sm">
             <input
               type="radio"
               name={`${ids}-delivery`}
-              className="size-4 accent-primary"
               checked={delivery === 'email'}
               disabled={!checklist.customerHasEmail}
               onChange={() => setDelivery('email')}
             />
             By email{!checklist.customerHasEmail && ' (no address on file)'}
           </label>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="choice-card flex items-center px-3 py-2 text-sm">
             <input
               type="radio"
               name={`${ids}-delivery`}
-              className="size-4 accent-primary"
               checked={delivery === 'link'}
               onChange={() => setDelivery('link')}
             />
@@ -151,11 +150,16 @@ function RequestForm({
         The link only lets them add files to these documents. They can’t see anything already on
         file, and you still verify what they send.
       </p>
-      <div className="flex justify-end">
-        <Button type="submit" size="sm" disabled={isPending || chosen.length === 0}>
+      <FormActions>
+        <ActionButton
+          type="submit"
+          size="sm"
+          disabled={isPending}
+          reason={chosen.length === 0 && 'Tick at least one document first'}
+        >
           <Send aria-hidden /> {delivery === 'email' ? 'Send' : 'Create link'}
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
     </form>
   );

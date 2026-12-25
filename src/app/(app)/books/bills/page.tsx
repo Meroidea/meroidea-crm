@@ -88,8 +88,8 @@ export default async function BillsPage({ searchParams }: PageProps<'/books/bill
               )}
               aria-current={status === key ? 'page' : undefined}
               className={cn(
-                'rounded-md border px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
-                status === key && 'border-primary bg-primary/5 font-medium text-foreground',
+                'choice-chip px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
+                status === key && 'font-medium text-foreground',
               )}
             >
               {FILTER_LABELS[key]}
@@ -116,7 +116,7 @@ export default async function BillsPage({ searchParams }: PageProps<'/books/bill
             <EmptyState
               icon={Receipt}
               title="No bills here"
-              description="Enter a bill when one arrives from a supplier."
+              description="When a supplier sends a bill, enter it here. You then see what is owed and when to pay it."
             />
           ) : (
             <ul className="divide-y">

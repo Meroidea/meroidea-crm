@@ -199,7 +199,10 @@ export function WebForm({
             };
             if (reply.ok) return setDone(true);
             setFieldErrors(reply.error?.fieldErrors ?? {});
-            setError(reply.error?.message ?? 'Something went wrong. Try again.');
+            setError(
+              reply.error?.message ??
+                'That didn’t go through. Check your connection, then try again.',
+            );
           } catch {
             setError('Could not send your enquiry. Check your connection and try again.');
           }

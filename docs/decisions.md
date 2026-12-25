@@ -5263,3 +5263,38 @@ people who belong here).
 
 **Not built.** Making it compulsory for a business's Admins or staff, remembering a device after signing out,
 passkeys and recovery codes.
+
+## ADR-145 — Forms and lists that behave the same everywhere
+
+**Context.** The owner asked for a smooth, premium feel: predictable buttons, errors that explain
+the fix, Back that returns to the previous screen where it was left, visible progress, obvious
+choices, and screens that say what to do next. Each screen had grown its own answer. Back also had
+a real fault: it asked `document.referrer`, which never changes while moving around inside the app,
+so it often went to the section's front page.
+
+**Decision.** One shared piece per rule, so a new screen gets them by default:
+
+- **Buttons** live in `FormActions`, `DialogFooter` or `SheetFooter`, all placed by `.form-actions`:
+  the main button bottom right, Cancel to its left, deleting alone at the far left, whatever order
+  they are written in. Long forms add `sticky`. `PageHeader` puts its main action last too.
+- **Waiting buttons** are `ActionButton` with a `reason`. They stay reachable (`aria-disabled`, not
+  `disabled`), so hover, focus and tap can show the reason; in a form's bar it is also written out.
+  `disabled` is kept for "busy". A server check never depends on either.
+- **Fields** keep their label above. `Input` and `Textarea` move their placeholder onto the top line
+  once someone types, in CSS only, so the example is there to check against.
+- **Errors** without wording of their own come from `src/lib/plain-errors.ts`, set as Zod's default
+  in the browser and on the server. Every message says what to do; none says "invalid".
+- **Back** asks the browser's Navigation API whether the last screen was ours, with a note kept for
+  the tab where that is missing. `ScrollMemory` keeps how far down each screen was, and any part
+  marked `data-keep-scroll`, for the tab only, and restores it on Back and Forward even when the
+  page takes a moment to fill. `useLeaveForm` keeps saved forms out of the history.
+- **Progress** is `FormSteps` ("Step 2 of 3") on importing, hiring, accepting an offer or the
+  service agreement, signing a document and setting up two-step sign-in.
+- **Choices** are `.choice-card` or, for short ones in a row, `.choice-chip`: chosen means a
+  stronger border, a tick and a small lift, never colour alone.
+- **Empty screens** (`EmptyState`) say what will appear and what to do next, and offer a way back
+  when a search or filter hid everything.
+- **Text** stops at 65 characters' width unless it is laid out as a row or sits in its own box.
+
+**Not done.** Tables, calendars and the pipeline keep their full width: they are scanned, not read.
+Short add-one-thing rows keep their button beside the box.

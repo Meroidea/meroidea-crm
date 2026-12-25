@@ -208,9 +208,8 @@ export default async function ReviewsPage({ searchParams }: PageProps<'/reviews'
                 href={filterHref({ status })}
                 aria-current={params.status === status ? 'true' : undefined}
                 className={cn(
-                  'rounded-md border px-3 py-1 text-muted-foreground hover:text-foreground',
-                  params.status === status &&
-                    'border-primary bg-accent font-medium text-foreground',
+                  'choice-chip px-3 py-1 text-muted-foreground hover:text-foreground',
+                  params.status === status && 'font-medium text-foreground',
                 )}
               >
                 {label}

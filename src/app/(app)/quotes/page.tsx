@@ -28,10 +28,10 @@ const FILTER_LABELS: Record<QuoteFilter, string> = {
 
 const EMPTY: Record<QuoteFilter, string> = {
   all: 'Prepare a quote, email it, and the customer can accept it online.',
-  draft: 'Every quote has been sent.',
-  open: 'No quote is waiting for an answer.',
-  accepted: 'No quote has been accepted yet.',
-  closed: 'No quote has been declined, withdrawn or left to expire.',
+  draft: 'Every quote has been sent. A new one stays here until you email it.',
+  open: 'No quote is waiting for an answer. Send one and it stays here until the customer replies.',
+  accepted: 'When a customer accepts a quote it moves here, ready to turn into an invoice.',
+  closed: 'Quotes that are declined, withdrawn or run out of time are kept here.',
 };
 
 export default async function QuotesPage({ searchParams }: PageProps<'/quotes'>) {
@@ -70,8 +70,8 @@ export default async function QuotesPage({ searchParams }: PageProps<'/quotes'>)
             href={withParams('/quotes', {}, { status: key === 'all' ? undefined : key })}
             aria-current={status === key ? 'page' : undefined}
             className={cn(
-              'rounded-md border px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
-              status === key && 'border-primary bg-primary/5 font-medium text-foreground',
+              'choice-chip px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
+              status === key && 'font-medium text-foreground',
             )}
           >
             {FILTER_LABELS[key]} <span className="tabular-nums">{counts[key]}</span>
@@ -83,7 +83,7 @@ export default async function QuotesPage({ searchParams }: PageProps<'/quotes'>)
           {quotes.length === 0 ? (
             <EmptyState
               icon={ReceiptText}
-              title={status === 'all' ? 'No quotes yet' : 'Nothing here'}
+              title={status === 'all' ? 'No quotes yet' : 'No quotes here'}
               description={EMPTY[status]}
             />
           ) : (

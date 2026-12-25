@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -152,11 +153,13 @@ function ConvertFields({
             </p>
           )}
           {matches.map((match) => (
-            <label key={match.id} className="flex items-center gap-2 text-sm">
+            <label
+              key={match.id}
+              className="choice-card flex flex-wrap items-center gap-x-2 px-3 py-2 text-sm"
+            >
               <input
                 type="radio"
                 name="org-choice"
-                className="accent-primary"
                 checked={
                   values.organizationMode === 'existing' && values.organizationId === match.id
                 }
@@ -168,11 +171,10 @@ function ConvertFields({
               </span>
             </label>
           ))}
-          <label className="flex items-center gap-2 text-sm">
+          <label className="choice-card flex items-center px-3 py-2 text-sm">
             <input
               type="radio"
               name="org-choice"
-              className="accent-primary"
               checked={values.organizationMode === 'new'}
               onChange={() => set({ organizationMode: 'new' })}
             />
@@ -531,8 +533,9 @@ export function LeadPanel(props: LeadPanelProps) {
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-            <Button
-              disabled={isPending || statusId === lead.statusId}
+            <ActionButton
+              disabled={isPending}
+              reason={statusId === lead.statusId && 'Choose a different status first'}
               onClick={() =>
                 run(
                   () =>
@@ -542,7 +545,7 @@ export function LeadPanel(props: LeadPanelProps) {
               }
             >
               {isPending ? 'Saving…' : 'Save'}
-            </Button>
+            </ActionButton>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -585,8 +588,9 @@ export function LeadPanel(props: LeadPanelProps) {
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-            <Button
-              disabled={isPending || !reasonId}
+            <ActionButton
+              disabled={isPending}
+              reason={!reasonId && 'Choose a reason first'}
               onClick={() =>
                 run(
                   () => rejectHandoverAction({ contactId: props.contactId, reasonId, note }),
@@ -598,7 +602,7 @@ export function LeadPanel(props: LeadPanelProps) {
               }
             >
               {isPending ? 'Saving…' : 'Return it'}
-            </Button>
+            </ActionButton>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

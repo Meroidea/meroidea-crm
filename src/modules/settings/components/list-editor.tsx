@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -71,9 +72,9 @@ export function ListEditor({
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <Button type="submit" variant="outline" disabled={!name.trim()}>
+        <ActionButton type="submit" variant="outline" reason={!name.trim() && 'Enter a name first'}>
           <Plus aria-hidden /> Add
-        </Button>
+        </ActionButton>
       </form>
       {error && (
         <Notice tone="error" role="alert" onDismiss={() => setError(null)}>

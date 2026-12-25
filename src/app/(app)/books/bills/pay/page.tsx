@@ -32,7 +32,9 @@ export default async function PayBillsPage() {
         description="One payment that settles several bills, or parts of them."
       />
       {bills.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No bill is waiting to be paid.</p>
+        <p className="text-sm text-muted-foreground">
+          No bill is waiting to be paid. Enter a bill first, then pay it here.
+        </p>
       ) : (
         <PayBillsForm
           bills={bills}

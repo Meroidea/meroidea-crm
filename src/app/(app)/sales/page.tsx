@@ -106,7 +106,7 @@ export default async function DailySalesPage({ searchParams }: PageProps<'/sales
             <EmptyState
               icon={HandCoins}
               title="No takings this month"
-              description="Add a day by hand, or connect your point of sale with a webhook key in Settings."
+              description="Add today’s takings by hand, or connect your point of sale in Settings and they arrive by themselves."
             />
           ) : (
             <ul className="flex flex-col divide-y">

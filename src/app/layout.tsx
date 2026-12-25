@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 
+import { PlainErrors } from '@/components/forms/plain-errors';
 import { FreshPage } from '@/components/layout/fresh-page';
+import { ScrollMemory } from '@/components/layout/scroll-memory';
 import { NavigationProgress } from '@/components/motion/navigation-progress';
 import { UploadScanHost } from '@/components/upload/upload-scan';
 
@@ -50,6 +52,8 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="min-h-full">
         <NavigationProgress />
         <FreshPage />
+        <ScrollMemory />
+        <PlainErrors />
         {children}
         <UploadScanHost />
       </body>

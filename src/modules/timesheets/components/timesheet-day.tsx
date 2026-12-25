@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition, type CSSProperties } from 'react';
 
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice, MessageNotice } from '@/components/ui/notice';
@@ -37,7 +38,7 @@ function useRun() {
         setError(
           Object.values(result.error?.fieldErrors ?? {})[0]?.[0] ??
             result.error?.message ??
-            'Something went wrong.',
+            'That didn’t go through. Check your connection, then try again.',
         );
         return;
       }
@@ -340,16 +341,23 @@ function DayRow({
             </Button>
           ) : (
             <div className="flex flex-col gap-1.5">
-              <Button
+              <ActionButton
                 type="button"
                 variant="outline"
                 className="w-full"
-                disabled={isPending || running || !complete || !row.canApprove}
+                disabled={isPending}
+                reason={
+                  running
+                    ? 'They are still clocked on'
+                    : !complete
+                      ? 'Enter a start and finish time first'
+                      : !row.canApprove && 'Someone else needs to approve this one'
+                }
                 title={row.canApprove ? undefined : 'Someone else has to authorise your own time'}
                 onClick={() => save(true)}
               >
                 <Check aria-hidden /> Authorise
-              </Button>
+              </ActionButton>
               {dirty && entry && complete && !running && (
                 <Button
                   type="button"
@@ -440,13 +448,14 @@ export function ApproveAll({ ids }: { ids: string[] }) {
   const { run, error, isPending, setError } = useRun();
   return (
     <div className="flex flex-col items-end gap-1">
-      <Button
+      <ActionButton
         type="button"
-        disabled={isPending || ids.length === 0}
+        disabled={isPending}
+        reason={ids.length === 0 && 'There is nothing left to approve'}
         onClick={() => run(() => decideEntriesAction({ ids, decision: 'approved' }))}
       >
         <Check aria-hidden /> Authorise all{ids.length > 0 ? ` (${ids.length})` : ''}
-      </Button>
+      </ActionButton>
       {error && (
         <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}

@@ -211,8 +211,8 @@ export function CalendarBoard(props: CalendarBoardProps) {
                   setHidden(next);
                 }}
                 className={cn(
-                  'flex items-center gap-2 rounded-md border bg-card px-2.5 py-1 text-sm',
-                  !shown && 'bg-transparent text-muted-foreground line-through',
+                  'choice-chip gap-2 px-2.5 py-1 text-sm',
+                  !shown && 'text-muted-foreground line-through',
                 )}
               >
                 <GroupDot group={group.key} className={cn(!shown && 'opacity-40')} />
@@ -353,7 +353,7 @@ export function CalendarBoard(props: CalendarBoardProps) {
           <section aria-label="Chosen day" className="rounded-xl border bg-card p-3 md:hidden">
             <h3 className="px-2 pb-1 text-sm font-medium">{heading(selected)}</h3>
             {on(selected).length === 0 ? (
-              <p className="px-2 py-2 text-sm text-muted-foreground">Nothing on this day.</p>
+              <p className="px-2 py-2 text-sm text-muted-foreground">Nothing on this day yet.</p>
             ) : (
               <DayList day={selected} items={on(selected)} onOpen={openItem} />
             )}

@@ -4,7 +4,7 @@ import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
-import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/ui/action-button';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/forms/native-select';
@@ -93,14 +93,15 @@ export function AwardLevelForm({
             }}
           />
         </Field>
-        <Button
+        <ActionButton
           type="button"
           variant="outline"
-          disabled={isPending || query.trim().length < 3}
+          disabled={isPending}
+          reason={query.trim().length < 3 && 'Type at least 3 letters of the award'}
           onClick={search}
         >
           <Search aria-hidden /> Search
-        </Button>
+        </ActionButton>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field name="levelAward" label="Award">
@@ -140,9 +141,15 @@ export function AwardLevelForm({
           {error}
         </Notice>
       )}
-      <Button type="button" className="self-start" disabled={isPending || !level} onClick={confirm}>
+      <ActionButton
+        type="button"
+        className="self-start"
+        disabled={isPending}
+        reason={!level && 'Choose the award level first'}
+        onClick={confirm}
+      >
         Confirm award level
-      </Button>
+      </ActionButton>
     </div>
   );
 }

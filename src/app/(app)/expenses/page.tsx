@@ -100,8 +100,8 @@ export default async function ExpensesPage({ searchParams }: PageProps<'/expense
             href={withParams('/expenses', filters, { status: key })}
             aria-current={status === key ? 'page' : undefined}
             className={cn(
-              'rounded-md border px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
-              status === key && 'border-primary bg-primary/5 font-medium text-foreground',
+              'choice-chip px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
+              status === key && 'font-medium text-foreground',
             )}
           >
             {label}
@@ -113,11 +113,11 @@ export default async function ExpensesPage({ searchParams }: PageProps<'/expense
         <div className="rounded-xl border bg-card">
           <EmptyState
             icon={Receipt}
-            title={status === 'open' ? 'Nothing waiting' : 'No expenses here'}
+            title={status === 'open' ? 'You are up to date' : 'No expenses here'}
             description={
               status === 'open'
-                ? 'Every claim has been answered and paid back.'
-                : "Add one with its receipt and it appears here with the manager's answer."
+                ? 'Every claim has been answered and paid back. New ones wait here for an answer.'
+                : 'Paid for something yourself? Add it with a photo of the receipt, and the manager’s answer appears here.'
             }
           />
         </div>

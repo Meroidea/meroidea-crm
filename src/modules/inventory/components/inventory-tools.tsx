@@ -20,7 +20,6 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
-import { cn } from '@/lib/utils';
 import {
   createItemAction,
   recordMovementAction,
@@ -384,15 +383,7 @@ function StockForm({
           <legend className="text-sm font-medium">What happened?</legend>
           <div className="mt-2 grid grid-cols-2 gap-2">
             {MOVEMENT_KINDS.map((option) => (
-              <label
-                key={option}
-                className={cn(
-                  'flex cursor-pointer flex-col rounded-lg border px-3 py-2 transition-colors',
-                  kind === option
-                    ? 'border-primary bg-accent text-accent-foreground'
-                    : 'hover:bg-muted',
-                )}
-              >
+              <label key={option} className="choice-card flex flex-col px-3 py-2">
                 <input type="radio" value={option} className="sr-only" {...register('kind')} />
                 <span className="text-sm font-medium">{MOVEMENT_KIND_LABELS[option].title}</span>
                 <span className="text-xs text-muted-foreground">

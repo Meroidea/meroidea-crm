@@ -57,7 +57,11 @@ function chartRows(section: ReportSection, currency: string) {
 
 function SectionTable({ section, currency }: { section: ReportSection; currency: string }) {
   if (section.rows.length === 0) {
-    return <p className="text-sm text-muted-foreground">{section.empty ?? 'Nothing to show.'}</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        {section.empty ?? 'Nothing to show for these choices. Try a longer period.'}
+      </p>
+    );
   }
   return (
     <div className="overflow-x-auto">

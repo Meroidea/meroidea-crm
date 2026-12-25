@@ -232,7 +232,7 @@ export function EmailCompose({
       to.length === 0
         ? 'Add someone to send it to.'
         : invalid
-          ? `${invalid} is not an email address.`
+          ? `${invalid} is not a full email address. Write it like name@example.com, or remove it.`
           : new Set(everyone).size > MAX_EMAIL_RECIPIENTS
             ? `An email can go to at most ${MAX_EMAIL_RECIPIENTS} people.`
             : !subject.trim()

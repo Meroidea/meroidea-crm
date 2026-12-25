@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -64,12 +65,12 @@ export function BusinessForm({ initial }: { initial: BusinessDetailsValues }) {
       >
         <Input maxLength={80} {...input('payrollContact')} />
       </Field>
-      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+      <FormActions className="sm:col-span-2">
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save business details'}
         </Button>
         <MessageNotice message={message} onDismiss={() => setMessage(null)} />
-      </div>
+      </FormActions>
     </form>
   );
 }

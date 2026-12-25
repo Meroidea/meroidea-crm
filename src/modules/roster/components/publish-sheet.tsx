@@ -15,7 +15,6 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
-import { cn } from '@/lib/utils';
 import { publishRosterAction } from '@/modules/roster/actions';
 import type { RemovedShift, RosterPerson, RosterShift } from '@/modules/roster/types';
 
@@ -129,15 +128,7 @@ export function PublishSheet({
             <legend className="text-sm font-medium">1. Who should hear about it?</legend>
             <div className="mt-2 grid gap-2">
               {SCOPES.map((option) => (
-                <label
-                  key={option.value}
-                  className={cn(
-                    'flex cursor-pointer flex-col rounded-lg border px-3 py-2.5 transition-colors has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
-                    scope === option.value
-                      ? 'border-primary bg-accent text-accent-foreground'
-                      : 'hover:bg-muted',
-                  )}
-                >
+                <label key={option.value} className="choice-card flex flex-col px-3 py-2.5">
                   <input
                     type="radio"
                     name="scope"
