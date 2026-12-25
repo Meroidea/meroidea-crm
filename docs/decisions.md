@@ -5183,3 +5183,23 @@ birthdays and other dates, and choose who sees each one.
    Support seats can look but not add: the calendar is the business's own.
 
 **Not built.** Reminders ahead of a date, replies to a meeting, and editing one repeat on its own.
+
+## ADR-142 — Reading the pay database gently, and saying when it fails
+
+**Status.** Accepted (2026-12-25, owner's request). Refines ADR-140.
+
+**Context.** The first daily run read the list of awards, then got `403` for the rates of the first three
+awards and stopped. The Commission's terms publish no request limit, and only the status had been logged,
+so the cause is not confirmed. Ten pages were being asked for at once.
+
+**Decision.**
+
+1. *Fewer at once.* The daily run reads two pages at a time and a lookup three.
+2. *Wait, then try again.* After a refusal the run waits 5, then 20 seconds; a lookup waits one second. A
+   `Retry-After` is honoured. One longer than 30 seconds ends the day's copying.
+3. *Progress is kept.* Each page of a full copy is saved as it arrives (`part_copy`), and the next run
+   carries on from there. Half-read pages are never used as rates. They are dropped when the award changes,
+   when the number of pages changes, or after a week.
+4. *The reason is kept.* The text of a refusal is logged and saved without our key.
+5. *The owner is told.* The platform console says when the last check did not finish or did not run, with
+   the Commission's own answer, and how many awards are held in full.

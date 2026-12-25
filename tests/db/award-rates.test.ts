@@ -1,5 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { awardData, employeeAwardRates, notifications } from '@/db/schema';
 import { addDaysToDate, mondayOf, zonedToday } from '@/lib/dates';
@@ -12,6 +12,7 @@ import {
   listPayGaps,
   refreshAwardRates,
 } from '@/modules/hiring/award-level-service';
+import { awardRunStatus } from '@/modules/hiring/award-run-status';
 import { acceptOffer } from '@/modules/hiring/public';
 import { getEmployee } from '@/modules/hiring/queries';
 import { acceptOfferSchema, createHireSchema } from '@/modules/hiring/schemas';
@@ -50,6 +51,9 @@ let rates: Row[] = [];
 let allowances: Row[] = [];
 let modified = '2026-01-01T00:00:00+00:00';
 let asked: string[] = [];
+/** Pages the penalties list has, and what the service answers instead of a given request. */
+let penaltyPages = 1;
+let refuse: (list: string | undefined, page: string | null) => Response | null = () => null;
 
 const rate = (id: number, classification: string, kind: string, amount: number, from: string) => ({
   classification_fixed_id: id,
@@ -66,9 +70,11 @@ const realFetch = globalThis.fetch;
 vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
   if (url.hostname !== 'api.fwc.gov.au') return realFetch(input, init);
-  asked.push(url.pathname);
+  asked.push(`${url.pathname}?${url.searchParams.get('page')}`);
   if (!up) return Promise.resolve(new Response('down', { status: 503 }));
   const kind = url.pathname.split('/')[5];
+  const refused = refuse(kind, url.searchParams.get('page'));
+  if (refused) return Promise.resolve(refused);
   const results: Row[] = !url.pathname.includes(AWARD)
     ? [{ code: AWARD, name: NAME, award_operative_to: null, last_modified_datetime: modified }]
     : kind === 'pay-rates'
@@ -77,7 +83,10 @@ vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
         ? allowances
         : [];
   return Promise.resolve(
-    Response.json({ _meta: { page_count: 1, has_more_results: false }, results }),
+    Response.json({
+      _meta: { page_count: kind === 'penalties' ? penaltyPages : 1, has_more_results: false },
+      results,
+    }),
   );
 });
 
@@ -99,7 +108,8 @@ async function expectCode(run: () => Promise<unknown>, code: AppError['code']) {
   expect((error as AppError).code).toBe(code);
 }
 
-const daily = () => runDailyAwardRates({ copyMs: 20_000, deadlineMs: 40_000, tenantId: tenant });
+const daily = () =>
+  runDailyAwardRates({ copyMs: 20_000, deadlineMs: 40_000, tenantId: tenant, waits: [10, 10] });
 /** Makes our copy look a week old, as if the service had not been reached since. */
 const ageCopy = () =>
   adminDb()
@@ -181,6 +191,93 @@ afterAll(async () => {
   // The list of awards was replaced by the made-up one, so it goes as well and is read again.
   await adminDb().execute(sql`delete from award_data where award_code in (${AWARD}, '')`);
 }, 60_000);
+
+describe('when the pay database refuses (ADR-142)', () => {
+  const console = { userId: '00000000-0000-0000-0000-000000000000', email: mail('platform') };
+  const penaltiesAsked = () => asked.filter((path) => path.includes('/penalties'));
+  const refusal = (headers: Record<string, string> = {}) =>
+    Response.json(
+      { statusCode: 403, message: 'Out of calls for test-key.' },
+      { status: 403, headers },
+    );
+  const start = async () => {
+    await adminDb().execute(sql`delete from award_data where award_code in (${AWARD}, '')`);
+    asked = [];
+    penaltyPages = 6;
+  };
+  afterEach(() => {
+    refuse = () => null;
+    penaltyPages = 1;
+  });
+
+  it('tries again after a refusal and finishes', async () => {
+    await start();
+    let left = 1;
+    refuse = (list, number) =>
+      list === 'penalties' && number === '3' && left-- > 0 ? refusal() : null;
+    const run = await daily();
+    expect(run.copies).toMatchObject({ copied: 1, failed: [], reason: null });
+    expect(await awardRunStatus(console)).toMatchObject({ state: 'ok', held: 1, listed: 1 });
+  });
+
+  it('keeps the pages it read, says why it stopped, and carries on from there', async () => {
+    await start();
+    refuse = (list, number) => (list === 'penalties' && number === '5' ? refusal() : null);
+    const run = await daily();
+    expect(run.copies).toMatchObject({ copied: 0, failed: [AWARD] });
+    // Our key is never kept or shown, even when the service repeats it.
+    expect(await awardRunStatus(console)).toMatchObject({
+      state: 'failed',
+      failed: [AWARD],
+      reason: '403: Out of calls for .',
+      held: 0,
+    });
+
+    refuse = () => null;
+    asked = [];
+    expect((await daily()).copies).toMatchObject({ copied: 1, failed: [] });
+    // Pages 1 to 4 were kept; 5 was refused and 6 never reached.
+    expect(penaltiesAsked().map((path) => path.split('?')[1])).toEqual(['5', '6']);
+    const left = await adminDb()
+      .select({ kind: awardData.kind })
+      .from(awardData)
+      .where(and(eq(awardData.awardCode, AWARD), eq(awardData.kind, 'part_copy')));
+    expect(left).toEqual([]);
+  });
+
+  it('starts an award again when it changed between two runs', async () => {
+    await start();
+    const before = modified;
+    refuse = (list, number) => (list === 'penalties' && number === '5' ? refusal() : null);
+    await daily();
+    refuse = () => null;
+    asked = [];
+    modified = '2026-01-15T00:00:00+00:00';
+    const run = await daily().finally(() => (modified = before));
+    expect(run.copies?.copied).toBe(1);
+    expect(penaltiesAsked()).toHaveLength(6);
+  });
+
+  it('stays away when told to for longer than the run can wait', async () => {
+    await start();
+    refuse = (list) => (list === 'pay-rates' ? refusal({ 'retry-after': '3600' }) : null);
+    expect((await daily()).copies?.failed).toEqual([AWARD]);
+    // The people's own lookup may ask once more; the copy itself does not try again.
+    expect(asked.filter((path) => path.includes('/pay-rates')).length).toBeLessThanOrEqual(2);
+  });
+
+  it('reports the list of awards being refused, and a run that never happened', async () => {
+    await start();
+    expect(await awardRunStatus(console)).toMatchObject({ state: 'overdue', ranAt: null });
+    refuse = (list) => (list === undefined ? refusal() : null);
+    expect((await daily()).copies).toBeNull();
+    expect((await awardRunStatus(console))?.state).toBe('failed');
+  });
+
+  it('never lets a signed-in person read or write the saved run', async () => {
+    await expect(withRls(owner, (tx) => tx.select().from(awardData))).rejects.toThrow();
+  });
+});
 
 describe('our copy of the pay database (ADR-140)', () => {
   it('answers from the copy when the service is down, however old the copy is', async () => {

@@ -26,7 +26,7 @@ export const awardData = pgTable(
   {
     /** The award's code; blank for the list of awards itself. */
     awardCode: text().notNull(),
-    /** awards, pay_rates, penalties, wage_allowances, expense_allowances or full_copy. */
+    /** awards, pay_rates, penalties, wage_allowances, expense_allowances, full_copy, part_copy or last_run. */
     kind: text().notNull(),
     /** For penalties, the Commission's pay rate id they belong to. Otherwise blank. */
     itemKey: text().notNull().default(''),
