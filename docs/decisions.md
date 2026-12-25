@@ -5231,5 +5231,35 @@ disguised uploads, secrets in Git, and direct database access.
 7. *Dependencies.* Updated within their ranges. What `npm audit --omit=dev` still lists is the mail library's
    HTML converter, which point 6 switches off.
 
-**Not done here.** A nonce-based script policy (ADR-059), and two-step sign-in. Leaked-password checks and the
+**Not done here.** A nonce-based script policy and two-step sign-in followed in ADR-144. Leaked-password checks and the
 exposed schemas are settings in the Supabase dashboard, for the owner to change.
+
+## ADR-144 — Two-step sign-in, and only our own scripts
+
+**Status.** Accepted (2026-12-25, owner's request: close what ADR-143 left open, and keep it easy for the
+people who belong here).
+
+**Decision.**
+
+1. *A code from the person's phone.* Supabase Auth's own authenticator-app codes; no new dependency and no
+   text messages. Anyone can turn it on in Profile and password. The code is asked for at sign-in only, sends
+   itself once six digits are in, and can be filled in by the phone or password manager.
+2. *Platform owners must use it.* Their login opens every business. Without it `getPlatformAdmin` answers null
+   and they are taken to set it up. Their last device can't be removed.
+3. *One place decides.* `getSignedIn` (`src/server/session.ts`) checks the token with the auth server and says
+   whether a second step is owed. Until it is done `getTenantContext` is null, so every page, action and route
+   is closed without each having to ask. A reset link in someone's inbox does not get past it either.
+4. *A lost phone.* An Admin resets it for their people from Team members or the person's profile; that person
+   is told by email, and it is audited. For a business's only Admin, the platform owner does it from inside the
+   business. Platform owners add a spare device; failing that, their factor is deleted in the Supabase dashboard.
+5. *Wrong codes.* Ten in 15 minutes for one login, on top of Supabase's own limit.
+6. *A new password signs out every other session.*
+7. *Scripts.* `proxy.ts` gives each page a one-time number that only our scripts carry; the browser runs nothing
+   else (`src/lib/script-policy.ts`). Pages built once for everyone can't carry one: they are listed there, hold
+   nobody's data, and run scripts from this site only. A new such page must be added to that list. Unknown
+   addresses go to `[...missing]`, so that page works too. Clicking from
+   one of those pages into the app loads afresh once (`fresh-page.tsx`), because a browser keeps the policy
+   of the page it loaded.
+
+**Not built.** Making it compulsory for a business's Admins or staff, remembering a device after signing out,
+passkeys and recovery codes.

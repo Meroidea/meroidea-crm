@@ -2,6 +2,8 @@ import { expect, type Browser, type BrowserContext, type Page } from '@playwrigh
 
 import { readFileSync } from 'node:fs';
 
+import { totp } from '../../support/totp';
+
 import { PLATFORM_OWNER_STATE } from './accounts';
 
 export async function signIn(page: Page, email: string, password: string) {
@@ -12,6 +14,21 @@ export async function signIn(page: Page, email: string, password: string) {
   // Exact: the field's "Show password" button is labelled too.
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+/** Turns two-step sign-in on from whichever page is offering it. Returns the app's setup key. */
+export async function setUpTwoStep(page: Page): Promise<string> {
+  await page.getByRole('button', { name: /^(Set up my phone|Turn on)$/ }).waitFor();
+  await page.waitForLoadState('networkidle');
+  if (await page.getByRole('button', { name: 'Turn on', exact: true }).isVisible()) {
+    await page.getByRole('button', { name: 'Turn on', exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Set up my phone' }).click();
+  await page.getByText('Can’t scan it?').click();
+  const secret = ((await page.getByLabel('Setup key').textContent()) ?? '').trim();
+  // Six digits are sent by themselves; there is nothing to press.
+  await page.getByLabel('6-digit code').fill(totp(secret));
+  return secret;
 }
 
 /**

@@ -12,7 +12,7 @@ import { isAdminOnly, type Grant, type PermissionKey } from '@/lib/permissions/c
 import { resolveLabels, type Labels } from '@/lib/tenant/labels';
 import { withAuthedSession, type SessionClaims } from '@/server/db/with-rls';
 import { getPlatformAdmin } from '@/server/platform';
-import { createSupabaseServerClient } from '@/server/supabase/server';
+import { getSignedIn } from '@/server/session';
 
 /** Names the business a multi-business person has open. */
 export const ACTIVE_TENANT_COOKIE = 'meroidea_tenant';
@@ -148,14 +148,12 @@ export async function loadTenantContext(
   };
 }
 
-/** Resolved once per request. Returns null when nobody is signed in. */
+/** Resolved once per request. Returns null when nobody is signed in all the way. */
 export const getTenantContext = cache(async (): Promise<TenantContext | null> => {
-  const supabase = await createSupabaseServerClient();
-  // getUser() verifies with the auth server; getSession() only reads a cookie (rules/security.md).
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  const signedIn = await getSignedIn();
+  // Someone who still owes their second step has no workspace until they finish it (ADR-144).
+  if (!signedIn || signedIn.needs) return null;
+  const { user } = signedIn;
 
   const claims: SessionClaims = { sub: user.id, role: 'authenticated', email: user.email };
   // Someone in more than one business (a platform owner giving support) chooses which one is
@@ -205,7 +203,10 @@ export function closedToBackgroundWork(
 export async function requireTenantContext(): Promise<TenantContext> {
   const ctx = await getTenantContext();
   // A platform owner with no workspace of their own belongs in the console, not back at sign-in.
-  if (!ctx) redirect((await getPlatformAdmin()) ? '/platform' : '/login');
+  if (!ctx) {
+    if ((await getSignedIn())?.needs) redirect('/two-step');
+    redirect((await getPlatformAdmin()) ? '/platform' : '/login');
+  }
   const closed = workspaceClosedReason(ctx);
   if (closed === 'suspended') redirect('/suspended');
   if (closed === 'awaiting_agreement') redirect('/awaiting-agreement');

@@ -32,7 +32,7 @@ Next.js on Vercel ────────────────────�
 ├── public/
 ├── src/
 │   ├── app/
-│   │   ├── (auth)/           login, forgot-password, reset-password, accept-invite
+│   │   ├── (auth)/           login, two-step, forgot-password, set-password
 │   │   ├── (app)/            authenticated shell (sidebar, topbar, notifications)
 │   │   │   ├── dashboard/
 │   │   │   ├── my-day/       overdue / today / upcoming tasks + stale opportunities

@@ -6,11 +6,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
 import { SignInForm } from '@/modules/auth/components/sign-in-form';
 import { getTenantContext } from '@/server/context';
+import { getSignedIn } from '@/server/session';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   const expired = (await searchParams).link === 'expired';
+  if ((await getSignedIn())?.needs) redirect('/two-step');
   if (await getTenantContext()) redirect('/dashboard');
 
   return (

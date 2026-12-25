@@ -3,17 +3,17 @@ import { redirect } from 'next/navigation';
 
 import { Card, CardContent } from '@/components/ui/card';
 import { SetPasswordForm } from '@/modules/access/components/password-forms';
-import { createSupabaseServerClient } from '@/server/supabase/server';
+import { getSignedIn } from '@/server/session';
 
 export const metadata: Metadata = { title: 'Choose a password' };
 
 /** Reached from a password link (which signs the person in) or from "Change password". */
 export default async function SetPasswordPage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect('/login?link=expired');
+  const signedIn = await getSignedIn();
+  if (!signedIn) redirect('/login?link=expired');
+  // Whoever can read someone's email should not get past their authenticator app too.
+  if (signedIn.needs === 'code') redirect('/two-step?next=password');
+  const { user } = signedIn;
 
   return (
     <Card className="w-full max-w-sm">

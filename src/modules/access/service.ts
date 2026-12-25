@@ -296,6 +296,62 @@ export async function sendPasswordLink(ctx: TenantContext, userId: string): Prom
   return delivery(emailed, link);
 }
 
+/**
+ * For someone who lost their phone: turns their second step off, so their password lets them in
+ * and they can set it up again (ADR-144). Only an Admin can, never for themselves or a platform
+ * owner, and the person is told by email in case nobody asked them.
+ */
+export async function resetTwoStep(ctx: TenantContext, userId: string): Promise<{ id: string }> {
+  requirePermission(ctx, 'users.manage');
+  if (ctx.roleKey !== 'owner') {
+    throw new AppError('FORBIDDEN', 'Only an Admin can reset someone’s two-step sign-in.');
+  }
+  if (userId === ctx.userId) {
+    throw new AppError('CONFLICT', 'Change your own two-step sign-in in Profile and password.');
+  }
+  const member = await memberEmail(ctx, userId);
+  const admin = createSupabaseAdminClient();
+  const { data: login } = await admin.auth.admin.getUserById(userId);
+  const email = login.user?.email;
+  if (!email) throw new AppError('NOT_FOUND', 'That person was not found.');
+  if (isPlatformOwnerEmail(email)) {
+    throw new AppError('FORBIDDEN', 'This person looks after their own two-step sign-in.');
+  }
+  for (const factor of login.user?.factors ?? []) {
+    const { error } = await admin.auth.admin.mfa.deleteFactor({ id: factor.id, userId });
+    if (error) throw new AppError('INTERNAL', 'It could not be reset. Try again.');
+  }
+  await withRls(ctx, (tx) =>
+    audit(tx, ctx, {
+      action: 'permission_change',
+      entityType: 'membership',
+      entityId: member.id,
+      context: { twoStep: 'reset' },
+    }),
+  );
+  await sendEmail({
+    to: email,
+    subject: 'Your two-step sign-in was turned off',
+    ...renderEmail({
+      sender: await staffEmailSender(ctx),
+      preheader: 'You can now sign in with your password only.',
+      heading: 'Your two-step sign-in was turned off',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: `Hi ${member.fullName}, an admin of ${ctx.tenant.name} turned it off, so you can sign in with your password only. Turn it on again in Settings, under Profile and password.`,
+        },
+        {
+          type: 'note',
+          text: 'If you did not ask for this, change your password and tell your admin.',
+        },
+      ],
+      reason: `You received this because your login at ${ctx.tenant.name} changed.`,
+    }),
+  });
+  return { id: member.id };
+}
+
 /** Deactivating keeps the person's records and history but stops them signing in to this business. */
 export async function setMemberStatus(
   ctx: TenantContext,

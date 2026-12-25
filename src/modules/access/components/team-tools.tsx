@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import {
   inviteMemberAction,
+  resetTwoStepAction,
   sendPasswordLinkAction,
   setMemberStatusAction,
 } from '@/modules/access/actions';
@@ -206,6 +207,7 @@ export function MemberAccess({
   name,
   status,
   isSelf,
+  canResetTwoStep,
   onError,
   onDelivery,
 }: {
@@ -213,6 +215,7 @@ export function MemberAccess({
   name: string;
   status: 'invited' | 'active' | 'deactivated';
   isSelf: boolean;
+  canResetTwoStep: boolean;
   onError: (message: string | null) => void;
   onDelivery: (delivery: Delivery) => void;
 }) {
@@ -220,7 +223,7 @@ export function MemberAccess({
   const [isPending, startTransition] = useTransition();
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       {status !== 'deactivated' && (
         <Button
           type="button"
@@ -238,6 +241,25 @@ export function MemberAccess({
         >
           <KeyRound aria-hidden />
           Password link
+        </Button>
+      )}
+      {!isSelf && canResetTwoStep && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-label={`Reset two-step sign-in for ${name}`}
+          disabled={isPending}
+          onClick={() =>
+            startTransition(async () => {
+              onError(null);
+              const result = await resetTwoStepAction({ userId });
+              if (!result.ok) onError(result.error.message);
+              router.refresh();
+            })
+          }
+        >
+          Reset two-step
         </Button>
       )}
       {!isSelf && (
