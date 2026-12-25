@@ -1133,7 +1133,8 @@ employee_award_rates:  id, tenant_id, employee_id, contract_id   -- fk (tenant_i
 ```
 `award_data` is our copy of what the Fair Work Commission publishes. It is public reference data with
 no `tenant_id`; RLS is on with no policy and no grant, so only the server reads or writes it
-(`src/server/award-store.ts`).
+(`src/server/award-store.ts`). `kind` also holds `part_copy` (pages of a full copy still being read, never
+used as rates) and `last_run` (how the daily check went, shown in the platform console), ADR-142.
 
 `employee_award_rates` says which award rates apply to an agreement from which day. Rows are only ever
 added. RLS: everything with `employees.manage`; a person reads their own; an admin adds in their own

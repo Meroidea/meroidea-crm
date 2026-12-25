@@ -13,7 +13,10 @@ import {
   type AwardRateSchedule,
 } from '@/modules/hiring/award-rates';
 import {
+  dropOldPartPages,
+  dropPartPages,
   listFullCopies,
+  listPartPages,
   markChecked,
   readStored,
   replaceAward,
@@ -36,8 +39,65 @@ import { serverEnv } from '@/server/env';
  */
 const BASE_URL = 'https://api.fwc.gov.au/api/v1/awards';
 const MAX_PAGES = 60;
-const PAGES_AT_ONCE = 10;
 const DAY_MS = 86_400_000;
+
+/**
+ * How hard the Commission's service is asked. It answered 403 to ten pages at once, and publishes
+ * no limit, so pages are read a few at a time and a refusal is followed by a wait (ADR-142).
+ */
+type Pace = {
+  atOnce: number;
+  /** How long to wait before each new try. */
+  waits: number[];
+  /** A wait asked for by the service that is longer than this ends the reading instead. */
+  longestWait: number;
+  /** No new try starts after this moment. */
+  until?: number;
+  /** Someone watching a form is not kept waiting through a second silence. */
+  retrySilence: boolean;
+};
+const LOOKUP: Pace = { atOnce: 3, waits: [1_000], longestWait: 3_000, retrySilence: false };
+const DAILY_WAITS = [5_000, 20_000];
+
+/** The service refused or did not answer, with the reason it gave when it gave one. */
+class FairWorkError extends AppError {
+  constructor(
+    message: string,
+    readonly said: string,
+    /** It asked us to stay away for longer than this run can wait. */
+    readonly stayAway = false,
+  ) {
+    super('INTERNAL', message);
+  }
+}
+
+/** What the service wrote with a refusal, as short plain text and never with our key in it. */
+async function reasonGiven(response: Response, apiKey: string): Promise<string> {
+  const body = (await response.text().catch(() => '')).slice(0, 4_000);
+  let text = body;
+  try {
+    const parsed = z.object({ message: z.string() }).safeParse(JSON.parse(body));
+    if (parsed.success) text = parsed.data.message;
+  } catch {
+    // Not JSON: a gateway page, read as text below.
+  }
+  return text
+    .replaceAll(apiKey, '')
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 300);
+}
+
+/** Retry-After is a number of seconds or a date. */
+function waitAskedFor(response: Response): number {
+  const header = response.headers.get('retry-after');
+  if (!header) return 0;
+  const seconds = Number(header);
+  const ms = Number.isFinite(seconds) ? seconds * 1_000 : Date.parse(header) - Date.now();
+  return Number.isFinite(ms) ? Math.max(0, ms) : 0;
+}
 
 const page = <T extends z.ZodType>(row: T) =>
   z.object({
@@ -137,11 +197,14 @@ export function isFairWorkConfigured(): boolean {
   return Boolean(serverEnv().FWC_API_KEY);
 }
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function getPage<T extends z.ZodType>(
   path: string,
   params: Record<string, string>,
   row: T,
   pageNumber: number,
+  pace: Pace,
 ) {
   const apiKey = serverEnv().FWC_API_KEY;
   if (!apiKey) {
@@ -156,20 +219,50 @@ async function getPage<T extends z.ZodType>(
     url.searchParams.set(name, value);
   }
   let response: Response;
-  try {
-    response = await fetch(url, {
-      headers: { 'Ocp-Apim-Subscription-Key': apiKey, Accept: 'application/json' },
-      signal: AbortSignal.timeout(12_000),
-      // Our own copy is the cache, and it knows when it was checked.
-      cache: 'no-store',
+  for (let attempt = 0; ; attempt += 1) {
+    const wait = pace.waits[attempt];
+    const mayWait = (ms: number) => !pace.until || Date.now() + ms < pace.until;
+    let answer: Response | null = null;
+    try {
+      answer = await fetch(url, {
+        headers: { 'Ocp-Apim-Subscription-Key': apiKey, Accept: 'application/json' },
+        signal: AbortSignal.timeout(12_000),
+        // Our own copy is the cache, and it knows when it was checked.
+        cache: 'no-store',
+      });
+    } catch {
+      if (wait === undefined || !pace.retrySilence || !mayWait(wait)) {
+        throw new FairWorkError(
+          'The Fair Work pay database did not respond. Try again.',
+          'No answer.',
+        );
+      }
+      await sleep(wait);
+      continue;
+    }
+    if (answer.status === 404) return { rows: [], pages: 1 };
+    if (answer.ok) {
+      response = answer;
+      break;
+    }
+    const reason = await reasonGiven(answer, apiKey);
+    const asked = waitAskedFor(answer);
+    console.error('[fair-work] request refused', {
+      status: answer.status,
+      reason,
+      retryAfterMs: asked,
+      attempt: attempt + 1,
     });
-  } catch {
-    throw new AppError('INTERNAL', 'The Fair Work pay database did not respond. Try again.');
-  }
-  if (response.status === 404) return { rows: [], pages: 1 };
-  if (!response.ok) {
-    console.error('[fair-work] request refused', { status: response.status });
-    throw new AppError('INTERNAL', 'The Fair Work pay database refused the request.');
+    const passing = answer.status === 403 || answer.status === 429 || answer.status >= 500;
+    const pause = Math.max(wait ?? 0, asked);
+    if (!passing || wait === undefined || asked > pace.longestWait || !mayWait(pause)) {
+      throw new FairWorkError(
+        'The Fair Work pay database refused the request.',
+        `${answer.status}${reason ? `: ${reason}` : ''}`,
+        asked > pace.longestWait,
+      );
+    }
+    await sleep(pause);
   }
   const parsed = page(row).safeParse(await response.json().catch(() => null));
   if (!parsed.success) {
@@ -189,18 +282,18 @@ async function fetchAll<T extends z.ZodType>(
   path: string,
   params: Record<string, string>,
   row: T,
-  maxPages = MAX_PAGES,
+  pace: Pace = LOOKUP,
 ): Promise<z.infer<T>[]> {
-  const first = await getPage(path, params, row, 1);
+  const first = await getPage(path, params, row, 1, pace);
   // Stopping short would silently drop current rates, which is worse than failing.
-  if (first.pages > maxPages) {
+  if (first.pages > MAX_PAGES) {
     throw new AppError('INTERNAL', 'The Fair Work pay database returned more than we could read.');
   }
   const rows = [...first.rows];
-  for (let next = 2; next <= first.pages; next += PAGES_AT_ONCE) {
+  for (let next = 2; next <= first.pages; next += pace.atOnce) {
     const batch = await Promise.all(
-      Array.from({ length: Math.min(PAGES_AT_ONCE, first.pages - next + 1) }, (_, index) =>
-        getPage(path, params, row, next + index),
+      Array.from({ length: Math.min(pace.atOnce, first.pages - next + 1) }, (_, index) =>
+        getPage(path, params, row, next + index, pace),
       ),
     );
     rows.push(...batch.flatMap((each) => each.rows));
@@ -410,12 +503,74 @@ const COPY_MAX_PAGES = 400;
 /** A full copy is taken again this often even when the Commission reports no change. */
 const COPY_AGAIN_MS = 14 * DAY_MS;
 
-async function copyAward(code: string, modified: string): Promise<void> {
-  const path = `/${encodeURIComponent(code)}`;
-  const payRates = await fetchAll(`${path}/pay-rates`, {}, payRateRow, COPY_MAX_PAGES);
-  const penalties = await fetchAll(`${path}/penalties`, {}, penaltyRow, COPY_MAX_PAGES);
-  const wage = await fetchAll(`${path}/wage-allowances`, {}, allowanceRow, COPY_MAX_PAGES);
-  const expense = await fetchAll(`${path}/expense-allowances`, {}, allowanceRow, COPY_MAX_PAGES);
+/** The time ran out part-way through an award. What was read is kept for the next run. */
+class OutOfTime extends Error {}
+
+/**
+ * Every row of one list still worth keeping, a page at a time. Each page is saved as it arrives,
+ * so a refusal or the end of the run costs only the pages not yet read.
+ */
+async function copyList(
+  code: string,
+  list: string,
+  row: z.ZodObject,
+  modified: string,
+  held: Map<string, Record<string, unknown>>,
+  pace: Pace,
+): Promise<Record<string, unknown>[]> {
+  const partPage = z.object({
+    pages: z.number(),
+    rows: z.array(z.record(z.string(), z.unknown())),
+  });
+  const read = async (number: number) => {
+    const itemKey = `${list}:${number}`;
+    const saved = partPage.safeParse(held.get(itemKey));
+    if (saved.success) return saved.data;
+    if (pace.until && Date.now() > pace.until) throw new OutOfTime();
+    const answer = await getPage(`/${encodeURIComponent(code)}/${list}`, {}, row, number, pace);
+    if (answer.pages > COPY_MAX_PAGES) {
+      throw new AppError(
+        'INTERNAL',
+        'The Fair Work pay database returned more than we could read.',
+      );
+    }
+    const kept = { pages: answer.pages, rows: worthKeeping(answer.rows, row) };
+    await store([{ awardCode: code, kind: 'part_copy', itemKey, rows: [{ modified, ...kept }] }]);
+    return kept;
+  };
+  const first = await read(1);
+  const rows = [...first.rows];
+  for (let next = 2; next <= first.pages; next += pace.atOnce) {
+    // Settled, not raced: a page that did arrive beside a refused one is still saved.
+    const batch = await Promise.allSettled(
+      Array.from({ length: Math.min(pace.atOnce, first.pages - next + 1) }, (_, index) =>
+        read(next + index),
+      ),
+    );
+    for (const each of batch) {
+      if (each.status === 'rejected') throw each.reason;
+      // The list grew or shrank while it was read, so its pages no longer fit together.
+      if (each.value.pages !== first.pages) {
+        await dropPartPages(code);
+        throw new AppError('INTERNAL', 'The Fair Work pay database changed while it was read.');
+      }
+      rows.push(...each.value.rows);
+    }
+  }
+  return rows;
+}
+
+async function copyAward(code: string, modified: string, pace: Pace): Promise<void> {
+  let held = await listPartPages(code);
+  if ([...held.values()].some((part) => part.modified !== modified)) {
+    await dropPartPages(code);
+    held = new Map();
+  }
+  const list = (name: string, row: z.ZodObject) => copyList(code, name, row, modified, held, pace);
+  const payRates = await list('pay-rates', payRateRow);
+  const wage = await list('wage-allowances', allowanceRow);
+  const expense = await list('expense-allowances', allowanceRow);
+  const penalties = await list('penalties', penaltyRow);
   const rates = worthKeeping(payRates, payRateRow);
   if (rates.length === 0) {
     throw new AppError('INTERNAL', 'The Fair Work pay database sent no rates for an award.');
@@ -448,6 +603,8 @@ export type AwardCopyResult = {
   /** Awards still to be copied when the time ran out; the next run carries on with them. */
   waiting: number;
   failed: string[];
+  /** What the Commission's service said when it last refused. */
+  reason: string | null;
 };
 
 /**
@@ -458,9 +615,19 @@ export type AwardCopyResult = {
 export async function refreshAwardCopies(options: {
   deadlineMs: number;
   inUse: string[];
+  /** Shorter waits, for a test. */
+  waits?: number[];
 }): Promise<AwardCopyResult> {
   const until = Date.now() + options.deadlineMs;
-  const listed = worthKeeping(await fetchAll('', {}, awardRow), awardRow);
+  const pace: Pace = {
+    atOnce: 2,
+    waits: options.waits ?? DAILY_WAITS,
+    longestWait: 30_000,
+    until,
+    retrySilence: true,
+  };
+  await dropOldPartPages();
+  const listed = worthKeeping(await fetchAll('', {}, awardRow, pace), awardRow);
   if (listed.length === 0) {
     throw new AppError('INTERNAL', 'The Fair Work pay database sent no awards.');
   }
@@ -481,6 +648,7 @@ export async function refreshAwardCopies(options: {
     unchanged: 0,
     waiting: 0,
     failed: [],
+    reason: null,
   };
   for (const [code, modified] of current) {
     const copy = copies.get(code);
@@ -508,15 +676,30 @@ export async function refreshAwardCopies(options: {
       break;
     }
     try {
-      await copyAward(code, current.get(code) ?? '');
+      await copyAward(code, current.get(code) ?? '', pace);
       result.copied += 1;
     } catch (cause) {
+      if (cause instanceof OutOfTime) {
+        result.waiting = due.length - index;
+        break;
+      }
       result.failed.push(code);
+      result.reason = saidBy(cause);
       console.error('[fair-work] award not copied', {
         award: code,
         name: cause instanceof Error ? cause.name : typeof cause,
       });
+      if (cause instanceof FairWorkError && cause.stayAway) {
+        result.waiting = due.length - index - 1;
+        break;
+      }
     }
   }
   return result;
+}
+
+/** Why a read failed, in words fit for the platform console. */
+export function saidBy(cause: unknown): string {
+  if (cause instanceof FairWorkError) return cause.said;
+  return cause instanceof AppError ? cause.message : 'Something went wrong on our side.';
 }

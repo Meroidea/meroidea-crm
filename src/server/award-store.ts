@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, lt, notInArray, sql } from 'drizzle-orm';
 
 import { awardData } from '@/db/schema';
 import { adminDb } from '@/server/db/admin';
@@ -11,7 +11,16 @@ import { adminDb } from '@/server/db/admin';
  * session: nobody signed in has any right on the table, so nobody can put a wrong rate in it.
  */
 export type AwardDataKind =
-  'awards' | 'pay_rates' | 'penalties' | 'wage_allowances' | 'expense_allowances' | 'full_copy';
+  | 'awards'
+  | 'pay_rates'
+  | 'penalties'
+  | 'wage_allowances'
+  | 'expense_allowances'
+  | 'full_copy'
+  // One page of a full copy still being read, kept so the next run carries on from it.
+  | 'part_copy'
+  // How the last daily run went, for the platform console.
+  | 'last_run';
 export type AwardDataKey = { awardCode: string; kind: AwardDataKind; itemKey?: string };
 export type StoredRows = { rows: Record<string, unknown>[]; checkedAt: Date };
 
@@ -67,7 +76,12 @@ export async function markChecked(awardCode: string): Promise<void> {
   await adminDb()
     .update(awardData)
     .set({ checkedAt: sql`now()` })
-    .where(and(eq(awardData.awardCode, awardCode), sql`${awardData.kind} <> 'full_copy'`));
+    .where(
+      and(
+        eq(awardData.awardCode, awardCode),
+        notInArray(awardData.kind, ['full_copy', 'part_copy']),
+      ),
+    );
 }
 
 export async function listFullCopies(): Promise<Map<string, { modified: string; at: Date }>> {
@@ -85,4 +99,31 @@ export async function listFullCopies(): Promise<Map<string, { modified: string; 
       { modified: String(row.rows[0]?.modified ?? ''), at: row.checkedAt },
     ]),
   );
+}
+
+/** The pages already read for a full copy of an award that was cut short. */
+export async function listPartPages(
+  awardCode: string,
+): Promise<Map<string, Record<string, unknown>>> {
+  const rows = await adminDb()
+    .select({ itemKey: awardData.itemKey, rows: awardData.rows })
+    .from(awardData)
+    .where(and(eq(awardData.awardCode, awardCode), eq(awardData.kind, 'part_copy')));
+  return new Map(rows.flatMap((row) => (row.rows[0] ? [[row.itemKey, row.rows[0]] as const] : [])));
+}
+
+/** Forgets an award's half-read pages: they belong to an earlier version of it. */
+export async function dropPartPages(awardCode: string): Promise<void> {
+  await adminDb()
+    .delete(awardData)
+    .where(and(eq(awardData.awardCode, awardCode), eq(awardData.kind, 'part_copy')));
+}
+
+/** Half-read pages nobody came back for within a week are too old to build a copy from. */
+export async function dropOldPartPages(): Promise<void> {
+  await adminDb()
+    .delete(awardData)
+    .where(
+      and(eq(awardData.kind, 'part_copy'), lt(awardData.checkedAt, sql`now() - interval '7 days'`)),
+    );
 }

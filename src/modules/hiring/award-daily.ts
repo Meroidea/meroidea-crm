@@ -14,8 +14,14 @@ import { zonedToday } from '@/lib/dates';
 import { BUSINESS_TYPES } from '@/lib/features';
 import { OPEN_TENANT_STATUSES } from '@/lib/tenant/status';
 import { adminDb } from '@/server/db/admin';
-import { isFairWorkConfigured, refreshAwardCopies, type AwardCopyResult } from '@/server/fair-work';
+import {
+  isFairWorkConfigured,
+  refreshAwardCopies,
+  saidBy,
+  type AwardCopyResult,
+} from '@/server/fair-work';
 
+import { recordAwardRun } from './award-run-status';
 import { refreshRatesFor, type Session } from './award-sync';
 
 /** One notice for each person who manages staff, however many people it is about. */
@@ -64,6 +70,8 @@ export async function runDailyAwardRates(options: {
   deadlineMs: number;
   /** One business only, for a test. */
   tenantId?: string;
+  /** Shorter waits after a refusal, for a test. */
+  waits?: number[];
 }): Promise<AwardRatesRun> {
   const until = Date.now() + options.deadlineMs;
   const run: AwardRatesRun = {
@@ -83,12 +91,15 @@ export async function runDailyAwardRates(options: {
     try {
       run.copies = await refreshAwardCopies({
         deadlineMs: options.copyMs,
+        waits: options.waits,
         inUse: [
           ...used.map((row) => row.code),
           ...BUSINESS_TYPES.flatMap((type) => (type.award ? [type.award.code] : [])),
         ],
       });
+      await recordAwardRun({ failed: run.copies.failed, reason: run.copies.reason });
     } catch (cause) {
+      await recordAwardRun({ failed: [], reason: saidBy(cause) });
       // Their service is down: everyone's rates are still read from the copy we hold.
       console.error('[award-rates] copy not refreshed', {
         name: cause instanceof Error ? cause.name : typeof cause,
