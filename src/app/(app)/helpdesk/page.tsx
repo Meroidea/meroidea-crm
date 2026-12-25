@@ -64,7 +64,7 @@ export default async function HelpdeskPage({ searchParams }: PageProps<'/helpdes
         title="Helpdesk"
         description="Customer requests, with who is handling each one and when a reply is due."
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             {hasPermission(ctx, 'tickets.manage') && (
               <Link
                 href="/settings/helpdesk"
@@ -74,7 +74,7 @@ export default async function HelpdeskPage({ searchParams }: PageProps<'/helpdes
               </Link>
             )}
             <NewTicketButton people={people} />
-          </div>
+          </>
         }
       />
 

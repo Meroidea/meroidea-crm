@@ -81,7 +81,7 @@ export default async function InventoryPage({ searchParams }: PageProps<'/invent
         title="Inventory"
         description="Current stock, items running low and the history of each change."
         actions={
-          <div className="flex flex-wrap gap-2">
+          <>
             {canValue && (
               <Button asChild variant="outline" size="sm">
                 <Link href="/reports/stock-valuation">Stock valuation</Link>
@@ -93,7 +93,7 @@ export default async function InventoryPage({ searchParams }: PageProps<'/invent
                 currency={ctx.tenant.currency}
               />
             )}
-          </div>
+          </>
         }
       />
 

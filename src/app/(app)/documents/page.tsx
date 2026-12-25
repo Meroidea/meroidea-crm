@@ -57,7 +57,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
             : 'Your business’s shared files, with every version kept.'
         }
         actions={
-          <div className="flex flex-wrap gap-2">
+          <>
             {hasPermission(ctx, 'files.request_signatures') && (
               <Button asChild variant="outline">
                 <Link href="/documents/signatures">
@@ -79,7 +79,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
             )}
             {canManage && canEdit && <NewDocumentButton folders={folders} />}
             {canManage && <UploadButton folders={folders} />}
-          </div>
+          </>
         }
       />
       {!canEdit && (
