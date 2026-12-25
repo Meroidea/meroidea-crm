@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote } from '@/components/forms/use-action-runner';
@@ -431,11 +432,11 @@ export function NoteForm({ applicantId }: { applicantId: string }) {
         value={body}
         onChange={(event) => setBody(event.target.value)}
       />
-      <div>
+      <FormActions>
         <Button type="submit" size="sm" disabled={isPending}>
           Add note
         </Button>
-      </div>
+      </FormActions>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
     </form>
   );

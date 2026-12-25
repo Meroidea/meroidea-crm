@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import '@/lib/plain-errors';
+
 export const APP_ERROR_CODES = [
   'UNAUTHENTICATED',
   'FORBIDDEN',
@@ -67,7 +69,14 @@ export function toActionError(error: unknown): ActionError {
     for (const [field, messages] of Object.entries(z.flattenError(error).fieldErrors)) {
       if (Array.isArray(messages) && messages.length > 0) fieldErrors[field] = messages;
     }
-    return { code: 'VALIDATION', message: 'Please check the highlighted fields.', fieldErrors };
+    return {
+      code: 'VALIDATION',
+      message: 'Fix the highlighted fields, then try again.',
+      fieldErrors,
+    };
   }
-  return { code: 'INTERNAL', message: 'Something went wrong. Please try again.' };
+  return {
+    code: 'INTERNAL',
+    message: 'That didn’t go through on our side. Wait a moment, then try again.',
+  };
 }

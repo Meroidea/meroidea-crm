@@ -3,9 +3,11 @@
 import { Mail, Play, Square } from 'lucide-react';
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -117,9 +119,17 @@ export function SendEmailButton({
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending || !subject.trim() || !body.trim()}>
+              <ActionButton
+                type="submit"
+                disabled={isPending}
+                reason={
+                  !subject.trim()
+                    ? 'Add a subject first'
+                    : !body.trim() && 'Write the message first'
+                }
+              >
                 {isPending ? 'Sending…' : 'Send'}
-              </Button>
+              </ActionButton>
             </SheetFooter>
           </form>
         </SheetContent>
@@ -221,15 +231,17 @@ export function SequencePanel({
               ))}
             </NativeSelect>
           )}
-          <Button
-            type="submit"
-            size="sm"
-            variant="outline"
-            className="w-fit"
-            disabled={isPending || !sequenceId}
-          >
-            <Play aria-hidden /> Start sequence
-          </Button>
+          <FormActions>
+            <ActionButton
+              type="submit"
+              size="sm"
+              variant="outline"
+              disabled={isPending}
+              reason={!sequenceId && 'Choose a sequence first'}
+            >
+              <Play aria-hidden /> Start sequence
+            </ActionButton>
+          </FormActions>
         </form>
       )}
       <ErrorNote error={error} onDismiss={() => setError(null)} />

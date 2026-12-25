@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -89,12 +90,12 @@ export function PartnerTerms({ initial }: { initial: Terms }) {
           onChange={(e) => setTerms({ ...terms, notes: e.target.value })}
         />
       </div>
-      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+      <FormActions className="sm:col-span-2">
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save terms'}
         </Button>
         <MessageNotice message={message} onDismiss={() => setMessage(null)} />
-      </div>
+      </FormActions>
     </form>
   );
 }

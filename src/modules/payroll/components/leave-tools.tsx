@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -95,11 +97,11 @@ export function LeaveSettingsForm({
             Saved. It applies to payslips released from now on.
           </Notice>
         )}
-        <div>
+        <FormActions>
           <Button type="submit" variant="outline" disabled={isPending}>
             Save leave settings
           </Button>
-        </div>
+        </FormActions>
       </div>
     </form>
   );
@@ -210,11 +212,16 @@ export function AdjustLeaveForm({
             Recorded.
           </Notice>
         )}
-        <div>
-          <Button type="submit" variant="outline" disabled={isPending || people.length === 0}>
+        <FormActions>
+          <ActionButton
+            type="submit"
+            variant="outline"
+            disabled={isPending}
+            reason={people.length === 0 && 'Add a staff member first'}
+          >
             Record
-          </Button>
-        </div>
+          </ActionButton>
+        </FormActions>
       </div>
     </form>
   );

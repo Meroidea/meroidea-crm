@@ -141,7 +141,7 @@ export default async function InventoryItemPage({ params }: PageProps<'/inventor
         </header>
         {movements.length === 0 ? (
           <p className="px-4 py-6 text-sm text-muted-foreground">
-            No stock has been recorded for this item yet.
+            No stock has been recorded for this item yet. Record a delivery or a count to start.
           </p>
         ) : (
           <div className="overflow-x-auto">

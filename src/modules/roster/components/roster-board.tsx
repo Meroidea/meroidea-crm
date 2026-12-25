@@ -233,7 +233,10 @@ export function RosterBoard({
       setError(null);
       setNotice(null);
       const result = await action();
-      if (!result.ok) setError(result.error?.message ?? 'Something went wrong.');
+      if (!result.ok)
+        setError(
+          result.error?.message ?? 'That didn’t go through. Check your connection, then try again.',
+        );
       else router.refresh();
     });
 
@@ -286,11 +289,7 @@ export function RosterBoard({
         </Button>
 
         {wholeRoster && (
-          <div
-            role="group"
-            aria-label="Roster layout"
-            className="flex rounded-lg border bg-card p-0.5"
-          >
+          <div role="group" aria-label="Roster layout" className="flex gap-1.5">
             {(
               [
                 ['day', 'By day'],
@@ -302,10 +301,7 @@ export function RosterBoard({
                 type="button"
                 aria-pressed={view === key}
                 onClick={() => setView(key)}
-                className={cn(
-                  'rounded-md px-2.5 py-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                  view === key && 'bg-accent font-medium text-accent-foreground',
-                )}
+                className="choice-chip px-2.5 py-1 text-sm"
               >
                 {label}
               </button>

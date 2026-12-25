@@ -117,6 +117,7 @@ export default async function OpportunitiesPage({ searchParams }: PageProps<'/op
       <Card className="gap-0 overflow-hidden py-0">
         {page.items.length === 0 ? (
           <EmptyState
+            clearHref={isFiltered && '/opportunities'}
             icon={Target}
             title={isFiltered ? 'Nothing matches' : `No ${label.plural.toLowerCase()} yet`}
             description={

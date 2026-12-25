@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
@@ -176,12 +177,13 @@ export function RegistrationForm({
           </Field>
         </>
       )}
-      <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+      <FormActions className="sm:col-span-3">
         <Button type="submit" variant="outline" disabled={isPending}>
           {initial ? 'Save' : 'Register'}
         </Button>
         {initial && (
           <Button
+            className="text-destructive-text"
             type="button"
             variant="ghost"
             disabled={isPending}
@@ -191,7 +193,7 @@ export function RegistrationForm({
           </Button>
         )}
         <ErrorNote error={error} onDismiss={() => setError(null)} />
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -335,7 +337,7 @@ export function RecordReturnForm({ inputs }: { inputs: ReturnInputs }) {
           {tax === null ? '—' : result?.status === 'computed' ? amount(result.taxCents) : '—'}
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2 sm:col-span-4">
+      <FormActions className="sm:col-span-4">
         <Button type="submit" size="sm" disabled={isPending || tax === null}>
           Record as lodged
         </Button>
@@ -343,7 +345,7 @@ export function RecordReturnForm({ inputs }: { inputs: ReturnInputs }) {
           <span className="text-sm text-destructive">{result.reason}</span>
         )}
         <ErrorNote error={error} onDismiss={() => setError(null)} />
-      </div>
+      </FormActions>
     </form>
   );
 }

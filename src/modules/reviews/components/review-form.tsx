@@ -65,7 +65,7 @@ export function ReviewForm({ token }: { token: string }) {
             setError(
               Object.values(reply.error?.fieldErrors ?? {})[0]?.[0] ??
                 reply.error?.message ??
-                'Something went wrong. Try again.',
+                'That didn’t go through. Check your connection, then try again.',
             );
           } catch {
             setError('Could not send your review. Check your connection and try again.');

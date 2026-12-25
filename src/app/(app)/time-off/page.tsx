@@ -171,7 +171,7 @@ export default async function TimeOffPage({ searchParams }: PageProps<'/time-off
               <EmptyState
                 icon={Palmtree}
                 title="No time off yet"
-                description="When you ask for leave it appears here with the manager's answer."
+                description="Ask for the days you need. The manager’s answer appears here, and approved leave shows on the roster."
               />
             </div>
           ) : (
@@ -192,7 +192,7 @@ export default async function TimeOffPage({ searchParams }: PageProps<'/time-off
             <h2 className="font-medium">Waiting for a decision</h2>
             {waiting.length === 0 ? (
               <p className="rounded-xl border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
-                Nothing is waiting.
+                You are up to date. New requests wait here for your answer.
               </p>
             ) : (
               <RequestList

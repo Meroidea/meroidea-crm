@@ -1,7 +1,21 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
+import { splitPlacement } from './floating-hint';
+
 function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) {
+  if (props.placeholder) {
+    const { place, box } = splitPlacement(className);
+    return (
+      <span className={cn('floating-hint', place)} data-hint={props.placeholder}>
+        <TextareaBox className={box} {...props} />
+      </span>
+    );
+  }
+  return <TextareaBox className={className} {...props} />;
+}
+
+function TextareaBox({ className, ...props }: React.ComponentProps<'textarea'>) {
   return (
     <textarea
       data-slot="textarea"

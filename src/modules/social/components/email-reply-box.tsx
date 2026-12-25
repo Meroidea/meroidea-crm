@@ -121,7 +121,7 @@ export function EmailReplyBox({
       .trim();
     const pictures = doc.some((block) => block.type === 'image');
     const problem = invalid
-      ? `${invalid} is not an email address.`
+      ? `${invalid} is not a full email address. Write it like name@example.com, or remove it.`
       : !words && !pictures && files.length === 0
         ? 'Write your reply first.'
         : files.some((file) => file.state === 'uploading')

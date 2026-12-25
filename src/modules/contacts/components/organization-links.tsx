@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -47,7 +49,9 @@ export function OrganizationLinks({
       setError(null);
       const result = await action();
       if (!result.ok) {
-        setError(result.error?.message ?? 'Something went wrong.');
+        setError(
+          result.error?.message ?? 'That didn’t go through. Check your connection, then try again.',
+        );
         return;
       }
       setAdding(false);
@@ -120,18 +124,23 @@ export function OrganizationLinks({
             maxLength={60}
             required
           />
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(false)}>
               Cancel
             </Button>
-            <Button
+            <ActionButton
               type="submit"
               size="sm"
-              disabled={isPending || !organizationId || !relationship.trim()}
+              disabled={isPending}
+              reason={
+                !organizationId
+                  ? 'Choose an organisation first'
+                  : !relationship.trim() && 'Say how they are linked'
+              }
             >
               Link
-            </Button>
-          </div>
+            </ActionButton>
+          </FormActions>
         </form>
       )}
 

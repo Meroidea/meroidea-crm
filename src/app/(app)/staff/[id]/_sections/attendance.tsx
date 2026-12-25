@@ -110,7 +110,7 @@ export async function AttendanceSection({
       {upcoming && (
         <Panel title="Upcoming shifts">
           {upcoming.length === 0 ? (
-            <Nothing>Nothing rostered from today on.</Nothing>
+            <Nothing>Nothing rostered from today on. Add them to a roster and publish it.</Nothing>
           ) : (
             <StackedTable
               caption={`Upcoming shifts for ${displayName}`}

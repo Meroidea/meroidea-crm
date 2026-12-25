@@ -9,6 +9,7 @@ import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -252,7 +253,9 @@ export function ShiftEditor({
 
   const afterAction = (result: { ok: boolean; error?: { message: string } }) => {
     if (!result.ok) {
-      setFormError(result.error?.message ?? 'Something went wrong.');
+      setFormError(
+        result.error?.message ?? 'That didn’t go through. Check your connection, then try again.',
+      );
       return;
     }
     onClose();
@@ -343,7 +346,8 @@ export function ShiftEditor({
                       onClick={() => pick(option.userId)}
                       className={cn(
                         'flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm outline-none last:border-b-0 hover:bg-muted focus-visible:bg-muted',
-                        active && 'bg-accent text-accent-foreground hover:bg-accent',
+                        active &&
+                          'bg-accent text-accent-foreground shadow-raised ring-2 ring-primary ring-inset hover:bg-accent',
                       )}
                     >
                       <span className="flex size-4 shrink-0 items-center justify-center">
@@ -610,15 +614,7 @@ export function ShiftEditor({
                     .map((day) => {
                       const on = copyDates.includes(day.date);
                       return (
-                        <label
-                          key={day.date}
-                          className={cn(
-                            'cursor-pointer rounded-md border px-2 py-1 text-xs transition-colors has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
-                            on
-                              ? 'border-primary bg-accent text-accent-foreground'
-                              : 'hover:bg-muted',
-                          )}
-                        >
+                        <label key={day.date} className="choice-chip px-2 py-1 text-xs">
                           <input
                             type="checkbox"
                             className="sr-only"
@@ -636,17 +632,18 @@ export function ShiftEditor({
                       );
                     })}
                 </div>
-                <Button
+                <ActionButton
                   type="button"
                   variant="outline"
                   size="sm"
                   className="self-start"
-                  disabled={busy || copyDates.length === 0}
+                  disabled={busy}
+                  reason={copyDates.length === 0 && 'Choose at least one day first'}
                   onClick={copy}
                 >
                   <Copy aria-hidden /> Copy to {copyDates.length || ''}{' '}
                   {copyDates.length === 1 ? 'day' : 'days'}
-                </Button>
+                </ActionButton>
                 <p className="text-xs text-muted-foreground">
                   Copies the shift as last saved, for the same person and position.
                 </p>

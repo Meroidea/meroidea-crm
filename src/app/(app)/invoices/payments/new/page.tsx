@@ -27,7 +27,9 @@ export default async function NewPaymentPage() {
         description="One payment that settles several invoices, or part of them."
       />
       {invoices.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No sent invoice is waiting for payment.</p>
+        <p className="text-sm text-muted-foreground">
+          No sent invoice is waiting for payment. Send an invoice first, then record the money here.
+        </p>
       ) : (
         <MultiPaymentForm
           invoices={invoices}

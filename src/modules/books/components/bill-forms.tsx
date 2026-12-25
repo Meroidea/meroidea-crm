@@ -6,9 +6,11 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -108,7 +110,7 @@ export function BillForm({
       setFormError(Object.values(result.error.fieldErrors ?? {})[0]?.[0] ?? result.error.message);
       return;
     }
-    router.push(`/books/bills/${result.data.id}`);
+    router.replace(`/books/bills/${result.data.id}`);
     router.refresh();
   };
 
@@ -272,11 +274,11 @@ export function BillForm({
         </Notice>
       )}
       <ErrorNote error={formError} onDismiss={() => setFormError(null)} />
-      <div>
+      <FormActions sticky>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving…' : 'Enter bill'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -343,11 +345,11 @@ export function PayBillForm({
         </label>
       </div>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <div>
+      <FormActions>
         <Button type="submit" size="sm" disabled={isPending}>
           {isPending ? 'Recording…' : 'Record payment'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -442,11 +444,11 @@ export function BillCreditForm({
         </label>
       </div>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <div>
+      <FormActions>
         <Button type="submit" size="sm" variant="outline" disabled={isPending}>
           {isPending ? 'Saving…' : 'Record supplier credit'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -481,7 +483,7 @@ export function VoidBillThing({ id, kind }: { id: string; kind: 'bill' | 'paymen
                 : kind === 'payment'
                   ? voidBillPaymentAction({ id })
                   : voidBillCreditAction({ id }),
-            () => (kind === 'bill' ? router.push('/books/bills?status=void') : undefined),
+            () => (kind === 'bill' ? router.replace('/books/bills?status=void') : undefined),
           )
         }
       >
@@ -538,7 +540,7 @@ export function PayBillsForm({
               reference,
               allocations: chosen.map(([billId, amount]) => ({ billId, amount })),
             }),
-          () => router.push('/books/bills'),
+          () => router.replace('/books/bills'),
         );
       }}
     >
@@ -598,11 +600,15 @@ export function PayBillsForm({
         Payment total {formatAmount(formatCents(total), currency)}
       </p>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <div>
-        <Button type="submit" disabled={isPending || chosen.length === 0}>
+      <FormActions>
+        <ActionButton
+          type="submit"
+          disabled={isPending}
+          reason={chosen.length === 0 && 'Tick at least one bill first'}
+        >
           {isPending ? 'Recording…' : 'Record payment'}
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }

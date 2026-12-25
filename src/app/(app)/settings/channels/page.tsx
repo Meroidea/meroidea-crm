@@ -49,7 +49,7 @@ const ERRORS: Record<string, string> = {
   expired: 'That sign-in took too long or came from another window. Please try again.',
   forbidden: 'You do not have permission to connect accounts.',
   provider: 'The platform refused the connection. Please try again, or ask the platform owner.',
-  internal: 'Something went wrong on our side while connecting. Please try again.',
+  internal: 'The connection didn’t finish on our side. Wait a minute, then connect again.',
   unknown: 'That is not a platform Meroidea connects to.',
 };
 
@@ -274,7 +274,9 @@ export default async function ConnectedAccountsPage({
           <h2 className="text-sm font-medium">Connected</h2>
         </header>
         {accounts.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground">No accounts connected yet.</p>
+          <p className="px-4 py-6 text-sm text-muted-foreground">
+            No accounts connected yet. Choose a channel above to bring its messages into your inbox.
+          </p>
         ) : (
           <ul className="divide-y">
             {accounts.map((account) => (

@@ -21,7 +21,9 @@ export function TodayOnCalendar({ items, today }: { items: CalendarItem[]; today
       </CardHeader>
       <CardContent>
         {items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nothing on the calendar today.</p>
+          <p className="text-sm text-muted-foreground">
+            Nothing on the calendar today. Add a meeting or a date to remember.
+          </p>
         ) : (
           <ul className="flex flex-col divide-y">
             {items.map((item) => (

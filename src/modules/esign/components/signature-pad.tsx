@@ -3,10 +3,11 @@
 import { Eraser } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
 
 /**
  * Captures a signature or initials as a PNG, drawn with a finger, pen or mouse, or typed and set
@@ -135,11 +136,7 @@ export function SignaturePad({
 
   return (
     <div className="flex flex-col gap-4">
-      <div
-        role="tablist"
-        aria-label={`How to add your ${word}`}
-        className="flex gap-1 rounded-lg bg-muted p-1"
-      >
+      <div role="tablist" aria-label={`How to add your ${word}`} className="flex gap-2">
         {(['draw', 'type'] as const).map((option) => (
           <button
             key={option}
@@ -147,10 +144,7 @@ export function SignaturePad({
             role="tab"
             aria-selected={mode === option}
             onClick={() => setMode(option)}
-            className={cn(
-              'flex-1 rounded-md px-3 py-1.5 text-sm font-medium',
-              mode === option ? 'bg-card shadow-sm' : 'text-muted-foreground',
-            )}
+            className="choice-chip flex-1 px-3 py-1.5 text-sm font-medium"
           >
             {option === 'draw' ? 'Draw' : 'Type'}
           </button>
@@ -197,9 +191,15 @@ export function SignaturePad({
           />
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Sign inside the box</span>
-            <Button type="button" variant="ghost" size="sm" onClick={clear} disabled={!drawn}>
+            <ActionButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={clear}
+              reason={!drawn && 'There is nothing to clear yet'}
+            >
               <Eraser aria-hidden /> Clear
-            </Button>
+            </ActionButton>
           </div>
         </div>
       ) : (
@@ -222,10 +222,7 @@ export function SignaturePad({
                 role="radio"
                 aria-checked={style === index}
                 onClick={() => setStyle(index)}
-                className={cn(
-                  'truncate rounded-lg border bg-card px-4 py-2 text-left text-2xl',
-                  style === index && 'border-primary ring-2 ring-primary/30',
-                )}
+                className="choice-card min-w-0 truncate py-2 pr-10 pl-4 text-left text-2xl"
                 style={{
                   font: option.font.includes('1em')
                     ? option.font.replace('1em', '1.5rem')
@@ -239,14 +236,22 @@ export function SignaturePad({
         </div>
       )}
 
-      <div className="flex justify-end gap-2">
+      <FormActions>
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="button" onClick={finish} disabled={mode === 'draw' ? !drawn : !text.trim()}>
+        <ActionButton
+          type="button"
+          onClick={finish}
+          reason={
+            mode === 'draw'
+              ? !drawn && 'Draw it in the box first'
+              : !text.trim() && 'Type your name first'
+          }
+        >
           Use this {word}
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </div>
   );
 }

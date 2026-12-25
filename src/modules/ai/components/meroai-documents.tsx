@@ -4,6 +4,7 @@ import { Check, FilePlus2, Loader2, Send, PenLine, X } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 
 import { MeroOrb } from '@/components/motion/mero-orb';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
@@ -492,15 +493,16 @@ export function MeroAIDocumentPanel({
               }
             }}
           />
-          <Button
+          <ActionButton
             type="submit"
             size="icon"
             className="meroai-button shrink-0"
-            disabled={busy || draft.trim().length < 2}
+            disabled={busy}
+            reason={draft.trim().length < 2 && 'Type a question first'}
             aria-label="Send to MeroAI"
           >
             {busy ? <Loader2 aria-hidden className="animate-spin" /> : <Send aria-hidden />}
-          </Button>
+          </ActionButton>
         </div>
         <p className="text-xs text-muted-foreground">
           MeroAI can make mistakes: check names, figures and dates before you share.

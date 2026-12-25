@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
@@ -225,14 +226,14 @@ export function NewTemplateForm({
       >
         <Input autoComplete="off" maxLength={60} {...input('footerText')} />
       </Field>
-      <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
+      <FormActions className="sm:col-span-2">
         <p className="text-xs text-muted-foreground">
           Meta reviews it, usually within minutes and at most a day. Its status updates here.
         </p>
         <Button type="submit" disabled={isSubmitting}>
           <Send aria-hidden /> {isSubmitting ? 'Submitting…' : 'Submit for review'}
         </Button>
-      </div>
+      </FormActions>
       {submitted && (
         <Notice
           tone="success"

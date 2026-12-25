@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { uploadScan } from '@/components/upload/upload-scan';
 import { formatBytes } from '@/modules/files/formats';
@@ -262,9 +263,15 @@ export function BulkUpload({
           </label>
         </Button>
         {rows.length > 0 && (
-          <Button type="button" size="sm" disabled={sending || waiting === 0} onClick={sendAll}>
+          <ActionButton
+            type="button"
+            size="sm"
+            disabled={sending}
+            reason={waiting === 0 && 'Choose files to upload first'}
+            onClick={sendAll}
+          >
             {sending ? 'Uploading…' : `Upload ${waiting} ${waiting === 1 ? 'file' : 'files'}`}
-          </Button>
+          </ActionButton>
         )}
       </div>
     </section>

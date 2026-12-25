@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { Field, fieldA11y } from '@/components/forms/field';
 import { useActionRunner } from '@/components/forms/use-action-runner';
-import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/ui/action-button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 
@@ -60,14 +60,15 @@ export function TaxFileNumberForm({ employeeId, onFile }: { employeeId: string; 
             data-sensitive
           />
         </Field>
-        <Button
+        <ActionButton
           type="submit"
           variant="outline"
-          disabled={isPending || value.trim() === ''}
+          disabled={isPending}
+          reason={value.trim() === '' && 'Enter the tax file number first'}
           className="self-start sm:mt-6"
         >
           {onFile ? 'Replace TFN' : 'Save TFN'}
-        </Button>
+        </ActionButton>
       </div>
       {saved && !error && (
         <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>

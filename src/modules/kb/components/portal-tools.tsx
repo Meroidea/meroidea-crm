@@ -3,6 +3,7 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
@@ -103,9 +104,11 @@ export function ArticleFeedback({ slug, article }: { slug: string; article: stri
             className="hidden"
             aria-hidden
           />
-          <Button type="submit" size="sm" className="w-fit" disabled={busy}>
-            Send
-          </Button>
+          <FormActions>
+            <Button type="submit" size="sm" disabled={busy}>
+              Send
+            </Button>
+          </FormActions>
         </form>
       )}
       {error && (

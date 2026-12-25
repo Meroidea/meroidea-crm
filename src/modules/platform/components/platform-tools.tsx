@@ -15,8 +15,10 @@ import {
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -331,7 +333,10 @@ export function BusinessControls({
           ? typeof done === 'string'
             ? succeeded(done)
             : done(result.data)
-          : failed(result.error.message ?? 'Something went wrong.'),
+          : failed(
+              result.error.message ??
+                'That didn’t go through. Check your connection, then try again.',
+            ),
       );
       if (result.ok) {
         then?.();
@@ -349,15 +354,16 @@ export function BusinessControls({
           back if it is switched on again.
         </p>
         <FeatureTree value={features} onChange={setFeatures} />
-        <Button
+        <ActionButton
           className="mt-4"
-          disabled={isPending || !changed}
+          disabled={isPending}
+          reason={!changed && 'Nothing has changed yet'}
           onClick={() =>
             run(() => setBusinessFeaturesAction({ tenantId, features }), featuresSavedNote)
           }
         >
           Save features
-        </Button>
+        </ActionButton>
       </section>
 
       <section className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-5">
@@ -483,14 +489,16 @@ export function DeleteBusiness({
               {error}
             </Notice>
           )}
-          <Button
-            type="submit"
-            variant="destructive"
-            className="self-start"
-            disabled={isPending || confirmName.trim() !== name}
-          >
-            <Trash2 aria-hidden /> Delete {name}
-          </Button>
+          <FormActions>
+            <ActionButton
+              type="submit"
+              variant="destructive"
+              disabled={isPending}
+              reason={confirmName.trim() !== name && 'Type the business name exactly to continue'}
+            >
+              <Trash2 aria-hidden /> Delete {name}
+            </ActionButton>
+          </FormActions>
         </form>
       )}
     </section>
@@ -590,12 +598,13 @@ export function BusinessLocation({
             onChange={(event) => setRadius(event.target.value)}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+        <FormActions className="sm:col-span-3">
           <Button type="submit" disabled={isPending}>
             Save location
           </Button>
           {latitude && (
             <Button
+              className="text-destructive-text"
               type="button"
               variant="ghost"
               disabled={isPending}
@@ -609,7 +618,7 @@ export function BusinessLocation({
             </Button>
           )}
           <MessageNotice message={note} onDismiss={() => setNote(null)} />
-        </div>
+        </FormActions>
       </form>
     </section>
   );
@@ -723,14 +732,15 @@ export function EncryptionKeyPanel({
             To rotate: put the old key in <code>HR_ENCRYPTION_KEYS_PREVIOUS</code>, set the new one
             as <code>HR_ENCRYPTION_KEY</code>, deploy, re-encrypt here, then remove the old key.
           </p>
-          <Button
+          <ActionButton
             className="mt-4"
             variant="outline"
-            disabled={isPending || pending === 0}
+            disabled={isPending}
+            reason={pending === 0 && 'Everything already uses the current key'}
             onClick={reencrypt}
           >
             Re-encrypt now
-          </Button>
+          </ActionButton>
         </>
       )}
       <MessageNotice message={note} onDismiss={() => setNote(null)} className="mt-3" />

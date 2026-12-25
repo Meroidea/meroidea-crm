@@ -127,11 +127,14 @@ export default async function HelpdeskPage({ searchParams }: PageProps<'/helpdes
       {tickets.length === 0 ? (
         <div className="rounded-xl border bg-card">
           <EmptyState
+            clearHref={Boolean(params.q) && '/helpdesk'}
             icon={LifeBuoy}
-            title={
-              params.q ? 'No tickets match that search, in any queue' : 'Nothing in this queue'
+            title={params.q ? 'No tickets match that search, in any queue' : 'This queue is clear'}
+            description={
+              params.q
+                ? 'Check the spelling, or search by the customer’s name or the ticket number.'
+                : 'Share your public contact form so requests arrive here, or log one yourself when someone calls.'
             }
-            description="New requests appear here from the public contact form, or when you log one yourself."
           />
         </div>
       ) : (

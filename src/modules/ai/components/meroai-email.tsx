@@ -18,6 +18,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode, type RefObj
 
 import { MeroOrb } from '@/components/motion/mero-orb';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -343,15 +344,16 @@ export function MeroAIWriter({
               <option key={name} value={name} />
             ))}
           </datalist>
-          <Button
+          <ActionButton
             type="button"
             size="sm"
             className="h-7 text-xs"
-            disabled={busy || !language.trim()}
+            disabled={busy}
+            reason={!language.trim() && 'Enter a language first'}
             onClick={() => rewrite('translate')}
           >
             Translate
-          </Button>
+          </ActionButton>
           <Button
             type="button"
             size="sm"
@@ -379,10 +381,7 @@ export function MeroAIWriter({
                   role="radio"
                   aria-checked={intent === key}
                   onClick={() => setIntent(key)}
-                  className={cn(
-                    'rounded-md border px-2.5 py-0.5 text-xs',
-                    intent === key ? 'border-primary bg-accent font-medium' : 'hover:bg-muted',
-                  )}
+                  className="choice-chip px-2.5 py-0.5 text-xs"
                 >
                   {INTENT_LABELS[key]}
                 </button>
@@ -425,16 +424,21 @@ export function MeroAIWriter({
                 </option>
               ))}
             </select>
-            <Button
+            <ActionButton
               type="button"
               size="sm"
               className="meroai-button"
-              disabled={busy || (mode === 'compose' && instruction.trim().length < 3)}
+              disabled={busy}
+              reason={
+                mode === 'compose' &&
+                instruction.trim().length < 3 &&
+                'Say what the email is about first'
+              }
               onClick={write}
             >
               <PenLine aria-hidden />
               {mode === 'compose' ? 'Write it' : 'Draft reply'}
-            </Button>
+            </ActionButton>
             <span className="text-xs text-muted-foreground">
               Goes into the editor for you to check. Nothing is sent.
             </span>
@@ -651,10 +655,7 @@ export function MeroAIThreadPanel({
               role="tab"
               aria-selected={tab === key}
               onClick={() => setTab(key)}
-              className={cn(
-                'flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-sm',
-                tab === key ? 'border-primary bg-accent font-medium' : 'hover:bg-muted',
-              )}
+              className="choice-chip gap-1.5 px-2.5 py-1 text-sm"
             >
               <Icon aria-hidden className="size-4" /> {label}
             </button>
@@ -861,10 +862,15 @@ export function MeroAIThreadPanel({
                 placeholder="Ask anything about this thread"
                 onChange={(event) => setQuestion(event.target.value)}
               />
-              <Button type="submit" size="sm" disabled={pending || question.trim().length < 2}>
+              <ActionButton
+                type="submit"
+                size="sm"
+                disabled={pending}
+                reason={question.trim().length < 2 && 'Type a question first'}
+              >
                 {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Send aria-hidden />}
                 <span className="sr-only sm:not-sr-only">Ask</span>
-              </Button>
+              </ActionButton>
               {answers.length > 0 && (
                 <Button
                   type="button"
@@ -987,14 +993,15 @@ export function MeroAIInbox() {
           placeholder="For example: who is waiting on a quote?"
           onChange={(event) => setQuestion(event.target.value)}
         />
-        <Button
+        <ActionButton
           type="submit"
           className="meroai-button"
-          disabled={pending || question.trim().length < 2}
+          disabled={pending}
+          reason={question.trim().length < 2 && 'Type a question first'}
         >
           {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Send aria-hidden />}
           Ask
-        </Button>
+        </ActionButton>
       </form>
       <div className="flex flex-wrap gap-1.5">
         {INBOX_QUESTIONS.map((text) => (

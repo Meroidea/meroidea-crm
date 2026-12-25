@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { MouseEvent } from 'react';
 
+import { cameFromHere } from '@/components/layout/scroll-memory';
 import { cn } from '@/lib/utils';
 
 /**
- * Goes back to the page the person came from when that page is on this site, and otherwise to
+ * Goes back to the screen the person was on, where they left it, when it was one of ours, and otherwise to
  * `fallback`: someone who arrived from an email link or a bookmark should not be sent off-site.
  * It is a real link to `fallback`, so it also works before the page's script has loaded.
  */
@@ -27,13 +28,7 @@ export function BackLink({
 
   function onClick(event: MouseEvent<HTMLAnchorElement>) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-    let sameSite = false;
-    try {
-      sameSite = new URL(document.referrer).origin === window.location.origin;
-    } catch {
-      sameSite = false;
-    }
-    if (sameSite && window.history.length > 1) {
+    if (cameFromHere()) {
       event.preventDefault();
       router.back();
     }

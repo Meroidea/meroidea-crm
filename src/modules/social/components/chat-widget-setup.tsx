@@ -4,6 +4,7 @@ import { Check, Copy, KeyRound, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
@@ -174,9 +175,11 @@ export function ChatWidgetCreate({ appUrl, defaultName }: { appUrl: string; defa
     >
       <WidgetFields form={form} errors={errors} />
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <Button type="submit" className="w-fit" disabled={isPending}>
-        <MessageCircle aria-hidden /> {isPending ? 'Creating…' : 'Create chat widget'}
-      </Button>
+      <FormActions>
+        <Button type="submit" disabled={isPending}>
+          <MessageCircle aria-hidden /> {isPending ? 'Creating…' : 'Create chat widget'}
+        </Button>
+      </FormActions>
     </form>
   );
 }
@@ -231,14 +234,14 @@ export function ChatWidgetSettings({
         >
           <WidgetFields form={form} errors={errors} />
           <ErrorNote error={error} onDismiss={() => setError(null)} />
-          <div className="flex flex-wrap gap-2">
+          <FormActions>
             <Button type="submit" disabled={isPending}>
               {isPending ? 'Saving…' : 'Save'}
             </Button>
             <Button type="button" variant="outline" onClick={() => setEditing(false)}>
               Cancel
             </Button>
-          </div>
+          </FormActions>
         </form>
       ) : (
         <>

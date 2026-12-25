@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -111,15 +112,16 @@ export function SnoozeControl({
           value={custom}
           onChange={(event) => setCustom(event.target.value)}
         />
-        <Button
+        <ActionButton
           type="submit"
           variant="outline"
           size="sm"
           className="h-9"
-          disabled={!custom || isPending}
+          disabled={isPending}
+          reason={!custom && 'Choose a date and time first'}
         >
           Snooze
-        </Button>
+        </ActionButton>
       </form>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>

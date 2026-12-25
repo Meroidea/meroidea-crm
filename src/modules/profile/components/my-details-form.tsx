@@ -6,8 +6,9 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
-import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/ui/action-button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { updateMyProfileAction } from '@/modules/profile/actions';
@@ -100,11 +101,17 @@ export function MyDetailsForm({
         <Input id="email" type="email" value={email} readOnly disabled data-sensitive />
       </Field>
 
-      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+      <div className="flex flex-col gap-3 sm:col-span-2">
         {!(fixed && phoneFixed) && (
-          <Button type="submit" disabled={isSubmitting || !isDirty}>
-            {isSubmitting ? 'Saving…' : 'Save changes'}
-          </Button>
+          <FormActions>
+            <ActionButton
+              type="submit"
+              disabled={isSubmitting}
+              reason={!isDirty && 'Nothing has changed yet'}
+            >
+              {isSubmitting ? 'Saving…' : 'Save changes'}
+            </ActionButton>
+          </FormActions>
         )}
         {saved && !isDirty && (
           <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>

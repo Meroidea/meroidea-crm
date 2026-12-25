@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
-import { cn } from '@/lib/utils';
 import { submitModuleAction } from '@/modules/training/actions';
 
 type Question = { id: string; prompt: string; options: string[] };
@@ -131,23 +132,14 @@ export function ModulePlayer({
               <legend className="text-sm font-medium">
                 {index + 1}. {question.prompt}
               </legend>
-              <div className="mt-2 flex flex-col gap-1.5">
+              <div className="mt-2 flex flex-col gap-2">
                 {question.options.map((option, choice) => (
-                  <label
-                    key={choice}
-                    className={cn(
-                      'flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors',
-                      answers[question.id] === choice
-                        ? 'border-primary bg-accent'
-                        : 'hover:bg-muted',
-                    )}
-                  >
+                  <label key={choice} className="choice-card flex items-start px-3 py-2 text-sm">
                     <input
                       type="radio"
                       name={question.id}
                       checked={answers[question.id] === choice}
                       onChange={() => setAnswers({ ...answers, [question.id]: choice })}
-                      className="mt-0.5 size-4 accent-primary"
                     />
                     {option}
                   </label>
@@ -162,9 +154,15 @@ export function ModulePlayer({
           {error}
         </Notice>
       )}
-      <Button type="submit" className="self-start" disabled={isPending || !answered}>
-        {isPending ? 'Marking…' : 'Submit answers'}
-      </Button>
+      <FormActions>
+        <ActionButton
+          type="submit"
+          disabled={isPending}
+          reason={!answered && 'Answer every question first'}
+        >
+          {isPending ? 'Marking…' : 'Submit answers'}
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { NativeSelect } from '@/components/forms/native-select';
 import { SearchSelect, type SearchOption } from '@/components/forms/search-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import {
   setTicketOpportunityAction,
@@ -74,7 +75,11 @@ export function TicketLinks({
       {canLinkOpportunities && (
         <div className="flex flex-col gap-1.5">
           <p className="text-xs font-medium text-muted-foreground">{labels.opportunities}</p>
-          {linked.length === 0 && <p className="text-muted-foreground">None linked.</p>}
+          {linked.length === 0 && (
+            <p className="text-muted-foreground">
+              None linked yet. Link one so its history is a click away.
+            </p>
+          )}
           <ul className="flex flex-col gap-1">
             {linked.map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-2">
@@ -122,10 +127,11 @@ export function TicketLinks({
                   </option>
                 ))}
               </NativeSelect>
-              <Button
+              <ActionButton
                 variant="outline"
                 size="sm"
-                disabled={!choice || isPending}
+                disabled={isPending}
+                reason={!choice && 'Choose what to link first'}
                 onClick={() =>
                   run(
                     () =>
@@ -135,7 +141,7 @@ export function TicketLinks({
                 }
               >
                 <Link2 aria-hidden /> Link
-              </Button>
+              </ActionButton>
             </div>
           )}
         </div>

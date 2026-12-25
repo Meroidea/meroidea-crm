@@ -42,7 +42,7 @@ export function TaskList({
   timezone,
   showAssignee = false,
   showRecord = true,
-  emptyText = 'Nothing here.',
+  emptyText = 'No tasks yet. Add the next thing to do and give it a day.',
   canManage = true,
 }: {
   tasks: TaskRow[];

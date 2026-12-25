@@ -198,7 +198,10 @@ export default async function FbtPage({ searchParams }: PageProps<'/books/fbt'>)
           Benefits
         </h2>
         {report.benefits.length === 0 && (
-          <p className="text-sm text-muted-foreground">No benefits recorded for this FBT year.</p>
+          <p className="text-sm text-muted-foreground">
+            No benefits recorded for this FBT year. Add one if staff received something other than
+            pay.
+          </p>
         )}
         {report.benefits.map((benefit) => (
           <details key={benefit.id} className="rounded-xl border bg-card p-4 text-sm">

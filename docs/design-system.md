@@ -90,6 +90,23 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   `globals.css`.
 - Dark mode: not in MVP; tokens make it a later addition.
 
+## Forms, choices and empty screens (ADR-145)
+
+- Buttons go in `FormActions` (`sticky` on a long form), `DialogFooter` or `SheetFooter`. The main
+  button ends up bottom right by itself. Give a deleting button `variant="destructive"` or
+  `text-destructive-text` and it moves to the far left. Never place buttons by hand.
+- A button that can't be used yet is `<ActionButton reason={!name && 'Enter a name first'}>`. Say
+  what to do, not what is wrong. `disabled` means busy, nothing else.
+- Labels sit above the box. A placeholder is an example, never the label.
+- An error says how to fix it: "Enter an email address like name@example.com".
+- One of several: `.choice-card` on a `label` around its input (or a button with `aria-pressed` or
+  `aria-checked`); `.choice-chip` for short options, filters and tabs. Do not add colours for the
+  chosen state.
+- More than one screen or stage to finish: show `FormSteps`.
+- After saving use `useLeaveForm().saved(href)`; after deleting use `router.replace`. A scrolling
+  part of a page gets `data-keep-scroll="name"`.
+- `EmptyState`: a title, one or two sentences on what to do next, and an `action` or `clearHref`.
+
 ## Meroidea's logo (ADR-121)
 
 - Use `MeroideaLogo`, `MeroideaMark` or `MeroideaWordmark` from

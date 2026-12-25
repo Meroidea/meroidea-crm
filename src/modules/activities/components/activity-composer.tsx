@@ -4,10 +4,9 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import { NativeSelect } from '@/components/forms/native-select';
-import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/ui/action-button';
 import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
-import { cn } from '@/lib/utils';
 import { logActivityAction } from '@/modules/activities/actions';
 import {
   INTERACTION_LABELS,
@@ -64,7 +63,7 @@ export function ActivityComposer({
 
   return (
     <div className="rounded-xl border bg-card p-3">
-      <div role="tablist" aria-label="Activity type" className="flex flex-wrap gap-1">
+      <div role="tablist" aria-label="Activity type" className="flex flex-wrap gap-1.5">
         {INTERACTION_TYPES.map((option) => (
           <button
             key={option}
@@ -72,12 +71,7 @@ export function ActivityComposer({
             role="tab"
             aria-selected={type === option}
             onClick={() => setType(option)}
-            className={cn(
-              'rounded-md px-2.5 py-1 text-sm transition-colors',
-              type === option
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:bg-muted',
-            )}
+            className="choice-chip px-2.5 py-1 text-sm"
           >
             {INTERACTION_LABELS[option]}
           </button>
@@ -130,14 +124,15 @@ export function ActivityComposer({
           </NativeSelect>
         )}
         <span className="hidden text-xs text-muted-foreground sm:inline">⌘↵ to save</span>
-        <Button
+        <ActionButton
           size="sm"
           className="ml-auto"
-          disabled={isPending || (!body.trim() && type !== 'call')}
+          disabled={isPending}
+          reason={!body.trim() && type !== 'call' && 'Write something first'}
           onClick={submit}
         >
           {isPending ? 'Saving…' : `Log ${INTERACTION_LABELS[type].toLowerCase()}`}
-        </Button>
+        </ActionButton>
       </div>
       {error && (
         <Notice tone="error" role="alert" className="mt-2" onDismiss={() => setError(null)}>

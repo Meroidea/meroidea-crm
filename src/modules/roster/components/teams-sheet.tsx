@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition, type CSSProperties } from 'react';
 
 import { Field, fieldA11y } from '@/components/forms/field';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -73,7 +74,8 @@ export function TeamsSheet({
   }) => {
     if (!result.ok) {
       setError({
-        message: result.error?.message ?? 'Something went wrong.',
+        message:
+          result.error?.message ?? 'That didn’t go through. Check your connection, then try again.',
         name: result.error?.fieldErrors?.name?.[0],
       });
       return;
@@ -129,9 +131,8 @@ export function TeamsSheet({
                         title={owner && `Used by ${owner.name}`}
                         style={{ '--tone': `var(--${color})` } as CSSProperties}
                         className={cn(
-                          'flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm transition-colors has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
-                          owner ? 'cursor-not-allowed opacity-45' : 'cursor-pointer',
-                          draft.color === color ? 'border-primary bg-accent' : 'hover:bg-muted',
+                          'choice-chip gap-2 px-2.5 py-1.5 text-sm',
+                          owner && 'cursor-not-allowed opacity-45',
                         )}
                       >
                         <input
@@ -215,9 +216,14 @@ export function TeamsSheet({
               >
                 {teams.length === 0 ? 'Close' : 'Back'}
               </Button>
-              <Button type="button" disabled={isPending || !draft.name.trim()} onClick={save}>
+              <ActionButton
+                type="button"
+                disabled={isPending}
+                reason={!draft.name.trim() && 'Enter a position name first'}
+                onClick={save}
+              >
                 Save position
-              </Button>
+              </ActionButton>
             </SheetFooter>
           </>
         ) : (

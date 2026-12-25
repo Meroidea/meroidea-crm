@@ -4,8 +4,10 @@ import { CheckCircle2, Plus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SearchSelect, type SearchOption } from '@/components/forms/search-select';
@@ -233,14 +235,19 @@ export function OpportunityPeople({
               ))}
             </NativeSelect>
             <ErrorNote error={error} onDismiss={() => setError(null)} />
-            <div className="flex justify-end gap-2">
+            <FormActions>
               <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={isPending || !contactId}>
+              <ActionButton
+                type="submit"
+                size="sm"
+                disabled={isPending}
+                reason={!contactId && 'Choose a person first'}
+              >
                 Add
-              </Button>
-            </div>
+              </ActionButton>
+            </FormActions>
           </form>
         ) : (
           <Button size="sm" variant="outline" className="w-fit" onClick={() => setAdding(true)}>

@@ -3,7 +3,9 @@
 import { Check, ListTodo } from 'lucide-react';
 import { useId, useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -214,16 +216,21 @@ export function TaskDraftForm({
           {error}
         </Notice>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={pending || !title.trim()}>
+      <FormActions>
+        <ActionButton
+          type="submit"
+          size="sm"
+          disabled={pending}
+          reason={!title.trim() && 'Say what needs doing first'}
+        >
           <ListTodo aria-hidden /> {pending ? 'Saving…' : submitLabel}
-        </Button>
+        </ActionButton>
         {onCancel && (
           <Button type="button" size="sm" variant="ghost" onClick={onCancel} disabled={pending}>
             Cancel
           </Button>
         )}
-      </div>
+      </FormActions>
     </form>
   );
 }

@@ -5,6 +5,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
@@ -230,14 +231,14 @@ export function SlaSettingsForm({
       </section>
 
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <div className="flex items-center gap-3">
+      <FormActions>
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save targets'}
         </Button>
         <p className="text-xs text-muted-foreground">
           Tickets still being worked follow the new targets as soon as they are saved.
         </p>
-      </div>
+      </FormActions>
     </form>
   );
 }

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
@@ -155,9 +156,11 @@ export function DailySaleDialog({
             <Textarea rows={2} {...input('notes')} />
           </Field>
           <ErrorNote error={formError} onDismiss={() => setFormError(null)} />
-          <Button type="submit" disabled={isSubmitting} className="self-end">
-            {isSubmitting ? 'Saving…' : 'Save'}
-          </Button>
+          <FormActions>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Saving…' : 'Save'}
+            </Button>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

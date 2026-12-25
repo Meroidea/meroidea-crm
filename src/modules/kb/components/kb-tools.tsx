@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
@@ -63,9 +64,11 @@ export function PortalSettings({
         <Textarea id="intro" rows={2} {...form.register('intro')} />
       </Field>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <Button type="submit" size="sm" className="w-fit" disabled={isPending}>
-        {isPending ? 'Saving…' : 'Save portal'}
-      </Button>
+      <FormActions>
+        <Button type="submit" size="sm" disabled={isPending}>
+          {isPending ? 'Saving…' : 'Save portal'}
+        </Button>
+      </FormActions>
     </form>
   );
 }
@@ -118,14 +121,14 @@ function CategoryForm({ category, onDone }: { category: Category | null; onDone:
         <Input id="cat-description" {...form.register('description')} />
       </Field>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <div className="flex gap-2">
+      <FormActions>
         <Button type="submit" size="sm" disabled={isPending}>
           Save
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -137,7 +140,9 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
   return (
     <div className="flex flex-col gap-2">
       {categories.length === 0 && editing !== 'new' && (
-        <p className="text-sm text-muted-foreground">No categories yet.</p>
+        <p className="text-sm text-muted-foreground">
+          No categories yet. Add one to group your articles by topic.
+        </p>
       )}
       <ul className="flex flex-col gap-1">
         {categories.map((category) =>

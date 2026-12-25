@@ -8,6 +8,7 @@ import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -230,9 +231,9 @@ export function PipelineList({
               <option value="b2c">B2C leads</option>
             </NativeSelect>
           )}
-          <Button type="submit" disabled={!name.trim()}>
+          <ActionButton type="submit" reason={!name.trim() && 'Enter a pipeline name first'}>
             Add
-          </Button>
+          </ActionButton>
           <Button type="button" variant="ghost" onClick={() => setAdding(false)}>
             Cancel
           </Button>
@@ -475,10 +476,10 @@ function StageRulesSheet({
                   value={item}
                   onChange={(e) => setItem(e.target.value)}
                 />
-                <Button
+                <ActionButton
                   type="button"
                   variant="outline"
-                  disabled={!item.trim()}
+                  reason={!item.trim() && 'Enter an item first'}
                   onClick={() => {
                     setChecklist([
                       ...checklist,
@@ -488,7 +489,7 @@ function StageRulesSheet({
                   }}
                 >
                   Add
-                </Button>
+                </ActionButton>
               </div>
             </fieldset>
           )}

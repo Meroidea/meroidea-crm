@@ -9,6 +9,7 @@ import { useForm } from 'react-hook-form';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -96,9 +97,15 @@ export function RequestLeaveButton({
 
   return (
     <>
-      <Button onClick={() => setOpen(true)} disabled={active.length === 0}>
+      <ActionButton
+        onClick={() => setOpen(true)}
+        reason={
+          active.length === 0 &&
+          'No leave types are set up yet. Ask an admin to add one in Settings'
+        }
+      >
         <Plus aria-hidden /> Request time off
-      </Button>
+      </ActionButton>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-md">
           <SheetHeader>

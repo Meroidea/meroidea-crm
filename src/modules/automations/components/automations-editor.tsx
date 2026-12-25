@@ -8,6 +8,7 @@ import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -702,10 +703,10 @@ function AutomationSheet({
                   ))}
                 </NativeSelect>
               </Field>
-              <Button
+              <ActionButton
                 type="button"
                 variant="outline"
-                disabled={!adding}
+                reason={!adding && 'Choose a step to add first'}
                 onClick={() => {
                   if (!adding) return;
                   setSteps((current) => [...current, blankStep(adding, trigger)]);
@@ -713,7 +714,7 @@ function AutomationSheet({
                 }}
               >
                 <Plus aria-hidden /> Add
-              </Button>
+              </ActionButton>
             </div>
           )}
           <p className="text-xs text-muted-foreground">
@@ -863,7 +864,7 @@ export function AutomationsEditor({
         </p>
         {runs.length === 0 ? (
           <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-            Nothing has run yet.
+            Nothing has run yet. Switch an automation on, and each run is listed here.
           </p>
         ) : (
           <ul className="flex flex-col divide-y rounded-xl border">

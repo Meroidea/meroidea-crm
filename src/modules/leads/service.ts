@@ -104,7 +104,9 @@ export async function setLeadStatus(ctx: TenantContext, input: SetLeadStatusInpu
     const from = currentStatus(config, lead);
     const to = config.statuses.find((status) => status.id === input.statusId);
     if (!to || !to.isActive || (to.leadType !== null && to.leadType !== lead.leadType)) {
-      throw new AppError('VALIDATION', 'Choose one of the statuses.', { statusId: ['Invalid'] });
+      throw new AppError('VALIDATION', 'Choose one of the statuses.', {
+        statusId: ['Choose one from the list'],
+      });
     }
     if (!['new', 'working', 'closed'].includes(to.kind)) {
       throw new AppError('VALIDATION', 'Use Hand over or Convert for that step.');
@@ -124,7 +126,9 @@ export async function setLeadStatus(ctx: TenantContext, input: SetLeadStatusInpu
           (candidate) => candidate.id === input.reasonId && candidate.kind === 'disqualify',
         );
         if (!reason || !reason.isActive) {
-          throw new AppError('VALIDATION', 'Choose a reason.', { reasonId: ['Invalid'] });
+          throw new AppError('VALIDATION', 'Choose a reason.', {
+            reasonId: ['Choose one from the list'],
+          });
         }
         reasonId = reason.id;
       } else if (to.requiresReason) {
@@ -695,7 +699,10 @@ export async function rejectHandover(ctx: TenantContext, input: RejectHandoverIn
         ),
       )
       .limit(1);
-    if (!reason) throw new AppError('VALIDATION', 'Choose a reason.', { reasonId: ['Invalid'] });
+    if (!reason)
+      throw new AppError('VALIDATION', 'Choose a reason.', {
+        reasonId: ['Choose one from the list'],
+      });
 
     const returned = systemStatus(config, 'returned', lead.leadType);
     const rejectedBy = ctx.userId;

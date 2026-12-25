@@ -109,6 +109,7 @@ export function EmailFolders({
     <>
       <nav
         aria-label="Email folders"
+        data-keep-scroll="email-folders"
         className="hidden min-h-0 flex-col gap-4 overflow-y-auto rounded-xl border bg-card p-2 lg:flex"
       >
         {canCompose && (
@@ -212,7 +213,10 @@ export function EmailFolders({
 
       <nav
         aria-label="Email folders"
-        className={cn('-mx-1 gap-1.5 overflow-x-auto px-1 lg:hidden', phoneRow ? 'flex' : 'hidden')}
+        className={cn(
+          '-mx-1 gap-1.5 overflow-x-auto px-1 pt-1 pb-3 lg:hidden',
+          phoneRow ? 'flex' : 'hidden',
+        )}
       >
         {EMAIL_FOLDERS.filter((key) => key !== 'bin').map((key) => (
           <Link
@@ -220,8 +224,8 @@ export function EmailFolders({
             href={withParams('/email', current, { folder: key === 'customers' ? undefined : key })}
             aria-current={folder === key ? 'page' : undefined}
             className={cn(
-              'shrink-0 rounded-md border px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
-              folder === key && 'border-primary bg-accent font-medium text-foreground',
+              'choice-chip shrink-0 px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
+              folder === key && 'font-medium text-foreground',
             )}
           >
             {FOLDER_LABELS[key]}
@@ -233,8 +237,8 @@ export function EmailFolders({
             href="/email/drafts"
             aria-current={inDrafts ? 'page' : undefined}
             className={cn(
-              'shrink-0 rounded-md border px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
-              inDrafts && 'border-primary bg-accent font-medium text-foreground',
+              'choice-chip shrink-0 px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
+              inDrafts && 'font-medium text-foreground',
             )}
           >
             Drafts{drafts > 0 && <span className="ml-1 tabular-nums">{drafts}</span>}
@@ -244,8 +248,8 @@ export function EmailFolders({
           href={withParams('/email', current, { folder: 'bin' })}
           aria-current={folder === 'bin' ? 'page' : undefined}
           className={cn(
-            'shrink-0 rounded-md border px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
-            folder === 'bin' && 'border-primary bg-accent font-medium text-foreground',
+            'choice-chip shrink-0 px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
+            folder === 'bin' && 'font-medium text-foreground',
           )}
         >
           {FOLDER_LABELS.bin}
@@ -255,8 +259,8 @@ export function EmailFolders({
             href="/email/meroai"
             aria-current={inMeroAI ? 'page' : undefined}
             className={cn(
-              'shrink-0 rounded-md border px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
-              inMeroAI && 'border-primary bg-accent font-medium text-foreground',
+              'choice-chip shrink-0 px-3 py-1 text-sm whitespace-nowrap text-muted-foreground',
+              inMeroAI && 'font-medium text-foreground',
             )}
           >
             Ask MeroAI

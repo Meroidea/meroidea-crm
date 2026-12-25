@@ -126,6 +126,7 @@ export default async function ContactsPage({ searchParams }: PageProps<'/contact
       <Card className="gap-0 overflow-hidden py-0">
         {page.items.length === 0 ? (
           <EmptyState
+            clearHref={isFiltered && '/contacts'}
             icon={Users}
             title={
               isFiltered

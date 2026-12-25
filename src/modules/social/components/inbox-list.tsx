@@ -83,8 +83,8 @@ export function InboxList({
         : area.unread.total;
   const chip = (active: boolean) =>
     cn(
-      'rounded-md border px-2.5 py-0.5 text-sm text-muted-foreground hover:text-foreground',
-      active && 'border-primary bg-accent font-medium text-foreground',
+      'choice-chip px-2.5 py-0.5 text-sm text-muted-foreground hover:text-foreground',
+      active && 'font-medium text-foreground',
     );
 
   return (
@@ -203,7 +203,7 @@ export function InboxList({
           description={
             hasAccounts
               ? filters.q
-                ? 'Nothing matches that search.'
+                ? 'Try a name, or one word from the message.'
                 : area.kind === 'email' && folder === 'review'
                   ? 'Emails from people who are not contacts yet appear here, to link or set aside.'
                   : area.kind === 'email' && folder === 'filtered'
@@ -230,7 +230,7 @@ export function InboxList({
           }
         />
       ) : (
-        <ul className="min-h-0 flex-1 divide-y overflow-y-auto">
+        <ul data-keep-scroll="inbox" className="min-h-0 flex-1 divide-y overflow-y-auto">
           {rows.map((row) => {
             const name = customerLabel(row);
             const active = row.id === activeId;

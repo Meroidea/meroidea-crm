@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { FormSteps } from '@/components/forms/form-steps';
 import { PrintButton } from '@/components/data/print-button';
 import { DotBackground } from '@/components/layout/dot-background';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,6 +41,13 @@ export default async function OfferPage({ params }: PageProps<'/offer/[token]'>)
           </Card>
         ) : (
           <>
+            {!offer.change && offer.payrollWanted && offer.status !== 'declined' && (
+              <FormSteps
+                className="no-print"
+                steps={['Read and accept', 'Add your tax, bank and super details']}
+                current={offer.payrollReceived ? 3 : offer.status === 'accepted' ? 2 : 1}
+              />
+            )}
             <header className="no-print">
               <p className="text-xs font-semibold text-muted-foreground">{offer.employerName}</p>
               <h1 className="mt-2 text-2xl font-semibold tracking-tight">

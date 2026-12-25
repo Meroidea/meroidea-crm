@@ -1,6 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 
+import { FormSteps } from '@/components/forms/form-steps';
 import { StackedTable } from '@/components/data/stacked-table';
 import { Badge } from '@/components/ui/badge';
 import { Notice } from '@/components/ui/notice';
@@ -66,6 +67,13 @@ function ContractsTab({
           title={contract.status === 'accepted' ? 'Current contract' : 'Latest contract'}
           action={<Badge variant="outline">{CONTRACT_STATUS[contract.status]}</Badge>}
         >
+          {(contract.status === 'draft' || contract.status === 'sent') && (
+            <FormSteps
+              steps={['Fill in their details', 'Review the contract', 'Send it to accept']}
+              current={contract.status === 'draft' ? 2 : 4}
+              className="max-w-xl"
+            />
+          )}
           <p className="text-sm text-muted-foreground">
             {contract.positionTitle}, {EMPLOYMENT_TYPE_LABELS[contract.employmentType]}, from{' '}
             {formatCalendarDate(contract.startDate)}.

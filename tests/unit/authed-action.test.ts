@@ -63,7 +63,7 @@ describe('authedAction errors', () => {
     })({ name: 'x' });
     expect(result).toEqual({
       ok: false,
-      error: { code: 'INTERNAL', message: 'Something went wrong. Please try again.' },
+      error: { code: 'INTERNAL', message: 'That didn’t go through on our side. Wait a moment, then try again.' },
     });
     expect(logged).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(logged.mock.calls)).not.toContain('jane@example.com');

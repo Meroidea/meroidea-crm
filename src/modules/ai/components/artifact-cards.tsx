@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition, type ReactNode } from 'react';
 
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -309,9 +310,14 @@ export function RosterCard({
           <Discarded />
         ) : (
           <>
-            <Button size="sm" onClick={approve} disabled={pending || artifact.shifts.length === 0}>
+            <ActionButton
+              size="sm"
+              onClick={approve}
+              disabled={pending}
+              reason={artifact.shifts.length === 0 && 'There are no shifts in this draft'}
+            >
               {pending ? 'Adding shifts…' : 'Approve & add shifts'}
-            </Button>
+            </ActionButton>
             <Button
               size="sm"
               variant="ghost"
@@ -449,9 +455,14 @@ function CommunicationCard({
         ) : (
           <>
             {artifact.channel === 'note' && canSaveNotes && (
-              <Button size="sm" onClick={saveNote} disabled={pending || !body.trim()}>
+              <ActionButton
+                size="sm"
+                onClick={saveNote}
+                disabled={pending}
+                reason={!body.trim() && 'Write the note first'}
+              >
                 {pending ? 'Saving…' : 'Approve & save note'}
-              </Button>
+              </ActionButton>
             )}
             {mailto && (
               <Button asChild size="sm">
@@ -733,13 +744,18 @@ function StageMoveCard({ artifact }: { artifact: StageMoveArtifact }) {
           <Discarded />
         ) : state === 'open' ? (
           <>
-            <Button size="sm" onClick={confirm} disabled={pending || (needsReason && !reasonId)}>
+            <ActionButton
+              size="sm"
+              onClick={confirm}
+              disabled={pending}
+              reason={needsReason && !reasonId && 'Choose a reason first'}
+            >
               {pending
                 ? 'Moving…'
                 : artifact.requiresApproval
                   ? 'Approve & request move'
                   : 'Approve & move'}
-            </Button>
+            </ActionButton>
             <Button
               size="sm"
               variant="ghost"

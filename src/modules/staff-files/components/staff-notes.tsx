@@ -3,7 +3,9 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -49,16 +51,20 @@ export function StaffNotes({
           Seen by people who manage staff, never by the person in the app. They may still have a
           legal right to ask for it, so keep it factual. A note can be removed but not edited.
         </p>
-        <div>
-          <Button type="submit" disabled={isPending || !body.trim()}>
+        <FormActions>
+          <ActionButton
+            type="submit"
+            disabled={isPending}
+            reason={!body.trim() && 'Write the note first'}
+          >
             Add note
-          </Button>
-        </div>
+          </ActionButton>
+        </FormActions>
       </form>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
       {notes.length === 0 ? (
         <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-          No notes yet.
+          No notes yet. Write down anything the next manager should know.
         </p>
       ) : (
         <ol className="divide-y rounded-xl border">

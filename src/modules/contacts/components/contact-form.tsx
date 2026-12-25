@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { useLeaveForm } from '@/components/layout/scroll-memory';
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { FormSection } from '@/components/forms/form-section';
 import { NativeSelect } from '@/components/forms/native-select';
@@ -76,6 +78,7 @@ export function ContactForm({
   canViewSensitive: boolean;
 }) {
   const router = useRouter();
+  const leave = useLeaveForm();
   const [formError, setFormError] = useState<string | null>(null);
   const [duplicates, setDuplicates] = useState<DuplicateMatch[]>([]);
   const {
@@ -135,7 +138,7 @@ export function ContactForm({
       setFormError(result.error.message);
       return;
     }
-    router.push(`/contacts/${result.data.id}`);
+    leave.saved(`/contacts/${result.data.id}`);
     router.refresh();
   };
 
@@ -568,8 +571,8 @@ export function ContactForm({
         </Notice>
       )}
 
-      <div className="sticky bottom-0 -mx-4 flex flex-wrap justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
-        <Button type="button" variant="ghost" onClick={() => router.back()}>
+      <FormActions sticky>
+        <Button type="button" variant="ghost" onClick={() => leave.cancel('/contacts')}>
           Cancel
         </Button>
         {!contactId && duplicates.length > 0 && (
@@ -586,7 +589,7 @@ export function ContactForm({
                 ? 'Add lead'
                 : `Create ${label.singular.toLowerCase()}`}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

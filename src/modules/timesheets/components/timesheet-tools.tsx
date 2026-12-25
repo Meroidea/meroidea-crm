@@ -6,6 +6,7 @@ import { useEffect, useState, useTransition } from 'react';
 
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -376,13 +377,14 @@ export function EntryActions({
   if (label) {
     return (
       <div className="flex flex-col items-end gap-1">
-        <Button
+        <ActionButton
           size="sm"
-          disabled={isPending || ids.length === 0}
+          disabled={isPending}
+          reason={ids.length === 0 && 'There is nothing left to approve'}
           onClick={() => run(() => decideEntriesAction({ ids, decision: 'approved' }))}
         >
           <Check aria-hidden /> {label}
-        </Button>
+        </ActionButton>
         {error && (
           <Notice tone="error" role="alert" size="sm" onDismiss={() => setError(null)}>
             {error}

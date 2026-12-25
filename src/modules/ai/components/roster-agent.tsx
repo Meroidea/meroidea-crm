@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from
 
 import { NativeSelect } from '@/components/forms/native-select';
 import { MeroOrb } from '@/components/motion/mero-orb';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
@@ -359,16 +360,7 @@ export function RosterAgent({
           ).map(([key, title, description]) => {
             const disabled = key === 'saved' && setup.earlierRosters.length === 0;
             return (
-              <label
-                key={key}
-                className={cn(
-                  'flex flex-col gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors',
-                  disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
-                  start === key
-                    ? 'border-primary bg-accent text-accent-foreground'
-                    : !disabled && 'hover:bg-muted',
-                )}
-              >
+              <label key={key} className="choice-card flex flex-col gap-1 px-3 py-2.5 text-left">
                 <input
                   type="radio"
                   name="agent-start"
@@ -453,12 +445,7 @@ export function RosterAgent({
                   disabled ? (option?.reason ?? undefined) : ROSTER_STRATEGY_TEXT[key].description
                 }
                 onClick={() => setPriority(key)}
-                className={cn(
-                  'rounded-md border px-3 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-                  priority === key
-                    ? 'border-primary bg-accent font-medium text-accent-foreground'
-                    : 'hover:bg-muted',
-                )}
+                className="choice-chip px-3 py-1 text-xs"
               >
                 {key === 'most_productive' ? 'Most reliable' : ROSTER_STRATEGY_TEXT[key].title}
               </button>
@@ -733,14 +720,21 @@ export function RosterAgent({
               }}
               className="max-h-32 min-h-9 resize-none"
             />
-            <Button
+            <ActionButton
               type="submit"
               size="icon"
               aria-label="Send"
-              disabled={pending || !prompt.trim() || !rosterId || !canChat}
+              disabled={pending}
+              reason={
+                !rosterId
+                  ? 'Open a roster first'
+                  : !canChat
+                    ? 'Chat is not available for this roster'
+                    : !prompt.trim() && 'Type a message first'
+              }
             >
               <ArrowUp aria-hidden />
-            </Button>
+            </ActionButton>
           </form>
           {pending && (
             <Button variant="outline" size="sm" className="mt-2" onClick={stop}>

@@ -3,6 +3,7 @@
 import { Loader2, Send, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -343,9 +344,14 @@ export function ChatWindow({
               }
             }}
           />
-          <Button type="submit" size="icon" aria-label="Send" disabled={!draft.trim()}>
+          <ActionButton
+            type="submit"
+            size="icon"
+            aria-label="Send"
+            reason={!draft.trim() && 'Type a message first'}
+          >
             <Send aria-hidden className="size-4" />
-          </Button>
+          </ActionButton>
         </form>
       )}
     </div>

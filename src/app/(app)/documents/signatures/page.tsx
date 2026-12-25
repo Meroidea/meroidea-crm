@@ -6,7 +6,6 @@ import { EmptyState } from '@/components/data/empty-state';
 import { ListPagination } from '@/components/data/list-pagination';
 import { PageHeader } from '@/components/data/page-header';
 import { formatDate } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { RequestStatusBadge } from '@/modules/esign/components/status-badge';
 import { listSignRequests } from '@/modules/esign/queries';
 import { requestFiltersSchema } from '@/modules/esign/schemas';
@@ -52,12 +51,7 @@ export default async function SignatureRequestsPage({
             key={tab.label}
             href={tab.value ? `/documents/signatures?status=${tab.value}` : '/documents/signatures'}
             aria-current={filters.status === tab.value ? 'page' : undefined}
-            className={cn(
-              'rounded-md border px-3 py-1 text-sm',
-              filters.status === tab.value
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'bg-card hover:bg-muted',
-            )}
+            className="choice-chip px-3 py-1 text-sm"
           >
             {tab.label}
           </Link>

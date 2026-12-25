@@ -40,11 +40,13 @@ const FILTER_LABELS: Record<InvoiceFilter, string> = {
 };
 
 const EMPTY: Record<InvoiceFilter, string> = {
-  all: 'Create one, check it, then email it to your customer or print it.',
-  outstanding: 'Nothing is owed on a sent invoice.',
-  overdue: 'No sent invoice is past its due date.',
-  draft: 'Every invoice has been sent.',
-  closed: 'No invoice has been paid or voided yet.',
+  all: 'Create an invoice, check it, then email it to your customer or print it.',
+  outstanding:
+    'Everyone has paid. When you send an invoice, it waits here until the money arrives.',
+  overdue:
+    'Nobody is late. An invoice moves here the day after its due date, so you know who to remind.',
+  draft: 'Every invoice has been sent. A new one stays here until you email it or mark it as sent.',
+  closed: 'Record a payment on an invoice and it moves here.',
 };
 
 export default async function InvoicesPage({ searchParams }: PageProps<'/invoices'>) {
@@ -120,8 +122,8 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/invoice
             href={withParams('/invoices', {}, { status: key === 'all' ? undefined : key })}
             aria-current={status === key ? 'page' : undefined}
             className={cn(
-              'rounded-md border px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
-              status === key && 'border-primary bg-primary/5 font-medium text-foreground',
+              'choice-chip px-3 py-1 text-xs text-muted-foreground hover:text-foreground',
+              status === key && 'font-medium text-foreground',
             )}
           >
             {FILTER_LABELS[key]}
@@ -139,6 +141,11 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/invoice
                   : `No ${FILTER_LABELS[status].toLowerCase()} invoices`
               }
               description={EMPTY[status]}
+              action={
+                <Button asChild>
+                  <Link href="/invoices/new">Create an invoice</Link>
+                </Button>
+              }
             />
           ) : (
             <ul className="divide-y">

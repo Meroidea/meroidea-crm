@@ -361,7 +361,9 @@ export async function decideRequirement(
   requirePermission(ctx, 'documents.verify');
   // Also in the schema; repeated here for callers that skip it, such as MeroAI's tools.
   if (input.status === 'rejected' && !input.reason?.trim()) {
-    throw new AppError('VALIDATION', 'Say why it was rejected.', { reason: ['Required'] });
+    throw new AppError('VALIDATION', 'Say why it was rejected.', {
+      reason: ['Say why, so they know what to fix'],
+    });
   }
   return withRls(ctx, async (tx) => {
     const current = await loadRequirement(tx, ctx, input.id, input.viaOpportunityId);
@@ -823,7 +825,7 @@ export async function saveStageDocumentGate(
     );
     if (usable.length !== adding.length) {
       throw new AppError('VALIDATION', 'Choose documents used in this pipeline.', {
-        documentTypeIds: ['Invalid'],
+        documentTypeIds: ['Choose one from the list'],
       });
     }
     await tx.insert(pipelineStageDocuments).values(

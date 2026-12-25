@@ -4,6 +4,7 @@ import { FileSignature, Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -78,12 +79,12 @@ export function BusinessIdentityForm({
         {field('primaryContactName', 'Primary contact')}
         {field('primaryContactEmail', 'Contact email', 'email')}
         {field('primaryContactPhone', 'Contact phone', 'tel')}
-        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <FormActions className="sm:col-span-2">
           <Button type="submit" disabled={isPending}>
             Save details
           </Button>
           <MessageNotice message={note} onDismiss={() => setNote(null)} />
-        </div>
+        </FormActions>
       </form>
     </section>
   );
@@ -194,12 +195,12 @@ export function PublishAgreementForm({ initialTitle }: { initialTitle: string })
           {...fieldA11y('agreement-body', errors.body?.[0])}
         />
       </Field>
-      <div className="flex flex-wrap items-center gap-3">
+      <FormActions>
         <Button type="submit" disabled={isPending}>
           Publish new version
         </Button>
         <MessageNotice message={note} onDismiss={() => setNote(null)} />
-      </div>
+      </FormActions>
     </form>
   );
 }

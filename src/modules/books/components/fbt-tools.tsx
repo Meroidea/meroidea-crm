@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { CsvDownload } from '@/components/data/csv-download';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
@@ -263,12 +264,13 @@ export function FbtBenefitForm({
         />
         The business could claim GST credits for it (type 1)
       </label>
-      <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+      <FormActions className="sm:col-span-3">
         <Button type="submit" size="sm" variant="outline" disabled={isPending}>
           {values.id ? 'Save' : 'Add benefit'}
         </Button>
         {values.id && (
           <Button
+            className="text-destructive-text"
             type="button"
             size="sm"
             variant="ghost"
@@ -284,7 +286,7 @@ export function FbtBenefitForm({
           </Notice>
         )}
         <ErrorNote error={error} onDismiss={() => setError(null)} />
-      </div>
+      </FormActions>
     </form>
   );
 }

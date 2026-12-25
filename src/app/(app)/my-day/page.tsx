@@ -98,7 +98,9 @@ function Shifts({ shifts, today }: { shifts: UpcomingShift[]; today: string }) {
   return (
     <Section icon={CalendarDays} title="Next shifts" count={shifts.length} tone="primary">
       {shifts.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No published shifts coming up.</p>
+        <p className="text-sm text-muted-foreground">
+          No shifts coming up yet. They appear here as soon as the roster is published.
+        </p>
       ) : (
         <ul className="flex flex-col divide-y">
           {shifts.map((shift) => (

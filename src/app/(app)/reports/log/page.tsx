@@ -141,6 +141,7 @@ export default async function ReportLogPage({ searchParams }: PageProps<'/report
         {entries.length === 0 ? (
           <CardContent>
             <EmptyState
+              clearHref={filtered && '/reports/log'}
               icon={ScrollText}
               title={filtered ? 'Nothing matches' : 'No reports run yet'}
               description={

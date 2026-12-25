@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
@@ -113,12 +114,12 @@ export function CourseForm({
           {...fieldA11y('course-description', errors.description?.[0])}
         />
       </Field>
-      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+      <FormActions className="sm:col-span-2">
         <Button type="submit" disabled={isPending}>
           {course ? 'Save course' : 'Create course'}
         </Button>
         <MessageNotice message={note} onDismiss={() => setNote(null)} />
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -180,14 +181,14 @@ export function CourseStatusControls({
         {empty && (
           <Button
             variant="ghost"
-            className="text-destructive-text"
+            className="ml-auto text-destructive-text"
             disabled={isPending}
             onClick={() =>
               startTransition(async () => {
                 if (!window.confirm('Delete this empty course?')) return;
                 const result = await deleteCourseAction({ id: courseId });
                 if (!result.ok) return setError(result.error.message);
-                router.push('/training/manage');
+                router.replace('/training/manage');
               })
             }
           >
@@ -385,7 +386,7 @@ export function ModuleEditor({
         setNote(succeeded('Saved.'));
         router.refresh();
       } else {
-        router.push(`/training/manage/${courseId}`);
+        router.replace(`/training/manage/${courseId}`);
       }
     });
 
@@ -618,7 +619,7 @@ export function ModuleEditor({
         )}
       </section>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <FormActions>
         <Button type="submit" disabled={isPending}>
           {moduleId ? 'Save module' : 'Add module'}
         </Button>
@@ -633,7 +634,7 @@ export function ModuleEditor({
           </Button>
         )}
         <MessageNotice message={note} onDismiss={() => setNote(null)} />
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -655,7 +656,7 @@ export function DeleteModuleButton({ moduleId, courseId }: { moduleId: string; c
             if (!window.confirm('Delete this module?')) return;
             const result = await deleteModuleAction({ id: moduleId });
             if (!result.ok) return setError(result.error.message);
-            router.push(`/training/manage/${courseId}`);
+            router.replace(`/training/manage/${courseId}`);
           })
         }
       >

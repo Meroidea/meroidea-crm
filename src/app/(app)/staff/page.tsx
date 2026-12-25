@@ -205,12 +205,13 @@ export default async function StaffPage({ searchParams }: PageProps<'/staff'>) {
         <Card>
           <CardContent>
             <EmptyState
+              clearHref={(filtering || view !== 'current') && '/staff'}
               icon={Users}
               title={filtering || view !== 'current' ? 'Nobody matches' : 'No staff yet'}
               description={
                 filtering || view !== 'current'
                   ? 'Try a different search, department or status.'
-                  : 'People appear here as soon as you start hiring them.'
+                  : 'Choose “Hire someone”, fill in their details, and Meroidea prepares the contract to send.'
               }
             />
           </CardContent>

@@ -4,9 +4,11 @@ import { Check, Copy, Download, Pencil, Plus, Printer } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -261,13 +263,21 @@ export function ReviewHandling({
           onChange={(event) => setNote(event.target.value)}
           className="h-8 min-w-48 flex-1"
         />
-        <Button type="submit" size="sm" disabled={isPending || !changed}>
+      </div>
+      <FormActions>
+        <ActionButton
+          type="submit"
+          size="sm"
+          disabled={isPending}
+          reason={!changed && 'Nothing has changed yet'}
+        >
           Save
-        </Button>
+        </ActionButton>
         <Button
           type="button"
           size="sm"
           variant="ghost"
+          className="text-destructive-text"
           disabled={isPending}
           onClick={() => {
             if (window.confirm('Remove this review? This cannot be undone.')) {
@@ -277,7 +287,7 @@ export function ReviewHandling({
         >
           Remove
         </Button>
-      </div>
+      </FormActions>
       <ErrorNote error={error} onDismiss={() => setError(null)} />
     </form>
   );

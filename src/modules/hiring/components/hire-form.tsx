@@ -6,15 +6,17 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { useLeaveForm } from '@/components/layout/scroll-memory';
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { FormSection } from '@/components/forms/form-section';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice, MessageNotice } from '@/components/ui/notice';
 import { failed, informed, warned, type NoticeMessage } from '@/lib/notice-message';
 import { formatCalendarDate } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import {
   createHireAction,
   createPayChangeAction,
@@ -104,6 +106,7 @@ export function HireForm({
   };
 }) {
   const router = useRouter();
+  const leave = useLeaveForm();
   const [formError, setFormError] = useState<string | null>(null);
   const [awardQuery, setAwardQuery] = useState('');
   const [awards, setAwards] = useState<Option[]>(() => {
@@ -373,7 +376,7 @@ export function HireForm({
     }
     if (change) change.onDone();
     else if ('employeeId' in result.data) {
-      router.push(`/staff/${result.data.employeeId}?section=contract`);
+      router.replace(`/staff/${result.data.employeeId}?section=contract`);
     }
     router.refresh();
   });
@@ -496,15 +499,7 @@ export function HireForm({
             {EMPLOYMENT_TYPES.filter(
               (option) => !change || (option === 'contractor') === change.contractor,
             ).map((option) => (
-              <label
-                key={option}
-                className={cn(
-                  'flex cursor-pointer flex-col rounded-lg border px-3 py-2.5 transition-colors',
-                  type === option
-                    ? 'border-primary bg-accent text-accent-foreground'
-                    : 'hover:bg-muted',
-                )}
-              >
+              <label key={option} className="choice-card flex flex-col px-3 py-2.5">
                 <input
                   type="radio"
                   value={option}
@@ -607,14 +602,15 @@ export function HireForm({
                     }}
                     placeholder="Part of the award’s name, such as “clerks” or “retail”"
                   />
-                  <Button
+                  <ActionButton
                     type="button"
                     variant="outline"
                     onClick={findAwards}
-                    disabled={isLooking || awardQuery.trim().length < 3}
+                    disabled={isLooking}
+                    reason={awardQuery.trim().length < 3 && 'Type at least 3 letters of the award'}
                   >
                     <Search aria-hidden /> Search
-                  </Button>
+                  </ActionButton>
                 </div>
               </div>
               <Field name="awardCode" label="Award" error={errors.awardCode?.message}>
@@ -794,18 +790,18 @@ export function HireForm({
           {formError}
         </Notice>
       )}
-      <div className="flex justify-end gap-2 border-t pt-4">
+      <FormActions sticky>
         <Button
           type="button"
           variant="outline"
-          onClick={() => (change ? change.onCancel() : router.push('/staff'))}
+          onClick={() => (change ? change.onCancel() : leave.cancel('/staff'))}
         >
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
           {change ? 'Save and review' : 'Save and review contract'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

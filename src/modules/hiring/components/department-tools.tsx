@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
@@ -39,7 +40,10 @@ export function DepartmentManager({ departments }: { departments: DepartmentRow[
     startTransition(async () => {
       setError(null);
       const result = await action();
-      if (!result.ok) return setError(result.error?.message ?? 'Something went wrong.');
+      if (!result.ok)
+        return setError(
+          result.error?.message ?? 'That didn’t go through. Check your connection, then try again.',
+        );
       after?.();
       router.refresh();
     });
@@ -78,9 +82,13 @@ export function DepartmentManager({ departments }: { departments: DepartmentRow[
               maxLength={60}
               onChange={(event) => setName(event.target.value)}
             />
-            <Button type="submit" disabled={isPending || !name.trim()}>
+            <ActionButton
+              type="submit"
+              disabled={isPending}
+              reason={!name.trim() && 'Enter a department name first'}
+            >
               <Plus aria-hidden /> Add
-            </Button>
+            </ActionButton>
           </form>
           {error && (
             <Notice tone="error" role="alert" onDismiss={() => setError(null)}>

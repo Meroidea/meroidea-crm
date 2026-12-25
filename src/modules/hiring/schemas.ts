@@ -14,7 +14,7 @@ const money = z
   .string()
   .trim()
   .regex(/^\d{1,9}(\.\d{1,2})?$/, 'Use an amount like 32.50');
-const text = (max: number, message = 'This is required') =>
+const text = (max: number, message = 'Fill this in to continue') =>
   z.string().trim().min(1, message).max(max);
 /** Optional text that survives being validated twice: once by the form, again by the action. */
 const optionalText = (max: number) =>

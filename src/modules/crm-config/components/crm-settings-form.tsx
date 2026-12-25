@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
@@ -256,7 +257,7 @@ export function CrmSettingsForm({
       </section>
 
       <ErrorNote error={error} onDismiss={() => setError(null)} />
-      <div className="flex flex-wrap items-center gap-3">
+      <FormActions>
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save lead settings'}
         </Button>
@@ -265,7 +266,7 @@ export function CrmSettingsForm({
             Saved.
           </Notice>
         )}
-      </div>
+      </FormActions>
     </form>
   );
 }
