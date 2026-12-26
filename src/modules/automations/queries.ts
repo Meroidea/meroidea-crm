@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import {
   automationActions,
@@ -10,6 +10,7 @@ import {
   users,
 } from '@/db/schema';
 import { listRoleOptions } from '@/modules/access/queries';
+import { listActiveLeadSources } from '@/modules/lead-sources/queries';
 import { listCategories } from '@/modules/inventory/queries';
 import { listActiveMembers } from '@/modules/members/queries';
 import { getPipelineSummaries, loadPipelineConfig } from '@/modules/pipelines/queries';
@@ -20,11 +21,22 @@ import {
   ACTION_FEATURE,
   ACTION_TYPES,
   TRIGGER_FEATURE,
+  TRIGGER_PERMISSION,
   TRIGGERS,
-  type ActionType,
   type Trigger,
 } from './catalog';
-import type { AutomationEditorOptions, AutomationRow, AutomationRunRow, RunStep } from './types';
+import { AppError } from '@/lib/errors';
+
+import { prepareEmail, reviewLinkUrl, type EmailStep } from './emails';
+import type { ActionInput, Conditions } from './schemas';
+import { loadSubject, subjectHref } from './subjects';
+import type {
+  AutomationEditorOptions,
+  AutomationRow,
+  AutomationRunRow,
+  EmailApproval,
+  RunStep,
+} from './types';
 
 const RECENT_RUNS = 50;
 
@@ -100,16 +112,14 @@ export async function listAutomations(ctx: TenantContext): Promise<AutomationRow
         id: rule.id,
         name: rule.name,
         trigger: rule.trigger as Trigger,
-        conditions: (rule.conditions ?? {}) as Record<string, unknown>,
+        conditions: (rule.conditions ?? {}) as Conditions,
         isActive: rule.isActive,
         runAsName: rule.runAsName ?? 'A former team member',
         updatedAt: rule.updatedAt,
         actions: steps
           .filter((step) => step.automationId === rule.id)
-          .map((step) => ({
-            type: step.type as ActionType,
-            config: (step.config ?? {}) as Record<string, unknown>,
-          })),
+          // Checked by Zod when it was saved.
+          .map((step) => ({ type: step.type, config: step.config ?? {} }) as ActionInput),
         lastRun: last ? { status: last.status, at: last.startedAt } : null,
       };
     });
@@ -154,12 +164,7 @@ export async function listRecentRuns(ctx: TenantContext): Promise<AutomationRunR
     automationName: row.automationName,
     status: row.status,
     startedAt: row.startedAt,
-    subjectHref:
-      row.subjectType === 'opportunity'
-        ? `/opportunities/${row.subjectId}`
-        : row.subjectType === 'inventory_item'
-          ? `/inventory/${row.subjectId}`
-          : null,
+    subjectHref: subjectHref(row.subjectType, row.subjectId),
     steps: parseSteps(row.steps),
   }));
 }
@@ -169,20 +174,25 @@ export async function getAutomationEditorOptions(
   ctx: TenantContext,
 ): Promise<AutomationEditorOptions> {
   requirePermission(ctx, 'automations.manage');
-  const triggers = TRIGGERS.filter((trigger) => hasFeature(ctx, TRIGGER_FEATURE[trigger]));
+  const triggers = TRIGGERS.filter(
+    (trigger) =>
+      hasFeature(ctx, TRIGGER_FEATURE[trigger]) && hasPermission(ctx, TRIGGER_PERMISSION[trigger]),
+  );
   const actions = ACTION_TYPES.filter((type) => {
     const feature = ACTION_FEATURE[type];
     return !feature || hasFeature(ctx, feature);
   });
 
-  const crm = hasFeature(ctx, 'opportunities');
-  const [summaries, categories, members, roles] = await Promise.all([
+  const crm = triggers.includes('opportunity.stage_changed');
+  const [summaries, categories, sources, members, roles, reviewLink] = await Promise.all([
     crm ? getPipelineSummaries(ctx) : Promise.resolve([]),
     hasFeature(ctx, 'inventory') && hasPermission(ctx, 'inventory.view')
       ? listCategories(ctx)
       : Promise.resolve([]),
+    triggers.includes('contact.created') ? listActiveLeadSources(ctx) : Promise.resolve([]),
     listActiveMembers(ctx),
     listRoleOptions(ctx),
+    reviewLinkUrl(ctx),
   ]);
   const pipelines = await withRls(ctx, async (tx) => {
     const configs = [];
@@ -208,7 +218,100 @@ export async function getAutomationEditorOptions(
         })),
     })),
     categories,
+    sources: sources.map(({ id, name }) => ({ id, name })),
     members,
     roles: roles.map(({ id, name }) => ({ id, name })),
+    hasReviewLink: reviewLink !== null,
+    labels: {
+      opportunity: ctx.tenant.labels.opportunity.singular.toLowerCase(),
+      contact: ctx.tenant.labels.contact.singular.toLowerCase(),
+    },
   };
+}
+
+const APPROVALS_SHOWN = 20;
+
+/**
+ * Emails waiting for someone's OK (ADR-148), written out as this person would send them. Read with
+ * their own permissions: a record out of their reach shows no words, only that it is there.
+ */
+export async function listEmailApprovals(
+  ctx: TenantContext,
+): Promise<{ items: EmailApproval[]; total: number }> {
+  requirePermission(ctx, 'automations.manage');
+  const waiting = and(
+    eq(automationRuns.tenantId, ctx.tenantId),
+    eq(automationRuns.status, 'needs_approval'),
+    isNull(automations.deletedAt),
+  );
+  const [rows, [total]] = await withRls(ctx, async (tx) => [
+    await tx
+      .select({
+        runId: automationRuns.id,
+        pending: automationRuns.pending,
+        automationName: automations.name,
+        type: automationEvents.type,
+        subjectType: automationEvents.subjectType,
+        subjectId: automationEvents.subjectId,
+        payload: automationEvents.payload,
+      })
+      .from(automationRuns)
+      .innerJoin(automations, eq(automations.id, automationRuns.automationId))
+      .innerJoin(automationEvents, eq(automationEvents.id, automationRuns.eventId))
+      .where(waiting)
+      .orderBy(asc(automationRuns.resumeAt))
+      .limit(APPROVALS_SHOWN),
+    await tx
+      .select({ n: count() })
+      .from(automationRuns)
+      .innerJoin(automations, eq(automations.id, automationRuns.automationId))
+      .where(waiting),
+  ]);
+
+  const items = await Promise.all(
+    rows.map(async (row): Promise<EmailApproval> => {
+      const shell = {
+        runId: row.runId,
+        automationName: row.automationName,
+        about: 'A record',
+        href: subjectHref(row.subjectType, row.subjectId) ?? '/automations',
+        to: null,
+        toName: null,
+        subject: '',
+        body: '',
+      };
+      try {
+        const subject = await loadSubject(ctx, row, { resumed: true });
+        const known = { ...shell, about: subject.name, href: subject.url };
+        if (subject.settled) return { ...known, problem: `No longer needed. ${subject.settled}` };
+        const step = (row.pending as EmailStep[])[0];
+        if (!step) return { ...known, problem: 'There is nothing left to send.' };
+        try {
+          return { ...known, ...(await prepareEmail(ctx, step, subject)), problem: null };
+        } catch (error) {
+          if (error instanceof AppError) return { ...known, problem: error.message };
+          throw error;
+        }
+      } catch (error) {
+        if (error instanceof AppError) {
+          return { ...shell, problem: 'You don’t have access to what this email is about.' };
+        }
+        throw error;
+      }
+    }),
+  );
+  return { items, total: total?.n ?? 0 };
+}
+
+/** Steps done in the last 30 days: what the automations have taken off people's hands. */
+export async function countStepsDone(ctx: TenantContext): Promise<number> {
+  requirePermission(ctx, 'automations.manage');
+  const [row] = (await withRls(ctx, (tx) =>
+    tx.execute(sql`
+      select count(*)::int as n
+      from automation_runs r, jsonb_array_elements(r.steps) s
+      where r.tenant_id = ${ctx.tenantId} and r.started_at >= now() - interval '30 days'
+        and s ->> 'status' = 'done' and s ->> 'type' <> 'wait'`),
+  )) as unknown as { n: number }[];
+  return row?.n ?? 0;
 }

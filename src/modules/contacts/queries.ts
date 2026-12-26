@@ -31,6 +31,7 @@ import {
 } from '@/db/schema';
 import { decodeCursor, encodeCursor, likePattern } from '@/lib/cursor';
 import { AppError } from '@/lib/errors';
+import { normalizeEmail } from '@/lib/normalize';
 import { assertCanAccess, scopeFilter } from '@/lib/permissions/scope';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
@@ -407,6 +408,27 @@ export async function searchContactOptions(
 }
 
 const PICKER_LIMIT = 20;
+
+/**
+ * The one person with this email address, within the reader's scope; null when nobody or more
+ * than one matches, because a customer is never guessed between.
+ */
+export async function findContactIdByEmail(
+  ctx: TenantContext,
+  email: string,
+): Promise<string | null> {
+  requirePermission(ctx, 'contacts.view');
+  const wanted = normalizeEmail(email);
+  if (!wanted) return null;
+  const rows = await withRls(ctx, (tx) =>
+    tx
+      .select({ id: contacts.id })
+      .from(contacts)
+      .where(and(...baseConditions(ctx, {}), eq(contacts.emailNormalized, wanted)))
+      .limit(2),
+  );
+  return rows.length === 1 ? (rows[0]?.id ?? null) : null;
+}
 
 /**
  * Other records that look like the same person (same email or phone, or the same name at the

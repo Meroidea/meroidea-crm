@@ -2688,23 +2688,27 @@ index (user_id, tenant_id, read_at, created_at desc)
 unique (tenant_id, user_id, dedupe_key) where dedupe_key is not null
 ```
 
-### automations, automation_actions, automation_events, automation_runs 🟢 (ADR-114)
+### automations, automation_actions, automation_events, automation_runs 🟢 (ADR-114, ADR-148)
 ```sql
-automations         id, tenant_id, name, trigger text  -- opportunity.stage_changed | opportunity.stale |
-                                                       -- inventory.low_stock (check)
+automations         id, tenant_id, name, trigger text  -- one of TRIGGERS in
+                                                       -- src/modules/automations/catalog.ts (check)
                     conditions jsonb (object, checked by Zod), is_active,
                     run_as_user_id uuid not null       -- fk (tenant_id, run_as_user_id) -> tenant_memberships
+                    active_since timestamptz           -- last switched on; nothing older sets it off
                     created_at, updated_at (trigger), created_by, updated_by, deleted_at
                     index (tenant_id, trigger) where deleted_at is null and is_active
-automation_actions  id, tenant_id, automation_id (cascade), position, type text  -- create_task |
-                    create_project | notify | draft_purchase_order (check), config jsonb (object)
+automation_actions  id, tenant_id, automation_id (cascade), position, type text  -- one of
+                    ACTION_TYPES in the same file (check), config jsonb (object)
                     unique (automation_id, position)
-automation_events   id, tenant_id, type, subject_type (opportunity | inventory_item), subject_id,
+automation_events   id, tenant_id, type, subject_type (check), subject_id,
                     payload jsonb (ids only), dedupe_key, actor_user_id, occurred_at,
                     claimed_at, attempts, processed_at
                     unique (tenant_id, dedupe_key); index (tenant_id, occurred_at) where processed_at is null
-automation_runs     id, tenant_id, automation_id, event_id, status (succeeded|failed|partial|skipped),
+automation_runs     id, tenant_id, automation_id, event_id, status (running|waiting|needs_approval|
+                    succeeded|failed|partial|skipped),
                     steps jsonb (per step: type, status, our own message, record type and id),
+                    pending jsonb (the steps still to do), resume_at (when a wait ends, or when it was
+                    taken up or its email became ready), claimed_by (who is sending its email)
                     started_at, finished_at
                     unique (automation_id, event_id)       -- the claim: a rule runs once per event
 ```
@@ -2714,7 +2718,14 @@ as), insert and delete its actions, and only read events and runs. Events are wr
 `security definer` triggers `opportunities_automation_stage` (stage changed) and
 `inventory_items_automation_low` (stock crossed its reorder level) through `app.automation_emit`,
 and by `app.automation_emit_stale` (ungranted, called by the runner), and only while the business
-has a live rule for that trigger. Runs and events are kept 90 days.
+has a live rule for that trigger. Migration `0149` adds triggers for a new contact (imports left
+out), an invoice paid, a quote accepted, a ticket, a review and a leave request, and
+`app.automation_emit_due(tenant, now)` (ungranted): schedules at their hour, birthdays, and
+invoices, quotes and tasks that reached a rule's days, from 8am the business's time, up to six days
+back and never from before `active_since`. Its events name their rule (`payload.automationId`).
+`app.automation_answer(run, claim | release | sent | decline)` is the only way a session moves a
+run: it needs `automations.manage` in the active business, and only the person who claimed a run
+can finish it. Finished runs and handled events are kept 90 days.
 
 ### saved_views 🟡
 Per-user saved filters/columns for lists and the board.
@@ -3074,7 +3085,7 @@ Defined in custom migrations; each calls a SQL function that inserts `notificati
 | `purgeExpiredDocumentBin` 🟢 (ADR-110) | daily, `/api/cron/document-bin` (vercel.json, 15:40 UTC) | for every business, documents in the Bin for 30 days or more: `app.library_bin_purge` marks each removed for good and returns its version paths (minus any a signature request pinned); a system `delete` audit row (`permanent: true, bin: 'expired'`) in the same transaction; the objects are removed after the commit. The row stays as the record of what was deleted, by whom and when (`files/bin-sweep.ts`) |
 | `removeAbandonedUploads` 🟢 (ADR-106) | daily, `/api/cron/document-uploads` (vercel.json) | removes objects in the `documents` bucket shaped like checklist uploads (`{tenant}/contacts/{contact}/{uuid}.{ext}`) or staff documents (`{tenant}/staff/{employee}/{uuid}.{ext}`) that are older than 24 hours and named by no `documents` or `employee_documents` row, removed rows included: an upload whose finish step never ran. Reads `storage.objects` through the privileged connection (`documents/upload-sweep.ts`) |
 | `runDailyAwardRates` 🟢 (ADR-140) | daily, `/api/cron/award-rates` (vercel.json, 18:20 UTC) | updates `award_data`: awards in use first, then new or changed ones, then the rest every 14 days, stopping when its time is up and carrying on the next day. Then checks everyone employed under an accepted agreement in Australia, adds `employee_award_rates` rows where a rate changed or a junior had a birthday, and notifies the person and whoever manages staff (`hiring/award-daily.ts`) |
-| `runAllAutomations` 🟢 (ADR-114) | daily with the lead alerts (`/api/cron/lead-alerts`); for one business at most every 15 minutes while its people use the app (`sweepIfDue`); and right after any Server Action that leaves an event waiting (`after()`) | `app.automation_emit_stale` records quiet opportunities for businesses with a stale rule, then waiting events are claimed (`for update skip locked`, 10-minute claim, 5 tries) and each matching rule runs as its `run_as_user_id` through the module services (`automations/runner.ts`, allowed `adminDb` only to read rules and events and write runs). Prunes runs and events older than 90 days |
+| `runAllAutomations` 🟢 (ADR-114, ADR-148) | hourly, `/api/cron/automations` (vercel.json `schedules`, up to 15 minutes late), and daily with the lead alerts (`/api/cron/lead-alerts`) as a backstop; for one business at most every 15 minutes while its people use the app (`sweepIfDue`); and right after any Server Action that leaves an event waiting (`after()`) | `app.automation_emit_stale` records quiet opportunities and `app.automation_emit_due` what the clock starts, for businesses with such a rule. Runs whose wait is over go on; a run stuck for 10 minutes is marked failed, never redone; an email nobody approved in 14 days is dropped. Then waiting events are claimed (`for update skip locked`, 10-minute claim, 5 tries) and each matching rule runs as its `run_as_user_id` through the module services (`automations/runner.ts`, allowed `adminDb` only to read rules and events and write runs). Prunes runs and events older than 90 days |
 | `purge_soft_deleted` 🟡 | weekly | hard-delete rows soft-deleted > 90 days (and their files) |
 | `sla_sweep` 🟢 | every 5 min | `app.sla_sweep()` (ADR-069): sets `*_breached_at` on running targets past due, and notifies (`sla_at_risk`, `sla_breached`, dedupe key per ticket and target) the assignee, the policy's escalation person on a breach, or everyone with `tickets.manage` when nobody else applies. Scheduled by migration `0078` where `pg_cron` is available |
 

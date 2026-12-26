@@ -274,7 +274,7 @@ export const MODULES = [
         key: 'automations',
         label: 'Automations',
         description:
-          'Rules that create tasks, projects, notices or draft orders when something happens.',
+          'Describe a repeated job in plain words and it is done from then on: reminders, follow-ups, tasks, summaries and draft orders.',
       },
       {
         key: 'webhooks',
