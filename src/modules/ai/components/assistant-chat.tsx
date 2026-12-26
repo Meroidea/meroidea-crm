@@ -1,23 +1,24 @@
 'use client';
 
-import { FileText, Paperclip, Send, X } from 'lucide-react';
+import { FileText, Send, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { Dialog } from 'radix-ui';
-import { useEffect, useRef, useState, useTransition, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 
 import { MeroOrb } from '@/components/motion/mero-orb';
 import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 
-import { cn } from '@/lib/utils';
 import { MEROAI_ASK_EVENT } from '@/modules/search/components/command-bar';
 
 import { askAssistantAction } from '../actions';
 import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES } from '../attachments';
 import { MAX_HISTORY, MAX_PROMPT_LENGTH } from '../schemas';
+import { DOCUMENT_SUGGESTION, suggestionsFor, type Suggestion } from '../suggestions';
 import type { AssistantArtifact } from '../types';
 import { ArtifactCard } from './artifact-cards';
+import { AssistantComposer } from './assistant-composer';
 import { MeroAiLauncher } from './meroai-launcher';
 
 /** Shown while a request runs; mounted per request, so its clock starts at zero each time. */
@@ -31,39 +32,6 @@ function Working() {
     <div className="mr-4 flex w-fit items-center gap-2.5 rounded-full border bg-card py-1 pr-4 pl-1 text-sm text-muted-foreground shadow-sm">
       <MeroOrb size={28} state="thinking" />
       <span>{seconds < 6 ? 'MeroAI is thinking…' : `Still working… ${seconds}s`}</span>
-    </div>
-  );
-}
-
-type Chip = 'follow_up' | 'task' | 'overdue' | 'invoice' | 'roster' | 'document' | 'next';
-
-/** Ready-made questions: wrapped under the greeting, then one scrolling row above the box. */
-function Suggestions({
-  chips,
-  onPick,
-  disabled,
-  className,
-}: {
-  chips: { key: Chip; label: string }[];
-  onPick: (key: Chip) => void;
-  disabled: boolean;
-  className?: string;
-}) {
-  return (
-    <div className={cn('flex gap-1.5', className)}>
-      {chips.map((chip) => (
-        <Button
-          key={chip.key}
-          type="button"
-          variant="outline"
-          size="xs"
-          className="shrink-0 rounded-full"
-          onClick={() => onPick(chip.key)}
-          disabled={disabled}
-        >
-          {chip.label}
-        </Button>
-      ))}
     </div>
   );
 }
@@ -245,12 +213,25 @@ export function AssistantChat({
     sendRef.current = (text: string) => send(text, null);
   });
 
-  const prefill = (text: string) => {
-    setPrompt(text);
+  const attach = () => fileInput.current?.click();
+
+  const use = (suggestion: Suggestion) => {
+    setPrompt(suggestion.text);
+    if (suggestion.key === 'document' && !file) attach();
+    // With a finger, a finished sentence only needs Send, so the keyboard stays away.
+    const finished = !suggestion.text.endsWith(' ');
+    if (finished && window.matchMedia('(pointer: coarse)').matches) return;
+    // Now, while it still counts as the person's own touch, or an iPhone keeps the keyboard shut.
+    textInput.current?.focus();
     requestAnimationFrame(() => {
-      textInput.current?.focus();
-      textInput.current?.setSelectionRange(text.length, text.length);
+      textInput.current?.setSelectionRange(suggestion.text.length, suggestion.text.length);
     });
+  };
+
+  const submit = () => {
+    // "Summarise this document" needs one: ask for it rather than send a question that can't work.
+    if (!file && prompt.trim() === DOCUMENT_SUGGESTION) attach();
+    else send(prompt);
   };
 
   const chooseFile = (chosen: File | undefined) => {
@@ -268,46 +249,15 @@ export function AssistantChat({
     }
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      send(prompt);
-    }
-  };
-
   const onContact = Boolean(context.contactId);
-  const chips: { key: Chip; label: string }[] = [
-    ...(abilities.contacts ? [{ key: 'follow_up' as const, label: 'Draft follow-up' }] : []),
-    ...(abilities.tasks ? [{ key: 'task' as const, label: 'New task' }] : []),
-    ...(abilities.reviewTasks ? [{ key: 'overdue' as const, label: 'Overdue tasks' }] : []),
-    ...(abilities.invoices ? [{ key: 'invoice' as const, label: 'Create invoice' }] : []),
-    ...(abilities.rosters ? [{ key: 'roster' as const, label: 'Build roster' }] : []),
-    { key: 'document', label: 'Summarise document' },
-    ...(abilities.nextActions ? [{ key: 'next' as const, label: 'Next best actions' }] : []),
-  ];
-  const runChip = (key: Chip) => {
-    if (key === 'follow_up') {
-      if (onContact)
-        send(`Draft a friendly follow-up email to this ${contactLabel.toLowerCase()}.`);
-      else prefill('Draft a friendly follow-up email to ');
-    } else if (key === 'task') {
-      prefill(
-        context.contactId || context.opportunityId
-          ? 'Create a task for this record to '
-          : 'Create a task to ',
-      );
-    } else if (key === 'overdue') {
-      send('Summarise my overdue tasks.');
-    } else if (key === 'invoice') {
-      prefill(onContact ? 'Create an invoice for this contact for ' : 'Create an invoice for ');
-    } else if (key === 'roster') {
-      prefill('Build next week’s roster: ');
-    } else if (key === 'document') {
-      fileInput.current?.click();
-    } else {
-      send('What should I focus on next?');
-    }
-  };
+  const suggestions = suggestionsFor({
+    abilities,
+    pathname,
+    onContact,
+    onRecord: Boolean(context.contactId || context.opportunityId),
+    contactLabel,
+    asked: messages.filter((message) => message.role === 'user').map((message) => message.text),
+  });
 
   return (
     <Dialog.Root open={shown} onOpenChange={setOpen} modal={false}>
@@ -354,9 +304,7 @@ export function AssistantChat({
             </span>
             <div className="meroai-window-body">
               <header className="flex items-center gap-3 border-b px-4 py-3">
-                <span className="grid size-12 shrink-0 place-items-center rounded-full border bg-card shadow-sm">
-                  <MeroOrb size={19} state={pending ? 'thinking' : 'idle'} />
-                </span>
+                <MeroOrb size={26} state={pending ? 'thinking' : 'idle'} />
                 <div className="min-w-0">
                   <Dialog.Title className="text-base leading-tight font-semibold">
                     <span className="meroai-text">MeroAI</span>
@@ -381,7 +329,10 @@ export function AssistantChat({
                         Hi, I’m <span className="meroai-text">MeroAI</span>
                       </p>
                       <p className="max-w-xs text-sm text-balance text-muted-foreground">
-                        Ask in your own words, or start with one of these.
+                        Ask in your own words, or{' '}
+                        <span className="pointer-coarse:hidden">press Tab to use</span>
+                        <span className="hidden pointer-coarse:inline">slide across</span> the
+                        suggestion in the box.
                       </p>
                       {onContact && (
                         <p className="text-xs text-muted-foreground">
@@ -389,12 +340,6 @@ export function AssistantChat({
                         </p>
                       )}
                     </div>
-                    <Suggestions
-                      chips={chips}
-                      onPick={runChip}
-                      disabled={pending}
-                      className="flex-wrap justify-center"
-                    />
                   </div>
                 )}
                 {messages.map((message) =>
@@ -443,14 +388,6 @@ export function AssistantChat({
               </div>
 
               <div className="flex flex-col gap-2 border-t p-3">
-                {messages.length > 0 && (
-                  <Suggestions
-                    chips={chips}
-                    onPick={runChip}
-                    disabled={pending}
-                    className="-mx-3 overflow-x-auto px-3 pb-1"
-                  />
-                )}
                 {file && (
                   <div className="flex items-center justify-between gap-2 rounded-md bg-muted px-2 py-1 text-xs">
                     <span className="flex min-w-0 items-center gap-1">
@@ -480,7 +417,7 @@ export function AssistantChat({
                   className="flex items-end gap-2"
                   onSubmit={(event) => {
                     event.preventDefault();
-                    send(prompt);
+                    submit();
                   }}
                 >
                   <input
@@ -490,30 +427,17 @@ export function AssistantChat({
                     className="hidden"
                     onChange={(event) => chooseFile(event.target.files?.[0])}
                   />
-                  <div className="meroai-composer">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="rounded-full"
-                      aria-label="Attach a document"
-                      title="Attach a PDF, image or text file (up to 4 MB)"
-                      onClick={() => fileInput.current?.click()}
-                      disabled={pending}
-                    >
-                      <Paperclip aria-hidden />
-                    </Button>
-                    <textarea
-                      ref={textInput}
-                      value={prompt}
-                      onChange={(event) => setPrompt(event.target.value)}
-                      onKeyDown={onKeyDown}
-                      placeholder="Ask MeroAI…"
-                      aria-label="Ask MeroAI"
-                      maxLength={MAX_PROMPT_LENGTH}
-                      rows={1}
-                    />
-                  </div>
+                  <AssistantComposer
+                    ref={textInput}
+                    prompt={prompt}
+                    onChange={setPrompt}
+                    onSend={submit}
+                    onUse={use}
+                    onAttach={attach}
+                    suggestions={suggestions}
+                    page={pathname}
+                    pending={pending}
+                  />
                   <ActionButton
                     type="submit"
                     size="icon"

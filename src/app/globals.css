@@ -750,6 +750,12 @@
   inherits: true;
   initial-value: 0;
 }
+@keyframes meroai-ghost-in {
+  from {
+    opacity: 0;
+    translate: 0 0.625rem;
+  }
+}
 @keyframes meroai-message-in {
   from {
     opacity: 0;
@@ -1383,6 +1389,8 @@
      transitions, so closing part-way turns round from where it is. */
   .meroai-window {
     --meroai-gap: 1.375rem;
+    /* Clear of the page's top bar, so search, notifications and the account menu stay in reach. */
+    --meroai-top: 4rem;
     --meroai-foot: calc(var(--meroai-size) + var(--meroai-gap));
     --meroai-tall: 0;
     --meroai-wide: 0;
@@ -1396,7 +1404,7 @@
     width: min(27rem, calc(100vw - 2 * var(--meroai-right)));
     height: min(
       calc(42rem + var(--meroai-foot)),
-      calc(100dvh - var(--meroai-bottom) - var(--meroai-lift) - 0.75rem)
+      calc(100dvh - var(--meroai-bottom) - var(--meroai-lift) - var(--meroai-top))
     );
     color: var(--card-foreground);
     outline: none;
@@ -1406,6 +1414,12 @@
       --meroai-wide 300ms cubic-bezier(0.5, 0, 0.2, 1) 40ms,
       --meroai-tall 320ms cubic-bezier(0.5, 0, 0.2, 1) 30ms,
       --meroai-rise 260ms cubic-bezier(0.6, 0, 0.3, 1) 90ms;
+  }
+  /* A phone on its side has no height to spare. */
+  @media (max-height: 34rem) {
+    .meroai-window {
+      --meroai-top: 0.75rem;
+    }
   }
   .meroai-window[data-state='open'] {
     --meroai-tall: 1;
@@ -1483,27 +1497,66 @@
     border-color: var(--ring);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
   }
-  .meroai-composer > textarea {
-    field-sizing: content;
+  /* The box and its suggestion share one cell and one set of measurements, so the grey text carries
+     on exactly where the typing stops. */
+  .meroai-type {
+    /* A sideways slide takes the suggestion; up and down still scrolls. */
+    touch-action: pan-y;
+    display: grid;
+    min-width: 0;
+    flex: 1;
+  }
+  .meroai-type > :is(textarea, .meroai-ghost) {
+    grid-area: 1 / 1;
     min-width: 0;
     max-height: 8.5rem;
-    flex: 1;
-    resize: none;
-    border: 0;
-    background: transparent;
-    padding: 0.25rem 0.625rem 0.25rem 0.25rem;
+    padding: 0.25rem;
     /* 16px, or iPhones zoom the page when the box is tapped. */
     font-size: 1rem;
     line-height: 1.5rem;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+  .meroai-type > textarea {
+    field-sizing: content;
+    touch-action: inherit;
+    resize: none;
+    border: 0;
+    background: transparent;
     outline: none;
   }
-  .meroai-composer > textarea::placeholder {
+  .meroai-type > textarea::placeholder {
     color: var(--muted-foreground);
   }
+  .meroai-ghost {
+    overflow: hidden;
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+  .meroai-type > .meroai-ghost[data-empty] {
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+  .meroai-ghost-turn {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    animation: meroai-ghost-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
   @media (min-width: 768px) {
-    .meroai-composer > textarea {
+    .meroai-type > :is(textarea, .meroai-ghost) {
       font-size: 0.875rem;
     }
+  }
+  /* Letters the finger has passed turn from grey to ink. */
+  .meroai-ghost-text {
+    background: linear-gradient(
+      to right,
+      var(--foreground) calc(var(--meroai-slid, 0) * 115% - 15%),
+      var(--muted-foreground) calc(var(--meroai-slid, 0) * 115%)
+    );
+    background-clip: text;
+    color: transparent;
   }
   .meroai-message {
     animation: meroai-message-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
@@ -2168,6 +2221,7 @@
       scale: none;
     }
     .meroai-message,
+    .meroai-ghost-turn,
     .meroai-launcher,
     .meroai-launcher[data-hint] .meroai-glass,
     .meroai-greeting,

@@ -5332,14 +5332,14 @@ ADR-074 and the part of ADR-107 where the launcher steps aside while the panel i
 can do, and the rule that conversations are never stored, are unchanged.
 
 **Context.** The panel slid in from the right, dimmed the page and blocked it. The owner drew a
-rounded window above the launcher, with a tail pointing at it, the launcher as the close button, a
-round logo beside the name, and a pill to type in beside a round send button. They asked for an
+rounded window above the launcher, with a tail pointing at it, the launcher as the close button, the
+logo beside the name, and a pill to type in beside a round send button. They asked for an
 origin-aware morph.
 
 **Decision.**
 
 1. *A window, not a panel* (`AssistantChat`). At most 27rem by 42rem at the bottom right, and nearly
-   the whole screen on a phone. It does not block or dim the page, so a person can read and work
+   the whole screen on a phone. It stays below the top bar, and does not block or dim the page, so a person can read and work
    beside it, and it stays open from page to page. Clicking the page does not close it. The launcher,
    Escape and Ctrl+. (⌘.) do; on a phone, so does following a link in it.
 2. *The launcher is the close button.* It stays put, fills with the business's colour and its mark
@@ -5353,6 +5353,18 @@ origin-aware morph.
 4. *Reduced motion.* A short fade, with no growing.
 5. *Focus.* Opening puts the cursor in the message box, except on touch screens, where the keyboard
    would cover the window. Closing returns focus to the launcher.
+
+6. *Suggestions live in the message box* (owner's request, replacing the row of buttons). While it is
+   empty, what MeroAI can do for this person takes turns as the placeholder, what fits the page
+   first (Roster offers the roster; an open contact, a follow-up to them), and what was already
+   asked last. Part-way through a sentence, the rest of a matching one shows in grey. Tab types it;
+   Up and Down go through them. On a touch screen, sliding a finger along the
+   grey text types it, and the letters darken as it goes. The box shows no button for this (owner's
+   request); one only screen readers find covers phones without Tab or the slide. They go round once and rest, and don't turn by themselves under reduced motion. Nothing is sent until
+   the person sends it. `src/modules/ai/suggestions.ts` decides what is offered, without the AI.
+7. *Tab is never a trap.* It is only taken with the cursor at the end of the text and something to
+   offer, so a second Tab, or Shift+Tab at any time, leaves the box.
+8. *The mark stands alone in the header*, with no circle behind it.
 
 **Consequences.** The window sits under dialogs (z-index 39, launcher 40, dialogs 50). The browser
 tests set a placeholder AI key so the launcher shows; no test sends a question.
