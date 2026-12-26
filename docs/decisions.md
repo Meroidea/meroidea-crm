@@ -5368,3 +5368,59 @@ origin-aware morph.
 
 **Consequences.** The window sits under dialogs (z-index 39, launcher 40, dialogs 50). The browser
 tests set a placeholder AI key so the launcher shows; no test sends a question.
+
+## ADR-148 — Automations anyone can set up: say it in words, read it back, turn it on
+
+**Status.** Accepted (2026-12-26). Extends ADR-114. Builds on ADR-074 (Gemini, preview only),
+ADR-077 (payment reminders) and ADR-036 (review links).
+
+**Context.** The owner wants automation to be one of Meroidea's main strengths for small businesses:
+people who are not technical describe what they want in plain English, the system builds a working
+flow, and it asks when it needs an answer or permission. ADR-114 had three triggers and four steps,
+nothing that reached a customer, no waiting, and a form that assumed the person knew the terms.
+
+**Decision.**
+1. *Words in, rule out* (`ai/meroai-automations.ts`, `automations/draft.ts`). MeroAI gets the
+   conversation and what this business has, by name: triggers, steps, stages, people, roles. No ids
+   and no customer. It answers with a rule, one question, or "cannot". Our code finds each name
+   among the real records and asks when it fits none or several, then runs the form's own checks. A
+   slip the person can't help with goes back to the model, up to three tries. So a rule can't point
+   at something made up, and nothing gets in that the form would refuse.
+2. *Read back by code, not by the model* (`describe.ts`). The flow on screen is written from the
+   rule that will run. Nothing is saved until the person presses "Turn it on".
+3. *It works without MeroAI.* Ready-made automations (`recipes.ts`) cover the usual cases and are
+   offered only when the business and the person have what they need. The form does everything.
+4. *Triggers and steps* are one list (`catalog.ts`) that the form, MeroAI and the runner share. New
+   triggers: a new contact (not an import), birthday, unanswered or accepted quote, overdue or paid
+   invoice, late task, ticket, review, leave request, and a set time. New steps: email the customer,
+   payment reminder, business summary, wait.
+5. *Emails to customers ask first.* `askFirst` is on unless the person says otherwise. The run stops,
+   the person it runs as is told once, and the page shows the exact email to change, send or refuse.
+   It goes in the name of whoever sends it, with their permissions. The database hands the run to one
+   person (`app.automation_answer`) before anything is sent, so two people can't send it twice. If
+   sending fails it comes back. Fourteen days unanswered and it is dropped.
+6. *Existing rules hold.* Emails go through `sendContactEmail` and `sendInvoiceReminder`, so "do not
+   email", daily limits, the timeline and the audit log apply. Marketing goes only to people who
+   agreed and says how to stop (Spam Act 2003); offers, greetings and review requests count as
+   marketing. A reminder's amounts come from the invoice, never from the model.
+7. *Waits check before going on.* Hours are exact; days end at 9am the business's time. Then the
+   record is read again: an invoice paid, a quote answered, a task done, an opportunity moved on, or
+   the rule switched off stops the run and says why.
+8. *No pile when switching on.* Clock triggers look back at most six days and never before the rule
+   was switched on. Each finds a record once per rule.
+9. *Nobody learns more than they may.* Saving needs the permission of what the rule watches. A
+   summary is worked out for each reader with their own permissions. Emails to staff say only that
+   something is waiting.
+10. *The clock.* A Vercel Schedule calls `/api/cron/automations` hourly with `CRON_SECRET`. Schedules
+    run on Hobby (every 15 minutes at most, up to 15 minutes late), which ADR-114's daily cron could
+    not. It is a path, not a private function, because that would need the `@vercel/schedules`
+    package. The daily cron and the sweep while people work remain.
+11. *No loops.* A late task can only notify, since a task it made could fall due in turn. No step
+    creates a contact, or changes a stage, stock, an invoice or a quote.
+12. *Interrupted runs* are reported and never redone: an email may already have gone.
+
+**Consequences.** Schedules are in beta at Vercel; if they stop, set times and overdue checks fall
+back to when people use the app and once a day. A set time can be up to about 20 minutes late.
+An invoice has no contact, so an email after "invoice paid" goes to the one contact with the same
+address, or is not sent. A saved automation is changed by hand, not by words. The page counts steps
+done; it makes no claim about time saved.

@@ -237,7 +237,10 @@ export async function listMyDatedTasks(
   return rows.flatMap((row) => (row.dueAt ? [{ ...row, dueAt: row.dueAt }] : []));
 }
 
-/** One task within the person's task scope, or null: for an outbound webhook's payload. */
+/**
+ * One task within the person's task scope, or null: for an outbound webhook's payload or an
+ * automation.
+ */
 export async function getTaskSummary(
   ctx: TenantContext,
   id: string,
@@ -250,6 +253,7 @@ export async function getTaskSummary(
   completedAt: Date | null;
   contactId: string | null;
   opportunityId: string | null;
+  assignedTo: string;
 } | null> {
   if (!hasPermission(ctx, 'tasks.view')) return null;
   const [row] = await withRls(ctx, (tx) =>
@@ -263,6 +267,7 @@ export async function getTaskSummary(
         completedAt: tasks.completedAt,
         contactId: tasks.contactId,
         opportunityId: tasks.opportunityId,
+        assignedTo: tasks.assignedTo,
       })
       .from(tasks)
       .where(

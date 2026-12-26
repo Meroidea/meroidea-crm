@@ -47,7 +47,7 @@ export async function listLeaveTypes(ctx: TenantContext): Promise<LeaveTypeRow[]
  */
 export async function listLeaveRequests(
   ctx: TenantContext,
-  options: { scope: 'mine' | 'everyone'; statuses?: LeaveStatus[]; from?: string },
+  options: { scope: 'mine' | 'everyone'; statuses?: LeaveStatus[]; from?: string; id?: string },
 ): Promise<LeaveRequestRow[]> {
   const everyone = options.scope === 'everyone' && hasPermission(ctx, 'timeoff.manage');
   const rows = await withRls(ctx, (tx) =>
@@ -80,6 +80,7 @@ export async function listLeaveRequests(
         and(
           eq(leaveRequests.tenantId, ctx.tenantId),
           everyone ? undefined : eq(leaveRequests.userId, ctx.userId),
+          options.id ? eq(leaveRequests.id, options.id) : undefined,
           options.statuses ? inArray(leaveRequests.status, options.statuses) : undefined,
           options.from ? gte(leaveRequests.endsOn, options.from) : undefined,
         ),

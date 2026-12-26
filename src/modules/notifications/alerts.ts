@@ -7,7 +7,11 @@ import { notifications, tenants, users } from '@/db/schema';
 import { adminDb } from '@/server/db/admin';
 import { consumeRateLimit } from '@/server/rate-limit';
 
-import { emitStaleEvents, processAutomationEvents } from '@/modules/automations/runner';
+import {
+  emitDueEvents,
+  emitStaleEvents,
+  processAutomationEvents,
+} from '@/modules/automations/runner';
 import { emailStaffWithoutLogin } from '@/modules/staff-files/reminders';
 
 import { sendNoticeEmails } from './service';
@@ -147,7 +151,8 @@ export async function sweepIfDue(tenantId: string): Promise<void> {
   if (!due) return;
   await sweepTenant(tenantId);
   await sendPendingAlertEmails(tenantId);
-  // Opportunities gone quiet start automations too (ADR-114).
+  // Opportunities gone quiet, and whatever the clock starts, set off automations too (ADR-148).
   await emitStaleEvents(tenantId);
+  await emitDueEvents(tenantId);
   await processAutomationEvents(tenantId);
 }

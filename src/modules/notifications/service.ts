@@ -51,6 +51,7 @@ export const NOTIFICATION_EMAIL: Record<string, string> = {
   calendar_changed: 'A date you were added to has changed',
   quote_decided: 'A customer answered a quote',
   automation: 'An automation has something for you',
+  automation_approval: 'An automation has prepared an email for you to check',
 };
 
 export type NoticeInput = {

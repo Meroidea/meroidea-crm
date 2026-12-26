@@ -3,6 +3,13 @@
   "framework": "nextjs",
   "buildCommand": "node scripts/await-migrations.mjs && npm run build",
   "regions": ["syd1"],
+  "schedules": {
+    "automations": {
+      "schedule": "5 * * * *",
+      "path": "/api/cron/automations",
+      "requestMethod": "GET"
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/award-rates",

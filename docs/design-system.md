@@ -160,6 +160,17 @@ Checked against WCAG AA (4.5:1 for normal text on white):
 - **Motion.** The mark pauses off screen and in background tabs. With reduced motion, it is the
   logo, still, the glints don't move and the chip doesn't lift. The orb is `aria-hidden`; always pair it with words.
 
+## Automations (ADR-148)
+
+- **Flow.** `AutomationFlow` shows a rule as one line of steps joined icon to icon: the start in a
+  filled node, each step in a bordered one, a wait in a dashed one. Its words come from
+  `automations/describe.ts`, written from the saved rule. Fields show as words in square brackets
+  ("[invoice]"), never as `{name}`.
+- **Look first, then turn on.** Whatever starts a draft (words, a ready-made one, the form), the
+  person sees the flow before the one main button, "Turn it on". Emails can be read in place.
+- **Waiting for your OK** sits at the top of the page, above everything else, and only when there is
+  something to answer.
+
 ## Plain design and wording (ADR-125)
 
 Rules for new screens, on the website and in the app:

@@ -2688,3 +2688,53 @@
     }
   }
 }
+
+/* Automations (ADR-148): the flow is one line of steps, joined from icon to icon. */
+.automation-node {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.75rem;
+}
+.automation-flow > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 2rem;
+  bottom: 0;
+  left: calc(1rem - 1px);
+  width: 2px;
+  background: var(--border);
+}
+.automation-hero {
+  background:
+    radial-gradient(
+      90% 120% at 0% 0%,
+      color-mix(in oklab, var(--primary) 9%, transparent),
+      transparent 60%
+    ),
+    var(--card);
+}
+.automation-recipe {
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+.automation-recipe:hover,
+.automation-recipe:focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 6px 18px -10px color-mix(in oklab, var(--primary) 45%, transparent);
+}
+.automation-recipe:active {
+  transform: scale(0.99);
+}
+@media (prefers-reduced-motion: reduce) {
+  .automation-recipe {
+    transition: none;
+  }
+}
