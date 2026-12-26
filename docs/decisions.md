@@ -5324,3 +5324,47 @@ itself to be creative and futuristic.
    navy glass, and the logo is never recoloured (ADR-121).
 
 **Not done.** MeroAI's buttons, text and panels keep their black ink.
+
+## ADR-147 — MeroAI's chat is a floating window that grows out of its button
+
+**Status.** Accepted (2026-12-26, owner's request, from their sketch). Replaces the slide-over of
+ADR-074 and the part of ADR-107 where the launcher steps aside while the panel is open. What MeroAI
+can do, and the rule that conversations are never stored, are unchanged.
+
+**Context.** The panel slid in from the right, dimmed the page and blocked it. The owner drew a
+rounded window above the launcher, with a tail pointing at it, the launcher as the close button, the
+logo beside the name, and a pill to type in beside a round send button. They asked for an
+origin-aware morph.
+
+**Decision.**
+
+1. *A window, not a panel* (`AssistantChat`). At most 27rem by 42rem at the bottom right, and nearly
+   the whole screen on a phone. It stays below the top bar, and does not block or dim the page, so a person can read and work
+   beside it, and it stays open from page to page. Clicking the page does not close it. The launcher,
+   Escape and Ctrl+. (⌘.) do; on a phone, so does following a link in it.
+2. *The launcher is the close button.* It stays put, fills with the business's colour and its mark
+   turns into a cross. Its accessible name becomes "Close MeroAI".
+3. *The morph.* Launcher and window share the same position variables (`--meroai-size`, `-right`,
+   `-bottom`, `-lift`). The window is a `clip-path` over a box that also covers the launcher: closed,
+   the clip is exactly the launcher's circle; open, it is the window. So it grows out of the button
+   wherever the button is, without measuring, and its contents are never stretched. Height, width
+   and lift run on their own clocks. They are transitions on registered properties, so closing
+   part-way turns round from where it is. A browser without `@starting-style` shows the window at once.
+4. *Reduced motion.* A short fade, with no growing.
+5. *Focus.* Opening puts the cursor in the message box, except on touch screens, where the keyboard
+   would cover the window. Closing returns focus to the launcher.
+
+6. *Suggestions live in the message box* (owner's request, replacing the row of buttons). While it is
+   empty, what MeroAI can do for this person takes turns as the placeholder, what fits the page
+   first (Roster offers the roster; an open contact, a follow-up to them), and what was already
+   asked last. Part-way through a sentence, the rest of a matching one shows in grey. Tab types it;
+   Up and Down go through them. On a touch screen, sliding a finger along the
+   grey text types it, and the letters darken as it goes. The box shows no button for this (owner's
+   request); one only screen readers find covers phones without Tab or the slide. They go round once and rest, and don't turn by themselves under reduced motion. Nothing is sent until
+   the person sends it. `src/modules/ai/suggestions.ts` decides what is offered, without the AI.
+7. *Tab is never a trap.* It is only taken with the cursor at the end of the text and something to
+   offer, so a second Tab, or Shift+Tab at any time, leaves the box.
+8. *The mark stands alone in the header*, with no circle behind it.
+
+**Consequences.** The window sits under dialogs (z-index 39, launcher 40, dialogs 50). The browser
+tests set a placeholder AI key so the launcher shows; no test sends a question.

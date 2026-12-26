@@ -13,7 +13,7 @@ import { PageLoader } from '@/components/motion/page-loader';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { AssistantDrawer } from '@/modules/ai/components/assistant-drawer';
+import { AssistantChat } from '@/modules/ai/components/assistant-chat';
 import { CommandBar } from '@/modules/search/components/command-bar';
 import { getMyName } from '@/modules/members/queries';
 import { sweepIfDue } from '@/modules/notifications/alerts';
@@ -121,8 +121,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             {children}
           </main>
           {showAssistant && (
-            <AssistantDrawer
-              // A new business means a new drawer: a conversation never follows a person
+            <AssistantChat
+              // A new business means a new chat: a conversation never follows a person
               // from one business into another (ADR-074).
               key={ctx.tenantId}
               contactLabel={ctx.tenant.labels.contact.singular}
