@@ -1,7 +1,7 @@
 /**
- * The geometry, timing and colour arithmetic behind MeroAI's mark (ADR-078, ADR-086): a sphere
- * of dots that swirls into the word "meroAI", resolves into the typed word, and goes back again.
- * Pure, so it is tested without a canvas.
+ * The geometry, timing and colour arithmetic behind MeroAI's mark (ADR-078, ADR-146): a sphere
+ * of orange and navy dots that stretches into a turning double helix, folds into Meroidea's two
+ * ribbons, and goes back again. Pure, so it is tested without a canvas.
  */
 
 export type Vec3 = { x: number; y: number; z: number };
@@ -58,82 +58,85 @@ export function mix(a: Rgb, b: Rgb, amount: number): Rgb {
 export const rgba = (color: Rgb, alpha: number) =>
   `rgba(${color.r}, ${color.g}, ${color.b}, ${Math.min(1, Math.max(0, alpha))})`;
 
-/** Smooth, never-quite-repeating wobble from a few sines: enough for flowing ribbons. */
-export function wobble(a: number, b: number): number {
-  return (
-    (Math.sin(a * 1.7 + b) +
-      Math.sin(a * 0.9 - b * 1.3) * 0.6 +
-      Math.sin(a * 2.3 + b * 0.7) * 0.3) /
-    1.9
-  );
-}
-
 export type Point2 = { x: number; y: number };
 
-/** A small seeded generator, so the same word always gives the same dots. */
-function seeded(seed: number) {
-  let state = seed >>> 0 || 1;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4_294_967_296;
-  };
-}
-
 /**
- * `count` points inside the opaque pixels of a mask (text drawn on a canvas), centred and scaled
- * so x runs from -1 to 1 across the mask's width, y on the same scale. Picked in a scattered but
- * repeatable order, so the dots fill the letters evenly instead of in rows; when the letters have
- * fewer pixels than dots, points repeat with a little jitter. Sorted left to right.
+ * Points inside the opaque pixels of a mask (a shape drawn on a canvas), on a honeycomb grid
+ * `spacing` mask pixels apart, so the dots draw the shape evenly. Centred and scaled so x runs
+ * from -1 to 1 across the mask's width, y on the same scale. Sorted left to right.
  */
-export function sampleMask(
+export function honeycomb(
   mask: { width: number; height: number; data: ArrayLike<number> },
-  count: number,
+  spacing: number,
 ): Point2[] {
   const half = mask.width / 2;
-  const inked: Point2[] = [];
-  for (let y = 0; y < mask.height; y += 1) {
-    for (let x = 0; x < mask.width; x += 1) {
-      if ((mask.data[(y * mask.width + x) * 4 + 3] ?? 0) >= 128) {
-        inked.push({ x: (x + 0.5 - half) / half, y: (y + 0.5 - mask.height / 2) / half });
-      }
+  const rise = (spacing * Math.sqrt(3)) / 2;
+  const points: Point2[] = [];
+  // From the middle outwards, so the pattern is centred on the shape.
+  const rows = Math.ceil(mask.height / 2 / rise);
+  const columns = Math.ceil(half / spacing) + 1;
+  for (let row = -rows; row <= rows; row += 1) {
+    const shift = row % 2 === 0 ? 0 : spacing / 2;
+    for (let column = -columns; column <= columns; column += 1) {
+      const x = column * spacing + shift;
+      const y = row * rise;
+      const px = Math.floor(half + x);
+      const py = Math.floor(mask.height / 2 + y);
+      if (px < 0 || py < 0 || px >= mask.width || py >= mask.height) continue;
+      if ((mask.data[(py * mask.width + px) * 4 + 3] ?? 0) < 128) continue;
+      points.push({ x: x / half, y: y / half });
     }
   }
-  if (inked.length === 0 || count <= 0) return [];
-  const random = seeded(inked.length * 31 + count);
-  for (let index = inked.length - 1; index > 0; index -= 1) {
-    const swap = Math.floor(random() * (index + 1));
-    [inked[index], inked[swap]] = [inked[swap]!, inked[index]!];
-  }
-  const jitter = 0.6 / half;
-  const points = Array.from({ length: count }, (_, index) => {
-    const point = inked[index % inked.length]!;
-    return index < inked.length
-      ? point
-      : { x: point.x + (random() - 0.5) * jitter, y: point.y + (random() - 0.5) * jitter };
-  });
   return points.sort((a, b) => a.x - b.x || a.y - b.y);
 }
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
-/** From this height up the mark is square, with room for the word across it. */
+/** From this height up the mark is square, with room for the ribbons across it. */
 const SQUARE_FROM = 64;
 
 /**
- * How wide the mark is for its height. A small mark is as wide as the word, so the letters get
- * the whole height instead of a sliver of a square.
+ * How wide the mark is for its height. A small mark is as wide as the ribbons, so they get the
+ * whole height instead of a sliver of a square.
  */
 export function markWidth(size: number): number {
-  return size >= SQUARE_FROM ? size : Math.round(size * 2.6);
+  return size >= SQUARE_FROM ? size : Math.round(size * 2);
+}
+
+/** The space between two dots of the ribbons, in CSS pixels, for a mark this wide. */
+export const dotSpacing = (width: number) => Math.max(1.7, width / 50);
+
+/**
+ * Which dots of the sphere are orange: `orange` of them, in one band that winds around the
+ * sphere from pole to pole while the navy ones wind between, so the two colours chase each other
+ * as it turns. Every dot keeps its colour's ribbon for good.
+ */
+export function spiralSplit(points: readonly Vec3[], orange: number): boolean[] {
+  const score = points.map((point) => Math.sin(Math.atan2(point.z, point.x) + point.y * 2.6));
+  const chosen = new Array<boolean>(points.length).fill(false);
+  score
+    .map((_, index) => index)
+    .sort((a, b) => score[b]! - score[a]! || a - b)
+    .slice(0, orange)
+    .forEach((index) => (chosen[index] = true));
+  return chosen;
 }
 
 /**
- * How many dots write the word, from the letters' inked area in CSS pixels: spaced so the letters
- * stay dotted on a large mark, and packed tighter on a small one, where they would break up.
+ * A place on the double helix the dots pass through between the sphere and the logo. `along`
+ * runs from -1 to 1; the two strands turn opposite each other; `scatter` (-1 to 1) gives the
+ * strand its thickness.
  */
-export function wordDotCount(inkedArea: number, size: number): number {
-  const spacing = Math.max(1.1, size / 60);
-  return Math.round(Math.min(1400, Math.max(60, inkedArea / (spacing * spacing))));
+export function helixPoint(
+  along: number,
+  orange: boolean,
+  spin: number,
+  height: number,
+  scatter: number,
+): Vec3 {
+  const angle = along * Math.PI * 1.5 + spin + (orange ? 0 : Math.PI) + scatter * 0.32;
+  const radius = height * (1 + scatter * 0.1);
+  return { x: along, y: Math.sin(angle) * radius, z: Math.cos(angle) };
 }
 
 export const easeInOutCubic = (t: number) => {
@@ -142,17 +145,17 @@ export const easeInOutCubic = (t: number) => {
 };
 
 /**
- * One loop of the mark, in seconds: the turning sphere; its dots swirling into the letters; a
- * scan line resolving the dots into the typed word; the word held; the scan line breaking it back
- * into dots; and the dots returning to the sphere.
+ * One loop of the mark, in seconds: the turning sphere; its dots streaming into a double helix
+ * and folding into the ribbons; a beam of light turning the dots into the finished logo; the logo
+ * held; the beam breaking it back into dots; and the dots spiralling back into the sphere.
  */
 export const LOGO_TIMELINE = {
-  sphere: 1.1,
-  form: 1.5,
-  resolve: 0.5,
-  hold: 2.2,
+  sphere: 1.2,
+  form: 2.2,
+  resolve: 0.55,
+  hold: 1.9,
   dissolve: 0.5,
-  release: 1.3,
+  release: 1.35,
 } as const;
 export type LogoStage = keyof typeof LOGO_TIMELINE;
 const STAGES = Object.keys(LOGO_TIMELINE) as LogoStage[];
@@ -170,8 +173,8 @@ export function logoPhase(seconds: number): { stage: LogoStage; t: number } {
 }
 
 /**
- * One dot's share of a flight, staggered by where it lands so the word writes itself from left
- * to right, and comes apart in the same direction. `place` runs from 0 (left) to 1.
+ * One dot's share of a flight, staggered by where it lands so the logo builds from left to
+ * right, and comes apart in the same direction. `place` runs from 0 (left) to 1.
  */
 export function staggered(t: number, place: number, spread = 0.45): number {
   return easeInOutCubic((t - clamp01(place) * spread) / (1 - spread));

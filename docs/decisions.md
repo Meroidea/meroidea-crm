@@ -5298,3 +5298,29 @@ so it often went to the section's front page.
 
 **Not done.** Tables, calendars and the pipeline keep their full width: they are scanned, not read.
 Short add-one-thing rows keep their button beside the box.
+
+## ADR-146 — MeroAI's mark: orange and navy dots that become Meroidea's logo
+
+**Status.** Accepted (2026-12-26, owner's request). Replaces the look of ADR-086 and the white mark
+on the launcher of ADR-107. ADR-086's loop, pausing and reduced-motion rules stand.
+
+**Context.** The dots turned into the word "meroAI", which was also written right below. The owner
+asked for them to become Meroidea's logo instead, in the logo's two colours, and for the change
+itself to be creative and futuristic.
+
+**Decision.**
+
+1. *One loop, under eight seconds.* A glassy sphere with an orange and a navy band winding around
+   each other; two streams that leave it as a turning double helix; strands that fold into the two
+   ribbons on a honeycomb grid; a slanted beam that turns the dots into the finished logo; a glint
+   while it holds; and a vortex back to the sphere.
+2. *The real logo.* The dots are sampled from the logo's own artwork (`meroidea-logo-canvas.ts`), so
+   each lands where it belongs in the shade it has there, and the finished logo is that artwork.
+   A dot keeps its colour's ribbon throughout.
+3. *While MeroAI works* it stays a sphere, spinning faster, with an orange and a navy spark in orbit.
+4. *The name is written.* The mark no longer spells it, so the panel's heading and the launcher now
+   say "MeroAI" in text, as every other place already did.
+5. *The launcher is a pearl lens* in a rim of the business's colour. Navy ribbons can't be seen on
+   navy glass, and the logo is never recoloured (ADR-121).
+
+**Not done.** MeroAI's buttons, text and panels keep their black ink.

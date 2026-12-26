@@ -307,7 +307,7 @@ function MeroCharacter() {
 
 /**
  * MeroAI's launcher (ADR-107): a small glass circle in the brand's colours at the bottom right,
- * holding the MeroAI word (whose dots still transform), with the character climbing out of it. They react to
+ * holding the MeroAI mark (dots that become Meroidea's ribbons) over its name, with the character climbing out of it. They react to
  * the person at the screen:
  * - they turn their head and eyes towards the mouse, and brighten up as it comes near;
  * - they glance the way the page scrolls;
@@ -545,7 +545,10 @@ export function MeroAiLauncher({
       >
         <span className="meroai-glass">
           <span aria-hidden className="meroai-glass-shine" />
-          <MeroOrb size={16} state={state} />
+          <MeroOrb size={21} state={state} />
+          <span aria-hidden className="meroai-glass-name">
+            MeroAI
+          </span>
           {ripples.map((ripple) => (
             <span
               key={ripple.id}

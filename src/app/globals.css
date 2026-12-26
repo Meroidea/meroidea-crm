@@ -602,7 +602,7 @@
 
 /* ---------------------------------------------------------------------------------------------
    MeroAI (ADR-078, ADR-080, ADR-086): its mark (src/components/motion/mero-orb.tsx) and the few touches
-   around it, in the orb's black ink and dots (--meroai-ink, --meroai-paper), with the card and
+   around it, in black ink and fine dots (--meroai-ink, --meroai-paper), with the card and
    border tokens, so it reads the same on every business's brand colour.
    --------------------------------------------------------------------------------------------- */
 @keyframes meroai-flow {
@@ -1344,9 +1344,6 @@
   }
 
   .meroai-launcher {
-    /* On the brand's navy the MeroAI mark is drawn in white ink: the same monochrome mark,
-       inverted so it reads. */
-    --meroai-ink: #ffffff;
     /* The character's colours: a sky-blue polo, coral cheeks and light thought dots from the theme's
        brand colours; skin, hair and eyes are the character's own. */
     --mc-skin-hi: #ffe6d4;
@@ -1381,29 +1378,26 @@
     animation: meroai-launcher-in 760ms cubic-bezier(0.34, 1.56, 0.64, 1) 350ms backwards;
   }
 
-  /* Glass in the brand's colours: ocean to navy, frosted and lit from the top left, with no
-     border; the shine and the shadow give it its edge. */
+  /* A pearl lens in a rim of the brand's colours, lit from the top left. The middle is white so
+     MeroAI's mark keeps Meroidea's own orange and navy, whatever colour the business has. */
   .meroai-glass {
     position: relative;
     isolation: isolate;
     display: grid;
-    place-items: center;
+    place-content: center;
+    justify-items: center;
     width: 100%;
     height: 100%;
     overflow: hidden;
     border-radius: inherit;
     background:
       radial-gradient(
-        90% 60% at 50% 112%,
-        color-mix(in srgb, var(--chart-2) 70%, transparent),
-        transparent 72%
+        circle at 50% 50%,
+        var(--meroai-paper) 0 56%,
+        color-mix(in srgb, var(--chart-2) 26%, var(--meroai-paper)) 64%,
+        transparent 67%
       ),
-      linear-gradient(
-        150deg,
-        color-mix(in srgb, var(--chart-4) 92%, transparent) 0%,
-        color-mix(in srgb, var(--primary) 94%, transparent) 55%,
-        color-mix(in srgb, var(--primary) 82%, #04182f) 100%
-      );
+      linear-gradient(150deg, var(--chart-4) 0%, var(--primary) 55%, var(--primary) 100%);
     -webkit-backdrop-filter: blur(14px) saturate(160%);
     backdrop-filter: blur(14px) saturate(160%);
     box-shadow:
@@ -1427,6 +1421,15 @@
       rgb(255 255 255 / 0) 100%
     );
     pointer-events: none;
+  }
+  /* The name under the mark, small enough to sit inside the lens. */
+  .meroai-glass-name {
+    margin-top: 0.125rem;
+    font-size: 0.625rem;
+    line-height: 0.75rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--meroai-ink);
   }
   .meroai-launcher:hover,
   .meroai-launcher:focus-visible {
