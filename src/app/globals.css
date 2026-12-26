@@ -729,6 +729,34 @@
   }
 }
 
+/* What the chat window's shape is made of, registered so they can move smoothly (ADR-147). */
+@property --meroai-tall {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --meroai-wide {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --meroai-rise {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --meroai-ink-in {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@keyframes meroai-message-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
 /* MeroAI's launcher (ADR-107): a small glass circle in the brand's colours at the bottom right,
    holding the MeroAI word, with a cartoon person climbing out of it, gripping its rim. The circle is
    a portal: whatever of them is inside it is hidden, so they can duck in and pop back out. They
@@ -1300,47 +1328,185 @@
 
 @layer components {
   /* Bottom right of the page, beside the scroll bar, above the iPhone home bar. */
-  .meroai-dock {
+  .meroai-dock,
+  .meroai-window {
     --meroai-size: 3.5rem;
+    --meroai-right: 1rem;
+    --meroai-bottom: max(1rem, env(safe-area-inset-bottom));
+    --meroai-lift: 0px;
+  }
+  .meroai-dock {
     position: fixed;
-    right: 1rem;
-    bottom: max(1rem, env(safe-area-inset-bottom));
+    right: var(--meroai-right);
+    bottom: calc(var(--meroai-bottom) + var(--meroai-lift));
     z-index: 40;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: 0.75rem;
     pointer-events: none;
-    transition:
-      opacity 200ms ease,
-      transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .meroai-dock > * {
     pointer-events: auto;
   }
   @media (min-width: 640px) {
-    .meroai-dock {
+    .meroai-dock,
+    .meroai-window {
       --meroai-size: 3.75rem;
     }
   }
   @media (min-width: 768px) {
-    .meroai-dock {
-      right: 1.5rem;
-      bottom: 1.5rem;
+    .meroai-dock,
+    .meroai-window {
+      --meroai-right: 1.5rem;
+      --meroai-bottom: 1.5rem;
     }
   }
-  /* While the panel is open the launcher steps aside, and springs back when it closes. */
-  .meroai-dock[data-open] {
-    opacity: 0;
-    transform: translateY(14px) scale(0.8);
-  }
-  .meroai-dock[data-open] > * {
-    pointer-events: none;
-  }
-  /* The character dives into the circle as the panel opens. */
+  /* The character dives into the circle as the window opens, and stays there. */
   .meroai-dock[data-open] .mc-peek {
     animation: none;
     translate: 0 50px;
+  }
+  .meroai-launcher > .mc {
+    transition: visibility 0s;
+  }
+  .meroai-dock[data-open] .meroai-launcher > .mc {
+    visibility: hidden;
+    transition-delay: 240ms;
+  }
+
+  /* The chat window (ADR-147). Its box reaches from the top of the window down to the bottom of the
+     launcher, and what shows of it is a clip: at rest closed, exactly the launcher's circle; open,
+     the window above it. So the window really grows out of the button, wherever the button is, and
+     its contents are never stretched. Three numbers from 0 to 1 drive the shape (its height, its
+     width, and how far its foot has lifted off the button), each on its own clock. They are
+     transitions, so closing part-way turns round from where it is. */
+  .meroai-window {
+    --meroai-gap: 1.375rem;
+    --meroai-foot: calc(var(--meroai-size) + var(--meroai-gap));
+    --meroai-tall: 0;
+    --meroai-wide: 0;
+    --meroai-rise: 0;
+    --meroai-ink-in: 0;
+    position: fixed;
+    right: var(--meroai-right);
+    bottom: calc(var(--meroai-bottom) + var(--meroai-lift));
+    /* Just under the launcher, so the window comes out from behind it. */
+    z-index: 39;
+    width: min(27rem, calc(100vw - 2 * var(--meroai-right)));
+    height: min(
+      calc(42rem + var(--meroai-foot)),
+      calc(100dvh - var(--meroai-bottom) - var(--meroai-lift) - 0.75rem)
+    );
+    color: var(--card-foreground);
+    outline: none;
+    pointer-events: none;
+    transition:
+      --meroai-ink-in 110ms ease-out,
+      --meroai-wide 300ms cubic-bezier(0.5, 0, 0.2, 1) 40ms,
+      --meroai-tall 320ms cubic-bezier(0.5, 0, 0.2, 1) 30ms,
+      --meroai-rise 260ms cubic-bezier(0.6, 0, 0.3, 1) 90ms;
+  }
+  .meroai-window[data-state='open'] {
+    --meroai-tall: 1;
+    --meroai-wide: 1;
+    --meroai-rise: 1;
+    --meroai-ink-in: 1;
+    transition:
+      --meroai-rise 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      --meroai-tall 560ms cubic-bezier(0.22, 1, 0.36, 1),
+      --meroai-wide 560ms cubic-bezier(0.3, 0.9, 0.3, 1) 50ms,
+      --meroai-ink-in 260ms ease-out 110ms;
+  }
+  @starting-style {
+    .meroai-window[data-state='open'] {
+      --meroai-tall: 0;
+      --meroai-wide: 0;
+      --meroai-rise: 0;
+      --meroai-ink-in: 0;
+    }
+  }
+  .meroai-window-shadow {
+    position: absolute;
+    inset: 0;
+    filter: drop-shadow(0 0 0.75px color-mix(in srgb, var(--primary) 55%, transparent))
+      drop-shadow(0 14px 24px color-mix(in srgb, var(--primary) 26%, transparent));
+  }
+  .meroai-window-shell,
+  .meroai-window-body {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(
+      calc((100% - var(--meroai-size)) * (1 - var(--meroai-tall))) 0
+        calc(var(--meroai-foot) * var(--meroai-rise))
+        calc((100% - var(--meroai-size)) * (1 - var(--meroai-wide))) round
+        calc(var(--meroai-size) / 2 + (1.5rem - var(--meroai-size) / 2) * var(--meroai-tall))
+    );
+  }
+  .meroai-window-body {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--meroai-foot);
+    opacity: var(--meroai-ink-in);
+    translate: 0 calc((1 - var(--meroai-ink-in)) * 10px);
+  }
+  .meroai-window[data-state='open'] .meroai-window-body {
+    pointer-events: auto;
+  }
+  /* The tail: its tip is over the middle of the launcher, and it stretches down as the window lifts. */
+  .meroai-window-tail {
+    position: absolute;
+    right: calc(var(--meroai-size) / 2 - 9px);
+    bottom: calc(var(--meroai-foot) - 19px);
+    width: 46px;
+    height: 20px;
+    fill: var(--card);
+    transform-origin: 37px 0;
+    scale: var(--meroai-ink-in);
+  }
+  /* The message box: a pill that grows with what is typed. */
+  .meroai-composer {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: flex-end;
+    gap: 0.125rem;
+    border: 1px solid var(--input);
+    border-radius: 1.375rem;
+    background: var(--card);
+    padding: 0.3125rem;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+  .meroai-composer:focus-within:has(textarea:focus-visible) {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+  }
+  .meroai-composer > textarea {
+    field-sizing: content;
+    min-width: 0;
+    max-height: 8.5rem;
+    flex: 1;
+    resize: none;
+    border: 0;
+    background: transparent;
+    padding: 0.25rem 0.625rem 0.25rem 0.25rem;
+    /* 16px, or iPhones zoom the page when the box is tapped. */
+    font-size: 1rem;
+    line-height: 1.5rem;
+    outline: none;
+  }
+  .meroai-composer > textarea::placeholder {
+    color: var(--muted-foreground);
+  }
+  @media (min-width: 768px) {
+    .meroai-composer > textarea {
+      font-size: 0.875rem;
+    }
+  }
+  .meroai-message {
+    animation: meroai-message-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
   .meroai-launcher {
@@ -1430,6 +1596,32 @@
     font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--meroai-ink);
+  }
+  /* Open, the lens fills with the business's colour and the mark turns into a cross. */
+  .meroai-glass-close {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: inherit;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    opacity: 0;
+    scale: 0.4;
+    transition:
+      opacity 160ms ease,
+      scale 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .meroai-glass-close > svg {
+    rotate: -90deg;
+    transition: rotate 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .meroai-dock[data-open] .meroai-glass-close {
+    opacity: 1;
+    scale: 1;
+  }
+  .meroai-dock[data-open] .meroai-glass-close > svg {
+    rotate: 0deg;
   }
   .meroai-launcher:hover,
   .meroai-launcher:focus-visible {
@@ -1955,10 +2147,27 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .meroai-dock,
-    .meroai-glass {
+    .meroai-glass,
+    .meroai-glass-close,
+    .meroai-glass-close > svg {
       transition: none;
     }
+    /* No growing: the window is simply there, after a short fade. */
+    .meroai-window,
+    .meroai-window[data-state='open'] {
+      --meroai-tall: 1;
+      --meroai-wide: 1;
+      --meroai-rise: 1;
+      opacity: var(--meroai-ink-in);
+      transition: --meroai-ink-in 120ms ease;
+    }
+    .meroai-window-body {
+      translate: none;
+    }
+    .meroai-window-tail {
+      scale: none;
+    }
+    .meroai-message,
     .meroai-launcher,
     .meroai-launcher[data-hint] .meroai-glass,
     .meroai-greeting,
@@ -2204,8 +2413,8 @@
     }
   }
   /* MeroAI's button steps up, so it never covers the main button in the bar. */
-  body:has(.form-actions[data-sticky]) .meroai-dock {
-    margin-bottom: 4rem;
+  body:has(.form-actions[data-sticky]) :is(.meroai-dock, .meroai-window) {
+    --meroai-lift: 4rem;
   }
 
   /* Why a button can't be used yet: always written in a form's bar, and on hover, focus or tap

@@ -1917,7 +1917,7 @@ Public reads, counters, feedback and linked reads are written only by `src/modul
 ## 7m-3. AI assistant 🟢 (migration `0083`, ADR-074)
 
 No tables. The assistant keeps no conversations and stores nothing a model says: a conversation
-lives only in the open drawer. The migration maps the `ai` permission family to the
+lives only in the open chat window. The migration maps the `ai` permission family to the
 `ai_assistant` feature in `app.permission_feature`, and gives `ai.use` to every Admin and Manager
 role. Writes happen only when a person approves a draft, through the owning module's service
 (`invoices`, `roster_shifts` / `rosters`, `activities`), under that module's own policies.

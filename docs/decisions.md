@@ -5324,3 +5324,35 @@ itself to be creative and futuristic.
    navy glass, and the logo is never recoloured (ADR-121).
 
 **Not done.** MeroAI's buttons, text and panels keep their black ink.
+
+## ADR-147 — MeroAI's chat is a floating window that grows out of its button
+
+**Status.** Accepted (2026-12-26, owner's request, from their sketch). Replaces the slide-over of
+ADR-074 and the part of ADR-107 where the launcher steps aside while the panel is open. What MeroAI
+can do, and the rule that conversations are never stored, are unchanged.
+
+**Context.** The panel slid in from the right, dimmed the page and blocked it. The owner drew a
+rounded window above the launcher, with a tail pointing at it, the launcher as the close button, a
+round logo beside the name, and a pill to type in beside a round send button. They asked for an
+origin-aware morph.
+
+**Decision.**
+
+1. *A window, not a panel* (`AssistantChat`). At most 27rem by 42rem at the bottom right, and nearly
+   the whole screen on a phone. It does not block or dim the page, so a person can read and work
+   beside it, and it stays open from page to page. Clicking the page does not close it. The launcher,
+   Escape and Ctrl+. (⌘.) do; on a phone, so does following a link in it.
+2. *The launcher is the close button.* It stays put, fills with the business's colour and its mark
+   turns into a cross. Its accessible name becomes "Close MeroAI".
+3. *The morph.* Launcher and window share the same position variables (`--meroai-size`, `-right`,
+   `-bottom`, `-lift`). The window is a `clip-path` over a box that also covers the launcher: closed,
+   the clip is exactly the launcher's circle; open, it is the window. So it grows out of the button
+   wherever the button is, without measuring, and its contents are never stretched. Height, width
+   and lift run on their own clocks. They are transitions on registered properties, so closing
+   part-way turns round from where it is. A browser without `@starting-style` shows the window at once.
+4. *Reduced motion.* A short fade, with no growing.
+5. *Focus.* Opening puts the cursor in the message box, except on touch screens, where the keyboard
+   would cover the window. Closing returns focus to the launcher.
+
+**Consequences.** The window sits under dialogs (z-index 39, launcher 40, dialogs 50). The browser
+tests set a placeholder AI key so the launcher shows; no test sends a question.

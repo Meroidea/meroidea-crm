@@ -47,6 +47,8 @@ export default defineConfig({
       // Made fresh for each run, so tax file numbers can be saved without a key in the repository.
       HR_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
       PLATFORM_ADMIN_EMAILS: PLATFORM_OWNER.email,
+      // MeroAI's button only shows when a key is set. No test sends it a question.
+      GEMINI_API_KEY: 'e2e-placeholder',
       RESEND_API_KEY: 're_e2e_placeholder',
       INBOX_EMAIL_DOMAIN: 'inbox.example.com',
       RESEND_WEBHOOK_SECRET: 'whsec_ZTJlLXBsYWNlaG9sZGVyLW9ubHk=',

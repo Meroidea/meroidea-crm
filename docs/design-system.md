@@ -144,6 +144,9 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   then the dots spiral back into the sphere (under eight seconds a loop, ADR-146). The colours are
   the logo's own and never follow a business. Put it on a light ground: navy dots vanish on a dark
   one. While MeroAI works it rests as the sphere, with two sparks circling it.
+- **Chat window.** `AssistantChat` grows out of the launcher and folds back into it (ADR-147). Its
+  shape is `.meroai-window` in `globals.css`; anything that moves the launcher must do it through
+  `--meroai-lift`, `--meroai-right` or `--meroai-bottom`, so the window follows.
 - **Name.** The mark no longer spells the name: always put "MeroAI" beside or below it.
 - **Classes.** These are for MeroAI only:
   - `.meroai-text`: the "MeroAI" wordmark, ink with a passing glint.
