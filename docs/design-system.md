@@ -111,7 +111,7 @@ Checked against WCAG AA (4.5:1 for normal text on white):
 
 - Use `MeroideaLogo`, `MeroideaMark` or `MeroideaWordmark` from
   `src/components/brand/meroidea-logo.tsx`; never an "M" tile, a picture of the logo or a recolour.
-- Meroidea's own pages only. Inside a business, use `BrandMark`: the business's logo, else its
+- Meroidea's own pages only, and MeroAI's mark (ADR-146). Inside a business, use `BrandMark`: the business's logo, else its
   initial on its colour, else Meroidea's ribbons (ADR-122). Pages its customers see pass
   `customerFacing`, which shows the initial instead of the ribbons.
 - `height` is the ribbons' height: 22–30 in a header, 44–56 stacked above a card, 12 for the mark
@@ -132,18 +132,19 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   owner's request. Neither rule applies inside a business, which has its own colour (ADR-126).
 - The hex colours in `meroidea-logo-art.ts` are artwork, the one exception to "tokens only".
 
-## MeroAI (ADR-078, ADR-080, ADR-085, ADR-086)
+## MeroAI (ADR-078, ADR-080, ADR-085, ADR-146)
 
 - **Mark.** `MeroOrb` from `src/components/motion/mero-orb.tsx`. Never use a sparkle icon for
   MeroAI. Use `state="thinking"` while a MeroAI request runs and `idle` otherwise.
 - **Sizes.** `size` is the height. 20–24 in a summary or row, 30 in the header button, 32–40 on a
-  card, 120–140 for an empty state. Below 64 the mark is as wide as the word (2.6 times its
+  card, 120–140 for an empty state. Below 64 the mark is as wide as the ribbons (twice its
   height), so leave room for it in the row.
-- **Look.** A turning sphere of black dots (`--meroai-ink`) swirls into the letters of "meroAI";
-  a thin scan line resolves them into the typed word, solid and crisp; the word holds about two
-  seconds, then breaks back into dots and returns to the sphere (about seven seconds a loop,
-  ADR-086). Transparent ground, the same in every business. While MeroAI works it rests as the
-  spinning sphere.
+- **Look.** A turning sphere of orange and navy dots streams into a double helix, folds into
+  Meroidea's two ribbons, and a beam of light leaves the finished logo; it holds about two seconds,
+  then the dots spiral back into the sphere (under eight seconds a loop, ADR-146). The colours are
+  the logo's own and never follow a business. Put it on a light ground: navy dots vanish on a dark
+  one. While MeroAI works it rests as the sphere, with two sparks circling it.
+- **Name.** The mark no longer spells the name: always put "MeroAI" beside or below it.
 - **Classes.** These are for MeroAI only:
   - `.meroai-text`: the "MeroAI" wordmark, ink with a passing glint.
   - `.meroai-chip`: the mark as a button on its own (the header trigger): a quiet raised pill
@@ -154,7 +155,7 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   - `.meroai-edge`: the panel border, ink fading to the border colour. It combines with
     `.meroai-surface`.
 - **Motion.** The mark pauses off screen and in background tabs. With reduced motion, it is the
-  typed word, still, the glints don't move and the chip doesn't lift. The orb is `aria-hidden`; always pair it with words.
+  logo, still, the glints don't move and the chip doesn't lift. The orb is `aria-hidden`; always pair it with words.
 
 ## Plain design and wording (ADR-125)
 

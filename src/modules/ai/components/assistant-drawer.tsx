@@ -287,9 +287,8 @@ export function AssistantDrawer({
       >
         <SheetHeader className="border-b pr-12">
           <SheetTitle className="flex items-center gap-2.5 text-lg">
-            {/* The mark is the name, written in dots; the words are for screen readers. */}
             <MeroOrb size={40} state={pending ? 'thinking' : 'idle'} />
-            <span className="sr-only">MeroAI</span>
+            <span className="meroai-text">MeroAI</span>
           </SheetTitle>
           <SheetDescription>
             Drafts and previews only. Nothing is saved or sent until you approve it.

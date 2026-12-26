@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  dotSpacing,
   easeInOutCubic,
   fibonacciSphere,
+  helixPoint,
+  honeycomb,
   LOGO_CYCLE,
   LOGO_TIMELINE,
   logoPhase,
@@ -11,13 +14,11 @@ import {
   parseRgb,
   rgba,
   rotate,
-  sampleMask,
+  spiralSplit,
   staggered,
-  wobble,
-  wordDotCount,
 } from '@/components/motion/mero-orb-math';
 
-// MeroAI's mark (ADR-078, ADR-086): the geometry, timing and colour arithmetic, without a canvas.
+// MeroAI's mark (ADR-078, ADR-146): the geometry, timing and colour arithmetic, without a canvas.
 
 describe('the sphere', () => {
   it('puts every dot on the unit sphere, pole to pole', () => {
@@ -36,23 +37,39 @@ describe('the sphere', () => {
 });
 
 describe('the dots in motion', () => {
-  it('wobble stays within -1 and 1', () => {
-    for (let a = 0; a < 20; a += 0.37)
-      for (let b = 0; b < 20; b += 0.53) expect(Math.abs(wobble(a, b))).toBeLessThanOrEqual(1);
-  });
-
-  it('makes a small mark as wide as the word, and a large one square', () => {
-    expect(markWidth(32)).toBe(83);
-    expect(markWidth(20)).toBe(52);
+  it('makes a small mark as wide as the ribbons, and a large one square', () => {
+    expect(markWidth(32)).toBe(64);
+    expect(markWidth(20)).toBe(40);
     expect(markWidth(64)).toBe(64);
     expect(markWidth(132)).toBe(132);
   });
 
-  it('spaces dots for the size: dotted letters when large, tighter when small, within limits', () => {
-    expect(wordDotCount(1400, 132)).toBe(289);
-    expect(wordDotCount(80, 32)).toBe(66);
-    expect(wordDotCount(1, 20)).toBe(60);
-    expect(wordDotCount(1_000_000, 400)).toBe(1400);
+  it('spaces dots for the size, and never closer than can be seen', () => {
+    expect(dotSpacing(200)).toBe(4);
+    expect(dotSpacing(20)).toBe(1.7);
+  });
+
+  it('gives each colour exactly as many dots as its ribbon needs, in one winding band', () => {
+    const sphere = fibonacciSphere(400);
+    const split = spiralSplit(sphere, 170);
+    expect(split.filter(Boolean)).toHaveLength(170);
+    expect(split).toHaveLength(400);
+    // Both colours reach the top half and the bottom half.
+    for (const half of [split.slice(0, 200), split.slice(200)]) {
+      expect(half.filter(Boolean).length).toBeGreaterThan(40);
+      expect(half.filter((orange) => !orange).length).toBeGreaterThan(40);
+    }
+  });
+
+  it('keeps the two strands of the helix opposite each other', () => {
+    for (const along of [-1, -0.4, 0, 0.7, 1]) {
+      const orange = helixPoint(along, true, 0.8, 20, 0);
+      const navy = helixPoint(along, false, 0.8, 20, 0);
+      expect(orange.x).toBe(along);
+      expect(orange.y + navy.y).toBeCloseTo(0, 9);
+      expect(orange.z + navy.z).toBeCloseTo(0, 9);
+      expect(Math.abs(orange.y)).toBeLessThanOrEqual(20);
+    }
   });
 });
 
@@ -73,7 +90,7 @@ describe('orb colours from the theme', () => {
   });
 });
 
-describe('the orb writing meroAI', () => {
+describe('the orb becoming the logo', () => {
   // A 10×4 mask with one opaque 4×2 block in the middle.
   const mask = (() => {
     const width = 10;
@@ -84,24 +101,28 @@ describe('the orb writing meroAI', () => {
     return { width, height, data };
   })();
 
-  it('places every dot inside the letters, left to right, the same way each time', () => {
-    const points = sampleMask(mask, 8);
-    expect(points).toHaveLength(8);
+  it('places every dot inside the shape, left to right, evenly spaced', () => {
+    const points = honeycomb(mask, 1);
+    expect(points.length).toBeGreaterThan(4);
     for (const p of points) {
-      expect(p.x).toBeGreaterThanOrEqual(-0.4);
-      expect(p.x).toBeLessThanOrEqual(0.4);
+      expect(Math.abs(p.x)).toBeLessThanOrEqual(0.4);
+      expect(Math.abs(p.y)).toBeLessThanOrEqual(0.2);
     }
     for (let i = 1; i < points.length; i += 1)
       expect(points[i]!.x).toBeGreaterThanOrEqual(points[i - 1]!.x);
-    expect(sampleMask(mask, 8)).toEqual(points);
+    // One mask pixel is 0.2 here: no two dots are closer than the spacing asked for.
+    points.forEach((a, i) =>
+      points
+        .slice(i + 1)
+        .forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(0.199)),
+    );
   });
 
-  it('repeats letter pixels when there are more dots than pixels', () => {
-    expect(sampleMask(mask, 50)).toHaveLength(50);
-    expect(sampleMask({ width: 2, height: 2, data: new Uint8ClampedArray(16) }, 5)).toEqual([]);
+  it('draws nothing for an empty shape', () => {
+    expect(honeycomb({ width: 2, height: 2, data: new Uint8ClampedArray(16) }, 1)).toEqual([]);
   });
 
-  it('loops: sphere, dots forming, resolving into the word, held, dissolving, back', () => {
+  it('loops: sphere, dots forming, resolving into the logo, held, dissolving, back', () => {
     const { sphere, form, resolve, hold, dissolve } = LOGO_TIMELINE;
     expect(logoPhase(0)).toEqual({ stage: 'sphere', t: 0 });
     const forming = logoPhase(sphere + form / 2);
@@ -115,12 +136,12 @@ describe('the orb writing meroAI', () => {
     expect(logoPhase(-1).stage).toBe('release');
   });
 
-  it('comes round often: a loop is under eight seconds, the typed word held about two', () => {
+  it('comes round often: a loop is under eight seconds, the logo held about two', () => {
     expect(LOGO_CYCLE).toBeLessThan(8);
-    expect(LOGO_TIMELINE.hold).toBeGreaterThanOrEqual(2);
+    expect(LOGO_TIMELINE.hold).toBeGreaterThanOrEqual(1.8);
   });
 
-  it('writes from left to right: the left dots land first', () => {
+  it('builds from left to right: the left dots land first', () => {
     expect(staggered(0.5, 0)).toBeGreaterThan(staggered(0.5, 1));
     expect(staggered(0, 0)).toBe(0);
     expect(staggered(1, 1)).toBe(1);
