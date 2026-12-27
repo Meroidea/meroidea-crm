@@ -199,15 +199,17 @@ export default async function MyDayPage() {
             : `${now}, ${total} ${total === 1 ? 'thing needs' : 'things need'} you today${day.overdue.length ? `, ${day.overdue.length} overdue` : ''}.`
         }
         actions={
-          <CalendarSubscribe
-            includes={includes ?? 'your tasks'}
-            feed={
-              feed && {
-                created: formatDateTime(ctx, feed.createdAt),
-                lastRead: feed.lastFetchedAt ? formatDateTime(ctx, feed.lastFetchedAt) : null,
+          includes && (
+            <CalendarSubscribe
+              includes={includes}
+              feed={
+                feed && {
+                  created: formatDateTime(ctx, feed.createdAt),
+                  lastRead: feed.lastFetchedAt ? formatDateTime(ctx, feed.lastFetchedAt) : null,
+                }
               }
-            }
-          />
+            />
+          )
         }
       />
 

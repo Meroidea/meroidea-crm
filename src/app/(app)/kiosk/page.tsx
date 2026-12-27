@@ -121,17 +121,21 @@ export default async function KioskPage() {
             </Link>
           }
         >
-          <div className="mb-2">
-            <CalendarSubscribe
-              includes={hasPermission(ctx, 'tasks.view') ? 'your shifts and tasks' : 'your shifts'}
-              feed={
-                feed && {
-                  created: formatDateTime(ctx, feed.createdAt),
-                  lastRead: feed.lastFetchedAt ? formatDateTime(ctx, feed.lastFetchedAt) : null,
+          {!ctx.isSupport && (
+            <div className="mb-2">
+              <CalendarSubscribe
+                includes={
+                  hasPermission(ctx, 'tasks.view') ? 'your shifts and tasks' : 'your shifts'
                 }
-              }
-            />
-          </div>
+                feed={
+                  feed && {
+                    created: formatDateTime(ctx, feed.createdAt),
+                    lastRead: feed.lastFetchedAt ? formatDateTime(ctx, feed.lastFetchedAt) : null,
+                  }
+                }
+              />
+            </div>
+          )}
           {shifts.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No shifts coming up yet. They appear here as soon as the roster is published.

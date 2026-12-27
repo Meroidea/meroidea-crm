@@ -18,6 +18,12 @@ export function calendarFeedUrl(token: string): string {
 }
 
 function assertHasSomethingToShow(ctx: TenantContext) {
+  if (ctx.isSupport) {
+    throw new AppError(
+      'FORBIDDEN',
+      'Calendar addresses are for people in the business, not for a support visit.',
+    );
+  }
   if (!feedIncludes(ctx)) {
     throw new AppError('FORBIDDEN', 'There is nothing to put in a calendar.');
   }
