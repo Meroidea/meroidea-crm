@@ -12,7 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/ui/action-button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -70,9 +70,13 @@ export function LostReasonDialog({
         </div>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
-          <Button disabled={!reasonId || pending} onClick={() => onConfirm(reasonId, note)}>
+          <ActionButton
+            disabled={pending}
+            reason={!reasonId && 'Choose why it was lost'}
+            onClick={() => onConfirm(reasonId, note)}
+          >
             {pending ? 'Saving…' : 'Mark as lost'}
-          </Button>
+          </ActionButton>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

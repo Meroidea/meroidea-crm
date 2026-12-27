@@ -5,7 +5,6 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
 
 import { reportHref, type ReportDefinition } from '../catalog';
 import { periodPresets, periodQuery, type ReportQuery, type ResolvedPeriod } from '../periods';
@@ -58,12 +57,8 @@ export function ReportPeriodForm({
                   ...(compare ? { compare: '1' } : {}),
                   run: '1',
                 })}
-                className={cn(
-                  'rounded-md border px-3 py-1 text-sm',
-                  isCurrent(preset.query)
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'hover:bg-muted',
-                )}
+                aria-current={isCurrent(preset.query) ? 'true' : undefined}
+                className="choice-chip px-3 py-1 text-sm"
               >
                 {preset.label}
               </Link>

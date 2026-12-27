@@ -29,6 +29,14 @@
   --color-warning: var(--warning);
   --color-warning-border: var(--warning-border);
   --color-warning-text: var(--warning-text);
+  --color-notice-success: var(--notice-success);
+  --color-notice-success-icon: var(--notice-success-icon);
+  --color-notice-error: var(--notice-error);
+  --color-notice-error-icon: var(--notice-error-icon);
+  --color-notice-warning: var(--notice-warning);
+  --color-notice-warning-icon: var(--notice-warning-icon);
+  --color-notice-info: var(--notice-info);
+  --color-notice-info-icon: var(--notice-info-icon);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -48,6 +56,7 @@
   --color-file-powerpoint: var(--file-powerpoint);
   --color-file-pdf: var(--file-pdf);
   --color-file-image: var(--file-image);
+  --shadow-raised: var(--raised);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -103,6 +112,16 @@
   --warning: #fff6e0;
   --warning-border: #f2c36b;
   --warning-text: #6b4200;
+  /* The notification card (Notice, ADR-132): a pale fill for each tone, and an icon that reaches
+     3:1 on its white circle. Text on the fill is --foreground and --muted-foreground, both AA. */
+  --notice-success: #e8faf1;
+  --notice-success-icon: #15a05a;
+  --notice-error: #fdedee;
+  --notice-error-icon: #dc3a42;
+  --notice-warning: #fff7e3;
+  --notice-warning-icon: #cf7a06;
+  --notice-info: #eaf3ff;
+  --notice-info-icon: #2f6fe4;
   --border: #e3e7f2;
   --input: #d5dbea;
   --ring: #0b3f7a;
@@ -124,6 +143,35 @@
   --file-powerpoint: #b03a1b;
   --file-pdf: #c11f1f;
   --file-image: #5a59c4;
+  /* One colour per roster team (ADR-130): marks and tints up to 55% under --foreground, never
+     text. The order is TEAM_COLORS in src/modules/roster/rules.ts, most distinct first. */
+  --roster-blue: #2f6bff;
+  --roster-orange: #f57c00;
+  --roster-green: #17914a;
+  --roster-pink: #ec3f96;
+  --roster-yellow: #f2c200;
+  --roster-purple: #7b3ff2;
+  --roster-teal: #0fb5a6;
+  --roster-red: #d92626;
+  --roster-navy: #0b3f7a;
+  --roster-lime: #8fce00;
+  --roster-brown: #8a5327;
+  --roster-sky: #45bdf5;
+  --roster-plum: #8e1d78;
+  --roster-coral: #ff9a8a;
+  --roster-olive: #6d7300;
+  --roster-lavender: #b79cf7;
+  /* The calendar's kinds of date (ADR-141): dots, and light tints under --foreground. */
+  --calendar-event: #1489cd;
+  --calendar-meeting: #7b3ff2;
+  --calendar-birthday: #ec3f96;
+  --calendar-deadline: #d92626;
+  --calendar-other: #6b7280;
+  --calendar-holiday: #17914a;
+  --calendar-shift: #0b3f7a;
+  --calendar-leave: #0fb5a6;
+  --calendar-task: #f57c00;
+  --calendar-project: #8a5327;
   --radius: 12px;
   --sidebar: #ffffff;
   --sidebar-foreground: #1f2937;
@@ -261,6 +309,10 @@
    --------------------------------------------------------------------------------------------- */
 :root {
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  /* A card lifted off the page: a tight contact shadow and a soft one further down (ADR-145). */
+  --raised:
+    0 1px 2px color-mix(in srgb, var(--foreground) 8%, transparent),
+    0 8px 18px -6px color-mix(in srgb, var(--foreground) 18%, transparent);
 }
 
 /* Anchor links on the public site ("Talk to us", "Features") glide instead of jumping, unless
@@ -550,7 +602,7 @@
 
 /* ---------------------------------------------------------------------------------------------
    MeroAI (ADR-078, ADR-080, ADR-086): its mark (src/components/motion/mero-orb.tsx) and the few touches
-   around it, in the orb's black ink and dots (--meroai-ink, --meroai-paper), with the card and
+   around it, in black ink and fine dots (--meroai-ink, --meroai-paper), with the card and
    border tokens, so it reads the same on every business's brand colour.
    --------------------------------------------------------------------------------------------- */
 @keyframes meroai-flow {
@@ -674,6 +726,40 @@
     .meroai-button[data-slot='button'] {
       animation: none;
     }
+  }
+}
+
+/* What the chat window's shape is made of, registered so they can move smoothly (ADR-147). */
+@property --meroai-tall {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --meroai-wide {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --meroai-rise {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --meroai-ink-in {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@keyframes meroai-ghost-in {
+  from {
+    opacity: 0;
+    translate: 0 0.625rem;
+  }
+}
+@keyframes meroai-message-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
   }
 }
 
@@ -1248,53 +1334,235 @@
 
 @layer components {
   /* Bottom right of the page, beside the scroll bar, above the iPhone home bar. */
-  .meroai-dock {
+  .meroai-dock,
+  .meroai-window {
     --meroai-size: 3.5rem;
+    --meroai-right: 1rem;
+    --meroai-bottom: max(1rem, env(safe-area-inset-bottom));
+    --meroai-lift: 0px;
+  }
+  .meroai-dock {
     position: fixed;
-    right: 1rem;
-    bottom: max(1rem, env(safe-area-inset-bottom));
+    right: var(--meroai-right);
+    bottom: calc(var(--meroai-bottom) + var(--meroai-lift));
     z-index: 40;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: 0.75rem;
     pointer-events: none;
-    transition:
-      opacity 200ms ease,
-      transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .meroai-dock > * {
     pointer-events: auto;
   }
   @media (min-width: 640px) {
-    .meroai-dock {
+    .meroai-dock,
+    .meroai-window {
       --meroai-size: 3.75rem;
     }
   }
   @media (min-width: 768px) {
-    .meroai-dock {
-      right: 1.5rem;
-      bottom: 1.5rem;
+    .meroai-dock,
+    .meroai-window {
+      --meroai-right: 1.5rem;
+      --meroai-bottom: 1.5rem;
     }
   }
-  /* While the panel is open the launcher steps aside, and springs back when it closes. */
-  .meroai-dock[data-open] {
-    opacity: 0;
-    transform: translateY(14px) scale(0.8);
-  }
-  .meroai-dock[data-open] > * {
-    pointer-events: none;
-  }
-  /* The character dives into the circle as the panel opens. */
+  /* The character dives into the circle as the window opens, and stays there. */
   .meroai-dock[data-open] .mc-peek {
     animation: none;
     translate: 0 50px;
   }
+  .meroai-launcher > .mc {
+    transition: visibility 0s;
+  }
+  .meroai-dock[data-open] .meroai-launcher > .mc {
+    visibility: hidden;
+    transition-delay: 240ms;
+  }
+
+  /* The chat window (ADR-147). Its box reaches from the top of the window down to the bottom of the
+     launcher, and what shows of it is a clip: at rest closed, exactly the launcher's circle; open,
+     the window above it. So the window really grows out of the button, wherever the button is, and
+     its contents are never stretched. Three numbers from 0 to 1 drive the shape (its height, its
+     width, and how far its foot has lifted off the button), each on its own clock. They are
+     transitions, so closing part-way turns round from where it is. */
+  .meroai-window {
+    --meroai-gap: 1.375rem;
+    /* Clear of the page's top bar, so search, notifications and the account menu stay in reach. */
+    --meroai-top: 4rem;
+    --meroai-foot: calc(var(--meroai-size) + var(--meroai-gap));
+    --meroai-tall: 0;
+    --meroai-wide: 0;
+    --meroai-rise: 0;
+    --meroai-ink-in: 0;
+    position: fixed;
+    right: var(--meroai-right);
+    bottom: calc(var(--meroai-bottom) + var(--meroai-lift));
+    /* Just under the launcher, so the window comes out from behind it. */
+    z-index: 39;
+    width: min(27rem, calc(100vw - 2 * var(--meroai-right)));
+    height: min(
+      calc(42rem + var(--meroai-foot)),
+      calc(100dvh - var(--meroai-bottom) - var(--meroai-lift) - var(--meroai-top))
+    );
+    color: var(--card-foreground);
+    outline: none;
+    pointer-events: none;
+    transition:
+      --meroai-ink-in 110ms ease-out,
+      --meroai-wide 300ms cubic-bezier(0.5, 0, 0.2, 1) 40ms,
+      --meroai-tall 320ms cubic-bezier(0.5, 0, 0.2, 1) 30ms,
+      --meroai-rise 260ms cubic-bezier(0.6, 0, 0.3, 1) 90ms;
+  }
+  /* A phone on its side has no height to spare. */
+  @media (max-height: 34rem) {
+    .meroai-window {
+      --meroai-top: 0.75rem;
+    }
+  }
+  .meroai-window[data-state='open'] {
+    --meroai-tall: 1;
+    --meroai-wide: 1;
+    --meroai-rise: 1;
+    --meroai-ink-in: 1;
+    transition:
+      --meroai-rise 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      --meroai-tall 560ms cubic-bezier(0.22, 1, 0.36, 1),
+      --meroai-wide 560ms cubic-bezier(0.3, 0.9, 0.3, 1) 50ms,
+      --meroai-ink-in 260ms ease-out 110ms;
+  }
+  @starting-style {
+    .meroai-window[data-state='open'] {
+      --meroai-tall: 0;
+      --meroai-wide: 0;
+      --meroai-rise: 0;
+      --meroai-ink-in: 0;
+    }
+  }
+  .meroai-window-shadow {
+    position: absolute;
+    inset: 0;
+    filter: drop-shadow(0 0 0.75px color-mix(in srgb, var(--primary) 55%, transparent))
+      drop-shadow(0 14px 24px color-mix(in srgb, var(--primary) 26%, transparent));
+  }
+  .meroai-window-shell,
+  .meroai-window-body {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(
+      calc((100% - var(--meroai-size)) * (1 - var(--meroai-tall))) 0
+        calc(var(--meroai-foot) * var(--meroai-rise))
+        calc((100% - var(--meroai-size)) * (1 - var(--meroai-wide))) round
+        calc(var(--meroai-size) / 2 + (1.5rem - var(--meroai-size) / 2) * var(--meroai-tall))
+    );
+  }
+  .meroai-window-body {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--meroai-foot);
+    opacity: var(--meroai-ink-in);
+    translate: 0 calc((1 - var(--meroai-ink-in)) * 10px);
+  }
+  .meroai-window[data-state='open'] .meroai-window-body {
+    pointer-events: auto;
+  }
+  /* The tail: its tip is over the middle of the launcher, and it stretches down as the window lifts. */
+  .meroai-window-tail {
+    position: absolute;
+    right: calc(var(--meroai-size) / 2 - 9px);
+    bottom: calc(var(--meroai-foot) - 19px);
+    width: 46px;
+    height: 20px;
+    fill: var(--card);
+    transform-origin: 37px 0;
+    scale: var(--meroai-ink-in);
+  }
+  /* The message box: a pill that grows with what is typed. */
+  .meroai-composer {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: flex-end;
+    gap: 0.125rem;
+    border: 1px solid var(--input);
+    border-radius: 1.375rem;
+    background: var(--card);
+    padding: 0.3125rem;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+  .meroai-composer:focus-within:has(textarea:focus-visible) {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+  }
+  /* The box and its suggestion share one cell and one set of measurements, so the grey text carries
+     on exactly where the typing stops. */
+  .meroai-type {
+    /* A sideways slide takes the suggestion; up and down still scrolls. */
+    touch-action: pan-y;
+    display: grid;
+    min-width: 0;
+    flex: 1;
+  }
+  .meroai-type > :is(textarea, .meroai-ghost) {
+    grid-area: 1 / 1;
+    min-width: 0;
+    max-height: 8.5rem;
+    padding: 0.25rem;
+    /* 16px, or iPhones zoom the page when the box is tapped. */
+    font-size: 1rem;
+    line-height: 1.5rem;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+  .meroai-type > textarea {
+    field-sizing: content;
+    touch-action: inherit;
+    resize: none;
+    border: 0;
+    background: transparent;
+    outline: none;
+  }
+  .meroai-type > textarea::placeholder {
+    color: var(--muted-foreground);
+  }
+  .meroai-ghost {
+    overflow: hidden;
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+  .meroai-type > .meroai-ghost[data-empty] {
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+  .meroai-ghost-turn {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    animation: meroai-ghost-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  @media (min-width: 768px) {
+    .meroai-type > :is(textarea, .meroai-ghost) {
+      font-size: 0.875rem;
+    }
+  }
+  /* Letters the finger has passed turn from grey to ink. */
+  .meroai-ghost-text {
+    background: linear-gradient(
+      to right,
+      var(--foreground) calc(var(--meroai-slid, 0) * 115% - 15%),
+      var(--muted-foreground) calc(var(--meroai-slid, 0) * 115%)
+    );
+    background-clip: text;
+    color: transparent;
+  }
+  .meroai-message {
+    animation: meroai-message-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
 
   .meroai-launcher {
-    /* On the brand's navy the MeroAI mark is drawn in white ink: the same monochrome mark,
-       inverted so it reads. */
-    --meroai-ink: #ffffff;
     /* The character's colours: a sky-blue polo, coral cheeks and light thought dots from the theme's
        brand colours; skin, hair and eyes are the character's own. */
     --mc-skin-hi: #ffe6d4;
@@ -1329,29 +1597,26 @@
     animation: meroai-launcher-in 760ms cubic-bezier(0.34, 1.56, 0.64, 1) 350ms backwards;
   }
 
-  /* Glass in the brand's colours: ocean to navy, frosted and lit from the top left, with no
-     border; the shine and the shadow give it its edge. */
+  /* A pearl lens in a rim of the brand's colours, lit from the top left. The middle is white so
+     MeroAI's mark keeps Meroidea's own orange and navy, whatever colour the business has. */
   .meroai-glass {
     position: relative;
     isolation: isolate;
     display: grid;
-    place-items: center;
+    place-content: center;
+    justify-items: center;
     width: 100%;
     height: 100%;
     overflow: hidden;
     border-radius: inherit;
     background:
       radial-gradient(
-        90% 60% at 50% 112%,
-        color-mix(in srgb, var(--chart-2) 70%, transparent),
-        transparent 72%
+        circle at 50% 50%,
+        var(--meroai-paper) 0 56%,
+        color-mix(in srgb, var(--chart-2) 26%, var(--meroai-paper)) 64%,
+        transparent 67%
       ),
-      linear-gradient(
-        150deg,
-        color-mix(in srgb, var(--chart-4) 92%, transparent) 0%,
-        color-mix(in srgb, var(--primary) 94%, transparent) 55%,
-        color-mix(in srgb, var(--primary) 82%, #04182f) 100%
-      );
+      linear-gradient(150deg, var(--chart-4) 0%, var(--primary) 55%, var(--primary) 100%);
     -webkit-backdrop-filter: blur(14px) saturate(160%);
     backdrop-filter: blur(14px) saturate(160%);
     box-shadow:
@@ -1375,6 +1640,41 @@
       rgb(255 255 255 / 0) 100%
     );
     pointer-events: none;
+  }
+  /* The name under the mark, small enough to sit inside the lens. */
+  .meroai-glass-name {
+    margin-top: 0.125rem;
+    font-size: 0.625rem;
+    line-height: 0.75rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--meroai-ink);
+  }
+  /* Open, the lens fills with the business's colour and the mark turns into a cross. */
+  .meroai-glass-close {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: inherit;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    opacity: 0;
+    scale: 0.4;
+    transition:
+      opacity 160ms ease,
+      scale 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .meroai-glass-close > svg {
+    rotate: -90deg;
+    transition: rotate 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .meroai-dock[data-open] .meroai-glass-close {
+    opacity: 1;
+    scale: 1;
+  }
+  .meroai-dock[data-open] .meroai-glass-close > svg {
+    rotate: 0deg;
   }
   .meroai-launcher:hover,
   .meroai-launcher:focus-visible {
@@ -1900,10 +2200,28 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .meroai-dock,
-    .meroai-glass {
+    .meroai-glass,
+    .meroai-glass-close,
+    .meroai-glass-close > svg {
       transition: none;
     }
+    /* No growing: the window is simply there, after a short fade. */
+    .meroai-window,
+    .meroai-window[data-state='open'] {
+      --meroai-tall: 1;
+      --meroai-wide: 1;
+      --meroai-rise: 1;
+      opacity: var(--meroai-ink-in);
+      transition: --meroai-ink-in 120ms ease;
+    }
+    .meroai-window-body {
+      translate: none;
+    }
+    .meroai-window-tail {
+      scale: none;
+    }
+    .meroai-message,
+    .meroai-ghost-turn,
     .meroai-launcher,
     .meroai-launcher[data-hint] .meroai-glass,
     .meroai-greeting,
@@ -2065,5 +2383,358 @@
     [data-phase='uploading'] .upload-scan-line {
       animation: none;
     }
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Smooth, predictable forms (ADR-145).
+   --------------------------------------------------------------------------------------------- */
+
+/* Lines stay short enough to read rather than skim: about 75 characters. Text that is laid out as
+   a row, or sits in a box of its own, keeps its width. */
+@layer base {
+  :where(p:not(.flex, .inline-flex, .grid, .truncate, [class*='border'], [class*='bg-'])) {
+    max-width: 65ch;
+  }
+  :where(.text-center) > :where(p),
+  :where(p.text-center) {
+    margin-inline: auto;
+  }
+  :where(.text-right) > :where(p),
+  :where(p.text-right) {
+    margin-inline-start: auto;
+  }
+}
+
+@layer components {
+  /* A form's buttons: the main one always bottom right, Cancel on its left, deleting alone at the
+     far left. On a phone the buttons share the full width, still in that order. */
+  .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+  /* "Saved" and other notes beside the buttons. */
+  .form-actions > :not([data-slot='button'], .button-reason) {
+    order: -1;
+    margin-right: auto;
+  }
+  .form-actions > [data-variant='default'],
+  .form-actions:not(:has(> [data-variant='default'])) > [type='submit'] {
+    order: 2;
+  }
+  /* Deleting beside another main button. On its own, it is the main button and stays right. */
+  .form-actions:has(> [data-variant='default']) > [data-variant='destructive'],
+  .form-actions > .text-destructive-text[data-slot='button']:not(:only-child) {
+    order: -2;
+    margin-right: auto;
+  }
+  .form-actions[data-sticky] {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-inline: -1rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--background) 94%, transparent);
+    backdrop-filter: blur(8px);
+  }
+  @media (width < 40rem) {
+    .form-actions > [data-slot='button'] {
+      height: 2.5rem;
+      flex: 1 1 0;
+    }
+    .form-actions > [data-slot='button']:not([data-variant='default'], [type='submit']) {
+      flex-grow: 0;
+      flex-basis: auto;
+    }
+  }
+  /* A page's own buttons follow the same rule: the main one is always the last on the right. */
+  .page-actions > [data-variant='default'] {
+    order: 1;
+  }
+  /* On a phone it fills the rest of its row, so it is under the thumb in the same place on every
+     page, however wide the button beside it is. */
+  @media (width < 40rem) {
+    .page-actions {
+      width: 100%;
+    }
+    .page-actions > [data-slot='button'][data-variant='default'] {
+      height: 2.5rem;
+      flex: 1 1 auto;
+    }
+  }
+  /* MeroAI's button steps up, so it never covers the main button in the bar. */
+  body:has(.form-actions[data-sticky]) :is(.meroai-dock, .meroai-window) {
+    --meroai-lift: 4rem;
+  }
+
+  /* Why a button can't be used yet: always written in a form's bar, and on hover, focus or tap
+     anywhere else, where only screen readers get this copy. */
+  .button-reason {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .form-actions > .button-reason {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+    order: 1;
+    max-width: 24rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    text-align: right;
+    color: var(--muted-foreground);
+  }
+  @media (width < 40rem) {
+    .form-actions > .button-reason {
+      order: -1;
+      flex: 1 0 100%;
+      max-width: none;
+    }
+  }
+
+  /* An option someone picks. Chosen, it lifts off the page with a stronger border and a tick, so
+     it never depends on colour. Works on a label around a radio or tick box, and on buttons and
+     links that say they are chosen. */
+  .choice-card,
+  .choice-chip {
+    position: relative;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background-color: var(--card);
+    transition:
+      translate 200ms var(--ease-out-expo),
+      box-shadow 200ms var(--ease-out-expo),
+      border-color 150ms;
+  }
+  .choice-card {
+    border-radius: 0.625rem;
+  }
+  .choice-card > input:is([type='radio'], [type='checkbox']) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+  }
+  .choice-card:has(> input) {
+    padding-right: 2.5rem;
+  }
+  .choice-card:hover,
+  .choice-chip:hover {
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  }
+  .choice-card:has(> :disabled),
+  .choice-chip:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  .choice-card:has(:focus-visible),
+  .choice-chip:has(:focus-visible),
+  .choice-card:focus-visible,
+  .choice-chip:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--ring) 50%, transparent);
+    outline-offset: 1px;
+  }
+  :is(.choice-card, .choice-chip):is(
+    :has(> input:checked),
+    [aria-checked='true'],
+    [aria-pressed='true'],
+    [aria-selected='true'],
+    [aria-current='true']
+  ) {
+    border-color: var(--primary);
+    box-shadow:
+      inset 0 0 0 1px var(--primary),
+      var(--raised);
+    translate: 0 -2px;
+    z-index: 1;
+  }
+  .choice-card::after {
+    content: '';
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 9999px;
+    background: var(--primary);
+    opacity: 0;
+    scale: 0.4;
+    transition:
+      opacity 150ms,
+      scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .choice-card::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    top: 0.75rem;
+    right: 0.6875rem;
+    width: 0.875rem;
+    height: 0.75rem;
+    background: var(--primary-foreground);
+    mask: var(--tick) center / contain no-repeat;
+    opacity: 0;
+  }
+  :is(.choice-card, .choice-chip) {
+    --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  }
+  .choice-card:is(
+      :has(> input:checked),
+      [aria-checked='true'],
+      [aria-pressed='true'],
+      [aria-selected='true'],
+      [aria-current='true'],
+      [aria-current='page']
+    )::after,
+  .choice-card:is(
+      :has(> input:checked),
+      [aria-checked='true'],
+      [aria-pressed='true'],
+      [aria-selected='true'],
+      [aria-current='true'],
+      [aria-current='page']
+    )::before {
+    opacity: 1;
+    scale: 1;
+  }
+  /* The small version, for a row of short choices: the tick sits before the words. */
+  .choice-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+  }
+  .choice-chip:is(
+      :has(> input:checked),
+      [aria-checked='true'],
+      [aria-pressed='true'],
+      [aria-selected='true'],
+      [aria-current='true'],
+      [aria-current='page']
+    )::before {
+    content: '';
+    width: 0.75rem;
+    height: 0.75rem;
+    flex: none;
+    margin-right: 0.375rem;
+    background: var(--primary);
+    mask: var(--tick) center / contain no-repeat;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .choice-card,
+    .choice-chip,
+    .choice-card::after {
+      transition: none;
+    }
+  }
+
+  /* The example in an empty box glides up onto the top line when someone starts typing. */
+  .floating-hint {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  /* Room for the example between the label and the box. */
+  label + .floating-hint {
+    margin-top: 0.125rem;
+  }
+  .floating-hint::after {
+    content: attr(data-hint);
+    position: absolute;
+    left: 0.5rem;
+    top: 0;
+    max-width: calc(100% - 1rem);
+    overflow: hidden;
+    padding-inline: 0.25rem;
+    border-radius: 0.25rem;
+    background: var(--card);
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    line-height: 0.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(0.45rem);
+    transition:
+      transform 200ms var(--ease-out-expo),
+      opacity 120ms;
+  }
+  .floating-hint:has(> :not(:placeholder-shown))::after {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+  /* Leaves the line clear where a page is printed. */
+  @media print {
+    .floating-hint::after {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .floating-hint::after {
+      transition: none;
+    }
+  }
+}
+
+/* Automations (ADR-148): the flow is one line of steps, joined from icon to icon. */
+.automation-node {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.75rem;
+}
+.automation-flow > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 2rem;
+  bottom: 0;
+  left: calc(1rem - 1px);
+  width: 2px;
+  background: var(--border);
+}
+.automation-hero {
+  background:
+    radial-gradient(
+      90% 120% at 0% 0%,
+      color-mix(in oklab, var(--primary) 9%, transparent),
+      transparent 60%
+    ),
+    var(--card);
+}
+.automation-recipe {
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+.automation-recipe:hover,
+.automation-recipe:focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 6px 18px -10px color-mix(in oklab, var(--primary) 45%, transparent);
+}
+.automation-recipe:active {
+  transform: scale(0.99);
+}
+@media (prefers-reduced-motion: reduce) {
+  .automation-recipe {
+    transition: none;
   }
 }

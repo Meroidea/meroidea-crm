@@ -12,6 +12,7 @@ import {
   tenantAgreements,
   tenantMemberships,
   tenants,
+  userBirthDates,
   users,
 } from '@/db/schema';
 import { isTenantOpen } from '@/lib/tenant/status';
@@ -34,10 +35,12 @@ import { deletionOrder } from './delete-order';
 
 import type {
   BusinessIdentityInput,
+  ClearBirthDateInput,
   CreateBusinessInput,
   DeleteBusinessInput,
   PublishAgreementInput,
   SetLocationInput,
+  SetMinimumAgeInput,
   SetSeatLimitInput,
 } from './schemas';
 
@@ -58,6 +61,8 @@ export type BusinessRow = {
   /** Logins counted against the seat limit: active or invited, never support (ADR-113). */
   seatsUsed: number;
   seatLimit: number | null;
+  /** The youngest a person may be to use it; never below 16 (ADR-131). */
+  minimumUserAge: number;
   createdAt: Date;
   locationLatitude: string | null;
   locationLongitude: string | null;
@@ -82,6 +87,7 @@ const columns = {
   seatsUsed: sql<number>`(select count(*)::int from tenant_memberships m
     where m.tenant_id = tenants.id and m.status in ('active', 'invited') and not m.is_support)`,
   seatLimit: tenants.seatLimit,
+  minimumUserAge: tenants.minimumUserAge,
   createdAt: tenants.createdAt,
   locationLatitude: tenants.locationLatitude,
   locationLongitude: tenants.locationLongitude,
@@ -248,6 +254,7 @@ export async function createBusiness(
             locationLatitude: input.latitude || null,
             locationLongitude: input.longitude || null,
             clockRadiusMetres: input.radiusMetres,
+            minimumUserAge: input.minimumUserAge,
           })
           .where(eq(tenants.id, tenantId));
         if (input.tradingHours) {
@@ -272,6 +279,7 @@ export async function createBusiness(
           context: {
             onboardedBy: 'platform',
             features: input.features,
+            minimumUserAge: input.minimumUserAge,
             clockLocation: input.latitude ? 'set' : 'none',
             tradingHours: input.tradingHours ? 'set' : 'none',
             agreementSent: true,
@@ -655,6 +663,117 @@ export async function setBusinessSeatLimit(
     context: { seatLimit: [before.seatLimit, input.seatLimit] },
   });
   return updated;
+}
+
+/**
+ * Sets how old people must be to use the business's workspace. It applies at once: anyone now too
+ * young is refused from their next click, and let back in on the day they are old enough.
+ */
+export async function setBusinessMinimumAge(
+  admin: PlatformAdmin,
+  input: SetMinimumAgeInput,
+): Promise<{ id: string; tooYoung: number }> {
+  await adminDb().transaction(async (tx) => {
+    const [before] = await tx
+      .select({ minimumUserAge: tenants.minimumUserAge })
+      .from(tenants)
+      .where(eq(tenants.id, input.tenantId))
+      .for('update')
+      .limit(1);
+    if (!before) throw new AppError('NOT_FOUND', 'That business was not found.');
+    if (before.minimumUserAge === input.minimumUserAge) return;
+    await tx
+      .update(tenants)
+      .set({ minimumUserAge: input.minimumUserAge })
+      .where(eq(tenants.id, input.tenantId));
+    await tx.insert(auditLogs).values({
+      tenantId: input.tenantId,
+      actorUserId: admin.userId,
+      actorType: 'platform',
+      action: 'update',
+      entityType: 'tenant',
+      entityId: input.tenantId,
+      context: { minimumUserAge: [before.minimumUserAge, input.minimumUserAge] },
+    });
+  });
+  return {
+    id: input.tenantId,
+    tooYoung: (await listPeopleTooYoung(admin, input.tenantId)).length,
+  };
+}
+
+export type PersonTooYoung = {
+  userId: string;
+  name: string;
+  email: string;
+  /** True when the date they gave is itself too recent, so asking them again could help. */
+  canAskAgain: boolean;
+  /** True when their staff record says so; the business corrects that one itself. */
+  staffRecord: boolean;
+};
+
+/** Who holds a login in the business but is refused for their age. */
+export async function listPeopleTooYoung(
+  admin: PlatformAdmin,
+  tenantId: string,
+): Promise<PersonTooYoung[]> {
+  void admin;
+  const tooYoung = (date: unknown) => sql<boolean>`coalesce(extract(year from
+    age((now() at time zone t.timezone)::date, ${date})) < t.minimum_user_age, false)`;
+  const rows = await adminDb().execute(sql`
+    select u.id as "userId", u.full_name as name, u.email,
+      ${tooYoung(sql`b.date_of_birth`)} as "canAskAgain",
+      ${tooYoung(sql`e.date_of_birth`)} as "staffRecord"
+    from tenant_memberships m
+    join tenants t on t.id = m.tenant_id
+    join users u on u.id = m.user_id
+    left join user_birth_dates b on b.user_id = m.user_id
+    left join employees e
+      on e.tenant_id = m.tenant_id and e.user_id = m.user_id and e.deleted_at is null
+    where m.tenant_id = ${tenantId} and m.status = 'active' and not m.is_support
+      and app.user_age_status(m.tenant_id, m.user_id) = 'under_age'
+    order by u.full_name`);
+  return rows as unknown as PersonTooYoung[];
+}
+
+/**
+ * Forgets the date of birth someone gave, so they are asked once more: for a genuine mistake the
+ * platform owner has checked with them. Only for a person of this business, and never the date
+ * itself in the audit log.
+ */
+export async function clearBirthDate(
+  admin: PlatformAdmin,
+  input: ClearBirthDateInput,
+): Promise<{ id: string }> {
+  return adminDb().transaction(async (tx) => {
+    const [member] = await tx
+      .select({ id: tenantMemberships.id })
+      .from(tenantMemberships)
+      .where(
+        and(
+          eq(tenantMemberships.tenantId, input.tenantId),
+          eq(tenantMemberships.userId, input.userId),
+          eq(tenantMemberships.isSupport, false),
+        ),
+      )
+      .limit(1);
+    if (!member) throw new AppError('NOT_FOUND', 'That person was not found.');
+    const [cleared] = await tx
+      .delete(userBirthDates)
+      .where(eq(userBirthDates.userId, input.userId))
+      .returning({ userId: userBirthDates.userId });
+    if (!cleared) throw new AppError('CONFLICT', 'They have not given a date of birth yet.');
+    await tx.insert(auditLogs).values({
+      tenantId: input.tenantId,
+      actorUserId: admin.userId,
+      actorType: 'platform',
+      action: 'update',
+      entityType: 'user',
+      entityId: input.userId,
+      context: { dateOfBirthCleared: true },
+    });
+    return { id: input.userId };
+  });
 }
 
 /**

@@ -5,6 +5,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
@@ -33,7 +34,7 @@ export function SlaSettingsForm({
   people: { userId: string; fullName: string | null }[];
   timezones: string[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const form = useForm<FormValues, unknown, SubmitValues>({
     resolver: zodResolver(slaSettingsSchema),
     defaultValues: {
@@ -229,15 +230,15 @@ export function SlaSettingsForm({
         )}
       </section>
 
-      <ErrorNote error={error} />
-      <div className="flex items-center gap-3">
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save targets'}
         </Button>
         <p className="text-xs text-muted-foreground">
           Tickets still being worked follow the new targets as soon as they are saved.
         </p>
-      </div>
+      </FormActions>
     </form>
   );
 }

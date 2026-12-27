@@ -16,6 +16,7 @@ import {
   summariseThreadWithMeroAI,
   writeEmailWithMeroAI,
 } from './meroai-email';
+import { buildAutomationWithMeroAI } from './meroai-automations';
 import { readBillWithMeroAI, reviewBasWithMeroAI } from './meroai-books';
 import { askDocumentWithMeroAI } from './meroai-documents';
 import { chaseOverdueInvoices, draftInvoiceWithMeroAI } from './meroai-invoices';
@@ -35,6 +36,7 @@ import {
   approveRosterSchema,
   assistantRequestSchema,
   meroAIAskInboxSchema,
+  meroAIAutomationSchema,
   meroAIBasReviewSchema,
   meroAIDocumentSchema,
   meroAIReadBillSchema,
@@ -239,4 +241,10 @@ export const readBillWithMeroAIAction = authedAction(
 export const askDocumentWithMeroAIAction = authedAction(
   { permission: 'ai.use', input: meroAIDocumentSchema },
   (ctx, input) => askDocumentWithMeroAI(ctx, input),
+);
+
+/** Describe an automation (ADR-148): a rule to look over, or a question. Nothing is saved. */
+export const buildAutomationWithMeroAIAction = authedAction(
+  { permission: 'automations.manage', input: meroAIAutomationSchema },
+  (ctx, input) => buildAutomationWithMeroAI(ctx, input),
 );

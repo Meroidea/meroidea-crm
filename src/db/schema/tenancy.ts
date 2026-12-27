@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   char,
+  date,
   foreignKey,
   index,
   integer,
@@ -79,6 +80,11 @@ export const tenants = pgTable('tenants', {
    * no limit. Support seats never count. Enforced by the `tenant_memberships_seats` trigger.
    */
   seatLimit: integer(),
+  /**
+   * How old someone must be to use this business's workspace, set only by the platform owner
+   * (ADR-131). Never below 16, the floor for everyone on Meroidea.
+   */
+  minimumUserAge: integer().notNull().default(16),
   ...timestamps,
 });
 
@@ -93,6 +99,19 @@ export const users = pgTable('users', {
   avatarPath: text(),
   phone: text(),
   ...timestamps,
+});
+
+/**
+ * The date of birth each person gave when they first signed in (ADR-131). Apart from `users`
+ * because colleagues can read that table and must never see this. Written once, only by
+ * app.declare_date_of_birth; the platform owner can clear it so the person is asked again.
+ */
+export const userBirthDates = pgTable('user_birth_dates', {
+  userId: uuid()
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  dateOfBirth: date({ mode: 'string' }).notNull(),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
 export const teams = pgTable(

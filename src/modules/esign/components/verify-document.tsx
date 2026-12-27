@@ -1,9 +1,9 @@
 'use client';
 
-import { BadgeCheck, FileQuestion } from 'lucide-react';
 import { useState, useTransition } from 'react';
 
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import { verifySignedDocumentAction } from '@/modules/esign/public-actions';
 
 type Verified = {
@@ -64,20 +64,17 @@ export function VerifyDocument() {
       </div>
       {isPending && <p className="text-sm text-muted-foreground">Checking…</p>}
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       {result?.state === 'match' && (
-        <section className="flex flex-col gap-3 rounded-xl border border-chart-1/40 bg-chart-1/5 p-4">
-          <h2 className="flex items-center gap-2 font-semibold">
-            <BadgeCheck aria-hidden className="size-5 text-chart-1" /> Genuine and unchanged
-          </h2>
-          <p className="text-sm">
+        <Notice tone="success" role="status" title={<h2>Genuine and unchanged</h2>}>
+          <p>
             This is exactly the file produced when everyone signed “{result.data.title}” for{' '}
             {result.data.businessName}, completed {when(result.data.completedAt)}.
           </p>
-          <ul className="flex flex-col gap-1 text-sm">
+          <ul className="my-2 flex flex-col gap-1">
             {result.data.signers.map((signer) => (
               <li key={`${signer.name}-${String(signer.signedAt)}`}>
                 {signer.name}{' '}
@@ -86,20 +83,17 @@ export function VerifyDocument() {
             ))}
           </ul>
           <p className="font-mono text-xs break-all text-muted-foreground">{result.sha256}</p>
-        </section>
+        </Notice>
       )}
       {result?.state === 'none' && (
-        <section className="flex flex-col gap-2 rounded-xl border border-warning-border bg-warning p-4 text-warning-text">
-          <h2 className="flex items-center gap-2 font-semibold">
-            <FileQuestion aria-hidden className="size-5" /> No match
-          </h2>
-          <p className="text-sm">
+        <Notice tone="warning" role="status" title={<h2>No match</h2>}>
+          <p>
             This file was not produced by Meroidea e-sign, or it has been changed since it was
             signed. Even re-saving a PDF changes its fingerprint, so ask the sender for the copy
             they received by email.
           </p>
-          <p className="font-mono text-xs break-all">{result.sha256}</p>
-        </section>
+          <p className="mt-2 font-mono text-xs break-all">{result.sha256}</p>
+        </Notice>
       )}
     </div>
   );

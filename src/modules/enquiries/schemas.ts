@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { arrivalSchema } from '@/modules/website-analytics/schemas';
+
 export const TEAM_SIZES = ['Just me', '2–10', '11–50', '51–200', 'More than 200'] as const;
 export const ENQUIRY_STATUSES = ['new', 'contacted', 'closed'] as const;
 export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
@@ -38,6 +40,8 @@ export const submitEnquirySchema = z.object({
     .min(10, 'Tell us a little more, at least 10 characters')
     .max(4000, 'Use 4,000 characters or fewer'),
   website: z.string().max(500).optional(),
+  /** How they came to the website (ADR-149). A problem with it never holds up a message. */
+  arrival: arrivalSchema.nullish().catch(null),
 });
 
 export type SubmitEnquiryInput = z.input<typeof submitEnquirySchema>;

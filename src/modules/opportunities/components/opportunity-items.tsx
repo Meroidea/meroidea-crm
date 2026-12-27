@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y, searchA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { SearchSelect, type SearchOption } from '@/components/forms/search-select';
@@ -21,6 +22,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -282,18 +284,15 @@ function ItemForm({
         </div>
       )}
       {formError && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
-      <div className="flex justify-end gap-2">
+      <FormActions>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving…' : item ? 'Save' : `Add ${names.item.singular.toLowerCase()}`}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -477,15 +476,14 @@ export function OpportunityItems({
         </ul>
       )}
       {note && (
-        <p className="rounded-md bg-accent px-3 py-2 text-sm text-accent-foreground">{note}</p>
+        <Notice tone="info" role="status" onDismiss={() => setNote(null)}>
+          {note}
+        </Notice>
       )}
       {error && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       {canEdit && hasPipeline && (
         <Button variant="outline" className="w-fit" onClick={() => setEditing('new')}>

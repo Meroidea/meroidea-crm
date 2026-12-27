@@ -196,7 +196,9 @@ export function cleanCustomFields(
     }
     const parsed = valueSchema(field).safeParse(raw);
     if (!parsed.success) {
-      errors[`custom.${field.key}`] = [parsed.error.issues[0]?.message ?? 'Invalid value'];
+      errors[`custom.${field.key}`] = [
+        parsed.error.issues[0]?.message ?? 'Check this and enter it again',
+      ];
       continue;
     }
     if (!isEmpty(parsed.data)) values[field.key] = parsed.data;

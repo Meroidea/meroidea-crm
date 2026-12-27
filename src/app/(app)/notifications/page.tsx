@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { formatDateTime } from '@/lib/format';
 import { NotificationList } from '@/modules/notifications/components/notification-list';
 import { listNotifications } from '@/modules/notifications/queries';
+import { noticeToneFor } from '@/modules/notifications/tone';
 import { requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Notifications' };
@@ -19,28 +20,29 @@ export default async function NotificationsPage() {
     <div className="flex w-full max-w-3xl flex-col gap-5">
       <PageHeader
         title="Notifications"
-        description="Leads assigned to you, handovers to answer, approvals and overdue work."
+        description="Leads assigned to you, handovers to answer, approvals, overdue work and documents about to expire."
       />
-      <Card className="gap-0 overflow-hidden py-0">
-        {items.length === 0 ? (
+      {items.length === 0 ? (
+        <Card className="gap-0 overflow-hidden py-0">
           <EmptyState
             icon={Bell}
-            title="No unread notifications"
-            description="New notices show up here."
+            title="You are all caught up"
+            description="When something needs you, such as a task, a shift or an approval, it appears here."
           />
-        ) : (
-          <NotificationList
-            items={items.map((item) => ({
-              id: item.id,
-              title: item.title,
-              body: item.body,
-              url: item.url,
-              unread: item.readAt === null,
-              when: formatDateTime(ctx, item.createdAt),
-            }))}
-          />
-        )}
-      </Card>
+        </Card>
+      ) : (
+        <NotificationList
+          items={items.map((item) => ({
+            id: item.id,
+            tone: noticeToneFor(item.type),
+            title: item.title,
+            body: item.body,
+            url: item.url,
+            unread: item.readAt === null,
+            when: formatDateTime(ctx, item.createdAt),
+          }))}
+        />
+      )}
     </div>
   );
 }

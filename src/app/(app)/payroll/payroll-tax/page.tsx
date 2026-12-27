@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/data/page-header';
 import { PrintButton } from '@/components/data/print-button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import {
   DefaultStateForm,
@@ -90,14 +91,14 @@ export default async function PayrollTaxPage({ searchParams }: PageProps<'/payro
         </button>
       </form>
 
-      <p className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
+      <Notice tone="info" title="How payroll tax is worked out" dismissible>
         Worked out from released payslips by payment date: wages before salary sacrifice plus the
         employer’s super, less paid parental leave. Each state taxes wages above its share of the
         threshold (its part of your Australian wages). Lodge with each revenue office and record
         each return here; the annual reconciliation takes off what the monthly returns paid. Grouped
         businesses, contractors deemed employees and fringe benefits need a person’s figures: add
         them as other wages on the return.
-      </p>
+      </Notice>
 
       <Card className="no-print">
         <CardContent className="flex flex-col gap-4">

@@ -17,8 +17,9 @@ import { Input } from '@/components/ui/input';
 import { createCalendarFeedAction, revokeCalendarFeedAction } from '@/modules/calendar/actions';
 
 /**
- * "Add to calendar": a private address the person's calendar app subscribes to, with their open
- * tasks (on their due day) and their published shifts (ADR-117). The address is shown once.
+ * "Show in my calendar app": a private address the person's calendar app subscribes to, with their open
+ * tasks (on their due day), their published shifts (ADR-117) and the calendar dates they can see
+ * (ADR-141). The address is shown once.
  */
 export function CalendarSubscribe({
   feed,
@@ -27,7 +28,7 @@ export function CalendarSubscribe({
   feed: { created: string; lastRead: string | null } | null;
   includes: string;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [url, setUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -42,12 +43,12 @@ export function CalendarSubscribe({
     >
       <DialogTrigger asChild>
         <Button variant="outline">
-          <CalendarPlus aria-hidden /> Add to calendar
+          <CalendarPlus aria-hidden /> Show in my calendar app
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add to your calendar</DialogTitle>
+          <DialogTitle>Show in your calendar app</DialogTitle>
           <DialogDescription>
             Subscribe from Google Calendar, Outlook or Apple Calendar to see {includes} there. Your
             calendar app checks for changes every hour or so. Anyone with the address can see them,
@@ -115,7 +116,7 @@ export function CalendarSubscribe({
             </div>
           </div>
         )}
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
       </DialogContent>
     </Dialog>
   );

@@ -5,11 +5,14 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 
 import {
@@ -48,7 +51,7 @@ function Check({
 
 /** How and when the business reports GST, PAYG and other taxes (ADR-095). */
 export function BasSettingsForm({ defaults }: { defaults: BasSettingsFormValues }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [saved, setSaved] = useState(false);
   const {
     register,
@@ -219,17 +222,17 @@ export function BasSettingsForm({ defaults }: { defaults: BasSettingsFormValues 
       </div>
 
       <div className="flex flex-col gap-2 sm:col-span-2">
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
         {saved && !error && (
-          <p role="status" className="text-sm text-muted-foreground">
+          <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
             Saved.
-          </p>
+          </Notice>
         )}
-        <div>
+        <FormActions>
           <Button type="submit" disabled={isPending}>
             Save GST and BAS settings
           </Button>
-        </div>
+        </FormActions>
       </div>
     </form>
   );
@@ -257,7 +260,7 @@ export function BasAdjustmentsForm({
   notes: string | null;
   sections: { title: string; fields: ManualField[] }[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [values, setValues] = useState<Record<string, string>>(
     Object.fromEntries(
       sections.flatMap((section) =>
@@ -334,17 +337,17 @@ export function BasAdjustmentsForm({
           onChange={(event) => setText(event.target.value)}
         />
       </Field>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       {saved && !error && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
           Saved. The labels above now include these.
-        </p>
+        </Notice>
       )}
-      <div>
+      <FormActions>
         <Button type="submit" variant="outline" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save and recalculate'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -371,7 +374,7 @@ export function LodgeBasForm({
   /** A BAS (GST) locks the books; an IAS does not (ADR-101). */
   gst?: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [lodgedOn, setLodgedOn] = useState(today);
   const [reference, setReference] = useState('');
   const [documentId, setDocumentId] = useState('');
@@ -455,19 +458,23 @@ export function LodgeBasForm({
           ? 'Recording locks the books up to the period’s last day. Anything entered into it later by the person who manages the books appears on the next statement.'
           : 'An IAS reports no GST, so recording it leaves the books open for the BAS. A payslip released into this period later appears on the next statement with withholding.'}
       </p>
-      <ErrorNote error={error} />
-      <div>
-        <Button type="submit" disabled={isPending || !acknowledged}>
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
+        <ActionButton
+          type="submit"
+          disabled={isPending}
+          reason={!acknowledged && 'Tick the box to confirm first'}
+        >
           {isPending ? 'Recording…' : 'Record as lodged'}
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }
 
 /** Voids a lodgement recorded by mistake. The record stays; its settlement is reversed. */
 export function VoidBasForm({ id }: { id: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   if (!open) {
@@ -491,16 +498,17 @@ export function VoidBasForm({ id }: { id: string }) {
         value={reason}
         onChange={(event) => setReason(event.target.value)}
       />
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <div className="flex gap-2">
-        <Button
+        <ActionButton
           variant="destructive"
           size="sm"
-          disabled={isPending || reason.trim().length < 3}
+          disabled={isPending}
+          reason={reason.trim().length < 3 && 'Say why first'}
           onClick={() => run(() => voidBasLodgementAction({ id, reason }))}
         >
           {isPending ? 'Voiding…' : 'Void the record'}
-        </Button>
+        </ActionButton>
         <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
           Keep it
         </Button>

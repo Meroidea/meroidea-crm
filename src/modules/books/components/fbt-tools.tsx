@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { CsvDownload } from '@/components/data/csv-download';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 
 import { deleteFbtBenefitAction, recordFbtExportAction, saveFbtBenefitAction } from '../actions';
 import { FBT_CATEGORIES, type FbtCategory } from '../fbt';
@@ -64,7 +66,7 @@ export function FbtBenefitForm({
     daysAvailable: String(daysInYear),
     loanDays: String(daysInYear),
   };
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [values, setValues] = useState(initial);
   const [saved, setSaved] = useState<string | null>(null);
   const set = <K extends keyof FbtFormValues>(key: K, value: FbtFormValues[K]) =>
@@ -262,12 +264,13 @@ export function FbtBenefitForm({
         />
         The business could claim GST credits for it (type 1)
       </label>
-      <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+      <FormActions className="sm:col-span-3">
         <Button type="submit" size="sm" variant="outline" disabled={isPending}>
           {values.id ? 'Save' : 'Add benefit'}
         </Button>
         {values.id && (
           <Button
+            className="text-destructive-text"
             type="button"
             size="sm"
             variant="ghost"
@@ -278,12 +281,12 @@ export function FbtBenefitForm({
           </Button>
         )}
         {saved && !error && (
-          <span role="status" className="text-sm text-muted-foreground">
+          <Notice tone="success" role="status" onDismiss={() => setSaved(null)}>
             Saved: taxable value ${saved}.
-          </span>
+          </Notice>
         )}
-        <ErrorNote error={error} />
-      </div>
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
+      </FormActions>
     </form>
   );
 }

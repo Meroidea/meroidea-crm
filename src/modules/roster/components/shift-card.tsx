@@ -5,6 +5,7 @@ import type { CSSProperties } from 'react';
 
 import { cn } from '@/lib/utils';
 import { formatHours, teamCode } from '@/modules/roster/hours';
+import { teamTone } from '@/modules/roster/rules';
 import type { RosterShift, RosterTeam } from '@/modules/roster/types';
 
 /**
@@ -27,7 +28,7 @@ export function ShiftCard({
   onOpen?: () => void;
 }) {
   const vacant = shift.userId === null;
-  const tone = { '--tone': `var(--${team?.color ?? 'chart-3'})` } as CSSProperties;
+  const tone = { '--tone': teamTone(team?.color) } as CSSProperties;
   const code = teamCode(team?.name);
   const times = `${shift.startTime} to ${shift.endTime}`;
   const label = `${title}, ${times}${team ? `, ${team.name}` : ''}${
@@ -41,8 +42,8 @@ export function ShiftCard({
         className={cn(
           'flex w-8 shrink-0 items-center justify-center rounded-l-[7px] text-[11px] font-semibold text-foreground',
           vacant
-            ? 'bg-muted text-muted-foreground'
-            : 'bg-[color-mix(in_srgb,var(--tone)_30%,var(--card))]',
+            ? 'bg-[color-mix(in_srgb,var(--tone)_25%,var(--card))]'
+            : 'bg-[color-mix(in_srgb,var(--tone)_55%,var(--card))]',
         )}
       >
         {vacant ? <UserRoundPlus className="size-3.5" /> : code || '–'}
@@ -71,11 +72,10 @@ export function ShiftCard({
     </>
   );
   const className = cn(
-    'flex w-full items-stretch overflow-hidden rounded-lg border bg-[color-mix(in_srgb,var(--tone)_7%,var(--card))]',
-    vacant
-      ? 'border-dashed border-input bg-card'
-      : 'border-[color-mix(in_srgb,var(--tone)_45%,var(--border))]',
-    shift.unpublishedChanges && !vacant && 'border-dashed',
+    'flex w-full items-stretch overflow-hidden rounded-lg border bg-[color-mix(in_srgb,var(--tone)_10%,var(--card))]',
+    'border-[color-mix(in_srgb,var(--tone)_55%,var(--border))]',
+    vacant && 'bg-card',
+    (vacant || shift.unpublishedChanges) && 'border-dashed',
   );
 
   return onOpen ? (

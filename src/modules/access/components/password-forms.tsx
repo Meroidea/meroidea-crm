@@ -8,6 +8,7 @@ import { announceNavigation } from '@/components/motion/navigation-progress';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import { PasswordInput } from '@/components/ui/password-input';
 import { frontDoorPath } from '@/lib/tenant/brand';
 import { requestPasswordResetAction, setPasswordAction } from '@/modules/access/actions';
@@ -61,9 +62,9 @@ export function SetPasswordForm() {
         />
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <Button type="submit" size="lg" disabled={isPending}>
         Save password
@@ -121,9 +122,9 @@ export function ForgotPasswordForm({ workspace }: { workspace?: string } = {}) {
         />
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <Button type="submit" size="lg" disabled={isPending}>
         Send me a link

@@ -4,9 +4,12 @@ import { Check, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { decideQuoteAction } from '@/modules/portal/public-actions';
 
@@ -106,22 +109,23 @@ export function QuoteAnswer({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <FormActions>
         <Button type="button" variant="ghost" disabled={busy} onClick={() => setMode(null)}>
           Back
         </Button>
-        <Button
+        <ActionButton
           type="submit"
           variant={mode === 'accept' ? 'default' : 'destructive'}
-          disabled={busy || name.trim().length < 2}
+          disabled={busy}
+          reason={name.trim().length < 2 && 'Type your name first'}
         >
           {busy ? 'Sending…' : mode === 'accept' ? 'Accept quote' : 'Decline quote'}
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }

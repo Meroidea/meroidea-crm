@@ -4,10 +4,13 @@ import { FileSignature, Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice, MessageNotice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
+import { failed, succeeded, type NoticeMessage } from '@/lib/notice-message';
 import type { AgreementLinkDelivery } from '@/modules/platform/service';
 import {
   publishAgreementAction,
@@ -37,7 +40,7 @@ export function BusinessIdentityForm({
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
   const field = (key: keyof Identity, label: string, type = 'text') => (
     <Field name={`identity-${key}`} label={label} error={errors[key]?.[0]}>
@@ -65,7 +68,7 @@ export function BusinessIdentityForm({
           startTransition(async () => {
             const result = await updateBusinessIdentityAction({ tenantId, ...values });
             setErrors(result.ok ? {} : (result.error.fieldErrors ?? {}));
-            setNote(result.ok ? 'Saved.' : result.error.message);
+            setNote(result.ok ? succeeded('Saved.') : failed(result.error.message));
             if (result.ok) router.refresh();
           });
         }}
@@ -76,16 +79,12 @@ export function BusinessIdentityForm({
         {field('primaryContactName', 'Primary contact')}
         {field('primaryContactEmail', 'Contact email', 'email')}
         {field('primaryContactPhone', 'Contact phone', 'tel')}
-        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <FormActions className="sm:col-span-2">
           <Button type="submit" disabled={isPending}>
             Save details
           </Button>
-          {note && (
-            <p role="status" className="text-sm text-muted-foreground">
-              {note}
-            </p>
-          )}
-        </div>
+          <MessageNotice message={note} onDismiss={() => setNote(null)} />
+        </FormActions>
       </form>
     </section>
   );
@@ -137,9 +136,9 @@ export function AgreementStatus({
       )}
       {sent && <LinkHandover delivery={sent} to={recipientEmail ?? ''} />}
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </section>
   );
@@ -151,7 +150,7 @@ export function PublishAgreementForm({ initialTitle }: { initialTitle: string })
   const [title, setTitle] = useState(initialTitle);
   const [body, setBody] = useState('');
   const [errors, setErrors] = useState<Record<string, string[]>>({});
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -168,8 +167,8 @@ export function PublishAgreementForm({ initialTitle }: { initialTitle: string })
         startTransition(async () => {
           const result = await publishAgreementAction({ title, body });
           setErrors(result.ok ? {} : (result.error.fieldErrors ?? {}));
-          if (!result.ok) return setNote(result.error.message);
-          setNote(`Published as version ${result.data.version}.`);
+          if (!result.ok) return setNote(failed(result.error.message));
+          setNote(succeeded(`Published as version ${result.data.version}.`));
           setBody('');
           router.refresh();
         });
@@ -196,16 +195,12 @@ export function PublishAgreementForm({ initialTitle }: { initialTitle: string })
           {...fieldA11y('agreement-body', errors.body?.[0])}
         />
       </Field>
-      <div className="flex flex-wrap items-center gap-3">
+      <FormActions>
         <Button type="submit" disabled={isPending}>
           Publish new version
         </Button>
-        {note && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {note}
-          </p>
-        )}
-      </div>
+        <MessageNotice message={note} onDismiss={() => setNote(null)} />
+      </FormActions>
     </form>
   );
 }

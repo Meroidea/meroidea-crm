@@ -6,11 +6,14 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 
 import {
   creditBillAction,
@@ -107,7 +110,7 @@ export function BillForm({
       setFormError(Object.values(result.error.fieldErrors ?? {})[0]?.[0] ?? result.error.message);
       return;
     }
-    router.push(`/books/bills/${result.data.id}`);
+    router.replace(`/books/bills/${result.data.id}`);
     router.refresh();
   };
 
@@ -248,12 +251,11 @@ export function BillForm({
       </section>
 
       {duplicate && (
-        <div
+        <Notice
+          tone="warning"
           role="alert"
-          className="flex flex-col gap-2 rounded-xl border border-warning-border bg-warning p-4 text-sm text-warning-text"
-        >
-          <p>{duplicate}</p>
-          <div>
+          onDismiss={() => setDuplicate(null)}
+          action={
             <Button
               type="button"
               size="sm"
@@ -266,15 +268,17 @@ export function BillForm({
             >
               It is a different bill: save anyway
             </Button>
-          </div>
-        </div>
+          }
+        >
+          {duplicate}
+        </Notice>
       )}
-      <ErrorNote error={formError} />
-      <div>
+      <ErrorNote error={formError} onDismiss={() => setFormError(null)} />
+      <FormActions sticky>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving…' : 'Enter bill'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -295,7 +299,7 @@ export function PayBillForm({
   today: string;
   banks: BankChoice[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [amount, setAmount] = useState(balance);
   const [date, setDate] = useState(today);
   const [bank, setBank] = useState(banks[0]?.id ?? '');
@@ -340,12 +344,12 @@ export function PayBillForm({
           <Input value={reference} onChange={(e) => setReference(e.target.value)} />
         </label>
       </div>
-      <ErrorNote error={error} />
-      <div>
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
         <Button type="submit" size="sm" disabled={isPending}>
           {isPending ? 'Recording…' : 'Record payment'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -366,7 +370,7 @@ export function BillCreditForm({
   defaultAccountId: string;
   defaultTaxCodeId: string | null;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(today);
   const [reason, setReason] = useState('');
@@ -439,19 +443,19 @@ export function BillCreditForm({
           </NativeSelect>
         </label>
       </div>
-      <ErrorNote error={error} />
-      <div>
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
         <Button type="submit" size="sm" variant="outline" disabled={isPending}>
           {isPending ? 'Saving…' : 'Record supplier credit'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
 
 export function VoidBillThing({ id, kind }: { id: string; kind: 'bill' | 'payment' | 'credit' }) {
   const router = useRouter();
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [confirming, setConfirming] = useState(false);
   const word = { bill: 'bill', payment: 'payment', credit: 'credit' }[kind];
   if (!confirming) {
@@ -479,7 +483,7 @@ export function VoidBillThing({ id, kind }: { id: string; kind: 'bill' | 'paymen
                 : kind === 'payment'
                   ? voidBillPaymentAction({ id })
                   : voidBillCreditAction({ id }),
-            () => (kind === 'bill' ? router.push('/books/bills?status=void') : undefined),
+            () => (kind === 'bill' ? router.replace('/books/bills?status=void') : undefined),
           )
         }
       >
@@ -488,7 +492,7 @@ export function VoidBillThing({ id, kind }: { id: string; kind: 'bill' | 'paymen
       <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
         Keep
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </span>
   );
 }
@@ -514,7 +518,7 @@ export function PayBillsForm({
   banks: BankChoice[];
 }) {
   const router = useRouter();
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [date, setDate] = useState(today);
   const [bank, setBank] = useState(banks[0]?.id ?? '');
@@ -536,7 +540,7 @@ export function PayBillsForm({
               reference,
               allocations: chosen.map(([billId, amount]) => ({ billId, amount })),
             }),
-          () => router.push('/books/bills'),
+          () => router.replace('/books/bills'),
         );
       }}
     >
@@ -595,12 +599,16 @@ export function PayBillsForm({
       <p className="text-right font-semibold tabular-nums">
         Payment total {formatAmount(formatCents(total), currency)}
       </p>
-      <ErrorNote error={error} />
-      <div>
-        <Button type="submit" disabled={isPending || chosen.length === 0}>
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
+        <ActionButton
+          type="submit"
+          disabled={isPending}
+          reason={chosen.length === 0 && 'Tick at least one bill first'}
+        >
           {isPending ? 'Recording…' : 'Record payment'}
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }

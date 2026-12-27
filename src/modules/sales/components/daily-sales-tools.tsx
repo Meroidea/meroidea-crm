@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
@@ -154,10 +155,12 @@ export function DailySaleDialog({
           <Field name="notes" label="Notes" error={errors.notes?.message}>
             <Textarea rows={2} {...input('notes')} />
           </Field>
-          <ErrorNote error={formError} />
-          <Button type="submit" disabled={isSubmitting} className="self-end">
-            {isSubmitting ? 'Saving…' : 'Save'}
-          </Button>
+          <ErrorNote error={formError} onDismiss={() => setFormError(null)} />
+          <FormActions>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Saving…' : 'Save'}
+            </Button>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -188,7 +191,7 @@ export function DailySaleActions({
   canRecord: boolean;
   books: BooksChoices | null;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState(false);
   const [posting, setPosting] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -221,7 +224,7 @@ export function DailySaleActions({
       >
         <Trash2 aria-hidden />
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote size="sm" error={error} onDismiss={() => setError(null)} />
       <DailySaleDialog sale={sale} today={today} open={editing} onOpenChange={setEditing} />
 
       <Dialog open={posting} onOpenChange={setPosting}>

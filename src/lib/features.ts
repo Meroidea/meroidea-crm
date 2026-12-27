@@ -107,6 +107,12 @@ export const MODULES = [
         description: 'Follow-ups and the task list, also shown in My Day.',
       },
       {
+        key: 'calendar',
+        label: 'Calendar',
+        description:
+          'Events, meetings, birthdays and other dates, private or shared with people, roles or everyone, beside shifts, leave and tasks.',
+      },
+      {
         key: 'files',
         label: 'Documents',
         description:
@@ -167,13 +173,8 @@ export const MODULES = [
       {
         key: 'staff',
         label: 'Staff',
-        description: 'The staff directory, departments and employee profiles.',
-      },
-      {
-        key: 'hiring',
-        label: 'Hiring',
-        description: 'Offers and employment contracts that new staff accept online.',
-        requires: ['staff'],
+        description:
+          'Hiring with contracts accepted online, the staff directory, departments and employee profiles.',
       },
       {
         key: 'recruitment',
@@ -273,7 +274,7 @@ export const MODULES = [
         key: 'automations',
         label: 'Automations',
         description:
-          'Rules that create tasks, projects, notices or draft orders when something happens.',
+          'Describe a repeated job in plain words and it is done from then on: reminders, follow-ups, tasks, summaries and draft orders.',
       },
       {
         key: 'webhooks',
@@ -380,6 +381,7 @@ const FAMILY_FEATURE: Record<string, FeatureKey> = {
   organizations: 'organizations',
   reports: 'reports',
   tasks: 'tasks',
+  calendar: 'calendar',
   rosters: 'roster',
   timeoff: 'timeoff',
   timesheets: 'timesheets',
@@ -466,7 +468,9 @@ export const LEGACY_FEATURES: Record<string, readonly FeatureKey[]> = {
     'imports',
   ],
   purchasing: ['suppliers', 'orders'],
-  staff: ['staff', 'hiring'],
+  staff: ['staff'],
+  // Hiring had its own switch until it became part of Staff (ADR-136).
+  hiring: ['staff'],
 };
 
 /** Rostered, clocked-in workplaces share the same people features. */
@@ -475,7 +479,6 @@ const PEOPLE = [
   'timeoff',
   'timesheets',
   'staff',
-  'hiring',
   'recruitment',
   'concerns',
   'training',
@@ -496,6 +499,7 @@ const SALES = [
 
 const SHOP = [
   ...PEOPLE,
+  'calendar',
   'inventory',
   'suppliers',
   'orders',
@@ -509,20 +513,40 @@ const SHOP = [
   'reports',
 ] as const satisfies readonly FeatureKey[];
 
-/** A starting set of features for each kind of business; the platform owner adjusts from here. */
+/**
+ * A starting set of features for each kind of business; the platform owner adjusts from here.
+ * `award` is the one hiring suggests first (ADR-137). It is only a suggestion: which award covers
+ * someone depends on the business and the job, and whoever hires them can choose another.
+ */
 export const BUSINESS_TYPES = [
-  { key: 'restaurant', label: 'Restaurant or cafe', features: [...SHOP] },
-  { key: 'grocery', label: 'Grocery store', features: [...SHOP] },
-  { key: 'retail', label: 'Retail shop', features: [...SHOP, 'invoices'] },
+  {
+    key: 'restaurant',
+    label: 'Restaurant or cafe',
+    features: [...SHOP],
+    award: { code: 'MA000119', name: 'Restaurant Industry Award 2020' },
+  },
+  {
+    key: 'grocery',
+    label: 'Grocery store',
+    features: [...SHOP],
+    award: { code: 'MA000004', name: 'General Retail Industry Award 2020' },
+  },
+  {
+    key: 'retail',
+    label: 'Retail shop',
+    features: [...SHOP, 'invoices'],
+    award: { code: 'MA000004', name: 'General Retail Industry Award 2020' },
+  },
   {
     key: 'consultancy',
     label: 'Education or migration consultancy',
+    award: { code: 'MA000002', name: 'Clerks—Private Sector Award 2020' },
     features: [
       ...SALES,
       'tasks',
+      'calendar',
       'timeoff',
       'staff',
-      'hiring',
       'recruitment',
       'concerns',
       'training',
@@ -540,9 +564,11 @@ export const BUSINESS_TYPES = [
   {
     key: 'services',
     label: 'Service business',
+    award: { code: 'MA000002', name: 'Clerks—Private Sector Award 2020' },
     features: [
       ...SALES,
       'tasks',
+      'calendar',
       ...PEOPLE,
       'projects',
       'productivity',
@@ -556,7 +582,12 @@ export const BUSINESS_TYPES = [
       'automations',
     ],
   },
-  { key: 'other', label: 'Something else', features: [] },
-] as const satisfies readonly { key: string; label: string; features: readonly FeatureKey[] }[];
+  { key: 'other', label: 'Something else', features: [], award: null },
+] as const satisfies readonly {
+  key: string;
+  label: string;
+  features: readonly FeatureKey[];
+  award: { code: string; name: string } | null;
+}[];
 
 export type BusinessTypeKey = (typeof BUSINESS_TYPES)[number]['key'];

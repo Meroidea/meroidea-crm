@@ -307,7 +307,7 @@ function MeroCharacter() {
 
 /**
  * MeroAI's launcher (ADR-107): a small glass circle in the brand's colours at the bottom right,
- * holding the MeroAI word (whose dots still transform), with the character climbing out of it. They react to
+ * holding the MeroAI mark (dots that become Meroidea's ribbons) over its name, with the character climbing out of it. They react to
  * the person at the screen:
  * - they turn their head and eyes towards the mouse, and brighten up as it comes near;
  * - they glance the way the page scrolls;
@@ -316,7 +316,10 @@ function MeroCharacter() {
  * A small pointer taps the launcher until the person has opened MeroAI once. Every motion stops
  * under `prefers-reduced-motion`.
  *
- * Rendered inside a `SheetTrigger asChild`, so the trigger's props land on the button itself.
+ * While the chat window is open it is the window's close button: the mark turns into a cross and the
+ * window's tail points at it (ADR-147).
+ *
+ * Rendered inside a `Dialog.Trigger asChild`, so the trigger's props land on the button itself.
  */
 export function MeroAiLauncher({
   state,
@@ -508,14 +511,14 @@ export function MeroAiLauncher({
           else if (ref) ref.current = element;
         }}
         type="button"
-        aria-label={attention ? 'Ask MeroAI, new answer' : 'Ask MeroAI'}
-        title={`Ask MeroAI (${keys})`}
+        aria-label={open ? 'Close MeroAI' : attention ? 'Ask MeroAI, new answer' : 'Ask MeroAI'}
+        title={`${open ? 'Close' : 'Ask'} MeroAI (${keys})`}
         aria-keyshortcuts={mac ? `Meta+${shortcut}` : `Control+${shortcut}`}
         className="meroai-launcher"
         data-attention={attention || undefined}
         data-hint={hint || undefined}
         onPointerEnter={(event) => {
-          if (event.pointerType === 'mouse' && !greeting && !busy) say();
+          if (event.pointerType === 'mouse' && !greeting && !busy && !open) say();
           onPointerEnter?.(event);
         }}
         onPointerLeave={(event) => {
@@ -545,7 +548,13 @@ export function MeroAiLauncher({
       >
         <span className="meroai-glass">
           <span aria-hidden className="meroai-glass-shine" />
-          <MeroOrb size={16} state={state} />
+          <MeroOrb size={21} state={state} />
+          <span aria-hidden className="meroai-glass-name">
+            MeroAI
+          </span>
+          <span aria-hidden className="meroai-glass-close">
+            <X className="size-6" />
+          </span>
           {ripples.map((ripple) => (
             <span
               key={ripple.id}

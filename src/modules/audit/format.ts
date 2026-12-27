@@ -54,6 +54,8 @@ const TYPE_WORDS: Record<string, string> = {
   library_document: 'Document',
   quote: 'Quote',
   portal_link: 'Client portal link',
+  employee_document: 'Staff document',
+  employee_note: 'Staff note',
   employee_payroll_details: 'Tax, bank and super details',
   time_entry: 'Time record',
   task_time_log: 'Time on a task',

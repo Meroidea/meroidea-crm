@@ -6,10 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useFieldArray, useForm, useWatch, type FieldErrors } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 
 import { recordJournalAction, recordMoneyAction, recordTransferAction } from '../actions';
 import { formatAmount } from '../labels';
@@ -47,14 +49,11 @@ function firstError(errors: FieldErrors): string | null {
   return null;
 }
 
-function FormError({ message }: { message: string | null }) {
+function FormError({ message, onDismiss }: { message: string | null; onDismiss?: () => void }) {
   return message ? (
-    <p
-      role="alert"
-      className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-    >
+    <Notice tone="error" role="alert" onDismiss={onDismiss}>
       {message}
-    </p>
+    </Notice>
   ) : null;
 }
 
@@ -121,7 +120,7 @@ export function MoneyForm({
         setFormError(Object.values(result.error.fieldErrors ?? {})[0]?.[0] ?? result.error.message);
         return;
       }
-      router.push(`/books/entries/${result.data.id}`);
+      router.replace(`/books/entries/${result.data.id}`);
       router.refresh();
     },
     (invalid) => setFormError(firstError(invalid)),
@@ -266,12 +265,12 @@ export function MoneyForm({
         </div>
       </section>
 
-      <FormError message={formError} />
-      <div>
+      <FormError message={formError} onDismiss={() => setFormError(null)} />
+      <FormActions sticky>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving…' : kind === 'money_in' ? 'Record money in' : 'Record money out'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -300,7 +299,7 @@ export function TransferForm({ today, accounts }: { today: string; accounts: Acc
       setFormError(null);
       const result = await recordTransferAction(values);
       if (!result.ok) return setFormError(result.error.message);
-      router.push(`/books/entries/${result.data.id}`);
+      router.replace(`/books/entries/${result.data.id}`);
       router.refresh();
     },
     (invalid) => setFormError(firstError(invalid)),
@@ -343,12 +342,12 @@ export function TransferForm({ today, accounts }: { today: string; accounts: Acc
           <Input autoComplete="off" {...fieldA11y('description')} {...register('description')} />
         </Field>
       </section>
-      <FormError message={formError} />
-      <div>
+      <FormError message={formError} onDismiss={() => setFormError(null)} />
+      <FormActions sticky>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving…' : 'Record transfer'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -406,7 +405,7 @@ export function JournalForm({
         lines: values.lines.filter((line) => line.accountId),
       });
       if (!result.ok) return setFormError(result.error.message);
-      router.push(`/books/entries/${result.data.id}`);
+      router.replace(`/books/entries/${result.data.id}`);
       router.refresh();
     },
     (invalid) => setFormError(firstError(invalid)),
@@ -512,8 +511,8 @@ export function JournalForm({
         </div>
       </section>
 
-      <FormError message={formError} />
-      <div>
+      <FormError message={formError} onDismiss={() => setFormError(null)} />
+      <FormActions sticky>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting
             ? 'Saving…'
@@ -521,7 +520,7 @@ export function JournalForm({
               ? 'Save opening balances'
               : 'Post journal'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

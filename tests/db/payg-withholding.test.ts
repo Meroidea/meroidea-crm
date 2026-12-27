@@ -8,7 +8,7 @@ process.env.HR_ENCRYPTION_KEY ??= randomBytes(32).toString('base64');
 import { addDaysToDate } from '@/lib/dates';
 import { acceptOffer } from '@/modules/hiring/public';
 import { acceptOfferSchema, createHireSchema } from '@/modules/hiring/schemas';
-import { createHire, payrollBinding, sendContract } from '@/modules/hiring/service';
+import { createHire, payrollBinding } from '@/modules/hiring/service';
 import { linkEmployeeLogin } from '@/modules/hiring/staff-service';
 import { taxCents } from '@/modules/payroll/payg';
 import { listPayslipsForRoster } from '@/modules/payroll/queries';
@@ -27,6 +27,7 @@ import {
   destroyWorkspace,
   handedOver,
 } from '../support/workspaces';
+import { sendFilled } from '../support/contracts';
 
 const stamp = Date.now();
 const mail = (name: string) => `${name}-${stamp}@example.com`;
@@ -52,7 +53,7 @@ async function hire(firstName: string): Promise<{ userId: string; employeeId: st
       payRate: '40',
     }),
   );
-  const link = handedOver(await sendContract(owner, hired.contractId));
+  const link = handedOver(await sendFilled(owner, hired.contractId));
   await acceptOffer(
     acceptOfferSchema.parse({
       token: link.split('/offer/')[1],

@@ -137,7 +137,7 @@ beforeAll(async () => {
     await createContact(max, createContactSchema.parse({ firstName: 'Priya', lastName: 'Sample' }))
   ).id;
   // A roster team (not an org team): only Max may be rostered into Floor.
-  await saveTeam(owner, { name: 'Floor', color: 'chart-1', memberIds: [maxId] });
+  await saveTeam(owner, { name: 'Floor', color: 'roster-blue', memberIds: [maxId] });
 }, 120_000);
 
 afterAll(async () => {

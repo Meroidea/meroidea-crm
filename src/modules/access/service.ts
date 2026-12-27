@@ -225,11 +225,16 @@ async function memberEmail(ctx: TenantContext, userId: string) {
         email: users.email,
         fullName: users.fullName,
         roleId: tenantMemberships.roleId,
+        roleKey: roles.key,
         status: tenantMemberships.status,
         isSupport: tenantMemberships.isSupport,
       })
       .from(tenantMemberships)
       .innerJoin(users, eq(users.id, tenantMemberships.userId))
+      .innerJoin(
+        roles,
+        and(eq(roles.tenantId, tenantMemberships.tenantId), eq(roles.id, tenantMemberships.roleId)),
+      )
       .where(
         and(eq(tenantMemberships.tenantId, ctx.tenantId), eq(tenantMemberships.userId, userId)),
       )
@@ -240,15 +245,29 @@ async function memberEmail(ctx: TenantContext, userId: string) {
   return member;
 }
 
-/** A fresh link for one of the business's own people to choose a new password. */
+/**
+ * A fresh link for one of the business's own people to choose a new password.
+ *
+ * The link signs its holder in, and it comes back to the sender when it could not be emailed
+ * (ADR-031). So only an Admin may send one to an Admin, and only an Admin is ever handed one:
+ * otherwise `users.manage` alone would be a way into a more powerful login (ADR-143).
+ */
 export async function sendPasswordLink(ctx: TenantContext, userId: string): Promise<LinkDelivery> {
   requirePermission(ctx, 'users.manage');
   const member = await memberEmail(ctx, userId);
+  const isAdmin = ctx.roleKey === 'owner';
+  if (member.roleKey === 'owner' && !isAdmin) {
+    throw new AppError('FORBIDDEN', 'Only an Admin can send a password link to an Admin.');
+  }
   // The link signs in whichever login owns the address, so it is made for the member's own
   // confirmed login email, never the profile copy in public.users (ADR-059).
   const { data: login } = await createSupabaseAdminClient().auth.admin.getUserById(userId);
   const email = login.user?.email;
   if (!email) throw new AppError('NOT_FOUND', 'That person was not found.');
+  // A platform owner's login opens every business: they reset their own password, nobody else.
+  if (isPlatformOwnerEmail(email) && userId !== ctx.userId) {
+    throw new AppError('FORBIDDEN', 'This person resets their own password from the sign-in page.');
+  }
   const link = await createPasswordLink(email);
   if (!link) throw new AppError('INTERNAL', 'A sign-in link could not be made. Try again.');
   const emailed = await emailPasswordLink({
@@ -268,7 +287,69 @@ export async function sendPasswordLink(ctx: TenantContext, userId: string): Prom
       context: { passwordLinkSent: true },
     }),
   );
+  if (!emailed && userId !== ctx.userId && !isAdmin) {
+    throw new AppError(
+      'INTERNAL',
+      'The email could not be sent. Try again, or ask an Admin to send the link.',
+    );
+  }
   return delivery(emailed, link);
+}
+
+/**
+ * For someone who lost their phone: turns their second step off, so their password lets them in
+ * and they can set it up again (ADR-144). Only an Admin can, never for themselves or a platform
+ * owner, and the person is told by email in case nobody asked them.
+ */
+export async function resetTwoStep(ctx: TenantContext, userId: string): Promise<{ id: string }> {
+  requirePermission(ctx, 'users.manage');
+  if (ctx.roleKey !== 'owner') {
+    throw new AppError('FORBIDDEN', 'Only an Admin can reset someone’s two-step sign-in.');
+  }
+  if (userId === ctx.userId) {
+    throw new AppError('CONFLICT', 'Change your own two-step sign-in in Profile and password.');
+  }
+  const member = await memberEmail(ctx, userId);
+  const admin = createSupabaseAdminClient();
+  const { data: login } = await admin.auth.admin.getUserById(userId);
+  const email = login.user?.email;
+  if (!email) throw new AppError('NOT_FOUND', 'That person was not found.');
+  if (isPlatformOwnerEmail(email)) {
+    throw new AppError('FORBIDDEN', 'This person looks after their own two-step sign-in.');
+  }
+  for (const factor of login.user?.factors ?? []) {
+    const { error } = await admin.auth.admin.mfa.deleteFactor({ id: factor.id, userId });
+    if (error) throw new AppError('INTERNAL', 'It could not be reset. Try again.');
+  }
+  await withRls(ctx, (tx) =>
+    audit(tx, ctx, {
+      action: 'permission_change',
+      entityType: 'membership',
+      entityId: member.id,
+      context: { twoStep: 'reset' },
+    }),
+  );
+  await sendEmail({
+    to: email,
+    subject: 'Your two-step sign-in was turned off',
+    ...renderEmail({
+      sender: await staffEmailSender(ctx),
+      preheader: 'You can now sign in with your password only.',
+      heading: 'Your two-step sign-in was turned off',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: `Hi ${member.fullName}, an admin of ${ctx.tenant.name} turned it off, so you can sign in with your password only. Turn it on again in Settings, under Profile and password.`,
+        },
+        {
+          type: 'note',
+          text: 'If you did not ask for this, change your password and tell your admin.',
+        },
+      ],
+      reason: `You received this because your login at ${ctx.tenant.name} changed.`,
+    }),
+  });
+  return { id: member.id };
 }
 
 /** Deactivating keeps the person's records and history but stops them signing in to this business. */

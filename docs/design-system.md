@@ -20,6 +20,8 @@ tokens only (`bg-primary`, `text-muted-foreground`, `border-destructive`) — ne
 | `--secondary` / `--accent` | `#98BDFF` at low opacity | hover, selected rows, active nav tint |
 | `--info` (custom) | `#1489CD` | badges, counters |
 | `--chart-1…5` | `#0B3F7A`, `#98BDFF`, `#7DA0FA`, `#1489CD`, `#F3797E` | charts (validate with the dataviz skill before shipping) |
+| `--roster-*` | 16 colours, listed in `globals.css` | roster teams only, one each (ADR-130): dots, and tints up to 55% under `--foreground`. No team is grey |
+| `--calendar-*` | 10 colours, listed in `globals.css` | kinds of date on the calendar (ADR-141): dots, and 16% tints under `--foreground`, always beside words |
 | `--destructive` | `#F3797E` fill; darker shade for text | delete, errors, negative trends |
 | `--radius` | `12px` cards, `8px` inputs/buttons | |
 
@@ -55,8 +57,17 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   confirm). `src/components/data/record-actions-menu.tsx`.
 - **Privacy blur**: eye toggle in the top bar (`Shift+P`) blurs anything marked `data-sensitive`
   while screen sharing. Display aid only; masking stays server-side (`contacts.view_sensitive`).
-- **Warnings** (duplicates, do-not-contact, later stale/expiry): `--warning` fill,
-  `--warning-border`, `--warning-text` (#6B4200 on #FFF6E0, 7.9:1). Never raw Tailwind ambers.
+- **Small tables on phones**: `StackedTable` (`src/components/data/stacked-table.tsx`) is a table from
+  `sm` up and one labelled card per row below it, so nothing scrolls sideways.
+- **Notifications** (ADR-132): `Notice` (`src/components/ui/notice.tsx`) for anything that says what
+  happened or needs attention: `tone` success, error, warning or info; optional `title` and
+  `action`; `size="sm"` in rows and side panels. After an action, keep a `NoticeMessage`
+  (`src/lib/notice-message.ts`) in state and render `MessageNotice`; for errors, `ErrorNote`. Pass
+  `onDismiss` for a message in state, `dismissible` for one that comes with the page, neither when
+  the person must act. Set `role="alert"` for errors and `role="status"` for the rest. Colours are
+  `--notice-*` and `--notice-*-icon`. Never build a tinted message box by hand.
+- **Warning badges and cells** (stale, not sent): `--warning` fill, `--warning-border`,
+  `--warning-text` (#6B4200 on #FFF6E0, 7.9:1). Never raw Tailwind ambers.
 - **Mobile**: bottom-anchored primary action on record pages (log activity / add task),
   thumb-reachable per the source design doc.
 - Typography: Inter (fallback system-ui). Numbers in KPI cards semibold, `--primary`.
@@ -79,11 +90,28 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   `globals.css`.
 - Dark mode: not in MVP; tokens make it a later addition.
 
+## Forms, choices and empty screens (ADR-145)
+
+- Buttons go in `FormActions` (`sticky` on a long form), `DialogFooter` or `SheetFooter`. The main
+  button ends up bottom right by itself. Give a deleting button `variant="destructive"` or
+  `text-destructive-text` and it moves to the far left. Never place buttons by hand.
+- A button that can't be used yet is `<ActionButton reason={!name && 'Enter a name first'}>`. Say
+  what to do, not what is wrong. `disabled` means busy, nothing else.
+- Labels sit above the box. A placeholder is an example, never the label.
+- An error says how to fix it: "Enter an email address like name@example.com".
+- One of several: `.choice-card` on a `label` around its input (or a button with `aria-pressed` or
+  `aria-checked`); `.choice-chip` for short options, filters and tabs. Do not add colours for the
+  chosen state.
+- More than one screen or stage to finish: show `FormSteps`.
+- After saving use `useLeaveForm().saved(href)`; after deleting use `router.replace`. A scrolling
+  part of a page gets `data-keep-scroll="name"`.
+- `EmptyState`: a title, one or two sentences on what to do next, and an `action` or `clearHref`.
+
 ## Meroidea's logo (ADR-121)
 
 - Use `MeroideaLogo`, `MeroideaMark` or `MeroideaWordmark` from
   `src/components/brand/meroidea-logo.tsx`; never an "M" tile, a picture of the logo or a recolour.
-- Meroidea's own pages only. Inside a business, use `BrandMark`: the business's logo, else its
+- Meroidea's own pages only, and MeroAI's mark (ADR-146). Inside a business, use `BrandMark`: the business's logo, else its
   initial on its colour, else Meroidea's ribbons (ADR-122). Pages its customers see pass
   `customerFacing`, which shows the initial instead of the ribbons.
 - `height` is the ribbons' height: 22–30 in a header, 44–56 stacked above a card, 12 for the mark
@@ -100,21 +128,26 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   `#E8690F` and IDEA in navy `#0B3F7A` (ADR-126).
 - On the website, navy (`text-primary`) is for headings, buttons and step numbers. Orange
   (`text-logo-orange`) is for "your business", section icons and small highlights, never for buttons
-  or small text (3:1). Neither rule applies inside a business, which has its own colour (ADR-126).
+  or small text (3:1). The one exception is "Sign in" in the website's top bar and phone menu, orange at the
+  owner's request. Neither rule applies inside a business, which has its own colour (ADR-126).
 - The hex colours in `meroidea-logo-art.ts` are artwork, the one exception to "tokens only".
 
-## MeroAI (ADR-078, ADR-080, ADR-085, ADR-086)
+## MeroAI (ADR-078, ADR-080, ADR-085, ADR-146)
 
 - **Mark.** `MeroOrb` from `src/components/motion/mero-orb.tsx`. Never use a sparkle icon for
   MeroAI. Use `state="thinking"` while a MeroAI request runs and `idle` otherwise.
 - **Sizes.** `size` is the height. 20–24 in a summary or row, 30 in the header button, 32–40 on a
-  card, 120–140 for an empty state. Below 64 the mark is as wide as the word (2.6 times its
+  card, 120–140 for an empty state. Below 64 the mark is as wide as the ribbons (twice its
   height), so leave room for it in the row.
-- **Look.** A turning sphere of black dots (`--meroai-ink`) swirls into the letters of "meroAI";
-  a thin scan line resolves them into the typed word, solid and crisp; the word holds about two
-  seconds, then breaks back into dots and returns to the sphere (about seven seconds a loop,
-  ADR-086). Transparent ground, the same in every business. While MeroAI works it rests as the
-  spinning sphere.
+- **Look.** A turning sphere of orange and navy dots streams into a double helix, folds into
+  Meroidea's two ribbons, and a beam of light leaves the finished logo; it holds about two seconds,
+  then the dots spiral back into the sphere (under eight seconds a loop, ADR-146). The colours are
+  the logo's own and never follow a business. Put it on a light ground: navy dots vanish on a dark
+  one. While MeroAI works it rests as the sphere, with two sparks circling it.
+- **Chat window.** `AssistantChat` grows out of the launcher and folds back into it (ADR-147). Its
+  shape is `.meroai-window` in `globals.css`; anything that moves the launcher must do it through
+  `--meroai-lift`, `--meroai-right` or `--meroai-bottom`, so the window follows.
+- **Name.** The mark no longer spells the name: always put "MeroAI" beside or below it.
 - **Classes.** These are for MeroAI only:
   - `.meroai-text`: the "MeroAI" wordmark, ink with a passing glint.
   - `.meroai-chip`: the mark as a button on its own (the header trigger): a quiet raised pill
@@ -125,7 +158,18 @@ Checked against WCAG AA (4.5:1 for normal text on white):
   - `.meroai-edge`: the panel border, ink fading to the border colour. It combines with
     `.meroai-surface`.
 - **Motion.** The mark pauses off screen and in background tabs. With reduced motion, it is the
-  typed word, still, the glints don't move and the chip doesn't lift. The orb is `aria-hidden`; always pair it with words.
+  logo, still, the glints don't move and the chip doesn't lift. The orb is `aria-hidden`; always pair it with words.
+
+## Automations (ADR-148)
+
+- **Flow.** `AutomationFlow` shows a rule as one line of steps joined icon to icon: the start in a
+  filled node, each step in a bordered one, a wait in a dashed one. Its words come from
+  `automations/describe.ts`, written from the saved rule. Fields show as words in square brackets
+  ("[invoice]"), never as `{name}`.
+- **Look first, then turn on.** Whatever starts a draft (words, a ready-made one, the form), the
+  person sees the flow before the one main button, "Turn it on". Emails can be read in place.
+- **Waiting for your OK** sits at the top of the page, above everything else, and only when there is
+  something to answer.
 
 ## Plain design and wording (ADR-125)
 
@@ -142,3 +186,11 @@ Rules for new screens, on the website and in the app:
   lightning) are not used. Pick an icon that shows the thing itself.
 - **Wording.** Say what the screen shows or what to do next. No taglines, no praise, no "quiet".
   On the website, claim only what the product does today.
+
+## Charts (ADR-149)
+
+Use `src/components/charts`: `TrendLine` for change over time, `StatTile` for one figure with its
+change, `RangePicker` for the period, one row above everything it changes. One measure and one axis
+per chart; two measures are two charts. The period before is always the grey line. Say a change in
+words with an arrow, never by colour alone and never as good or bad: fewer hours may be either.
+Every chart keeps its table of the same numbers and its arrow-key reading.

@@ -1,24 +1,41 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Search, LockKeyhole, TriangleAlert } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { useLeaveForm } from '@/components/layout/scroll-memory';
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { FormSection } from '@/components/forms/form-section';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { Notice, MessageNotice } from '@/components/ui/notice';
+import { failed, informed, warned, type NoticeMessage } from '@/lib/notice-message';
+import { formatCalendarDate } from '@/lib/format';
 import {
   createHireAction,
+  createPayChangeAction,
   getAwardRatesAction,
   listClassificationsAction,
   searchAwardsAction,
 } from '@/modules/hiring/actions';
-import type { AwardRateSchedule } from '@/modules/hiring/award-rates';
+import {
+  ageAt,
+  classificationsFor,
+  juniorWarning,
+  minimumSalary,
+  monthsBetween,
+} from '@/modules/hiring/award-choice';
+import {
+  EMPLOYEE_KIND_LABEL,
+  type AwardEmployeeKind,
+  type AwardRateSchedule,
+} from '@/modules/hiring/award-rates';
 import { AwardRateTable } from '@/modules/hiring/components/award-rate-table';
 import {
   EMPLOYMENT_TYPE_HINTS,
@@ -27,15 +44,42 @@ import {
   isBelowMinimum,
   type EmploymentType,
 } from '@/modules/hiring/compliance';
+import type { HiringDefaults } from '@/modules/hiring/hiring-defaults';
 import { createHireSchema, type HireFormValues } from '@/modules/hiring/schemas';
 
 type Option = { value: string; label: string };
+type ClassificationOption = {
+  ref: string;
+  label: string;
+  kind: AwardEmployeeKind;
+  hourly: string | null;
+};
+const KINDS = Object.keys(EMPLOYEE_KIND_LABEL) as AwardEmployeeKind[];
+
+/** Changing the conditions of someone who already works here (ADR-135), instead of hiring. */
+export type PayChangeMode = {
+  employeeId: string;
+  contractor: boolean;
+  /** The first day a change could start. */
+  earliest: string;
+  /** Pay cycles a change could start with, when the roster shows how long they are. */
+  cycles: { from: string; to: string }[];
+  dateOfBirth: string | null;
+  /** The day their first agreement here started. */
+  workingSince: string;
+  current: Partial<HireFormValues> & { employmentType: EmploymentType };
+  onDone: () => void;
+  onCancel: () => void;
+};
 
 export function HireForm({
   fairWorkConnected,
   currency,
   initial,
+  memberId,
   loginRoles,
+  defaults,
+  change,
 }: {
   /** The Fair Work pay database is connected, so awards and minimums are looked up, not typed. */
   fairWorkConnected: boolean;
@@ -45,23 +89,51 @@ export function HireForm({
    * hiring may not give logins, and then no login is made.
    */
   loginRoles?: { id: string; name: string }[];
+  /** What earlier hires and the kind of business let the form fill in (ADR-137). */
+  defaults?: HiringDefaults;
+  /** Set to change someone's pay conditions; the person themselves is then not asked about. */
+  change?: PayChangeMode;
   /** Carried over from a successful applicant, so nothing is typed twice. */
+  /** Set when the staff profile is for someone who already has a login. */
+  memberId?: string;
   initial?: {
     firstName: string;
     lastName: string;
     email: string;
     phone: string;
-    positionTitle: string;
-    employmentType: 'casual' | 'part_time' | 'full_time' | 'fixed_term' | 'contractor';
+    positionTitle?: string;
+    employmentType?: 'casual' | 'part_time' | 'full_time' | 'fixed_term' | 'contractor';
   };
 }) {
   const router = useRouter();
+  const leave = useLeaveForm();
   const [formError, setFormError] = useState<string | null>(null);
   const [awardQuery, setAwardQuery] = useState('');
-  const [awards, setAwards] = useState<Option[]>([]);
-  const [classifications, setClassifications] = useState<Option[]>([]);
-  const [lookupNote, setLookupNote] = useState<string | null>(null);
-  const [schedule, setSchedule] = useState<AwardRateSchedule | null>(null);
+  const [awards, setAwards] = useState<Option[]>(() => {
+    const known = [
+      ...(change?.current.awardCode
+        ? [{ code: change.current.awardCode, name: change.current.awardName ?? '' }]
+        : []),
+      ...(defaults?.award ? [defaults.award] : []),
+      ...(defaults?.positions ?? []).map((position) => position.award),
+    ];
+    return [...new Map(known.map((award) => [award.code, award.name || award.code]))].map(
+      ([value, label]) => ({ value, label }),
+    );
+  });
+  const [levels, setLevels] = useState<{ key: string; items: ClassificationOption[] } | null>(null);
+  const [reading, setReading] = useState<{
+    key: string;
+    schedule: AwardRateSchedule | null;
+    note: NoticeMessage | null;
+  } | null>(null);
+  /** The amount this form filled in, so one the admin typed is never replaced. */
+  const filledPay = useRef<string | null>(null);
+  /** A pay cycle's first day, or "date" for a day picked by hand. */
+  const [starts, setStarts] = useState(change?.cycles[0]?.from ?? 'date');
+  const [changeReason, setChangeReason] = useState('');
+  const [reasonError, setReasonError] = useState<string>();
+  const [lookupNote, setLookupNote] = useState<NoticeMessage | null>(null);
   const [isLooking, startLookup] = useTransition();
   const {
     register,
@@ -69,6 +141,7 @@ export function HireForm({
     control,
     setValue,
     setError,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<HireFormValues, unknown, HireFormValues>({
     // Submits what was typed; the Server Action parses it with the same schema.
@@ -78,7 +151,9 @@ export function HireForm({
       lastName: initial?.lastName ?? '',
       email: initial?.email ?? '',
       loginRoleId: loginRoles?.[0]?.id ?? '',
+      memberId: memberId ?? '',
       phone: initial?.phone ?? '',
+      dateOfBirth: '',
       employmentType: initial?.employmentType ?? 'full_time',
       positionTitle: initial?.positionTitle ?? '',
       startDate: '',
@@ -86,31 +161,144 @@ export function HireForm({
       hoursPerWeek: '38',
       payBasis: 'hourly',
       payRate: '',
-      awardCode: '',
-      awardName: '',
+      awardCode: fairWorkConnected ? (defaults?.award?.code ?? '') : '',
+      awardName: fairWorkConnected ? (defaults?.award?.name ?? '') : '',
       classification: '',
       classificationRef: '',
       minimumRate: '',
       belowMinimumReason: '',
       contractorAbn: '',
       probationMonths: '',
+      ...change?.current,
+      ...(change ? { startDate: change.cycles[0]?.from ?? change.earliest } : {}),
     },
   });
 
-  const [type, payBasis, payRate, hoursPerWeek, minimumRate, awardCode, classificationRef] =
-    useWatch({
-      control,
-      name: [
-        'employmentType',
-        'payBasis',
-        'payRate',
-        'hoursPerWeek',
-        'minimumRate',
-        'awardCode',
-        'classificationRef',
-      ],
-    });
+  const [
+    type,
+    payBasis,
+    payRate,
+    hoursPerWeek,
+    minimumRate,
+    awardCode,
+    classificationRef,
+    startDate,
+    dateOfBirth,
+  ] = useWatch({
+    control,
+    name: [
+      'employmentType',
+      'payBasis',
+      'payRate',
+      'hoursPerWeek',
+      'minimumRate',
+      'awardCode',
+      'classificationRef',
+      'startDate',
+      'dateOfBirth',
+    ],
+  });
   const contractor = type === 'contractor';
+  const born = change ? change.dateOfBirth : typeof dateOfBirth === 'string' ? dateOfBirth : '';
+  const age = ageAt(born, startDate);
+  const serviceMonths =
+    change && /^\d{4}-\d{2}-\d{2}$/.test(startDate)
+      ? monthsBetween(change.workingSince, startDate)
+      : change
+        ? null
+        : 0;
+
+  // Rates are read for the day they start, so an increase published ahead of time is used.
+  const on = /^20\d{2}-\d{2}-\d{2}$/.test(startDate) ? startDate : '';
+  const award = fairWorkConnected && !contractor && awardCode ? awardCode : '';
+  const levelsKey = award && `${award}|${on}`;
+  const loadedLevels = levels?.key === levelsKey ? levels.items : null;
+  const choices = useMemo(
+    () => (loadedLevels ? classificationsFor(loadedLevels, age, serviceMonths) : []),
+    [loadedLevels, age, serviceMonths],
+  );
+  useEffect(() => {
+    if (!levelsKey) return;
+    let left = false;
+    void listClassificationsAction({ awardCode: award, on }).then((result) => {
+      if (left) return;
+      if (result.ok) setLevels({ key: levelsKey, items: result.data });
+      else setLookupNote(failed(result.error.message));
+    });
+    return () => {
+      left = true;
+    };
+  }, [levelsKey, award, on]);
+
+  // A level the award no longer has, or that is too low for their age, can't stay chosen.
+  const gone =
+    loadedLevels !== null &&
+    Boolean(classificationRef) &&
+    !choices.some((item) => item.ref === classificationRef);
+  useEffect(() => {
+    if (!gone) return;
+    setValue('classificationRef', '');
+    setValue('classification', '');
+  }, [gone, setValue]);
+  const picked = choices.find((item) => item.ref === classificationRef);
+
+  // The minimum depends on the level, the kind of employment and the day, so it follows all three.
+  const ratesKey =
+    award && classificationRef && type !== 'contractor'
+      ? `${award}|${classificationRef}|${type}|${on}`
+      : '';
+  const current = reading?.key === ratesKey ? reading : null;
+  const schedule = current?.schedule ?? null;
+  useEffect(() => {
+    if (!fairWorkConnected) return;
+    setValue('minimumRate', '');
+    if (!ratesKey || !classificationRef || type === 'contractor') return;
+    let left = false;
+    void getAwardRatesAction({
+      awardCode: award,
+      classificationRef,
+      employmentType: type,
+      on,
+    }).then((result) => {
+      if (left) return;
+      if (!result.ok) {
+        setReading({ key: ratesKey, schedule: null, note: failed(result.error.message) });
+        return;
+      }
+      const minimum = result.data?.minimumHourly;
+      if (minimum) setValue('minimumRate', minimum);
+      setReading({
+        key: ratesKey,
+        schedule: result.data,
+        note: minimum
+          ? null
+          : warned(
+              result.data?.minimumBasis ??
+                'No minimum rate is published for that classification. Check the award.',
+            ),
+      });
+    });
+    return () => {
+      left = true;
+    };
+  }, [fairWorkConnected, ratesKey, award, classificationRef, type, on, setValue]);
+
+  const weekly = typeof hoursPerWeek === 'string' && hoursPerWeek ? hoursPerWeek : null;
+  const minimumPay = !schedule?.minimumHourly
+    ? null
+    : payBasis === 'hourly'
+      ? schedule.minimumHourly
+      : schedule.baseAnnual && Number(weekly ?? 38) === 38
+        ? schedule.baseAnnual
+        : minimumSalary(schedule.minimumHourly, weekly);
+  useEffect(() => {
+    if (!minimumPay) return;
+    const typed = getValues('payRate');
+    if (typed && typed !== filledPay.current) return;
+    filledPay.current = minimumPay;
+    setValue('payRate', minimumPay);
+  }, [minimumPay, getValues, setValue]);
+
   const endsOnDate = type === 'fixed_term' || contractor;
   const validMoney = (value: unknown): value is string =>
     typeof value === 'string' && /^\d{1,9}(\.\d{1,2})?$/.test(value);
@@ -122,12 +310,13 @@ export function HireForm({
       employmentType: type,
       startDate: '',
       endDate: null,
-      hoursPerWeek: typeof hoursPerWeek === 'string' && hoursPerWeek ? hoursPerWeek : null,
+      hoursPerWeek: weekly,
       payBasis,
       payRate,
       awardCode: null,
       classification: null,
       minimumRate,
+      minimumAnnual: schedule?.baseAnnual ?? null,
       belowMinimumReason: null,
       contractorAbn: null,
     });
@@ -136,62 +325,48 @@ export function HireForm({
     startLookup(async () => {
       setLookupNote(null);
       const result = await searchAwardsAction({ name: awardQuery });
-      if (!result.ok) return setLookupNote(result.error.message);
+      if (!result.ok) return setLookupNote(failed(result.error.message));
       setAwards(result.data.map((award) => ({ value: award.code, label: award.name })));
-      if (result.data.length === 0) setLookupNote('No award matched. Try a shorter word.');
+      if (result.data.length === 0)
+        setLookupNote(informed('No award matched. Try a shorter word.'));
     });
-
-  /** The minimum depends on the kind of employment, so it is read again when either changes. */
-  const loadRates = (code: string, ref: string, employment: EmploymentType) => {
-    setValue('minimumRate', '');
-    setSchedule(null);
-    if (!code || !ref || employment === 'contractor') return;
-    startLookup(async () => {
-      setLookupNote(null);
-      const result = await getAwardRatesAction({
-        awardCode: code,
-        classificationRef: ref,
-        employmentType: employment,
-      });
-      if (!result.ok) return setLookupNote(result.error.message);
-      setSchedule(result.data);
-      if (result.data?.minimumHourly) setValue('minimumRate', result.data.minimumHourly);
-      else {
-        setLookupNote(
-          result.data?.minimumBasis ??
-            'No minimum rate is published for that classification. Check the award.',
-        );
-      }
-    });
-  };
 
   const chooseAward = (code: string) => {
-    const award = awards.find((option) => option.value === code);
+    setLookupNote(null);
     setValue('awardCode', code);
-    setValue('awardName', award?.label ?? '');
+    setValue('awardName', awards.find((option) => option.value === code)?.label ?? '');
     setValue('classification', '');
     setValue('classificationRef', '');
-    setValue('minimumRate', '');
-    setSchedule(null);
-    setClassifications([]);
-    if (!code) return;
-    startLookup(async () => {
-      const result = await listClassificationsAction({ awardCode: code });
-      if (!result.ok) return setLookupNote(result.error.message);
-      setClassifications(result.data.map((item) => ({ value: item.ref, label: item.label })));
-    });
   };
 
   const chooseClassification = (ref: string) => {
-    const picked = classifications.find((option) => option.value === ref);
     setValue('classificationRef', ref);
-    setValue('classification', picked?.label ?? '');
-    loadRates(typeof awardCode === 'string' ? awardCode : '', ref, type);
+    setValue('classification', choices.find((option) => option.ref === ref)?.label ?? '');
+  };
+
+  /** The same job as before gets the same award and level, ready to change. */
+  const choosePosition = (title: string) => {
+    if (!fairWorkConnected || classificationRef) return;
+    const known = defaults?.positions.find(
+      (position) => position.title.toLowerCase() === title.trim().toLowerCase(),
+    );
+    if (!known) return;
+    setValue('awardCode', known.award.code);
+    setValue('awardName', known.award.name);
+    setValue('classificationRef', known.classificationRef);
+    setValue('classification', known.classification);
   };
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
-    const result = await createHireAction(values);
+    if (change && !changeReason.trim()) {
+      setReasonError('Say why the conditions change');
+      return;
+    }
+    setReasonError(undefined);
+    const result = change
+      ? await createPayChangeAction({ ...values, employeeId: change.employeeId, changeReason })
+      : await createHireAction(values);
     if (!result.ok) {
       for (const [field, messages] of Object.entries(result.error.fieldErrors ?? {})) {
         setError(field as keyof HireFormValues, { message: messages[0] });
@@ -199,7 +374,10 @@ export function HireForm({
       setFormError(result.error.message);
       return;
     }
-    router.push(`/staff/${result.data.employeeId}?section=contract`);
+    if (change) change.onDone();
+    else if ('employeeId' in result.data) {
+      router.replace(`/staff/${result.data.employeeId}?section=contract`);
+    }
     router.refresh();
   });
 
@@ -210,41 +388,106 @@ export function HireForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
-      <FormSection
-        title="Person"
-        description="Who you are hiring. The offer is sent to this email."
-      >
-        <Field name="firstName" label="First name" error={errors.firstName?.message} required>
-          <Input autoComplete="off" {...input('firstName')} />
-        </Field>
-        <Field name="lastName" label="Last name" error={errors.lastName?.message} required>
-          <Input autoComplete="off" {...input('lastName')} />
-        </Field>
-        <Field name="email" label="Email" error={errors.email?.message} required>
-          <Input type="email" autoComplete="off" {...input('email')} />
-        </Field>
-        <Field name="phone" label="Phone" error={errors.phone?.message}>
-          <Input type="tel" autoComplete="off" {...input('phone')} />
-        </Field>
-        {loginRoles && (
-          <Field
-            name="loginRoleId"
-            label="Login when they accept"
-            hint="Once they accept the offer they get a login and an email to choose their password. Managers also see everyone’s roster and assign tasks."
-            error={errors.loginRoleId?.message}
-            className="sm:col-span-2"
-          >
-            <NativeSelect {...input('loginRoleId')}>
-              {loginRoles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-              <option value="">No login</option>
-            </NativeSelect>
+      {!change && (
+        <FormSection
+          title="Person"
+          description="Who you are hiring. The offer is sent to this email."
+        >
+          <Field name="firstName" label="First name" error={errors.firstName?.message} required>
+            <Input autoComplete="off" {...input('firstName')} />
           </Field>
-        )}
-      </FormSection>
+          <Field name="lastName" label="Last name" error={errors.lastName?.message} required>
+            <Input autoComplete="off" {...input('lastName')} />
+          </Field>
+          <Field name="email" label="Email" error={errors.email?.message} required>
+            <Input type="email" autoComplete="off" {...input('email')} />
+          </Field>
+          <Field name="phone" label="Phone" error={errors.phone?.message}>
+            <Input type="tel" autoComplete="off" {...input('phone')} />
+          </Field>
+          <Field
+            name="dateOfBirth"
+            label="Date of birth"
+            hint="Needed for anyone under 21: awards pay juniors by age"
+            error={errors.dateOfBirth?.message}
+          >
+            <Input type="date" autoComplete="off" {...input('dateOfBirth')} />
+          </Field>
+          {loginRoles && (
+            <Field
+              name="loginRoleId"
+              label="Login when they accept"
+              hint="Once they accept the offer they get a login and an email to choose their password. Managers also see everyone’s roster and assign tasks."
+              error={errors.loginRoleId?.message}
+              className="sm:col-span-2"
+            >
+              <NativeSelect {...input('loginRoleId')}>
+                {loginRoles.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {role.name}
+                  </option>
+                ))}
+                <option value="">No login</option>
+              </NativeSelect>
+            </Field>
+          )}
+        </FormSection>
+      )}
+
+      {change && (
+        <FormSection
+          title="When and why"
+          description="Days that have passed or been paid can’t be changed."
+        >
+          {change.cycles.length > 0 && (
+            <Field
+              name="starts"
+              label="Starts with"
+              hint="A new pay cycle keeps each payslip on one set of conditions."
+            >
+              <NativeSelect
+                id="starts"
+                value={starts}
+                onChange={(event) => {
+                  setStarts(event.target.value);
+                  setValue(
+                    'startDate',
+                    event.target.value === 'date' ? change.earliest : event.target.value,
+                  );
+                }}
+              >
+                {change.cycles.map((cycle) => (
+                  <option key={cycle.from} value={cycle.from}>
+                    Pay cycle {formatCalendarDate(cycle.from)} to {formatCalendarDate(cycle.to)}
+                  </option>
+                ))}
+                <option value="date">A specific date</option>
+              </NativeSelect>
+            </Field>
+          )}
+          {starts === 'date' && (
+            <Field name="startDate" label="Start date" error={errors.startDate?.message} required>
+              <Input type="date" min={change.earliest} {...input('startDate')} />
+            </Field>
+          )}
+          <Field
+            name="changeReason"
+            label="Reason for the change"
+            hint="Kept in their history and shown to them"
+            error={reasonError}
+            className="sm:col-span-2"
+            required
+          >
+            <Input
+              {...fieldA11y('changeReason', reasonError)}
+              value={changeReason}
+              maxLength={300}
+              placeholder="Such as moving to regular hours, or a pay rise"
+              onChange={(event) => setChangeReason(event.target.value)}
+            />
+          </Field>
+        </FormSection>
+      )}
 
       <FormSection
         title="Engagement"
@@ -253,28 +496,15 @@ export function HireForm({
         <fieldset className="sm:col-span-2">
           <legend className="text-sm font-medium">Type</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {EMPLOYMENT_TYPES.map((option) => (
-              <label
-                key={option}
-                className={cn(
-                  'flex cursor-pointer flex-col rounded-lg border px-3 py-2.5 transition-colors',
-                  type === option
-                    ? 'border-primary bg-accent text-accent-foreground'
-                    : 'hover:bg-muted',
-                )}
-              >
+            {EMPLOYMENT_TYPES.filter(
+              (option) => !change || (option === 'contractor') === change.contractor,
+            ).map((option) => (
+              <label key={option} className="choice-card flex flex-col px-3 py-2.5">
                 <input
                   type="radio"
                   value={option}
                   className="sr-only"
-                  {...register('employmentType', {
-                    onChange: (event: { target: { value: string } }) =>
-                      loadRates(
-                        typeof awardCode === 'string' ? awardCode : '',
-                        typeof classificationRef === 'string' ? classificationRef : '',
-                        event.target.value as EmploymentType,
-                      ),
-                  })}
+                  {...register('employmentType')}
                 />
                 <span className="text-sm font-medium">{EMPLOYMENT_TYPE_LABELS[option]}</span>
                 <span className="text-xs text-muted-foreground">
@@ -285,11 +515,28 @@ export function HireForm({
           </div>
         </fieldset>
         <Field name="positionTitle" label="Position" error={errors.positionTitle?.message} required>
-          <Input {...input('positionTitle')} />
+          <Input
+            list={defaults?.positions.length ? 'past-positions' : undefined}
+            autoComplete="off"
+            {...fieldA11y('positionTitle', errors.positionTitle?.message)}
+            {...register('positionTitle', {
+              onChange: (event: { target: { value: string } }) =>
+                choosePosition(event.target.value),
+            })}
+          />
+          {defaults && defaults.positions.length > 0 && (
+            <datalist id="past-positions">
+              {defaults.positions.map((position) => (
+                <option key={position.title} value={position.title} />
+              ))}
+            </datalist>
+          )}
         </Field>
-        <Field name="startDate" label="Start date" error={errors.startDate?.message} required>
-          <Input type="date" {...input('startDate')} />
-        </Field>
+        {!change && (
+          <Field name="startDate" label="Start date" error={errors.startDate?.message} required>
+            <Input type="date" {...input('startDate')} />
+          </Field>
+        )}
         {endsOnDate && (
           <Field name="endDate" label="End date" error={errors.endDate?.message} required>
             <Input type="date" {...input('endDate')} />
@@ -305,7 +552,7 @@ export function HireForm({
             <Input inputMode="decimal" {...input('hoursPerWeek')} />
           </Field>
         )}
-        {!contractor && (
+        {!contractor && !change && (
           <Field
             name="probationMonths"
             label="Probation (months)"
@@ -355,14 +602,15 @@ export function HireForm({
                     }}
                     placeholder="Part of the award’s name, such as “clerks” or “retail”"
                   />
-                  <Button
+                  <ActionButton
                     type="button"
                     variant="outline"
                     onClick={findAwards}
-                    disabled={isLooking || awardQuery.trim().length < 3}
+                    disabled={isLooking}
+                    reason={awardQuery.trim().length < 3 && 'Type at least 3 letters of the award'}
                   >
                     <Search aria-hidden /> Search
-                  </Button>
+                  </ActionButton>
                 </div>
               </div>
               <Field name="awardCode" label="Award" error={errors.awardCode?.message}>
@@ -389,22 +637,50 @@ export function HireForm({
                   {...fieldA11y('classification', errors.classification?.message)}
                   value={typeof classificationRef === 'string' ? classificationRef : ''}
                   onChange={(event) => chooseClassification(event.target.value)}
-                  disabled={classifications.length === 0}
+                  disabled={choices.length === 0}
                 >
                   <option value="">
-                    {classifications.length ? 'Choose a classification' : '—'}
+                    {choices.length
+                      ? 'Choose a classification'
+                      : award && !loadedLevels
+                        ? 'Loading…'
+                        : 'Choose an award first'}
                   </option>
-                  {classifications.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))}
+                  {KINDS.map((kind) => {
+                    const items = choices.filter((item) => item.kind === kind);
+                    return items.length > 0 ? (
+                      <optgroup key={kind} label={EMPLOYEE_KIND_LABEL[kind]}>
+                        {items.map((item) => (
+                          <option key={item.ref} value={item.ref}>
+                            {item.label.replace(`${EMPLOYEE_KIND_LABEL[kind]}: `, '')}
+                            {item.hourly &&
+                              `, $${item.hourly} an hour${type === 'casual' ? ' before casual loading' : ''}`}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null;
+                  })}
                 </NativeSelect>
               </Field>
-              {lookupNote && (
-                <p role="status" className="text-sm text-muted-foreground sm:col-span-2">
-                  {lookupNote}
+              {defaults?.awardIsSuggestion && !change && awardCode === defaults.award?.code && (
+                <p className="text-xs text-muted-foreground sm:col-span-2">
+                  Suggested for your kind of business. Check that it covers this job: some jobs come
+                  under another award.
                 </p>
+              )}
+              <MessageNotice
+                message={lookupNote ?? current?.note ?? null}
+                onDismiss={() => {
+                  setLookupNote(null);
+                  setReading((shown) => shown && { ...shown, note: null });
+                }}
+                className="sm:col-span-2"
+              />
+              {picked && juniorWarning(picked.kind, picked.label) && (
+                <Notice tone="info" className="sm:col-span-2">
+                  {age === null && 'Add their date of birth: this rate can’t be used without it. '}
+                  {juniorWarning(picked.kind, picked.label)}
+                </Notice>
               )}
               {schedule && (
                 <details className="rounded-lg border px-3 py-2 sm:col-span-2" open>
@@ -474,27 +750,26 @@ export function HireForm({
           <Input inputMode="decimal" {...input('payRate')} />
         </Field>
         {!contractor && validMoney(minimumRate) && (
-          <p
-            className={cn(
-              'flex items-start gap-2 rounded-lg border px-3 py-2 text-sm sm:col-span-2',
-              below
-                ? 'border-warning-border bg-warning text-warning-text'
-                : 'bg-muted text-muted-foreground',
+          <Notice tone={below ? 'warning' : 'info'} className="sm:col-span-2">
+            Minimum for this classification
+            {type === 'casual' && schedule ? ', including the casual loading' : ''}: ${minimumRate}{' '}
+            an hour
+            {fairWorkConnected ? ' (Fair Work pay database)' : ' (entered by you, not verified)'}.
+            {below && ' The pay you entered is below it.'}
+            {minimumPay && payRate !== minimumPay && (
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto px-1 py-0"
+                onClick={() => {
+                  filledPay.current = minimumPay;
+                  setValue('payRate', minimumPay, { shouldValidate: true });
+                }}
+              >
+                Use the minimum
+              </Button>
             )}
-          >
-            {below ? (
-              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-            ) : (
-              <LockKeyhole aria-hidden className="mt-0.5 size-4 shrink-0" />
-            )}
-            <span>
-              Minimum for this classification
-              {type === 'casual' && schedule ? ', including the casual loading' : ''}: $
-              {minimumRate} an hour
-              {fairWorkConnected ? ' (Fair Work pay database)' : ' (entered by you, not verified)'}.
-              {below && ' The pay you entered is below it.'}
-            </span>
-          </p>
+          </Notice>
         )}
         {below && (
           <Field
@@ -511,18 +786,22 @@ export function HireForm({
       </FormSection>
 
       {formError && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
-      <div className="flex justify-end gap-2 border-t pt-4">
-        <Button type="button" variant="outline" onClick={() => router.push('/hiring')}>
+      <FormActions sticky>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => (change ? change.onCancel() : leave.cancel('/staff'))}
+        >
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
-          Save and review contract
+          {change ? 'Save and review' : 'Save and review contract'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

@@ -317,3 +317,23 @@ export const meroAIDocumentSchema = z.object({
     .nullable(),
 });
 export type MeroAIDocumentInput = z.output<typeof meroAIDocumentSchema>;
+
+/** Describing an automation (ADR-148): the conversation so far, the person's newest words last. */
+export const meroAIAutomationSchema = z.object({
+  turns: z
+    .array(
+      z.object({
+        role: z.enum(['person', 'meroai']),
+        text: z.string().trim().min(1).max(12_000),
+      }),
+    )
+    .min(1, 'Say what you would like to happen')
+    .max(16, 'This has become long. Start again with what you want now.')
+    .refine(
+      (turns) => turns.at(-1)?.role === 'person' && (turns.at(-1)?.text.length ?? 0) <= 1000,
+      {
+        message: 'Say it in up to 1,000 letters',
+      },
+    ),
+});
+export type MeroAIAutomationInput = z.output<typeof meroAIAutomationSchema>;

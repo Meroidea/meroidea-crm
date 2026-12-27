@@ -6,8 +6,10 @@ import { useState, useTransition } from 'react';
 
 import { NativeSelect } from '@/components/forms/native-select';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { stageColorVar } from '@/lib/stage-color';
 import { cn } from '@/lib/utils';
 import {
@@ -150,10 +152,10 @@ function StageRow({
         >
           {stage.isActive ? 'Hide' : 'Show'}
         </Button>
-        <Button
+        <ActionButton
           type="button"
           size="sm"
-          disabled={!dirty}
+          reason={!dirty && 'Nothing has changed yet'}
           onClick={() =>
             run(() =>
               updateStageAction({
@@ -167,7 +169,7 @@ function StageRow({
           }
         >
           Save
-        </Button>
+        </ActionButton>
       </div>
     </li>
   );
@@ -182,7 +184,10 @@ export function StageEditor({ stages, pipelineId }: { stages: Stage[]; pipelineI
     startTransition(async () => {
       setError(null);
       const result = await fn();
-      if (!result.ok) setError(result.error?.message ?? 'Something went wrong.');
+      if (!result.ok)
+        setError(
+          result.error?.message ?? 'That didn’t go through. Check your connection, then try again.',
+        );
       router.refresh();
     });
   const open = stages.filter((stage) => stage.category === 'open');
@@ -190,12 +195,9 @@ export function StageEditor({ stages, pipelineId }: { stages: Stage[]; pipelineI
   return (
     <div className={cn('flex flex-col gap-3', isPending && 'opacity-80')}>
       {error && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <ol className="flex flex-col gap-2">
         {stages.map((stage) => (
@@ -226,9 +228,13 @@ export function StageEditor({ stages, pipelineId }: { stages: Stage[]; pipelineI
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
         />
-        <Button type="submit" variant="outline" disabled={!newName.trim()}>
+        <ActionButton
+          type="submit"
+          variant="outline"
+          reason={!newName.trim() && 'Enter a stage name first'}
+        >
           <Plus aria-hidden /> Add stage
-        </Button>
+        </ActionButton>
       </form>
     </div>
   );

@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { EMPLOYMENT_BASIS, INCOME_TYPES } from '@/modules/payroll/stp';
 
 import { updateEmployeeStpAction } from '../staff-actions';
@@ -18,15 +20,16 @@ const STATES = ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'NT', 'ACT', 'OTH'] as c
 export function StpDetailsForm({
   defaults,
   derivedBasis,
-  derivedTaxTreatment,
+  declaredTaxTreatment,
   canSeeTax,
 }: {
   defaults: EmployeeStpValues;
   derivedBasis: string | null;
-  derivedTaxTreatment: string | null;
+  /** From their TFN declaration; null when it doesn't settle how they are taxed. */
+  declaredTaxTreatment: string | null;
   canSeeTax: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [values, setValues] = useState<EmployeeStpValues>(defaults);
   const [saved, setSaved] = useState(false);
   const set = (key: keyof EmployeeStpValues) => (value: string) => {
@@ -114,14 +117,14 @@ export function StpDetailsForm({
       </Field>
       {['WHM', 'FEI', 'IAA'].includes(values.incomeType ?? '') &&
         text('incomeCountry', 'Country for this income (two letters)', { maxLength: 2 })}
-      {canSeeTax && (
+      {canSeeTax && (!declaredTaxTreatment || defaults.taxTreatmentCode) && (
         <Field
           name="stp-taxTreatmentCode"
-          label="Tax treatment code"
+          label="Special tax category (optional)"
           hint={
-            derivedTaxTreatment
-              ? `From the TFN declaration: ${derivedTaxTreatment}. Leave blank to use it.`
-              : 'Needed for anyone who is not a regular resident employee'
+            declaredTaxTreatment
+              ? 'Leave blank to follow their TFN declaration.'
+              : 'Only for someone who isn’t a regular Australian resident for tax. This is the ATO’s six-character code, not their TFN.'
           }
         >
           <Input
@@ -133,17 +136,17 @@ export function StpDetailsForm({
         </Field>
       )}
       <div className="flex flex-col gap-2 sm:col-span-2">
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
         {saved && !error && (
-          <p role="status" className="text-sm text-muted-foreground">
+          <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
             Saved.
-          </p>
+          </Notice>
         )}
-        <div>
+        <FormActions>
           <Button type="submit" variant="outline" disabled={isPending}>
             Save STP details
           </Button>
-        </div>
+        </FormActions>
       </div>
     </form>
   );

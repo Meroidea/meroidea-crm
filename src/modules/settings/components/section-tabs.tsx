@@ -14,15 +14,15 @@ export function SectionTabs({
 }) {
   if (tabs.length < 2) return null;
   return (
-    <nav aria-label={label} className="-mx-1 flex gap-1 overflow-x-auto pb-1">
+    <nav aria-label={label} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pt-1 pb-3">
       {tabs.map((tab) => (
         <Link
           key={tab.key}
           href={tab.href}
           aria-current={current === tab.key ? 'page' : undefined}
           className={cn(
-            'shrink-0 rounded-md border px-3 py-1 text-sm text-muted-foreground hover:text-foreground',
-            current === tab.key && 'border-primary bg-primary/5 font-medium text-foreground',
+            'choice-chip shrink-0 px-3 py-1 text-sm text-muted-foreground hover:text-foreground',
+            current === tab.key && 'font-medium text-foreground',
           )}
         >
           {tab.label}

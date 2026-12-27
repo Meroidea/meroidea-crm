@@ -6,8 +6,10 @@ import { useState, useTransition } from 'react';
 
 import { MeroOrb } from '@/components/motion/mero-orb';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -209,10 +211,7 @@ export function MeroAIInvoicesPanel({
                 setMode(key);
                 setError(null);
               }}
-              className={cn(
-                'rounded-lg border px-3 py-2 text-sm transition-colors',
-                mode === key ? 'border-primary bg-accent text-accent-foreground' : 'hover:bg-muted',
-              )}
+              className="choice-chip px-3 py-2 text-sm"
             >
               {label}
             </button>
@@ -234,13 +233,14 @@ export function MeroAIInvoicesPanel({
                 onChange={(event) => setText(event.target.value)}
                 placeholder="For example: Olivia Example, 2 hours consulting at $150 and $40 travel, due in 7 days"
               />
-              <Button
+              <ActionButton
                 onClick={draftInvoice}
-                disabled={pending || text.trim().length < 5}
+                disabled={pending}
+                reason={text.trim().length < 5 && 'Describe the invoice first'}
                 className="meroai-button sm:self-start"
               >
                 {pending ? 'MeroAI is drafting…' : 'Draft with MeroAI'}
-              </Button>
+              </ActionButton>
               {draft && (
                 <div className="flex flex-col gap-2" aria-live="polite">
                   <p className="text-sm text-muted-foreground">{draft.reply}</p>
@@ -263,9 +263,10 @@ export function MeroAIInvoicesPanel({
               resend the invoice.
             </p>
             {reminders === null ? (
-              <Button
+              <ActionButton
                 onClick={chase}
-                disabled={pending || !hasOverdue}
+                disabled={pending}
+                reason={!hasOverdue && 'No invoice is overdue, so there is nobody to remind'}
                 className="meroai-button sm:self-start"
               >
                 {pending
@@ -273,7 +274,7 @@ export function MeroAIInvoicesPanel({
                   : hasOverdue
                     ? 'Write reminders'
                     : 'Nothing is overdue'}
-              </Button>
+              </ActionButton>
             ) : reminders.length === 0 ? (
               <p className="text-sm">Nothing is overdue.</p>
             ) : (
@@ -290,9 +291,9 @@ export function MeroAIInvoicesPanel({
         )}
 
         {error && (
-          <p role="alert" className="text-sm text-destructive-text">
+          <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
             {error}
-          </p>
+          </Notice>
         )}
       </div>
     </details>

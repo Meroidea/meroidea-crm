@@ -1,11 +1,13 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { UserMinus, UserX } from 'lucide-react';
+import { Lock, UserMinus, UserX } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { FormSection } from '@/components/forms/form-section';
@@ -18,9 +20,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { CESSATION_TYPES } from '@/modules/payroll/stp';
 import {
@@ -29,27 +33,71 @@ import {
   updateEmployeeProfileAction,
 } from '@/modules/hiring/staff-actions';
 import { updateProfileSchema, type ProfileFormValues } from '@/modules/hiring/staff-schemas';
+import { ageOn } from '@/lib/age';
 import type { DepartmentRow, EmployeeDetail } from '@/modules/hiring/types';
 
-function ageOn(dateOfBirth: string, today: string): number | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) return null;
-  const years = Number(today.slice(0, 4)) - Number(dateOfBirth.slice(0, 4));
-  return today.slice(5) < dateOfBirth.slice(5) ? years - 1 : years;
+/** What nobody can change after acceptance, and the way to use another email (ADR-134). */
+export function FixedDetailsNote({ ended }: { ended: boolean }) {
+  return (
+    <p className="flex items-start gap-2 text-sm text-muted-foreground">
+      <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <span>
+        Name, email and phone were fixed when they accepted their contract. To use another email,{' '}
+        {ended ? '' : 'end their employment and '}
+        <Link href="/staff/new" className="text-primary underline underline-offset-4">
+          hire them again
+        </Link>{' '}
+        as a new staff member.
+      </span>
+    </p>
+  );
+}
+
+function FixedDetails({ employee }: { employee: EmployeeDetail }) {
+  const rows = [
+    ['Legal name', `${employee.firstName} ${employee.lastName}`],
+    ['Email', employee.email],
+    ...(employee.phone ? [['Phone', employee.phone]] : []),
+  ];
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4 sm:col-span-2">
+      <dl className="flex flex-col gap-2 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex flex-wrap justify-between gap-x-4">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-medium break-all" data-sensitive>
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <FixedDetailsNote ended={employee.status === 'ended'} />
+    </div>
+  );
 }
 
 export function ProfileForm({
   employee,
   departments,
   today,
+  minimumUserAge,
+  onSaved,
+  onCancel,
 }: {
   employee: EmployeeDetail;
   departments: DepartmentRow[];
   /** Today's calendar date in the workspace timezone, for showing an age. */
   today: string;
+  /** Younger than this and they cannot use a login here (ADR-131). */
+  minimumUserAge: number;
+  onSaved: () => void;
+  onCancel: () => void;
 }) {
+  const fixed = employee.detailsFixed;
+  // A number that was never recorded can be added, once.
+  const phoneFixed = fixed && employee.phone !== null;
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const {
     register,
     handleSubmit,
@@ -79,7 +127,6 @@ export function ProfileForm({
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
-    setSaved(false);
     const result = await updateEmployeeProfileAction(values);
     if (!result.ok) {
       for (const [field, messages] of Object.entries(result.error.fieldErrors ?? {})) {
@@ -88,7 +135,7 @@ export function ProfileForm({
       setFormError(result.error.message);
       return;
     }
-    setSaved(true);
+    onSaved();
     router.refresh();
   });
 
@@ -100,12 +147,18 @@ export function ProfileForm({
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
       <FormSection title="Name and contact" description="Legal names appear on contracts.">
-        <Field name="firstName" label="First name" error={errors.firstName?.message} required>
-          <Input autoComplete="off" {...input('firstName')} />
-        </Field>
-        <Field name="lastName" label="Last name" error={errors.lastName?.message} required>
-          <Input autoComplete="off" {...input('lastName')} />
-        </Field>
+        {fixed ? (
+          <FixedDetails employee={employee} />
+        ) : (
+          <>
+            <Field name="firstName" label="First name" error={errors.firstName?.message} required>
+              <Input autoComplete="off" {...input('firstName')} />
+            </Field>
+            <Field name="lastName" label="Last name" error={errors.lastName?.message} required>
+              <Input autoComplete="off" {...input('lastName')} />
+            </Field>
+          </>
+        )}
         <Field
           name="preferredName"
           label="Preferred name"
@@ -115,12 +168,21 @@ export function ProfileForm({
         >
           <Input autoComplete="off" {...input('preferredName')} />
         </Field>
-        <Field name="email" label="Email" error={errors.email?.message} required>
-          <Input type="email" autoComplete="off" {...input('email')} />
-        </Field>
-        <Field name="phone" label="Phone" error={errors.phone?.message}>
-          <Input type="tel" autoComplete="off" {...input('phone')} />
-        </Field>
+        {!fixed && (
+          <Field name="email" label="Email" error={errors.email?.message} required>
+            <Input type="email" autoComplete="off" {...input('email')} />
+          </Field>
+        )}
+        {!phoneFixed && (
+          <Field
+            name="phone"
+            label="Phone"
+            hint={fixed ? 'Check it before saving: it can only be added once' : undefined}
+            error={errors.phone?.message}
+          >
+            <Input type="tel" autoComplete="off" {...input('phone')} />
+          </Field>
+        )}
         <Field
           name="address"
           label="Address"
@@ -145,7 +207,13 @@ export function ProfileForm({
         <Field
           name="dateOfBirth"
           label="Date of birth"
-          hint={age !== null && age >= 0 ? `Age: ${age}` : undefined}
+          hint={
+            age === null || age < 0
+              ? undefined
+              : age < minimumUserAge
+                ? `Age: ${age}. Logins here are for people ${minimumUserAge} or older, so they can’t sign in.`
+                : `Age: ${age}`
+          }
           error={errors.dateOfBirth?.message}
         >
           <Input type="date" max={today} {...input('dateOfBirth')} />
@@ -179,21 +247,23 @@ export function ProfileForm({
         </Field>
       </FormSection>
 
-      <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-        <Button type="submit" disabled={isSubmitting || !isDirty}>
+      <FormActions>
+        <ActionButton
+          type="submit"
+          disabled={isSubmitting}
+          reason={!isDirty && 'Nothing has changed yet'}
+        >
           Save changes
+        </ActionButton>
+        <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>
+          Cancel
         </Button>
-        {saved && !isDirty && (
-          <p role="status" className="text-sm text-muted-foreground">
-            Saved.
-          </p>
-        )}
         {formError && (
-          <p role="alert" className="text-sm text-destructive-text">
+          <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
             {formError}
-          </p>
+          </Notice>
         )}
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -278,20 +348,23 @@ export function EndEmployment({
               />
             </div>
             {error && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
                 {error}
-              </p>
+              </Notice>
             )}
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <Button
+            <ActionButton
               variant="destructive"
-              disabled={isPending || !endedOn || !cessationType}
+              disabled={isPending}
+              reason={
+                !endedOn ? 'Choose their last day' : !cessationType && 'Choose why they are leaving'
+              }
               onClick={confirm}
             >
               End employment
-            </Button>
+            </ActionButton>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -312,7 +385,7 @@ export function RemovePendingHire({ employeeId, name }: { employeeId: string; na
       const result = await removePendingHireAction({ id: employeeId });
       if (!result.ok) return setError(result.error.message);
       setOpen(false);
-      router.push('/staff');
+      router.replace('/staff');
       router.refresh();
     });
 
@@ -331,9 +404,9 @@ export function RemovePendingHire({ employeeId, name }: { employeeId: string; na
             </AlertDialogDescription>
           </AlertDialogHeader>
           {error && (
-            <p role="alert" className="text-sm text-destructive-text">
+            <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
               {error}
-            </p>
+            </Notice>
           )}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -354,18 +427,19 @@ export function EmployeeSwitcher({
   people,
 }: {
   currentId: string;
+  /** Kept when switching, with the tab: `documents&tab=notes`. */
   section: string;
   people: { id: string; name: string }[];
 }) {
   const router = useRouter();
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex w-full flex-col gap-1.5 sm:w-auto">
       <Label htmlFor="switch-employee" className="text-xs text-muted-foreground">
         Switch employee
       </Label>
       <NativeSelect
         id="switch-employee"
-        className="w-52"
+        className="w-full sm:w-52"
         value={currentId}
         onChange={(event) => router.push(`/staff/${event.target.value}?section=${section}`)}
       >

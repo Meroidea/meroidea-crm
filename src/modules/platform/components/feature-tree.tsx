@@ -4,6 +4,7 @@ import { ChevronDown, Lock } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import {
   ALWAYS_INCLUDED,
   FEATURE_KEYS,
@@ -150,9 +151,9 @@ export function FeatureTree({
       </div>
 
       {note && (
-        <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
+        <Notice tone="info" role="status" onDismiss={() => setNote(null)}>
           {note}
-        </p>
+        </Notice>
       )}
 
       <ul className="flex flex-col gap-2">
@@ -199,18 +200,8 @@ export function FeatureTree({
                       'requires' in feature ? feature.requires : [];
                     return (
                       <li key={key}>
-                        <label
-                          className={cn(
-                            'flex h-full cursor-pointer items-start gap-2.5 rounded-md border bg-card px-3 py-2 transition-colors',
-                            on ? 'border-primary' : 'hover:bg-muted',
-                          )}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={on}
-                            onChange={() => toggleFeature(key)}
-                            className="mt-0.5 size-4 shrink-0 accent-primary"
-                          />
+                        <label className="choice-card flex h-full items-start py-2 pl-3">
+                          <input type="checkbox" checked={on} onChange={() => toggleFeature(key)} />
                           <span className="min-w-0">
                             <span className="block text-sm font-medium">{feature.label}</span>
                             <span className="block text-xs text-muted-foreground">

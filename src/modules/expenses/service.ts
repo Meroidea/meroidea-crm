@@ -68,8 +68,9 @@ async function verifiedReceipt(ctx: TenantContext, path: string, name: string | 
   return { receiptPath: path, receiptName: name ?? `receipt.${extension}` };
 }
 
-async function findClaim(tx: Tx, ctx: TenantContext, id: string) {
-  const [claim] = await tx
+/** `lock` for a change of status: two people deciding at once must not both succeed. */
+async function findClaim(tx: Tx, ctx: TenantContext, id: string, lock = false) {
+  const query = tx
     .select()
     .from(expenseClaims)
     .where(
@@ -80,6 +81,7 @@ async function findClaim(tx: Tx, ctx: TenantContext, id: string) {
       ),
     )
     .limit(1);
+  const [claim] = await (lock ? query.for('update') : query);
   if (!claim) throw new AppError('NOT_FOUND', 'That expense was not found.');
   return claim;
 }
@@ -123,7 +125,7 @@ export async function decideExpense(
 ): Promise<{ id: string }> {
   requirePermission(ctx, 'expenses.manage');
   return withRls(ctx, async (tx) => {
-    const claim = await findClaim(tx, ctx, input.id);
+    const claim = await findClaim(tx, ctx, input.id, true);
     if (claim.status !== 'submitted') {
       throw new AppError('CONFLICT', 'That expense has already been dealt with.');
     }
@@ -154,7 +156,7 @@ export async function decideExpense(
 export async function markReimbursed(ctx: TenantContext, id: string): Promise<{ id: string }> {
   requirePermission(ctx, 'expenses.manage');
   return withRls(ctx, async (tx) => {
-    const claim = await findClaim(tx, ctx, id);
+    const claim = await findClaim(tx, ctx, id, true);
     if (claim.status !== 'approved') {
       throw new AppError('CONFLICT', 'Only an approved expense can be marked as paid back.');
     }
@@ -179,6 +181,10 @@ export async function withdrawExpense(ctx: TenantContext, id: string): Promise<{
     const found = await findClaim(tx, ctx, id);
     if (found.userId !== ctx.userId || found.status !== 'submitted') {
       throw new AppError('CONFLICT', 'Only your own waiting expenses can be withdrawn.');
+    }
+    // Still waiting once locked: someone may have decided it a moment ago.
+    if ((await findClaim(tx, ctx, id, true)).status !== 'submitted') {
+      throw new AppError('CONFLICT', 'That expense has already been dealt with.');
     }
     await tx
       .update(expenseClaims)

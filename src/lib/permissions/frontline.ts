@@ -15,6 +15,8 @@ const SELF_SERVICE: ReadonlySet<string> = new Set<string>([
   'concerns.raise',
   'ai.use',
   'portal.share',
+  'calendar.view',
+  'calendar.create',
 ]);
 
 /**

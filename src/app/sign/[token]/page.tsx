@@ -1,6 +1,7 @@
 import { CheckCircle2, CircleSlash, Clock, FileSignature } from 'lucide-react';
 import type { Metadata } from 'next';
 import { cookies, headers } from 'next/headers';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { MeroideaMark } from '@/components/brand/meroidea-logo';
@@ -160,9 +161,9 @@ export default async function SignPage({ params }: PageProps<'/sign/[token]'>) {
         <p className="text-center text-xs text-muted-foreground">
           <MeroideaMark height={12} className="mr-2 align-middle" />
           Signed electronically with Meroidea. Anyone can check a signed copy at{' '}
-          <a href="/verify" className="underline underline-offset-4">
+          <Link href="/verify" className="underline underline-offset-4">
             /verify
-          </a>
+          </Link>
           .
         </p>
       </div>

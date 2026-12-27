@@ -54,7 +54,7 @@ export async function rosterAgentSetup(ctx: TenantContext, startsOn: string) {
   const [strategies, earlier, contracted, tradingDays] = await Promise.all([
     rosterStrategyOptions(ctx, startsOn),
     listEarlierRosters(ctx, startsOn),
-    listContractedMinutes(ctx),
+    listContractedMinutes(ctx, startsOn),
     getTradingHours(ctx),
   ]);
   return {
@@ -186,7 +186,7 @@ export async function checkRoster(ctx: TenantContext, rosterId: string): Promise
     listActiveMembers(ctx),
     listRosterLeave(ctx, roster.startsOn, roster.endsOn),
     getTradingHours(ctx),
-    listContractedMinutes(ctx),
+    listContractedMinutes(ctx, roster.startsOn),
   ]);
   const nameOf = new Map(members.map((member) => [member.userId, member.fullName]));
   const tradingHoursSet = tradingDays.some((day) => day.opensAt !== null);
@@ -282,7 +282,7 @@ export async function planVacantFill(
     listRosterTeams(ctx),
     listRosterLeave(ctx, roster.startsOn, roster.endsOn),
     getRosterRules(ctx),
-    listContractedMinutes(ctx),
+    listContractedMinutes(ctx, roster.startsOn),
   ]);
   const vacant = shifts.filter((shift) => !shift.userId);
   const requirements: ShiftRequirement[] = vacant.map((shift) => ({
@@ -411,7 +411,7 @@ export async function instantBuild(
   let filled = 0;
 
   if (shifts.length === 0) {
-    const contracted = await listContractedMinutes(ctx);
+    const contracted = await listContractedMinutes(ctx, roster.startsOn);
     const outcome = await planRoster(ctx, {
       startDate: roster.startsOn,
       endDate: roster.endsOn,

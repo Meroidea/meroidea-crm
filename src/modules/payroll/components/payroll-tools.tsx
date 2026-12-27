@@ -4,10 +4,12 @@ import { CircleCheck, Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { linkEmployeeLoginAction } from '@/modules/hiring/staff-actions';
 import {
@@ -38,6 +40,7 @@ export function AuthoriseForm({
   const [outcome, setOutcome] = useState<{
     skipped: SkippedPerson[];
     taxByHand: SkippedPerson[];
+    toCheck: SkippedPerson[];
   } | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -55,7 +58,7 @@ export function AuthoriseForm({
         const fieldError = Object.values(result.error.fieldErrors ?? {})[0]?.[0];
         return setError(fieldError ?? result.error.message);
       }
-      setOutcome({ skipped: result.data.skipped, taxByHand: result.data.taxByHand });
+      setOutcome(result.data);
       router.refresh();
     });
 
@@ -64,6 +67,7 @@ export function AuthoriseForm({
       <>
         <PeopleNotice title="Not everyone on the roster got a payslip" people={outcome.skipped} />
         <PeopleNotice title="Tax to enter by hand" people={outcome.taxByHand} />
+        <PeopleNotice title="Payslips to check before releasing" people={outcome.toCheck} />
       </>
     );
   }
@@ -97,11 +101,10 @@ export function AuthoriseForm({
               ],
             ] as const
           ).map(([value, label, hint]) => (
-            <label key={value} className="flex items-start gap-2 text-sm">
+            <label key={value} className="choice-card flex items-start px-3 py-2.5 text-sm">
               <input
                 type="radio"
                 name="hours-from"
-                className="mt-1"
                 checked={hoursFrom === value}
                 onChange={() => setHoursFrom(value)}
               />
@@ -149,13 +152,15 @@ export function AuthoriseForm({
         </div>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
-      <Button type="submit" disabled={isPending} className="self-start">
-        <CircleCheck aria-hidden /> Authorise and draft payslips
-      </Button>
+      <FormActions>
+        <Button type="submit" disabled={isPending}>
+          <CircleCheck aria-hidden /> Authorise and draft payslips
+        </Button>
+      </FormActions>
     </form>
   );
 }
@@ -163,9 +168,8 @@ export function AuthoriseForm({
 function PeopleNotice({ title, people }: { title: string; people: SkippedPerson[] }) {
   if (people.length === 0) return null;
   return (
-    <div className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
-      <p className="font-medium">{title}</p>
-      <ul className="mt-1.5 list-disc space-y-1 pl-5">
+    <Notice tone="warning" title={title}>
+      <ul className="list-disc space-y-1 pl-4">
         {people.map((person) => (
           <li key={person.name}>
             <span className="font-medium" data-sensitive>
@@ -175,7 +179,7 @@ function PeopleNotice({ title, people }: { title: string; people: SkippedPerson[
           </li>
         ))}
       </ul>
-    </div>
+    </Notice>
   );
 }
 
@@ -251,9 +255,9 @@ export function ReleaseButton({ rosterId, count }: { rosterId: string; count: nu
         <Send aria-hidden /> Release {count === 1 ? 'payslip' : `${count} payslips`} to staff
       </Button>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );
@@ -304,9 +308,9 @@ export function LoginLinkSelect({
         payslips.
       </p>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

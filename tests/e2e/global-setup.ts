@@ -9,7 +9,7 @@ import {
   PLATFORM_OWNER,
   PLATFORM_OWNER_STATE,
 } from './support/accounts';
-import { signIn } from './support/flows';
+import { setUpTwoStep, signIn } from './support/flows';
 
 export default async function globalSetup(config: FullConfig): Promise<void> {
   await ensurePlatformOwner();
@@ -28,6 +28,8 @@ async function signInPlatformOwner(config: FullConfig): Promise<void> {
   try {
     const page = await browser.newPage({ baseURL });
     await signIn(page, PLATFORM_OWNER.email, PLATFORM_OWNER.password);
+    // The console opens every business, so its owner must set up a second step first (ADR-144).
+    await setUpTwoStep(page);
     await expect(page).toHaveURL(/\/platform$/, { timeout: 60_000 });
     await mkdir(dirname(PLATFORM_OWNER_STATE), { recursive: true });
     await page.context().storageState({ path: PLATFORM_OWNER_STATE });

@@ -9,7 +9,7 @@ import { AppError } from '@/lib/errors';
 import { acceptOffer } from '@/modules/hiring/public';
 import { getEmployee } from '@/modules/hiring/queries';
 import { acceptOfferSchema, createHireSchema } from '@/modules/hiring/schemas';
-import { createHire, sendContract } from '@/modules/hiring/service';
+import { createHire } from '@/modules/hiring/service';
 import { listDepartments, listStaff } from '@/modules/hiring/staff-queries';
 import {
   endEmploymentSchema,
@@ -34,6 +34,7 @@ import {
   destroyWorkspace,
   handedOver,
 } from '../support/workspaces';
+import { sendFilled } from '../support/contracts';
 
 const stamp = Date.now();
 const mail = (name: string) => `${name}-${stamp}@example.com`;
@@ -73,7 +74,7 @@ async function hireAndAccept(ctx: TenantContext, firstName: string, lastName: st
       payRate: '40.00',
     }),
   );
-  const link = handedOver(await sendContract(ctx, created.contractId));
+  const link = handedOver(await sendFilled(ctx, created.contractId));
   await acceptOffer(
     acceptOfferSchema.parse({
       token: link.split('/offer/')[1],

@@ -4,7 +4,9 @@ import { Ban, Download, FileSignature, RotateCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -45,9 +47,15 @@ export function RequestSignaturesButton({ documentId }: { documentId: string }) 
         <FileSignature aria-hidden /> Request signatures
       </Button>
       {error && (
-        <p role="alert" className="max-w-xs text-right text-xs text-destructive-text">
+        <Notice
+          tone="error"
+          role="alert"
+          size="sm"
+          className="max-w-xs"
+          onDismiss={() => setError(null)}
+        >
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );
@@ -139,16 +147,17 @@ export function VoidRequestButton({ requestId }: { requestId: string }) {
               onChange={(event) => setReason(event.target.value)}
             />
             {error && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
                 {error}
-              </p>
+              </Notice>
             )}
           </div>
           <SheetFooter>
-            <Button
+            <ActionButton
               type="button"
               variant="destructive"
-              disabled={isPending || !reason.trim()}
+              disabled={isPending}
+              reason={!reason.trim() && 'Give a reason first'}
               onClick={() =>
                 startTransition(async () => {
                   const result = await voidSignRequestAction({ id: requestId, reason });
@@ -160,7 +169,7 @@ export function VoidRequestButton({ requestId }: { requestId: string }) {
               }
             >
               Void request
-            </Button>
+            </ActionButton>
           </SheetFooter>
         </SheetContent>
       </Sheet>

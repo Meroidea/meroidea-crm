@@ -62,7 +62,12 @@ export function SiteHeader() {
             </Button>
           </div>
 
-          <Button asChild variant="ghost" size="lg" className="hidden font-semibold lg:inline-flex">
+          <Button
+            asChild
+            variant="ghost"
+            size="lg"
+            className="hidden font-semibold text-logo-orange hover:text-logo-orange lg:inline-flex"
+          >
             <Link href="/login">Sign in</Link>
           </Button>
 

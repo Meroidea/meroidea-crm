@@ -2,11 +2,14 @@
 
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 
 import { adjustLeaveAction, saveLeaveSettingsAction } from '../actions';
 import { LEAVE_STATES, LONG_SERVICE_RULES } from '../leave';
@@ -21,7 +24,7 @@ export function LeaveSettingsForm({
     leaveLoadingPercent: string;
   };
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [weeks, setWeeks] = useState(String(defaults.annualLeaveWeeks));
   const [state, setState] = useState(defaults.longServiceState ?? '');
   const [loading, setLoading] = useState(defaults.leaveLoadingPercent);
@@ -88,17 +91,17 @@ export function LeaveSettingsForm({
         />
       </Field>
       <div className="flex flex-col gap-2 sm:col-span-3">
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
         {saved && !error && (
-          <p role="status" className="text-sm text-muted-foreground">
+          <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
             Saved. It applies to payslips released from now on.
-          </p>
+          </Notice>
         )}
-        <div>
+        <FormActions>
           <Button type="submit" variant="outline" disabled={isPending}>
             Save leave settings
           </Button>
-        </div>
+        </FormActions>
       </div>
     </form>
   );
@@ -112,7 +115,7 @@ export function AdjustLeaveForm({
   people: { id: string; name: string }[];
   today: string;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [employeeId, setEmployeeId] = useState(people[0]?.id ?? '');
   const [leaveKind, setLeaveKind] = useState('annual');
   const [reason, setReason] = useState('opening');
@@ -203,17 +206,22 @@ export function AdjustLeaveForm({
         />
       </Field>
       <div className="flex flex-col gap-2 sm:col-span-3">
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
         {saved && !error && (
-          <p role="status" className="text-sm text-muted-foreground">
+          <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
             Recorded.
-          </p>
+          </Notice>
         )}
-        <div>
-          <Button type="submit" variant="outline" disabled={isPending || people.length === 0}>
+        <FormActions>
+          <ActionButton
+            type="submit"
+            variant="outline"
+            disabled={isPending}
+            reason={people.length === 0 && 'Add a staff member first'}
+          >
             Record
-          </Button>
-        </div>
+          </ActionButton>
+        </FormActions>
       </div>
     </form>
   );

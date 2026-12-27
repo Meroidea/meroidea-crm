@@ -3,10 +3,13 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MessageNotice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
+import { failed, succeeded, type NoticeMessage } from '@/lib/notice-message';
 import { updateBusinessDetailsAction } from '@/modules/settings/actions';
 import type { BusinessDetailsValues } from '@/modules/settings/business';
 
@@ -15,7 +18,7 @@ export function BusinessForm({ initial }: { initial: BusinessDetailsValues }) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
   const input = (key: keyof BusinessDetailsValues) => ({
     value: values[key],
@@ -32,9 +35,7 @@ export function BusinessForm({ initial }: { initial: BusinessDetailsValues }) {
         startTransition(async () => {
           const result = await updateBusinessDetailsAction(values);
           setErrors(result.ok ? {} : (result.error.fieldErrors ?? {}));
-          setMessage(
-            result.ok ? { ok: true, text: 'Saved.' } : { ok: false, text: result.error.message },
-          );
+          setMessage(result.ok ? succeeded('Saved.') : failed(result.error.message));
           if (result.ok) router.refresh();
         });
       }}
@@ -64,21 +65,12 @@ export function BusinessForm({ initial }: { initial: BusinessDetailsValues }) {
       >
         <Input maxLength={80} {...input('payrollContact')} />
       </Field>
-      <div className="flex items-center gap-3 sm:col-span-2">
+      <FormActions className="sm:col-span-2">
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save business details'}
         </Button>
-        {message && (
-          <p
-            role="status"
-            className={
-              message.ok ? 'text-sm text-muted-foreground' : 'text-sm text-destructive-text'
-            }
-          >
-            {message.text}
-          </p>
-        )}
-      </div>
+        <MessageNotice message={message} onDismiss={() => setMessage(null)} />
+      </FormActions>
     </form>
   );
 }

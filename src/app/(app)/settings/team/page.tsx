@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { PageHeader } from '@/components/data/page-header';
 import { Card, CardContent } from '@/components/ui/card';
+import { listTwoStepMembers } from '@/modules/access/queries';
 import { getSeatUsage } from '@/modules/access/seats';
 import { TeamTable } from '@/modules/settings/components/team-table';
 import { getSettingsLists } from '@/modules/settings/queries';
@@ -15,7 +16,11 @@ export const metadata: Metadata = { title: SECTION.title };
 export default async function TeamPage() {
   const ctx = await requireTenantContext();
   requireSettingsSection(ctx, SECTION.key);
-  const [lists, seats] = await Promise.all([getSettingsLists(ctx), getSeatUsage(ctx)]);
+  const [lists, seats, twoStep] = await Promise.all([
+    getSettingsLists(ctx),
+    getSeatUsage(ctx),
+    listTwoStepMembers(ctx),
+  ]);
 
   return (
     <>
@@ -39,9 +44,13 @@ export default async function TeamPage() {
       <Card>
         <CardContent className="pt-6">
           <TeamTable
-            members={lists.members}
+            members={lists.members.map((member) => ({
+              ...member,
+              hasTwoStep: twoStep.has(member.userId),
+            }))}
             roles={lists.roles}
             canManage
+            canResetTwoStep={ctx.roleKey === 'owner'}
             currentUserId={ctx.userId}
           />
         </CardContent>

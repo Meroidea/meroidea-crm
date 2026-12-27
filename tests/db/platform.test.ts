@@ -280,7 +280,12 @@ describe('the service agreement', () => {
 
   it('treats a cancelled business, or any status it does not know, as closed', async () => {
     const ctx = await contextFor(pendingOwnerId, pendingTenant);
-    const as = (status: string) => ({ ...ctx, tenant: { ...ctx.tenant, status } });
+    // Someone past the age check, so only the business's status decides (ADR-131).
+    const as = (status: string) => ({
+      ...ctx,
+      ageStatus: 'ok' as const,
+      tenant: { ...ctx.tenant, status },
+    });
     expect(workspaceClosedReason(as('cancelled'))).toBe('suspended');
     expect(workspaceClosedReason(as('something_new'))).toBe('suspended');
     for (const open of ['trialing', 'active', 'past_due']) {
@@ -374,7 +379,8 @@ describe('the service agreement', () => {
 
   it('lets the business’s admin read what they accepted, but not the link or network details', async () => {
     const owner = await contextFor(pendingOwnerId, pendingTenant);
-    expect(workspaceClosedReason(owner)).toBeNull();
+    // The business is open; its admin still has their date of birth to give (ADR-131).
+    expect(workspaceClosedReason(owner)).toBe('date_of_birth_needed');
     expect(await getAcceptedAgreement(owner)).toMatchObject({ version: agreementVersion });
     await expect(
       withRls(owner, (tx) => tx.execute(sql`select token_hash from tenant_agreements`)),

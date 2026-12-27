@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
@@ -29,7 +30,7 @@ export const MERGE_FIELDS = [
 type Template = { id: string; name: string; subject: string; body: string; isActive: boolean };
 
 function TemplateEdit({ template, onDone }: { template?: Template; onDone: () => void }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [name, setName] = useState(template?.name ?? '');
   const [subject, setSubject] = useState(template?.subject ?? '');
   const [body, setBody] = useState(template?.body ?? '');
@@ -55,26 +56,28 @@ function TemplateEdit({ template, onDone }: { template?: Template; onDone: () =>
       >
         <Textarea id="tpl-body" rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
       </Field>
-      <ErrorNote error={error} />
-      <div className="flex justify-end gap-2">
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" size="sm" disabled={isPending}>
           Save template
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
 
 export function TemplatesEditor({ templates }: { templates: Template[] }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   return (
     <div className={cn('flex max-w-3xl flex-col gap-3', isPending && 'opacity-80')}>
       {templates.length === 0 && editing !== 'new' && (
-        <p className="text-sm text-muted-foreground">No templates yet.</p>
+        <p className="text-sm text-muted-foreground">
+          No templates yet. Write an email once, then send it to anyone in two clicks.
+        </p>
       )}
       <ul className="flex flex-col gap-2">
         {templates.map((template) => (
@@ -127,7 +130,7 @@ export function TemplatesEditor({ templates }: { templates: Template[] }) {
           <Plus aria-hidden /> Add template
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -164,7 +167,7 @@ function SequenceEdit({
   templates: { value: string; label: string }[];
   onDone: () => void;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [name, setName] = useState(sequence?.name ?? '');
   const [description, setDescription] = useState(sequence?.description ?? '');
   const [steps, setSteps] = useState<Step[]>(
@@ -280,15 +283,15 @@ function SequenceEdit({
           <Plus aria-hidden /> Add step
         </Button>
       </fieldset>
-      <ErrorNote error={error} />
-      <div className="flex justify-end gap-2">
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" size="sm" disabled={isPending}>
           Save sequence
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -300,12 +303,14 @@ export function SequencesEditor({
   sequences: Sequence[];
   templates: { value: string; label: string }[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   return (
     <div className={cn('flex max-w-3xl flex-col gap-3', isPending && 'opacity-80')}>
       {sequences.length === 0 && editing !== 'new' && (
-        <p className="text-sm text-muted-foreground">No sequences yet.</p>
+        <p className="text-sm text-muted-foreground">
+          No sequences yet. Put a few templates in order and they send themselves, days apart.
+        </p>
       )}
       <ul className="flex flex-col gap-2">
         {sequences.map((sequence) => (
@@ -361,7 +366,7 @@ export function SequencesEditor({
           <Plus aria-hidden /> Add sequence
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

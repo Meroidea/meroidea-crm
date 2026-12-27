@@ -3,12 +3,15 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { LABEL_KEYS, type LabelKey, type Labels } from '@/lib/tenant/labels';
 import { cn } from '@/lib/utils';
@@ -34,7 +37,7 @@ function FieldEdit({
   field?: CustomFieldDefinition;
   onDone: () => void;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [label, setLabel] = useState(field?.label ?? '');
   const [description, setDescription] = useState(field?.description ?? '');
   const [fieldType, setFieldType] = useState<CustomFieldType>(field?.fieldType ?? 'text');
@@ -129,15 +132,20 @@ function FieldEdit({
           Show in lists
         </label>
       </div>
-      <ErrorNote error={error} />
-      <div className="flex justify-end gap-2">
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" size="sm" disabled={isPending || !label.trim()}>
+        <ActionButton
+          type="submit"
+          size="sm"
+          disabled={isPending}
+          reason={!label.trim() && 'Enter a label first'}
+        >
           Save field
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }
@@ -149,12 +157,14 @@ export function CustomFieldsEditor({
   entity: CustomEntity;
   fields: CustomFieldDefinition[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   return (
     <div className={cn('flex max-w-3xl flex-col gap-3', isPending && 'opacity-80')}>
       {fields.length === 0 && editing !== 'new' && (
-        <p className="text-sm text-muted-foreground">No fields of your own yet.</p>
+        <p className="text-sm text-muted-foreground">
+          No fields of your own yet. Add one for anything you ask every time.
+        </p>
       )}
       <ul className="flex flex-col gap-2">
         {fields.map((field) => (
@@ -206,7 +216,7 @@ export function CustomFieldsEditor({
           <Plus aria-hidden /> Add field
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -221,7 +231,7 @@ const LABEL_NAMES: Record<LabelKey, string> = {
 };
 
 export function LabelsForm({ labels }: { labels: Labels }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [values, setValues] = useState(labels);
   const [saved, setSaved] = useState(false);
   const shown: readonly LabelKey[] = LABEL_KEYS;
@@ -258,17 +268,17 @@ export function LabelsForm({ labels }: { labels: Labels }) {
           />
         </fieldset>
       ))}
-      <ErrorNote error={error} />
-      <div className="flex items-center gap-3">
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save names'}
         </Button>
         {saved && (
-          <span role="status" className="text-sm text-muted-foreground">
+          <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
             Saved.
-          </span>
+          </Notice>
         )}
-      </div>
+      </FormActions>
     </form>
   );
 }

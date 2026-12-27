@@ -13,7 +13,7 @@ import { PageLoader } from '@/components/motion/page-loader';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { AssistantDrawer } from '@/modules/ai/components/assistant-drawer';
+import { AssistantChat } from '@/modules/ai/components/assistant-chat';
 import { CommandBar } from '@/modules/search/components/command-bar';
 import { getMyName } from '@/modules/members/queries';
 import { sweepIfDue } from '@/modules/notifications/alerts';
@@ -36,7 +36,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     getWorkspaceBrand(ctx),
   ]);
   // Keeps SLA alerts current between the scheduler's daily runs; never slows the page.
-  if (ctx.tenant.features.includes('contacts')) {
+  if (ctx.tenant.features.some((key) => key === 'contacts' || key === 'staff')) {
     after(() => sweepIfDue(ctx.tenantId).catch(() => undefined));
   }
   // Webhook retries come due between changes; sending them while people work needs no queue.
@@ -121,8 +121,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             {children}
           </main>
           {showAssistant && (
-            <AssistantDrawer
-              // A new business means a new drawer: a conversation never follows a person
+            <AssistantChat
+              // A new business means a new chat: a conversation never follows a person
               // from one business into another (ADR-074).
               key={ctx.tenantId}
               contactLabel={ctx.tenant.labels.contact.singular}

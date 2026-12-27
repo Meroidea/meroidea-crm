@@ -57,7 +57,11 @@ export type ReviewRow = {
 
 export async function listReviews(
   ctx: TenantContext,
-  filters: { status?: ReviewStatus | undefined; rating?: number | undefined } = {},
+  filters: {
+    id?: string | undefined;
+    status?: ReviewStatus | undefined;
+    rating?: number | undefined;
+  } = {},
 ): Promise<ReviewRow[]> {
   requirePermission(ctx, 'reviews.view');
   const rows = await withRls(ctx, (tx) =>
@@ -87,6 +91,7 @@ export async function listReviews(
         and(
           eq(customerReviews.tenantId, ctx.tenantId),
           isNull(customerReviews.deletedAt),
+          filters.id ? eq(customerReviews.id, filters.id) : undefined,
           filters.status ? eq(customerReviews.status, filters.status) : undefined,
           filters.rating ? eq(customerReviews.rating, filters.rating) : undefined,
         ),

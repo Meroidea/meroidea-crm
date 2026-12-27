@@ -1,7 +1,21 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
+import { splitPlacement } from './floating-hint';
+
 function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
+  if (props.placeholder) {
+    const { place, box } = splitPlacement(className);
+    return (
+      <span className={cn('floating-hint', place)} data-hint={props.placeholder}>
+        <InputBox className={box} type={type} {...props} />
+      </span>
+    );
+  }
+  return <InputBox className={className} type={type} {...props} />;
+}
+
+function InputBox({ className, type, ...props }: React.ComponentProps<'input'>) {
   return (
     <input
       type={type}

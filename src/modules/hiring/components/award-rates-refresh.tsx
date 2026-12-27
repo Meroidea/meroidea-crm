@@ -5,14 +5,15 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { refreshAwardRatesAction } from '@/modules/hiring/actions';
 
-/** Reads the award's current rates again, so a July increase is caught without a new contract. */
+/** Reads the award's current rates now, instead of waiting for the daily check (ADR-140). */
 export function AwardRatesRefresh({
-  contractId,
+  employeeId,
   hasRates,
 }: {
-  contractId: string;
+  employeeId: string;
   hasRates: boolean;
 }) {
   const router = useRouter();
@@ -22,7 +23,7 @@ export function AwardRatesRefresh({
   const refresh = () =>
     startTransition(async () => {
       setError(null);
-      const result = await refreshAwardRatesAction({ id: contractId });
+      const result = await refreshAwardRatesAction({ id: employeeId });
       if (!result.ok) setError(result.error.message);
       else router.refresh();
     });
@@ -34,9 +35,9 @@ export function AwardRatesRefresh({
         {hasRates ? 'Check award rates again' : 'Look up award rates'}
       </Button>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

@@ -68,8 +68,13 @@ change as touching sensitive personal data.
   must check that opportunity belongs to the same contact (`assertBelongsVisible`).
   `src/modules/documents/upload-sweep.ts` (called only by `/api/cron/document-uploads` with
   `CRON_SECRET`) and `src/modules/documents/public.ts` are the only documents code that may use
-  `adminDb`. The sweep removes only objects with the checklist path shape, a day old, that no
-  `documents` row names.
+  `adminDb`. The sweep removes only objects with the checklist or staff path shape, a day old, that
+  no `documents` or `employee_documents` row names.
+- Staff documents (`src/modules/staff-files`, ADR-133) go only under
+  `{tenant_id}/staff/{employee_id}/`, with the same checks when the upload finishes. The person is
+  taken from the session when they act on their own record, never from the caller. They never see
+  notes, availability or category `other`, in the app, a reminder or an email. Titles and note text
+  never go in `audit_logs`. `staff-files/reminders.ts` is the only code there that may use `adminDb`.
 - Customer upload links (ADR-106 §16): `documents/public.ts` starts from the link's hash and never
   takes a tenant, contact, opportunity or request id from the caller; a checklist item id is
   checked against the request's own items. The link only takes files: never return a file, a file
@@ -197,11 +202,14 @@ change as touching sensitive personal data.
   delete a platform owner's login, or one that belongs to another business.
 - Never add a way to read a business's data that skips membership. Support access is a real,
   visible membership (`is_support`) so RLS keeps applying; remove it when the owner leaves.
+- `src/modules/platform/usage.ts` (ADR-149) is the one place the console counts what businesses do.
+  It may use `adminDb` to return counts and last-active days per business, and nothing else: never
+  a person's name or id, a record, an `entity_id`, `changes` or `context`. Support seats are left out.
 - A new permission family must be mapped to its feature in `src/lib/features.ts` and in
   `app.permission_feature`, or the feature switch will not hide it. A table owned by one feature
   gets a restrictive `feature_switch` policy (ADR-038).
 - Features are sub-modules (ADR-118). Where two sub-modules share a permission (Orders and
-  Suppliers share `purchasing.manage`; Hiring and Staff share `employees.manage`), the service
+  Suppliers share `purchasing.manage`), the service
   calls `requireFeature(ctx, …)` and the page answers "not found". Code that skips RLS (public
   pages, intake, sweeps, the automation runner) checks the sub-module itself. Keep
   `withPrerequisites` in `setFeaturesSchema`, so a sub-module is never saved without what it needs.
@@ -574,3 +582,13 @@ of the roles editor, the refusal in `saveRole`, the context check in `loadTenant
 Every page under `/settings/*` is an entry in `SETTINGS_SECTIONS` and starts with
 `requireSettingsSection(ctx, key)`; the menu, overview and command bar read the same entry. Its
 actions still check their own permission: a page guard never protects an action.
+
+## Analytics (ADR-149)
+
+- `website_events` never holds an address, a browser string, a cookie, a visitor number or a hash of
+  any of them, so no row can be tied to a person. Adding one needs the owner's approval and a new
+  privacy policy. `/api/visits` answers 204 whatever happens and only `website-analytics/collect.ts`
+  writes the table, through `adminDb`, behind a limit per sender and one across the site.
+- The browser's side (`website-analytics/visit.ts`) stores nothing on the visitor's device.
+- Insight → Analytics (`src/modules/insights`) adds an area only behind the permission of that area's
+  own page, runs under `withRls`, and says whose records a narrower scope covers.

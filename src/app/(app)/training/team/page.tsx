@@ -42,8 +42,8 @@ export default async function TeamTrainingPage({ searchParams }: PageProps<'/tra
             href={href}
             aria-current={view === key ? 'page' : undefined}
             className={cn(
-              'rounded-md border px-3 py-1 text-sm text-muted-foreground hover:text-foreground',
-              view === key && 'border-primary bg-accent font-medium text-foreground',
+              'choice-chip px-3 py-1 text-sm text-muted-foreground hover:text-foreground',
+              view === key && 'font-medium text-foreground',
             )}
           >
             {label}

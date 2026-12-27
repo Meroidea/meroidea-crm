@@ -137,6 +137,11 @@ rows that are not `active`/`invited` or already counted, takes
 `pg_advisory_xact_lock(hashtextextended('seats:' || tenant_id, 0))`, and raises
 `seat_limit_reached` (23514) when the other counted memberships already reach the limit.
 
+**Added by ADR-131 (0132, 0133):** `minimum_user_age integer not null default 16`: how old a person
+must be to use the business's workspace. Check `tenants_minimum_user_age_range` keeps it between 16
+and 99. Set only by the platform owner, when onboarding or from the business's console page
+(`setBusinessMinimumAge`); sessions get no update grant on it.
+
 ### users
 Global application profile, 1:1 with `auth.users`. **Not** tenant-owned (a user can belong
 to several tenants — needed for resellers, partner staff, and our own support access).
@@ -150,10 +155,26 @@ created_at, updated_at
 ```
 Created by a trigger on `auth.users` insert (or by the invite action).
 
-RLS: a person reads themselves and colleagues with an **active** membership in a shared tenant
-(`users_read_colleagues`). People with `users.manage` also read every member of the active
+RLS: a person reads themselves and colleagues with an **active** membership in the active tenant
+(`users_read_colleagues`), and edits only themselves, with a tenant open (`users_update_self`; ADR-143,
+migration 0145). `app.keep_login_email` on `auth.users` refuses a changed email from the sign-in service.
+`app.members_with_two_step()` (migration 0146) lists who in the active tenant has two-step sign-in on, for `users.manage`.
+`app.second_step_done()` (migration 0147) keeps the live inbox channels shut to a session that still owes its code. People with `users.manage` also read every member of the active
 tenant whatever their status (`users_read_managed`, migration 0025), so a deactivated login can
 be switched back on.
+
+### user_birth_dates 🟢 (not tenant data; ADR-131, 0132)
+The date of birth a person gave when first signing in. Kept apart from `users` because colleagues
+can read that table.
+```sql
+user_id       uuid pk references users(id) on delete cascade
+date_of_birth date not null
+created_at    timestamptz not null default now()
+```
+RLS: a person reads their own row (`user_birth_dates_read_own`); nobody inserts, updates or deletes
+through a session. `app.declare_date_of_birth` writes the first answer and later ones change
+nothing. Only the platform owner can remove a mistaken one, so the person is asked again. The audit
+log records that an answer was given and whether it was old enough, never the date.
 
 ### tenant_memberships
 ```sql
@@ -982,7 +1003,8 @@ The named, coloured groups people are rostered into. Replaced the free-text `pos
 -- roster_teams
 id, tenant_id,
 name       text not null               -- unique per tenant among live teams, ignoring case
-color      text not null default 'chart-3'  -- a design token: chart-1 … chart-5
+color      text not null               -- a design token: roster-blue … roster-lavender (check);
+                                        -- one per live team while any is free (saveTeam, ADR-130)
 created_at, updated_at, created_by, updated_by, deleted_at
 unique (tenant_id, id)
 
@@ -997,6 +1019,7 @@ How a business costs and fills its shifts. No row means ordinary rates and the d
 rules in `src/modules/roster/rules.ts`.
 ```sql
 -- workforce_settings: one row per tenant
+-- trades_late boolean not null default false: ordinary hours run later under some awards (ADR-139, migration 0140)
 tenant_id              uuid primary key
 saturday_loading       numeric(4,2) not null default 1   -- multiplier of the contract hourly rate
 sunday_loading         numeric(4,2) not null default 1
@@ -1067,7 +1090,8 @@ the employee row and its contracts are soft deleted and the removal is audited. 
 out must be withdrawn first; anyone who accepted is ended, never removed.
 
 ### employment_contracts
-Terms offered to one employee. Frozen once sent; a change of terms is a new contract.
+Terms offered to one employee. Frozen once sent. A change to pay conditions is a new row that takes over
+from an earlier one on its `start_date` (ADR-135).
 ```sql
 id, tenant_id,
 employee_id      uuid not null         -- fk (tenant_id, employee_id) -> employees
@@ -1086,6 +1110,10 @@ rate_schedule  jsonb                   -- the award's published rates for this c
 below_minimum_reason text              -- required when pay_rate is under minimum_rate
 contractor_abn   text
 probation_months integer
+supersedes_id    uuid                  -- a change to pay conditions: fk (tenant_id, employee_id, supersedes_id) -> employment_contracts. Null for the contract someone was hired on
+change_reason    text
+employer_signed_at, employer_signed_by, employer_signed_name, employer_signed_ip   -- the business's signature on a change
+details          jsonb                 -- what the business filled in and chose for the wording (ADR-138, migration 0139). Null = nothing yet
 body             text                  -- wording as sent; check: not null once status <> 'draft'
 statements       jsonb not null default '[]'   -- statutory statements given: [{ key, title, url }]
 status           contract_status not null default 'draft'   -- draft | sent | accepted | declined | withdrawn
@@ -1097,8 +1125,81 @@ declined_at
 created_at, updated_at, created_by, updated_by, deleted_at
 ```
 
+### award_data, employee_award_rates (ADR-140, migrations 0141 and 0142)
+```sql
+award_data:            award_code, kind, item_key, rows jsonb, checked_at     -- pk (award_code, kind, item_key)
+employee_award_rates:  id, tenant_id, employee_id, contract_id   -- fk (tenant_id, employee_id, contract_id) -> employment_contracts
+                       award_code, award_name, classification_ref, classification, schedule jsonb
+                       effective_from date
+                       reason (first_read | award_change | birthday | confirmed)
+                       created_at, created_by                    -- created_by null = the daily check
+```
+`award_data` is our copy of what the Fair Work Commission publishes. It is public reference data with
+no `tenant_id`; RLS is on with no policy and no grant, so only the server reads or writes it
+(`src/server/award-store.ts`). `kind` also holds `part_copy` (pages of a full copy still being read, never
+used as rates) and `last_run` (how the daily check went, shown in the platform console), ADR-142.
+
+`employee_award_rates` says which award rates apply to an agreement from which day. Rows are only ever
+added. RLS: everything with `employees.manage`; a person reads their own; an admin adds in their own
+name; the `staff` feature switch applies. `awardRatesOn()` in `src/modules/hiring/award-in-force.ts`
+picks the row for a day. `app.my_pay_conditions()` gives a signed-in person the pay terms of their own
+accepted contracts, without the reason a lower rate was allowed, only that there was one.
+
+### employee_documents (ADR-133, migrations 0134, 0135)
+What a business keeps on file about one of its staff. A renewal is a new row naming the one it
+replaces, so the history stays. Not the checklists' `documents` table, which is about customers.
+```sql
+id, tenant_id,
+employee_id   uuid not null            -- fk (tenant_id, employee_id) -> employees
+category      text not null            -- identity | work_rights | qualification | cv | contract | other
+document_type text not null            -- key from src/modules/staff-files/catalog.ts
+title         text not null, issuer text
+issued_on, expires_on date             -- check: expiry not before issue
+storage_path  text unique              -- {tenant}/staff/{employee}/{uuid}.ext, checked; null = no file
+file_name, mime_type, size_bytes, sha256
+replaces_id   uuid                     -- same person only (composite fk)
+superseded_at timestamptz              -- set once the renewal has been checked
+checked_at, checked_by                 -- null checked_at: sent in by the person, waiting for an admin
+uploaded_by   uuid
+reminded_stage text                    -- last reminder emailed to someone with no login; not granted
+created_at, updated_at, updated_by, deleted_at, deleted_by
+```
+RLS: everything with `employees.manage`; a person reads their own rows except category `other`, and
+may insert their own only with a file and unchecked, never `contract` or `other`. Which person a row
+belongs to and which file it names can't be updated. Removing a document deletes the stored file.
+
+### employee_notes, employee_availability (ADR-133, migrations 0134, 0135)
+```sql
+employee_notes:        id, tenant_id, employee_id, body (1-4000), created_at, created_by, deleted_at, deleted_by
+employee_availability: tenant_id, employee_id, weekday (1 = Monday), kind (any | between | none),
+                       from_time, to_time, updated_at, updated_by   -- pk (tenant_id, employee_id, weekday)
+```
+Both need `employees.manage`; the person can't read either. A note's wording can't be updated, only
+removed. No availability row for a day means it was never recorded.
+
+### Changes to pay conditions (ADR-135, migrations 0137 and 0138)
+The terms in force on a day are the accepted row with the latest `start_date` on or before it, then the
+latest `accepted_at` (`agreementOn()` in `src/modules/hiring/pay-changes.ts`). One change per person can
+wait for signatures (`employment_contracts_one_open_change`).
+
+Trigger `keep_contract_terms`, for every role: terms can't change once a row leaves `draft`; an accepted
+row can't change at all, apart from its follow-up link and `rate_schedule`; and a change can become
+`accepted` only with both signatures and a `start_date` on or after `app.contract_change_floor(tenant,
+employee)`. That is today in the business's timezone, or the day after the last period the person has a
+payslip for, whichever is later. `app.earliest_pay_change(employee)` gives the same date to a signed-in
+person who holds `employees.manage`, and null to anyone else.
+
+### Details fixed at acceptance (ADR-134, migration 0136)
+Once a contract has `accepted_at`, `app.keep_accepted_staff_details` refuses any change to
+`employees.first_name`, `last_name`, `email` and `phone`, for every role. `app.keep_accepted_login_details`
+does the same for `users.full_name` and `phone` while the person works anywhere under an accepted
+contract; `app.my_details_fixed()` tells the signed-in person so. A blank phone may be filled in once.
+
 ### employee_payroll_details
-Entered once by the employee through their link, after accepting. Identifying numbers are
+Entered once by the employee through their link, after accepting. Someone with both
+`employees.manage` and `employees.view_sensitive` can also record or replace the tax file number, and
+nothing else (ADR-134, migration `0136`): a row with no `bank_account_name` holds only that number, and
+the person's own details are still wanted. Identifying numbers are
 AES-256-GCM ciphertext bound to the tenant and employee (`src/server/crypto.ts`); the key lives
 in `HR_ENCRYPTION_KEY`, never in the database. Each value starts with `v2.<key id>.` naming the
 key that sealed it; keys being retired go in `HR_ENCRYPTION_KEYS_PREVIOUS` until the platform
@@ -1389,6 +1490,32 @@ Rules, checked at commit by constraint triggers (`app.invoice_money_check`): pay
 only on sent or paid invoices; `app.invoice_balance(tenant, invoice)` (total less live payments
 and credits) never below zero; a payment's allocations add up to its amount. RLS: `invoices.manage`
 plus the `invoices` feature switch.
+
+## 7e-1. Calendar 🟢 (migrations `0143` and `0144`, ADR-141)
+
+### calendar_entries
+| Column | Type | Notes |
+|---|---|---|
+| id, tenant_id | uuid | |
+| owner_user_id | uuid | Who added it; FK `(tenant_id, user_id)` to `tenant_memberships`; never granted for update |
+| title, kind | text | 1 to 160 characters; `event`, `meeting`, `birthday`, `deadline`, `reminder`, `other` |
+| starts_on, ends_on | date | First and last calendar day in the business's timezone; at most 366 days apart |
+| all_day, starts_at, ends_at | boolean, timestamptz | Times only when it is not all day |
+| repeats, repeats_until | text, date | `none`, `weekly`, `fortnightly`, `monthly`, `yearly`. Repeats are worked out when read (`src/modules/calendar/repeat.ts`), never stored |
+| location, note | text | |
+| audience | text | `me`, `people`, `roles`, `everyone` |
+| audience_user_ids, audience_role_ids | uuid[] | Filled only for `people` and `roles`; the `calendar_audience_check` trigger requires each to belong to the business |
+| updated_by, created_at, updated_at, deleted_at | | Soft delete |
+
+**RLS.** Read needs `calendar.view` and one of: the owner; `everyone`; named in `people`; own role in `roles`
+(or `calendar.manage`). Insert needs `calendar.create`, in one's own name, not from a support seat, and
+`calendar.manage` for `roles` and `everyone`. Update: the owner, or `calendar.manage` for a shared date,
+which can't then be made private. `feature_switch` on `calendar`.
+
+**Functions.** `app.my_role_id()`, `app.is_own_member()`, and `app.staff_birthdays()`: name, month and day of
+current staff, only with `calendar.birthdays` and the Staff sub-module on.
+
+---
 
 ## 7f. Document library 🟢
 
@@ -1790,7 +1917,7 @@ Public reads, counters, feedback and linked reads are written only by `src/modul
 ## 7m-3. AI assistant 🟢 (migration `0083`, ADR-074)
 
 No tables. The assistant keeps no conversations and stores nothing a model says: a conversation
-lives only in the open drawer. The migration maps the `ai` permission family to the
+lives only in the open chat window. The migration maps the `ai` permission family to the
 `ai_assistant` feature in `app.permission_feature`, and gives `ai.use` to every Admin and Manager
 role. Writes happen only when a person approves a draft, through the owning module's service
 (`invoices`, `roster_shifts` / `rosters`, `activities`), under that module's own policies.
@@ -2561,23 +2688,27 @@ index (user_id, tenant_id, read_at, created_at desc)
 unique (tenant_id, user_id, dedupe_key) where dedupe_key is not null
 ```
 
-### automations, automation_actions, automation_events, automation_runs 🟢 (ADR-114)
+### automations, automation_actions, automation_events, automation_runs 🟢 (ADR-114, ADR-148)
 ```sql
-automations         id, tenant_id, name, trigger text  -- opportunity.stage_changed | opportunity.stale |
-                                                       -- inventory.low_stock (check)
+automations         id, tenant_id, name, trigger text  -- one of TRIGGERS in
+                                                       -- src/modules/automations/catalog.ts (check)
                     conditions jsonb (object, checked by Zod), is_active,
                     run_as_user_id uuid not null       -- fk (tenant_id, run_as_user_id) -> tenant_memberships
+                    active_since timestamptz           -- last switched on; nothing older sets it off
                     created_at, updated_at (trigger), created_by, updated_by, deleted_at
                     index (tenant_id, trigger) where deleted_at is null and is_active
-automation_actions  id, tenant_id, automation_id (cascade), position, type text  -- create_task |
-                    create_project | notify | draft_purchase_order (check), config jsonb (object)
+automation_actions  id, tenant_id, automation_id (cascade), position, type text  -- one of
+                    ACTION_TYPES in the same file (check), config jsonb (object)
                     unique (automation_id, position)
-automation_events   id, tenant_id, type, subject_type (opportunity | inventory_item), subject_id,
+automation_events   id, tenant_id, type, subject_type (check), subject_id,
                     payload jsonb (ids only), dedupe_key, actor_user_id, occurred_at,
                     claimed_at, attempts, processed_at
                     unique (tenant_id, dedupe_key); index (tenant_id, occurred_at) where processed_at is null
-automation_runs     id, tenant_id, automation_id, event_id, status (succeeded|failed|partial|skipped),
+automation_runs     id, tenant_id, automation_id, event_id, status (running|waiting|needs_approval|
+                    succeeded|failed|partial|skipped),
                     steps jsonb (per step: type, status, our own message, record type and id),
+                    pending jsonb (the steps still to do), resume_at (when a wait ends, or when it was
+                    taken up or its email became ready), claimed_by (who is sending its email)
                     started_at, finished_at
                     unique (automation_id, event_id)       -- the claim: a rule runs once per event
 ```
@@ -2587,7 +2718,14 @@ as), insert and delete its actions, and only read events and runs. Events are wr
 `security definer` triggers `opportunities_automation_stage` (stage changed) and
 `inventory_items_automation_low` (stock crossed its reorder level) through `app.automation_emit`,
 and by `app.automation_emit_stale` (ungranted, called by the runner), and only while the business
-has a live rule for that trigger. Runs and events are kept 90 days.
+has a live rule for that trigger. Migration `0149` adds triggers for a new contact (imports left
+out), an invoice paid, a quote accepted, a ticket, a review and a leave request, and
+`app.automation_emit_due(tenant, now)` (ungranted): schedules at their hour, birthdays, and
+invoices, quotes and tasks that reached a rule's days, from 8am the business's time, up to six days
+back and never from before `active_since`. Its events name their rule (`payload.automationId`).
+`app.automation_answer(run, claim | release | sent | decline)` is the only way a session moves a
+run: it needs `automations.manage` in the active business, and only the person who claimed a run
+can finish it. Finished runs and handled events are kept 90 days.
 
 ### saved_views 🟡
 Per-user saved filters/columns for lists and the board.
@@ -2618,10 +2756,35 @@ company        text not null
 business_type  text                     -- free text: the public site stays industry-neutral
 team_size      text                     -- one of TEAM_SIZES in src/modules/enquiries/schemas.ts
 message        text not null
+channel        text                     -- how they came to the website, as on website_events (ADR-149)
+source         text
+campaign       text
 status         text not null default 'new' check (status in ('new', 'contacted', 'closed'))
 handled_by     uuid                     -- the platform owner's auth user id
 handled_at     timestamptz
 created_at     timestamptz not null default now()
+index (created_at)
+```
+
+### website_events 🟢 (not tenant data; ADR-149)
+What happens on the public website, counted without knowing who: no address, browser string, cookie
+or visitor number, hashed or not. Written by `src/modules/website-analytics/collect.ts` (no session,
+insert only, behind per-sender and site-wide hourly limits) and read by platform owners in
+`/platform/analytics`, both through `adminDb`. Rows older than 25 months are swept on about one
+write in a hundred. RLS is enabled with no policies, and `anon` and `authenticated` have no
+privileges.
+```sql
+id          bigint pk generated always as identity
+kind        text not null check (kind in ('page_view', 'contact_seen', 'form_started'))
+path        text not null            -- one of WEBSITE_PAGES
+is_visit    boolean not null default false  -- a page view that began a visit (from outside)
+channel     text                     -- search | ai | social | paid | email | referral | direct
+source      text                     -- the site's name or host, or the link's utm_source
+campaign    text                     -- the link's utm_campaign
+device      text not null check (device in ('phone', 'tablet', 'computer'))
+country     char(2)                  -- from Vercel's request header
+created_at  timestamptz not null default now()
+check (not is_visit or kind = 'page_view')
 index (created_at)
 ```
 
@@ -2844,8 +3007,18 @@ app.has_permission(tenant uuid, perm text) → boolean   -- false while perm's f
 app.permission_feature(perm text) → text               -- feature a permission needs; null = always
 app.feature_enabled(tenant uuid, feature text) → boolean
 app.my_context(preferred uuid) → the signed-in person's workspace, live grants, features,
-                                 support flag, clock-in location and team members, in one row
+                                 support flag, clock-in location and team members, in one row,
+                                 plus minimum_user_age and age_status
+app.user_age_status(tenant uuid, person uuid) → 'ok' | 'unknown' | 'under_age'   -- not callable by sessions
+app.declare_date_of_birth(tenant uuid, birth date) → saves the caller's date of birth, once
 ```
+
+### Minimum age (ADR-131)
+`app.user_age_status` compares the business's minimum with the younger of the date the person gave
+and the date on their staff record in that business, on today's date in the business's timezone.
+Support seats are always `ok`. `app.tenant_ids()` and `app.has_permission()` leave out businesses
+where the person is `under_age`, so every policy built on them refuses at the database too.
+`unknown` (not asked yet) is held at `/age-check` by the application and is not refused in SQL.
 
 ### Feature switches (ADR-038)
 Every table owned by exactly one feature also has a restrictive policy, ANDed with the
@@ -2862,7 +3035,8 @@ Covered (per sub-module since ADR-118, migration 0124): contacts (`contacts`, `c
 (`organizations`, `contact_organizations`), opportunities (`opportunities`, `opportunity_contacts`,
 `opportunity_items`, `pipelines`, `pipeline_stages`, `stage_history`, `stage_approvals`,
 `lost_reasons`), checklists (`documents`, `document_types`, `document_requirements`,
-`document_requests`, `document_request_items`, `pipeline_stage_documents`), partners, quotes,
+`document_requests`, `document_request_items`, `pipeline_stage_documents`), staff
+(`employee_documents`, `employee_notes`, `employee_availability`), partners, quotes,
 suppliers (`suppliers`, `supplier_items`), orders (`purchase_orders`, `purchase_order_lines`),
 automations (`automations`, `automation_actions`, `automation_runs`), helpdesk, reviews, recruitment, `project_tasks` and `task_time_logs`, inventory, purchasing,
 the document library, expenses, invoices and time off. Shared tables (`employees`, `rosters`,
@@ -2931,9 +3105,12 @@ Defined in custom migrations; each calls a SQL function that inserts `notificati
 | `notify_tasks_overdue` | hourly | open tasks past due → `task_overdue` (once per task per day) |
 | `notify_stale_opportunities` | hourly; acts for tenants where local time is 08:00 | open opps with `last_activity_at` older than stage/tenant threshold → owner |
 | `app.sweep_document_alerts` 🟢 (migration `0105`) | daily with the lead alerts (`/api/cron/lead-alerts`), and at most every 15 minutes while the business's people use the app | received or verified documents 60 days before expiry (`document_expiring`) and on expiry, within 30 days of the date (`document_expired`); pending or rejected ones past their due date, within 7 days (`document_overdue`). To the record's owner (the contact, else the item's or the opportunity's owner) when they hold `documents.view`, otherwise to everyone who verifies documents business-wide. One notice per requirement and date (dedupe key); emailed without names. Closed opportunities, lost items (`0109`; won items are still chased, as on the Checklists page), deleted and erased contacts are skipped |
+| `app.sweep_staff_document_alerts` 🟢 (ADR-133, migration `0135`) | with the lead alerts: daily, and at most every 15 minutes while the business's people use the app | staff documents that have been checked, not replaced, of staff who have not ended: one notice at 60, 30 and 7 days before expiry (`staff_document_expiring`) and once expired, within 30 days (`staff_document_expired`), to every active holder of `employees.manage` except the person; the person gets their own (`my_document_expiring`, `my_document_expired`), except for category `other`. All are emailed too |
+| `app.claim_staff_document_emails` 🟢 (ADR-133, migration `0135`) | daily, straight after | the same stages for staff with no active login: returned once each to `staff-files/reminders.ts`, which emails the address on their staff record, and released again if sending fails |
 | `purgeExpiredDocumentBin` 🟢 (ADR-110) | daily, `/api/cron/document-bin` (vercel.json, 15:40 UTC) | for every business, documents in the Bin for 30 days or more: `app.library_bin_purge` marks each removed for good and returns its version paths (minus any a signature request pinned); a system `delete` audit row (`permanent: true, bin: 'expired'`) in the same transaction; the objects are removed after the commit. The row stays as the record of what was deleted, by whom and when (`files/bin-sweep.ts`) |
-| `removeAbandonedUploads` 🟢 (ADR-106) | daily, `/api/cron/document-uploads` (vercel.json) | removes objects in the `documents` bucket shaped like checklist uploads (`{tenant}/contacts/{contact}/{uuid}.{ext}`) that are older than 24 hours and named by no `documents` row, removed rows included: an upload whose finish step never ran. Reads `storage.objects` through the privileged connection (`documents/upload-sweep.ts`) |
-| `runAllAutomations` 🟢 (ADR-114) | daily with the lead alerts (`/api/cron/lead-alerts`); for one business at most every 15 minutes while its people use the app (`sweepIfDue`); and right after any Server Action that leaves an event waiting (`after()`) | `app.automation_emit_stale` records quiet opportunities for businesses with a stale rule, then waiting events are claimed (`for update skip locked`, 10-minute claim, 5 tries) and each matching rule runs as its `run_as_user_id` through the module services (`automations/runner.ts`, allowed `adminDb` only to read rules and events and write runs). Prunes runs and events older than 90 days |
+| `removeAbandonedUploads` 🟢 (ADR-106) | daily, `/api/cron/document-uploads` (vercel.json) | removes objects in the `documents` bucket shaped like checklist uploads (`{tenant}/contacts/{contact}/{uuid}.{ext}`) or staff documents (`{tenant}/staff/{employee}/{uuid}.{ext}`) that are older than 24 hours and named by no `documents` or `employee_documents` row, removed rows included: an upload whose finish step never ran. Reads `storage.objects` through the privileged connection (`documents/upload-sweep.ts`) |
+| `runDailyAwardRates` 🟢 (ADR-140) | daily, `/api/cron/award-rates` (vercel.json, 18:20 UTC) | updates `award_data`: awards in use first, then new or changed ones, then the rest every 14 days, stopping when its time is up and carrying on the next day. Then checks everyone employed under an accepted agreement in Australia, adds `employee_award_rates` rows where a rate changed or a junior had a birthday, and notifies the person and whoever manages staff (`hiring/award-daily.ts`) |
+| `runAllAutomations` 🟢 (ADR-114, ADR-148) | hourly, `/api/cron/automations` (vercel.json `schedules`, up to 15 minutes late), and daily with the lead alerts (`/api/cron/lead-alerts`) as a backstop; for one business at most every 15 minutes while its people use the app (`sweepIfDue`); and right after any Server Action that leaves an event waiting (`after()`) | `app.automation_emit_stale` records quiet opportunities and `app.automation_emit_due` what the clock starts, for businesses with such a rule. Runs whose wait is over go on; a run stuck for 10 minutes is marked failed, never redone; an email nobody approved in 14 days is dropped. Then waiting events are claimed (`for update skip locked`, 10-minute claim, 5 tries) and each matching rule runs as its `run_as_user_id` through the module services (`automations/runner.ts`, allowed `adminDb` only to read rules and events and write runs). Prunes runs and events older than 90 days |
 | `purge_soft_deleted` 🟡 | weekly | hard-delete rows soft-deleted > 90 days (and their files) |
 | `sla_sweep` 🟢 | every 5 min | `app.sla_sweep()` (ADR-069): sets `*_breached_at` on running targets past due, and notifies (`sla_at_risk`, `sla_breached`, dedupe key per ticket and target) the assignee, the policy's escalation person on a breach, or everyone with `tickets.manage` when nobody else applies. Scheduled by migration `0078` where `pg_cron` is available |
 

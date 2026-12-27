@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { MeroAIWriter } from '@/modules/ai/components/meroai-email';
 import { ArticlePicker } from '@/modules/kb/components/article-picker';
 import { emailReplyAction, removeComposeUploadAction } from '@/modules/social/actions';
@@ -120,7 +121,7 @@ export function EmailReplyBox({
       .trim();
     const pictures = doc.some((block) => block.type === 'image');
     const problem = invalid
-      ? `${invalid} is not an email address.`
+      ? `${invalid} is not a full email address. Write it like name@example.com, or remove it.`
       : !words && !pictures && files.length === 0
         ? 'Write your reply first.'
         : files.some((file) => file.state === 'uploading')
@@ -243,12 +244,9 @@ export function EmailReplyBox({
         </ul>
       )}
       {error && (
-        <p
-          role="alert"
-          className="border-t bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" className="m-2 w-auto" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2">
         <Button type="button" size="sm" onClick={send} disabled={sending}>

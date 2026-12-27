@@ -31,6 +31,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -202,9 +203,14 @@ function NewKeyDialog({ kinds }: { kinds: { key: string; label: string }[] }) {
   });
   return (
     <>
-      <Button type="button" size="sm" onClick={() => setOpen(true)} disabled={kinds.length === 0}>
+      <ActionButton
+        type="button"
+        size="sm"
+        onClick={() => setOpen(true)}
+        reason={kinds.length === 0 && 'There is nothing to connect for the features you have'}
+      >
         <Plus aria-hidden /> New key
-      </Button>
+      </ActionButton>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
@@ -231,7 +237,7 @@ function NewKeyDialog({ kinds }: { kinds: { key: string; label: string }[] }) {
                 ))}
               </NativeSelect>
             </Field>
-            <ErrorNote error={formError} />
+            <ErrorNote error={formError} onDismiss={() => setFormError(null)} />
             <Button type="submit" disabled={isSubmitting}>
               Make the key
             </Button>
@@ -335,7 +341,7 @@ function KeySettingsDialog({
               </Field>
             </>
           )}
-          <ErrorNote error={formError} />
+          <ErrorNote error={formError} onDismiss={() => setFormError(null)} />
           <Button type="submit" disabled={isSubmitting}>
             Save
           </Button>
@@ -348,7 +354,7 @@ function KeySettingsDialog({
 function KeyRow({ webhookKey, posting }: { webhookKey: KeyView; posting: PostingChoices }) {
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const kind = WEBHOOK_KEY_KINDS.find((candidate) => candidate.key === webhookKey.kind);
   return (
     <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -369,7 +375,7 @@ function KeyRow({ webhookKey, posting }: { webhookKey: KeyView; posting: Posting
             POST /api/webhooks/in/{kind.path}
           </p>
         )}
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
       </div>
       {!webhookKey.revoked && (
         <div className="flex shrink-0 gap-2">
@@ -432,7 +438,9 @@ export function WebhookKeys({
         <NewKeyDialog kinds={kinds} />
       </div>
       {keys.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No keys yet.</p>
+        <p className="text-sm text-muted-foreground">
+          No keys yet. Create one for each system that sends information to Meroidea.
+        </p>
       ) : (
         <ul className="divide-y">
           {keys.map((webhookKey) => (
@@ -535,7 +543,7 @@ function EndpointDialog({
               <p className="text-sm text-destructive-text">{errors.events.message}</p>
             )}
           </fieldset>
-          <ErrorNote error={formError} />
+          <ErrorNote error={formError} onDismiss={() => setFormError(null)} />
           <Button type="submit" disabled={isSubmitting}>
             Save
           </Button>
@@ -556,7 +564,7 @@ function EndpointRow({
 }) {
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <li className="flex flex-col gap-2 py-3">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
@@ -624,7 +632,7 @@ function EndpointRow({
           <Trash2 aria-hidden /> Remove
         </Button>
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <EndpointDialog
         endpoint={endpoint}
         events={events}
@@ -674,17 +682,19 @@ export function WebhookEndpoints({
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <Button
+        <ActionButton
           type="button"
           size="sm"
           onClick={() => setAdding(true)}
-          disabled={events.length === 0}
+          reason={events.length === 0 && 'There are no events for the features you have'}
         >
           <Plus aria-hidden /> Add an endpoint
-        </Button>
+        </ActionButton>
       </div>
       {endpoints.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No endpoints yet.</p>
+        <p className="text-sm text-muted-foreground">
+          No endpoints yet. Add the address that should be told when something changes.
+        </p>
       ) : (
         <ul className="divide-y">
           {endpoints.map((endpoint) => (
@@ -717,13 +727,13 @@ export function WebhookEndpoints({
 /* ------------------------------------------------------------------------ activity */
 
 export function DeliveryList({ deliveries }: { deliveries: DeliveryView[] }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   if (deliveries.length === 0) {
     return <p className="text-sm text-muted-foreground">Nothing sent yet.</p>;
   }
   return (
     <div className="flex flex-col gap-2">
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <ul className="divide-y">
         {deliveries.map((delivery) => (
           <li

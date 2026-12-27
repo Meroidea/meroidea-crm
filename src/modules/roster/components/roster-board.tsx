@@ -37,6 +37,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Notice } from '@/components/ui/notice';
 import { addDaysToDate, daysBetweenDates } from '@/lib/dates';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -53,7 +54,7 @@ import { ShiftEditor, type ShiftDraft } from '@/modules/roster/components/shift-
 import { TeamsSheet } from '@/modules/roster/components/teams-sheet';
 import { dayParts, formatHours } from '@/modules/roster/hours';
 import { costRoster, leaveOn, shiftWarnings } from '@/modules/roster/insights';
-import { centsToAmount } from '@/modules/roster/rules';
+import { centsToAmount, teamTone } from '@/modules/roster/rules';
 import type {
   RemovedShift,
   RosterLeave,
@@ -223,6 +224,7 @@ export function RosterBoard({
   const published = roster.status === 'published';
   const pendingCount = shifts.filter((shift) => shift.unpublishedChanges).length + removed.length;
   const vacantCount = visible.filter((shift) => shift.userId === null).length;
+  const shownTeams = teams.filter((team) => visible.some((shift) => shift.teamId === team.id));
   const first = days[0];
   const last = days[days.length - 1];
 
@@ -231,7 +233,10 @@ export function RosterBoard({
       setError(null);
       setNotice(null);
       const result = await action();
-      if (!result.ok) setError(result.error?.message ?? 'Something went wrong.');
+      if (!result.ok)
+        setError(
+          result.error?.message ?? 'That didn’t go through. Check your connection, then try again.',
+        );
       else router.refresh();
     });
 
@@ -284,11 +289,7 @@ export function RosterBoard({
         </Button>
 
         {wholeRoster && (
-          <div
-            role="group"
-            aria-label="Roster layout"
-            className="flex rounded-lg border bg-card p-0.5"
-          >
+          <div role="group" aria-label="Roster layout" className="flex gap-1.5">
             {(
               [
                 ['day', 'By day'],
@@ -300,10 +301,7 @@ export function RosterBoard({
                 type="button"
                 aria-pressed={view === key}
                 onClick={() => setView(key)}
-                className={cn(
-                  'rounded-md px-2.5 py-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                  view === key && 'bg-accent font-medium text-accent-foreground',
-                )}
+                className="choice-chip px-2.5 py-1 text-sm"
               >
                 {label}
               </button>
@@ -312,18 +310,18 @@ export function RosterBoard({
         )}
         {teams.length > 0 && (
           <NativeSelect
-            aria-label="Show team"
+            aria-label="Show position"
             className="w-auto"
             value={teamFilter}
             onChange={(event) => setTeamFilter(event.target.value)}
           >
-            <option value="">All teams</option>
+            <option value="">All positions</option>
             {teams.map((team) => (
               <option key={team.id} value={team.id}>
                 {team.name}
               </option>
             ))}
-            <option value="none">No team</option>
+            <option value="none">No position</option>
           </NativeSelect>
         )}
         <Badge variant="outline">{dayCount === 14 ? 'Fortnightly' : 'Weekly'}</Badge>
@@ -372,7 +370,7 @@ export function RosterBoard({
                   </span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => setPanel('teams')}>Teams</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setPanel('teams')}>Positions</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setPanel('rules')}>
                   Pay loadings and breaks
                 </DropdownMenuItem>
@@ -416,25 +414,27 @@ export function RosterBoard({
       </div>
 
       {canManage && !published && (
-        <p className="rounded-lg border border-warning-border bg-warning px-3 py-2 text-sm text-warning-text">
-          This roster is a draft. Only people who manage rosters can see it until you publish it.
-        </p>
+        <Notice tone="info" title="This roster is a draft.">
+          Only people who manage rosters can see it until you publish it.
+        </Notice>
       )}
       {canManage && published && pendingCount > 0 && (
-        <p className="rounded-lg border border-warning-border bg-warning px-3 py-2 text-sm text-warning-text">
-          {pendingCount} {pendingCount === 1 ? 'change has' : 'changes have'} not been published.
+        <Notice
+          tone="warning"
+          title={`${pendingCount} ${pendingCount === 1 ? 'change has' : 'changes have'} not been published.`}
+        >
           New shifts stay hidden from staff until you publish them.
-        </p>
+        </Notice>
       )}
       {notice && (
-        <p role="status" className="rounded-lg border bg-card px-3 py-2 text-sm">
+        <Notice tone="info" role="status" onDismiss={() => setNotice(null)}>
           {notice}
-        </p>
+        </Notice>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -452,6 +452,21 @@ export function RosterBoard({
           </div>
         ))}
       </dl>
+
+      {shownTeams.length > 0 && (
+        <ul aria-label="Position colours" className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
+          {shownTeams.map((team) => (
+            <li key={team.id} className="flex items-center gap-1.5">
+              <span
+                aria-hidden
+                style={{ backgroundColor: teamTone(team.color) }}
+                className="size-3 rounded-sm"
+              />
+              {team.name}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {weeks.map((week, weekIndex) => {
         const header = (lead: boolean) => (
@@ -606,7 +621,7 @@ export function RosterBoard({
                               </p>
                             )}
                             {cell.map((shift) =>
-                              card(shift, teamOf.get(shift.teamId ?? '')?.name ?? 'No team'),
+                              card(shift, teamOf.get(shift.teamId ?? '')?.name ?? 'No position'),
                             )}
                             {canManage && (
                               <AddShiftButton
@@ -672,7 +687,7 @@ export function RosterBoard({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {teamFilter
-                ? 'Every shift in the team you are looking at is removed from this roster.'
+                ? 'Every shift in the position you are looking at is removed from this roster.'
                 : 'Every shift on this roster is removed.'}{' '}
               Staff who were shown them are told when you next publish.
             </AlertDialogDescription>

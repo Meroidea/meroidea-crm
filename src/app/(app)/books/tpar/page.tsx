@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { formatCalendarDate } from '@/lib/format';
 import { zonedToday } from '@/lib/dates';
 import { BooksNav } from '@/modules/books/components/books-nav';
@@ -156,10 +157,10 @@ export default async function TparPage({ searchParams }: PageProps<'/books/tpar'
         </div>
       </dl>
       {incomplete.length > 0 && (
-        <p className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
+        <Notice tone="warning">
           {incomplete.length} contractor{incomplete.length === 1 ? ' is' : 's are'} missing details
           the report needs. Complete them below before lodging.
-        </p>
+        </Notice>
       )}
 
       {report.unsorted.length > 0 && (

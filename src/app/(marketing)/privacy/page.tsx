@@ -17,15 +17,31 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy policy"
-      updated="23 December 2026"
+      updated="27 December 2026"
       intro="This policy covers the Meroidea website and the Meroidea system that businesses sign in to. It says what personal information we handle, why we have it, and how to ask us about yours."
     >
+      <LegalSection title="When you visit our website">
+        <p>
+          We count visits to this website to see which pages are read and where visitors come from.
+          For each page we keep the time, the page, the site or link that led to it, the kind of
+          device and the country. We don&rsquo;t keep your network address or anything else that
+          identifies you or links one visit to another, and we store nothing on your device for
+          this. We delete these counts after about 25 months.
+        </p>
+        <p>
+          We don&rsquo;t count people who are signed in. To stop false counts, we limit how many
+          come from the same network address, using a scrambled version of it that we delete after
+          about a day.
+        </p>
+      </LegalSection>
+
       <LegalSection title="When you contact us">
         <p>
           Our contact form asks for your name, business name, work email and message. Your phone
           number, type of business and team size are optional. We store what you send and email it
           to the people at Meroidea who answer enquiries. We use it to reply to you and to set up
-          your account if you become a customer.
+          your account if you become a customer. With your message we also keep which site or link
+          brought you to us.
         </p>
         <p>
           To stop spam, we count how many messages come from the same network address. We keep a
@@ -45,7 +61,14 @@ export default function PrivacyPage() {
         </p>
         <p>
           For people who sign in, we also keep account details such as name and email address, and a
-          log of important actions, so the business can see who changed what.
+          log of important actions, so the business can see who changed what. We count the actions
+          in that log for each business, without names or details, to see which businesses may need
+          our help.
+        </p>
+        <p>
+          We ask people who sign in for their date of birth once, to check they are old enough.
+          Nobody under 16 can use Meroidea, and a business can have a higher minimum age. If someone
+          is too young, we can see that, so a mistake can be put right.
         </p>
       </LegalSection>
 

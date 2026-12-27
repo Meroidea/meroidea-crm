@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -181,9 +182,9 @@ export function DownloadButton({
         <Download aria-hidden /> {label}
       </Button>
       {error && (
-        <span role="alert" className="text-xs text-destructive-text">
+        <Notice tone="error" role="alert" size="sm" onDismiss={() => setError(null)}>
           {error}
-        </span>
+        </Notice>
       )}
     </>
   );
@@ -222,7 +223,7 @@ export function ManageDocument({
     startTransition(async () => {
       const result = await deleteDocumentAction({ id });
       if (!result.ok) return setError(result.error.message);
-      router.push('/documents');
+      router.replace('/documents');
       router.refresh();
     });
   };
@@ -233,8 +234,8 @@ export function ManageDocument({
         <Pencil aria-hidden /> Rename or move
       </Button>
       <Button
-        variant="outline"
-        className="text-destructive-text"
+        variant="ghost"
+        className="order-first mr-4 text-destructive-text"
         disabled={isPending}
         onClick={() => setConfirming(true)}
       >
@@ -301,9 +302,9 @@ export function ManageDocument({
                 </datalist>
               </div>
               {error && (
-                <p role="alert" className="text-sm text-destructive-text">
+                <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
                   {error}
-                </p>
+                </Notice>
               )}
             </div>
             <SheetFooter className="flex-row justify-end">
@@ -381,7 +382,7 @@ export function NewDocumentButton({ folders }: { folders: string[] }) {
                 {BLANK_KINDS.map((option) => (
                   <label
                     key={option.kind}
-                    className="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors hover:bg-accent/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 sm:flex-col sm:items-start sm:gap-2"
+                    className="choice-card flex items-center gap-3 px-3 py-2.5 text-sm sm:flex-col sm:items-start sm:gap-2"
                   >
                     <input
                       type="radio"
@@ -430,9 +431,9 @@ export function NewDocumentButton({ folders }: { folders: string[] }) {
               </div>
             </div>
             {error && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
                 {error}
-              </p>
+              </Notice>
             )}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
@@ -473,9 +474,15 @@ export function RestoreDocumentButton({ id, name }: { id: string; name: string }
         <RotateCcw aria-hidden /> {isPending ? 'Restoring…' : 'Restore'}
       </Button>
       {error && (
-        <p role="alert" className="max-w-56 text-right text-xs text-destructive-text">
+        <Notice
+          tone="error"
+          role="alert"
+          size="sm"
+          className="max-w-56"
+          onDismiss={() => setError(null)}
+        >
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

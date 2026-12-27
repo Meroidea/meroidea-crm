@@ -5,6 +5,7 @@ import { Avatar } from '@/components/data/avatar';
 import { PageHeader } from '@/components/data/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { formatDateTime } from '@/lib/format';
 import { getLeadConfig } from '@/modules/leads/config';
 import {
@@ -48,7 +49,7 @@ const ERRORS: Record<string, string> = {
   expired: 'That sign-in took too long or came from another window. Please try again.',
   forbidden: 'You do not have permission to connect accounts.',
   provider: 'The platform refused the connection. Please try again, or ask the platform owner.',
-  internal: 'Something went wrong on our side while connecting. Please try again.',
+  internal: 'The connection didn’t finish on our side. Wait a minute, then connect again.',
   unknown: 'That is not a platform Meroidea connects to.',
 };
 
@@ -116,22 +117,23 @@ export default async function ConnectedAccountsPage({
       />
 
       {error && ERRORS[error] && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert">
           {ERRORS[error]}
-        </p>
+        </Notice>
       )}
       {Number.isFinite(connected) && (
-        <p role="status" className="rounded-md bg-accent px-3 py-2 text-sm">
+        <Notice
+          tone={skipped > 0 || failed > 0 || connected === 0 ? 'warning' : 'success'}
+          role="status"
+          dismissible
+        >
           {connected === 0
             ? 'No accounts were connected.'
             : `Connected ${connected} ${connected === 1 ? 'account' : 'accounts'} and imported recent conversations.`}
           {skipped > 0 &&
             ` ${skipped} ${skipped === 1 ? 'account is' : 'accounts are'} already connected to another business and ${skipped === 1 ? 'was' : 'were'} left alone.`}
           {failed > 0 && ` ${failed} could not import messages yet; see the account below for why.`}
-        </p>
+        </Notice>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -272,7 +274,9 @@ export default async function ConnectedAccountsPage({
           <h2 className="text-sm font-medium">Connected</h2>
         </header>
         {accounts.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground">No accounts connected yet.</p>
+          <p className="px-4 py-6 text-sm text-muted-foreground">
+            No accounts connected yet. Choose a channel above to bring its messages into your inbox.
+          </p>
         ) : (
           <ul className="divide-y">
             {accounts.map((account) => (

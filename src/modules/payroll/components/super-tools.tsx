@@ -2,11 +2,14 @@
 
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 
 import {
   markSuperReceivedAction,
@@ -38,7 +41,7 @@ export function RecordSuperPaymentForm({
   /** Null when this person cannot record payroll in the books. */
   banks: BankOption[] | null;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const owing = open.filter((item) => item.outstanding !== '0.00');
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [sentOn, setSentOn] = useState(today);
@@ -224,17 +227,21 @@ export function RecordSuperPaymentForm({
           </Field>
         )}
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       {saved && !error && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
           Payment recorded.
-        </p>
+        </Notice>
       )}
-      <div>
-        <Button type="submit" disabled={isPending || ids.length === 0}>
+      <FormActions>
+        <ActionButton
+          type="submit"
+          disabled={isPending}
+          reason={ids.length === 0 && 'Tick at least one amount first'}
+        >
           Record super payment
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }
@@ -254,7 +261,7 @@ export function SuperPaymentActions({
   /** Set when the payment is not in the books and this person may record it there. */
   banks: BankOption[] | null;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [mode, setMode] = useState<'none' | 'received' | 'void' | 'books'>('none');
   const [receivedOn, setReceivedOn] = useState(today);
   const [reason, setReason] = useState('');
@@ -312,15 +319,16 @@ export function SuperPaymentActions({
               </option>
             ))}
           </NativeSelect>
-          <Button
+          <ActionButton
             size="sm"
-            disabled={isPending || !bank}
+            disabled={isPending}
+            reason={!bank && 'Choose the bank account first'}
             onClick={() =>
               run(() => postSuperPaymentAction({ paymentId, bankAccountId: bank }), done)
             }
           >
             Record
-          </Button>
+          </ActionButton>
         </div>
       )}
       {mode === 'void' && (
@@ -343,7 +351,7 @@ export function SuperPaymentActions({
           </Button>
         </div>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

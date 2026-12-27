@@ -1,7 +1,8 @@
-import { AlertTriangle, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
 import Link from 'next/link';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { cn } from '@/lib/utils';
 
 import { centsOf, type ReportDocument, type ReportRow, type ReportSection } from '../document';
@@ -56,7 +57,11 @@ function chartRows(section: ReportSection, currency: string) {
 
 function SectionTable({ section, currency }: { section: ReportSection; currency: string }) {
   if (section.rows.length === 0) {
-    return <p className="text-sm text-muted-foreground">{section.empty ?? 'Nothing to show.'}</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        {section.empty ?? 'Nothing to show for these choices. Try a longer period.'}
+      </p>
+    );
   }
   return (
     <div className="overflow-x-auto">
@@ -123,14 +128,9 @@ export function ReportViewer({ document }: { document: ReportDocument }) {
       {document.warnings.length > 0 && (
         <div className="flex flex-col gap-2">
           {document.warnings.map((warning) => (
-            <p
-              key={warning}
-              role="status"
-              className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning px-3 py-2 text-sm text-warning-text"
-            >
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <Notice key={warning} tone="warning" role="status">
               {warning}
-            </p>
+            </Notice>
           ))}
         </div>
       )}

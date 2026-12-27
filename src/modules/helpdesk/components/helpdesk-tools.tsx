@@ -4,10 +4,13 @@ import { Check, Copy, Lock, Plus, Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ErrorNote } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -42,13 +45,6 @@ type Failure = { ok: false; error: { message: string; fieldErrors?: Record<strin
 
 const firstError = (result: Failure) =>
   Object.values(result.error.fieldErrors ?? {})[0]?.[0] ?? result.error.message;
-
-const ErrorNote = ({ error }: { error: string | null }) =>
-  error ? (
-    <p role="alert" className="text-sm text-destructive-text">
-      {error}
-    </p>
-  ) : null;
 
 export function CopyField({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
@@ -193,7 +189,7 @@ export function NewTicketButton({ people }: { people: Person[] }) {
                 <option key={category} value={category} />
               ))}
             </datalist>
-            <ErrorNote error={error} />
+            <ErrorNote error={error} onDismiss={() => setError(null)} />
             <SheetFooter className="mt-auto px-0">
               <Button type="submit" disabled={isPending}>
                 {isPending ? 'Creating…' : 'Create ticket'}
@@ -250,7 +246,7 @@ export function PublicFormCard({
         )}
       </div>
       {isOpen && url && <CopyField value={url} label="Contact form address" />}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </section>
   );
 }
@@ -301,7 +297,7 @@ export function ReplyBox({
         });
       }}
     >
-      <div role="tablist" aria-label="What to write" className="flex gap-1">
+      <div role="tablist" aria-label="What to write" className="flex gap-1.5">
         {(
           [
             ['reply', channel ? `Reply on ${channel}` : 'Reply to customer'],
@@ -314,10 +310,7 @@ export function ReplyBox({
             role="tab"
             aria-selected={mode === key}
             onClick={() => setMode(key)}
-            className={cn(
-              'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground',
-              mode === key && 'bg-accent font-medium text-foreground',
-            )}
+            className="choice-chip gap-1.5 px-3 py-1.5 text-sm"
           >
             {key === 'note' && <Lock aria-hidden className="size-3.5" />}
             {label}
@@ -332,7 +325,7 @@ export function ReplyBox({
         value={body}
         onChange={(event) => setBody(event.target.value)}
       />
-      <div className="flex flex-wrap items-center gap-2">
+      <FormActions>
         <Button type="submit" disabled={isPending}>
           <Send aria-hidden /> {mode === 'reply' ? 'Send reply' : 'Add note'}
         </Button>
@@ -361,22 +354,26 @@ export function ReplyBox({
             </NativeSelect>
           </label>
         )}
-      </div>
-      <ErrorNote error={error} />
+      </FormActions>
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       {sent === 'channel' && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <Notice tone="success" role="status" onDismiss={() => setSent(null)}>
           Sent on {channel}. It appears in the conversation below.
-        </p>
+        </Notice>
       )}
       {sent === 'sent' && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <Notice tone="success" role="status" onDismiss={() => setSent(null)}>
           Sent, and emailed to the customer.
-        </p>
+        </Notice>
       )}
       {sent && sent !== 'sent' && sent !== 'channel' && (
-        <div role="status" className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-          <p>
-            Saved.{' '}
+        <Notice
+          tone="warning"
+          role="status"
+          title="Saved, but not emailed"
+          onDismiss={() => setSent(null)}
+        >
+          <p className="mb-2">
             {sent === 'failed'
               ? 'The email could not be sent, so the customer has not been told.'
               : sent === 'not_configured'
@@ -385,7 +382,7 @@ export function ReplyBox({
             They can read it on their ticket page:
           </p>
           <CopyField value={customerLink} label="Customer's ticket page" />
-        </div>
+        </Notice>
       )}
     </form>
   );
@@ -479,7 +476,7 @@ export function TicketControls({
           ))}
         </datalist>
       </Field>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       {canDelete && (
         <Button
           variant="ghost"

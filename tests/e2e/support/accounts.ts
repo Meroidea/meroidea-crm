@@ -47,6 +47,11 @@ export async function ensurePlatformOwner(): Promise<void> {
         email_confirm: true,
       });
       if (updateError) throw updateError;
+      // The last run's authenticator is gone, so this run sets up its own.
+      const { data: login } = await supabase.auth.admin.getUserById(user.id);
+      for (const factor of login.user?.factors ?? []) {
+        await supabase.auth.admin.mfa.deleteFactor({ id: factor.id, userId: user.id });
+      }
       return;
     }
     if (data.users.length < 200) throw error;

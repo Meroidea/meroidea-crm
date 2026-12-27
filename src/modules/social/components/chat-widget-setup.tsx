@@ -4,6 +4,7 @@ import { Check, Copy, KeyRound, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
@@ -136,7 +137,7 @@ function WidgetFields({
 
 /** Creates a chat widget, then shows its code and identity secret once. */
 export function ChatWidgetCreate({ appUrl, defaultName }: { appUrl: string; defaultName: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [errors, setErrors] = useState<FieldErrors>({});
   const [created, setCreated] = useState<{ key: string; identitySecret: string } | null>(null);
   const form = useForm<FormValues>({
@@ -173,10 +174,12 @@ export function ChatWidgetCreate({ appUrl, defaultName }: { appUrl: string; defa
       })}
     >
       <WidgetFields form={form} errors={errors} />
-      <ErrorNote error={error} />
-      <Button type="submit" className="w-fit" disabled={isPending}>
-        <MessageCircle aria-hidden /> {isPending ? 'Creating…' : 'Create chat widget'}
-      </Button>
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
+        <Button type="submit" disabled={isPending}>
+          <MessageCircle aria-hidden /> {isPending ? 'Creating…' : 'Create chat widget'}
+        </Button>
+      </FormActions>
     </form>
   );
 }
@@ -195,7 +198,7 @@ export function ChatWidgetSettings({
   name: string;
   settings: { allowedOrigins: string[]; greeting: string | null; requireEmail: boolean };
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [secret, setSecret] = useState<string | null>(null);
@@ -230,19 +233,19 @@ export function ChatWidgetSettings({
           })}
         >
           <WidgetFields form={form} errors={errors} />
-          <ErrorNote error={error} />
-          <div className="flex flex-wrap gap-2">
+          <ErrorNote error={error} onDismiss={() => setError(null)} />
+          <FormActions>
             <Button type="submit" disabled={isPending}>
               {isPending ? 'Saving…' : 'Save'}
             </Button>
             <Button type="button" variant="outline" onClick={() => setEditing(false)}>
               Cancel
             </Button>
-          </div>
+          </FormActions>
         </form>
       ) : (
         <>
-          <ErrorNote error={error} />
+          <ErrorNote error={error} onDismiss={() => setError(null)} />
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
               Change settings

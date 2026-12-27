@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,7 +23,7 @@ export function AssignSelect({
   members: { userId: string; fullName: string }[];
   myUserId: string;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor="conversation-assignee">Assigned to</Label>
@@ -55,7 +56,7 @@ export function AssignSelect({
           </Button>
         )}
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -74,7 +75,7 @@ export function SnoozeControl({
   snoozedLabel: string | null;
   options: { label: string; until: string }[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [custom, setCustom] = useState('');
   const snooze = (until: string) => run(() => snoozeAction({ conversationId, until }));
   return (
@@ -111,17 +112,18 @@ export function SnoozeControl({
           value={custom}
           onChange={(event) => setCustom(event.target.value)}
         />
-        <Button
+        <ActionButton
           type="submit"
           variant="outline"
           size="sm"
           className="h-9"
-          disabled={!custom || isPending}
+          disabled={isPending}
+          reason={!custom && 'Choose a date and time first'}
         >
           Snooze
-        </Button>
+        </ActionButton>
       </form>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

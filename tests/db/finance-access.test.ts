@@ -8,7 +8,7 @@ process.env.HR_ENCRYPTION_KEY ??= randomBytes(32).toString('base64');
 import { AppError } from '@/lib/errors';
 import { acceptOffer } from '@/modules/hiring/public';
 import { acceptOfferSchema, createHireSchema } from '@/modules/hiring/schemas';
-import { createHire, sendContract } from '@/modules/hiring/service';
+import { createHire } from '@/modules/hiring/service';
 import { linkEmployeeLogin } from '@/modules/hiring/staff-service';
 import { getInvoice, getInvoiceTotals, listInvoices } from '@/modules/invoices/queries';
 import { saveInvoiceSchema } from '@/modules/invoices/schemas';
@@ -45,6 +45,7 @@ import {
   destroyWorkspace,
   handedOver,
 } from '../support/workspaces';
+import { sendFilled } from '../support/contracts';
 
 const stamp = Date.now();
 const mail = (name: string) => `${name}-${stamp}@example.com`;
@@ -238,7 +239,7 @@ describe('payslips from an authorised roster', () => {
       }),
     );
     memberEmployee = hired.employeeId;
-    const link = handedOver(await sendContract(owner, hired.contractId));
+    const link = handedOver(await sendFilled(owner, hired.contractId));
     await acceptOffer(
       acceptOfferSchema.parse({
         token: link.split('/offer/')[1],

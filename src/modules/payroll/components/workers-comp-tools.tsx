@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -49,7 +51,7 @@ export function WorkersCompPolicyForm({
   initial: PolicyValues | null;
   taken: PayrollTaxState[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const choices = PAYROLL_TAX_STATES.filter((state) => !taken.includes(state));
   const start = choices[0] ?? 'NSW';
   const [values, setValues] = useState<PolicyValues>(
@@ -172,12 +174,13 @@ export function WorkersCompPolicyForm({
           ))}
         </div>
       </fieldset>
-      <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+      <FormActions className="sm:col-span-3">
         <Button type="submit" size="sm" variant="outline" disabled={isPending}>
           {initial ? 'Save' : 'Add policy'}
         </Button>
         {initial && (
           <Button
+            className="text-destructive-text"
             type="button"
             size="sm"
             variant="ghost"
@@ -187,8 +190,8 @@ export function WorkersCompPolicyForm({
             Remove
           </Button>
         )}
-        <ErrorNote error={error} />
-      </div>
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
+      </FormActions>
     </form>
   );
 }
@@ -206,7 +209,7 @@ export function RecordDeclarationForm({
   payslipWages: string;
   today: string;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [other, setOther] = useState('');
   const [estimate, setEstimate] = useState(payslipWages);
   const [declaredOn, setDeclaredOn] = useState(today);
@@ -280,18 +283,23 @@ export function RecordDeclarationForm({
         The parts counted match my insurer’s wage definition, and actual wages of $
         {(total / 100).toLocaleString('en-AU', { minimumFractionDigits: 2 })} are what I declared.
       </label>
-      <div className="flex flex-wrap items-center gap-2 sm:col-span-4">
-        <Button type="submit" size="sm" disabled={isPending || !checked}>
+      <FormActions className="sm:col-span-4">
+        <ActionButton
+          type="submit"
+          size="sm"
+          disabled={isPending}
+          reason={!checked && 'Tick the box to confirm first'}
+        >
           Record declaration
-        </Button>
-        <ErrorNote error={error} />
-      </div>
+        </ActionButton>
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
+      </FormActions>
     </form>
   );
 }
 
 export function VoidDeclarationForm({ id }: { id: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [reason, setReason] = useState('');
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -311,7 +319,7 @@ export function VoidDeclarationForm({ id }: { id: string }) {
       >
         Void
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

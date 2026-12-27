@@ -46,13 +46,13 @@ export function ConnectButton({
       >
         <Plug aria-hidden /> {isPending ? 'Opening…' : label}
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
 
 export function DisconnectButton({ accountId, name }: { accountId: string; name: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="flex flex-col items-end gap-2">
       <Button
@@ -71,7 +71,7 @@ export function DisconnectButton({ accountId, name }: { accountId: string; name:
       >
         <Unplug aria-hidden /> Disconnect
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -93,7 +93,7 @@ export function ContactLinker({
   contactName: string | null;
   contactLabel: string;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="flex flex-col gap-2">
       <SearchSelect
@@ -116,7 +116,7 @@ export function ContactLinker({
           <Link2 aria-hidden className="size-3.5" /> Open their record
         </a>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -134,7 +134,7 @@ export function SuggestedContacts({
   /** What matched: a WhatsApp number, or an email address that failed the sender checks. */
   matchedBy?: 'phone' | 'email';
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="flex flex-col gap-1.5 rounded-lg border border-dashed p-2 text-sm">
       <p className="text-xs text-muted-foreground">
@@ -167,7 +167,7 @@ export function SuggestedContacts({
           </li>
         ))}
       </ul>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -179,7 +179,7 @@ export function StatusButton({
   conversationId: string;
   status: string;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const done = status === 'done';
   return (
     <div className="flex flex-col gap-2">
@@ -210,7 +210,7 @@ export function StatusButton({
           </Button>
         )}
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -277,7 +277,7 @@ export function AccountLeadSetting({
   crm: boolean;
   helpdesk: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const save = (next: Partial<typeof settings>) =>
     run(() => accountSettingsAction({ accountId, ...settings, ...next }));
   return (
@@ -342,7 +342,7 @@ export function AccountLeadSetting({
           </NativeSelect>
         </label>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

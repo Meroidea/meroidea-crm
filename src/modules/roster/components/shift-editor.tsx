@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Copy, Plus, Search, Trash2, TriangleAlert, X } from 'lucide-react';
+import { Check, Copy, Plus, Search, Trash2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
@@ -9,8 +9,10 @@ import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -168,6 +170,7 @@ export function ShiftEditor({
       rates,
       holidays,
       weeks,
+      rules.tradesLate,
     );
     if (!pay) return null;
     return {
@@ -190,6 +193,7 @@ export function ShiftEditor({
     paidMinutes,
     holidays,
     weeks,
+    rules.tradesLate,
   ]);
   const warnings = shiftWarnings(
     {
@@ -249,7 +253,9 @@ export function ShiftEditor({
 
   const afterAction = (result: { ok: boolean; error?: { message: string } }) => {
     if (!result.ok) {
-      setFormError(result.error?.message ?? 'Something went wrong.');
+      setFormError(
+        result.error?.message ?? 'That didn’t go through. Check your connection, then try again.',
+      );
       return;
     }
     onClose();
@@ -340,7 +346,8 @@ export function ShiftEditor({
                       onClick={() => pick(option.userId)}
                       className={cn(
                         'flex w-full items-center gap-2 border-b px-3 py-2 text-left text-sm outline-none last:border-b-0 hover:bg-muted focus-visible:bg-muted',
-                        active && 'bg-accent text-accent-foreground hover:bg-accent',
+                        active &&
+                          'bg-accent text-accent-foreground shadow-raised ring-2 ring-primary ring-inset hover:bg-accent',
                       )}
                     >
                       <span className="flex size-4 shrink-0 items-center justify-center">
@@ -386,15 +393,15 @@ export function ShiftEditor({
             <div className="grid grid-cols-2 gap-3">
               <Field
                 name="teamId"
-                label="Team"
+                label="Position"
                 error={errors.teamId?.message}
-                hint={userId && teamsOf(userId).length === 0 ? 'Not in a team yet' : undefined}
+                hint={userId && teamsOf(userId).length === 0 ? 'No position yet' : undefined}
               >
                 <NativeSelect
                   {...fieldA11y('teamId', errors.teamId?.message)}
                   {...register('teamId')}
                 >
-                  <option value="">No team</option>
+                  <option value="">No position</option>
                   {teamsOf(userId).map((team) => (
                     <option key={team.id} value={team.id}>
                       {team.name}
@@ -579,27 +586,22 @@ export function ShiftEditor({
               </p>
             )}
             {(warnings.length > 0 || (award?.warnings.length ?? 0) > 0) && (
-              <ul className="flex flex-col gap-1 rounded-lg border border-warning-border bg-warning px-3 py-2 text-sm text-warning-text">
-                {award?.warnings.map((warning) => (
-                  <li
-                    key={`${warning.clause}|${warning.message}`}
-                    className="flex items-start gap-2"
-                  >
-                    <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                    <span>
-                      {warning.message} <span className="opacity-80">(cl {warning.clause})</span>
-                    </span>
-                  </li>
-                ))}
-                {warnings.map((warning) => (
-                  <li key={warning} className="flex items-start gap-2">
-                    <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                    {selected && !warning.startsWith('Nobody')
-                      ? `${selected.fullName.split(' ')[0]}: ${warning}`
-                      : warning}
-                  </li>
-                ))}
-              </ul>
+              <Notice tone="warning" title="Check before you save">
+                <ul className="flex list-disc flex-col gap-1 pl-4">
+                  {award?.warnings.map((warning) => (
+                    <li key={`${warning.clause}|${warning.message}`}>
+                      {warning.message} (cl {warning.clause})
+                    </li>
+                  ))}
+                  {warnings.map((warning) => (
+                    <li key={warning}>
+                      {selected && !warning.startsWith('Nobody')
+                        ? `${selected.fullName.split(' ')[0]}: ${warning}`
+                        : warning}
+                    </li>
+                  ))}
+                </ul>
+              </Notice>
             )}
 
             {editing && days.length > 1 && (
@@ -612,15 +614,7 @@ export function ShiftEditor({
                     .map((day) => {
                       const on = copyDates.includes(day.date);
                       return (
-                        <label
-                          key={day.date}
-                          className={cn(
-                            'cursor-pointer rounded-md border px-2 py-1 text-xs transition-colors has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50',
-                            on
-                              ? 'border-primary bg-accent text-accent-foreground'
-                              : 'hover:bg-muted',
-                          )}
-                        >
+                        <label key={day.date} className="choice-chip px-2 py-1 text-xs">
                           <input
                             type="checkbox"
                             className="sr-only"
@@ -638,27 +632,28 @@ export function ShiftEditor({
                       );
                     })}
                 </div>
-                <Button
+                <ActionButton
                   type="button"
                   variant="outline"
                   size="sm"
                   className="self-start"
-                  disabled={busy || copyDates.length === 0}
+                  disabled={busy}
+                  reason={copyDates.length === 0 && 'Choose at least one day first'}
                   onClick={copy}
                 >
                   <Copy aria-hidden /> Copy to {copyDates.length || ''}{' '}
                   {copyDates.length === 1 ? 'day' : 'days'}
-                </Button>
+                </ActionButton>
                 <p className="text-xs text-muted-foreground">
-                  Copies the shift as last saved, for the same person and team.
+                  Copies the shift as last saved, for the same person and position.
                 </p>
               </fieldset>
             )}
 
             {formError && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
                 {formError}
-              </p>
+              </Notice>
             )}
           </div>
 

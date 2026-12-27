@@ -5,11 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import { Field, fieldA11y } from '@/components/forms/field';
-import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/ui/action-button';
 import { Input } from '@/components/ui/input';
 import { addDaysToDate } from '@/lib/dates';
 import { formatCalendarDate } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { createRosterAction } from '@/modules/roster/actions';
 import { ROSTER_SPAN_DAYS, type RosterSpan } from '@/modules/roster/schemas';
 
@@ -73,15 +72,7 @@ export function CreateRosterCard({
         <legend className="text-sm font-medium">How long does it run?</legend>
         <div className="mt-2 grid grid-cols-2 gap-2">
           {SPANS.map((option) => (
-            <label
-              key={option.value}
-              className={cn(
-                'flex cursor-pointer flex-col rounded-lg border px-3 py-2.5 transition-colors',
-                span === option.value
-                  ? 'border-primary bg-accent text-accent-foreground'
-                  : 'hover:bg-muted',
-              )}
-            >
+            <label key={option.value} className="choice-card flex flex-col px-3 py-2.5">
               <input
                 type="radio"
                 name="span"
@@ -134,9 +125,14 @@ export function CreateRosterCard({
         </label>
       )}
 
-      <Button type="submit" size="lg" disabled={isPending || !startsOn}>
+      <ActionButton
+        type="submit"
+        size="lg"
+        disabled={isPending}
+        reason={!startsOn && 'Choose the first day'}
+      >
         Create {span === 'week' ? 'weekly' : 'fortnightly'} roster
-      </Button>
+      </ActionButton>
     </form>
   );
 }

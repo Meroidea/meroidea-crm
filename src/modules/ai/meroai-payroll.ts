@@ -144,6 +144,7 @@ export type RunPayrollResult = {
   skipped: { name: string; reason: string }[];
   /** Payslips whose tax must be entered by hand: payroll stopped before releasing. */
   taxByHand: { name: string; reason: string }[];
+  toCheck: { name: string; reason: string }[];
   released: number;
   emailed: number;
   emailConfigured: boolean;
@@ -182,7 +183,11 @@ export async function runPayrollWithMeroAI(
   let emailed = 0;
   let emailConfigured = isEmailConfigured();
   // A payslip with tax still to enter must not be released at $0 tax: hand over to Payroll.
-  if (authorised.taxByHand.length === 0 && authorised.created > 0) {
+  if (
+    authorised.taxByHand.length === 0 &&
+    authorised.toCheck.length === 0 &&
+    authorised.created > 0
+  ) {
     released = (await releasePayslips(ctx, preview.rosterId)).released;
     ({ emailed, emailConfigured } = await emailReleasedPayslips(ctx, preview.rosterId));
   }
@@ -208,6 +213,7 @@ export async function runPayrollWithMeroAI(
     created: authorised.created,
     skipped: authorised.skipped,
     taxByHand: authorised.taxByHand,
+    toCheck: authorised.toCheck,
     released,
     emailed,
     emailConfigured,

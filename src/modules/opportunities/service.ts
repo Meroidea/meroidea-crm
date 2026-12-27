@@ -139,7 +139,12 @@ async function assertRequiredFields(
   throw new AppError(
     'VALIDATION',
     `Before moving to ${stage.name}, fill in: ${names.join(', ')}.`,
-    Object.fromEntries(missing.map((ref) => [ref.replace('custom:', 'custom.'), ['Required']])),
+    Object.fromEntries(
+      missing.map((ref) => [
+        ref.replace('custom:', 'custom.'),
+        ['Fill this in to move to this stage'],
+      ]),
+    ),
   );
 }
 
@@ -311,14 +316,16 @@ export async function openOpportunity(
 ): Promise<{ id: string; emails: PendingEmail[] }> {
   const pipeline = await loadPipelineConfig(tx, ctx, input.pipelineId);
   if (!pipeline.isActive) {
-    throw new AppError('VALIDATION', 'That pipeline is switched off.', { pipelineId: ['Invalid'] });
+    throw new AppError('VALIDATION', 'That pipeline is switched off.', {
+      pipelineId: ['Choose one from the list'],
+    });
   }
   const stage = input.stageId
     ? pipeline.stages.find((candidate) => candidate.id === input.stageId && candidate.isActive)
     : pipeline.stages.find((candidate) => candidate.category === 'open' && candidate.isActive);
   if (!stage)
     throw new AppError('VALIDATION', 'Choose a stage in this pipeline.', {
-      stageId: ['Invalid stage'],
+      stageId: ['Choose one from the list'],
     });
   // A new opportunity starts in an open stage, by the same rules as moving into one: a closed
   // stage would skip the checklist and win/loss rules, and a stage that needs a manager's
@@ -629,7 +636,9 @@ async function performMove(
   let lostReasonId: string | null = null;
   if (target.category === 'lost') {
     if (!input.lostReasonId) {
-      throw new AppError('VALIDATION', 'Choose why it was lost.', { lostReasonId: ['Required'] });
+      throw new AppError('VALIDATION', 'Choose why it was lost.', {
+        lostReasonId: ['Choose one from the list'],
+      });
     }
     const [reason] = await tx
       .select({ id: lostReasons.id })
@@ -637,7 +646,9 @@ async function performMove(
       .where(and(eq(lostReasons.tenantId, ctx.tenantId), eq(lostReasons.id, input.lostReasonId)))
       .limit(1);
     if (!reason)
-      throw new AppError('VALIDATION', 'Choose why it was lost.', { lostReasonId: ['Invalid'] });
+      throw new AppError('VALIDATION', 'Choose why it was lost.', {
+        lostReasonId: ['Choose one from the list'],
+      });
     lostReasonId = reason.id;
   } else {
     const forward = !current || target.position > current.position;

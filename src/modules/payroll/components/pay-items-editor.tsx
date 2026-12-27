@@ -7,6 +7,8 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MessageNotice } from '@/components/ui/notice';
+import { succeeded, warned, type NoticeMessage } from '@/lib/notice-message';
 
 import { updatePayItemsAction } from '../actions';
 import type { PayslipLine } from '../lines';
@@ -127,7 +129,7 @@ export function PayItemsEditor({
   lines: PayslipLine[];
   ordinaryRate: string | null;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [items, setItems] = useState<Draft[]>(lines.filter((line) => line.manual).map(fromLine));
   const worked = lines.filter((line) => !line.manual);
   const [allowanceCodes, setAllowanceCodes] = useState<Record<string, string>>(
@@ -139,7 +141,7 @@ export function PayItemsEditor({
       ),
     ),
   );
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoticeMessage | null>(null);
   const update = (index: number, patch: Partial<Draft>) =>
     setItems((current) => current.map((item, i) => (i === index ? { ...item, ...patch } : item)));
 
@@ -318,12 +320,8 @@ export function PayItemsEditor({
         ))}
       </div>
 
-      <ErrorNote error={error} />
-      {note && !error && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {note}
-        </p>
-      )}
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      {!error && <MessageNotice message={note} onDismiss={() => setNote(null)} />}
       <p className="text-xs text-muted-foreground">
         Tax is worked out again on the pay after salary sacrifice, using the regular tax table,
         unless it was typed by hand. Bonuses, back pay and leave paid on termination can need a
@@ -344,8 +342,10 @@ export function PayItemsEditor({
               (data) =>
                 setNote(
                   data.taxRecalculated
-                    ? 'Saved. Gross, tax, super and net were worked out again.'
-                    : `Saved. Tax was kept as it was${data.taxReason ? `: ${data.taxReason}` : '.'}`,
+                    ? succeeded('Saved. Gross, tax, super and net were worked out again.')
+                    : warned(
+                        `Saved. Tax was kept as it was${data.taxReason ? `: ${data.taxReason}` : '.'}`,
+                      ),
                 ),
             )
           }

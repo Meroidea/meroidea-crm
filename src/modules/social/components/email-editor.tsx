@@ -27,6 +27,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { cn } from '@/lib/utils';
 
 import {
@@ -826,9 +827,9 @@ export const EmailEditor = forwardRef<
             Cancel
           </Button>
           {linkError && (
-            <p role="alert" className="w-full text-xs text-destructive-text">
+            <Notice tone="error" role="alert" size="sm" onDismiss={() => setLinkError(null)}>
               {linkError}
-            </p>
+            </Notice>
           )}
         </form>
       )}

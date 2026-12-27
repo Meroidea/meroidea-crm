@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { EmptyState } from '@/components/data/empty-state';
 import { PageHeader } from '@/components/data/page-header';
 import { Badge } from '@/components/ui/badge';
+import { Notice } from '@/components/ui/notice';
 import { formatRelative } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { NewTicketButton, PublicFormCard } from '@/modules/helpdesk/components/helpdesk-tools';
@@ -63,7 +64,7 @@ export default async function HelpdeskPage({ searchParams }: PageProps<'/helpdes
         title="Helpdesk"
         description="Customer requests, with who is handling each one and when a reply is due."
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             {hasPermission(ctx, 'tickets.manage') && (
               <Link
                 href="/settings/helpdesk"
@@ -73,18 +74,18 @@ export default async function HelpdeskPage({ searchParams }: PageProps<'/helpdes
               </Link>
             )}
             <NewTicketButton people={people} />
-          </div>
+          </>
         }
       />
 
       {counts.overdue > 0 && (
-        <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive-text">
+        <Notice tone="error">
           <span className="font-semibold">{counts.overdue}</span>{' '}
           {counts.overdue === 1 ? 'ticket has' : 'tickets have'} missed a response target.{' '}
           <Link href="/helpdesk?queue=at_risk" className="underline underline-offset-4">
             See them
           </Link>
-        </p>
+        </Notice>
       )}
 
       <PublicFormCard
@@ -126,11 +127,14 @@ export default async function HelpdeskPage({ searchParams }: PageProps<'/helpdes
       {tickets.length === 0 ? (
         <div className="rounded-xl border bg-card">
           <EmptyState
+            clearHref={Boolean(params.q) && '/helpdesk'}
             icon={LifeBuoy}
-            title={
-              params.q ? 'No tickets match that search, in any queue' : 'Nothing in this queue'
+            title={params.q ? 'No tickets match that search, in any queue' : 'This queue is clear'}
+            description={
+              params.q
+                ? 'Check the spelling, or search by the customer’s name or the ticket number.'
+                : 'Share your public contact form so requests arrive here, or log one yourself when someone calls.'
             }
-            description="New requests appear here from the public contact form, or when you log one yourself."
           />
         </div>
       ) : (

@@ -92,7 +92,7 @@ export async function rosterStrategyOptions(
   const [lastWeek, tradingDays, rates] = await Promise.all([
     shiftsBetween(ctx, addDaysToDate(startsOn, -7), addDaysToDate(startsOn, -1)),
     getTradingHours(ctx),
-    listRosterRates(ctx),
+    listRosterRates(ctx, startsOn),
   ]);
   const tradingHoursSet = tradingDays.some((day) => day.opensAt !== null);
   const needsShifts =
@@ -171,8 +171,8 @@ export async function planRoster(
       shiftsBetween(ctx, input.startDate, input.endDate),
       shiftsBetween(ctx, weekBefore.from, weekBefore.to),
       getTradingHours(ctx),
-      listRosterRates(ctx),
-      input.contractedFirst ? listContractedMinutes(ctx) : null,
+      listRosterRates(ctx, input.startDate),
+      input.contractedFirst ? listContractedMinutes(ctx, input.startDate) : null,
     ]);
   const tradingHoursSet = tradingDays.some((day) => day.opensAt !== null);
 

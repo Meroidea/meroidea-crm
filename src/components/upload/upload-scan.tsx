@@ -153,7 +153,10 @@ function ScanCard({ status }: { status: Status }) {
       role="status"
       aria-live="polite"
       data-phase={status.phase}
-      className="fixed bottom-4 left-1/2 z-[60] flex w-[min(24rem,calc(100%-2rem))] -translate-x-1/2 animate-in items-center gap-3.5 rounded-xl bg-popover p-3.5 pr-4 text-popover-foreground shadow-lg ring-1 ring-foreground/10 duration-200 fade-in-0 slide-in-from-bottom-2"
+      className={cn(
+        'fixed bottom-4 left-1/2 z-[60] flex w-[min(24rem,calc(100%-2rem))] -translate-x-1/2 animate-in items-center gap-3.5 rounded-2xl border border-card p-3.5 pr-4 text-foreground shadow-lg transition-colors duration-200 fade-in-0 slide-in-from-bottom-2',
+        status.phase === 'clean' ? 'bg-notice-success' : 'bg-notice-info',
+      )}
     >
       <ScanDocument phase={status.phase} />
       <div className="min-w-0 flex-1">

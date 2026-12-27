@@ -6,10 +6,12 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { createEmailInboxAction } from '@/modules/social/actions';
 
 import { emailInboxSchema } from '../schemas';
@@ -34,7 +36,7 @@ export function EmailInboxConnect({
   contactLabel: string;
   crm: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [created, setCreated] = useState<string | null>(null);
   const form = useForm<FormValues, unknown, SubmitValues>({
     resolver: zodResolver(emailInboxSchema),
@@ -78,16 +80,18 @@ export function EmailInboxConnect({
           Make a new lead when someone who is not a {contactLabel.toLowerCase()} writes
         </label>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       {created && (
-        <p role="status" className="rounded-md bg-accent px-3 py-2 text-sm">
+        <Notice tone="success" role="status" onDismiss={() => setCreated(null)}>
           Created <span className="font-medium">{created}</span>. Publish it, or forward your own
           support address to it; replies are sent from it.
-        </p>
+        </Notice>
       )}
-      <Button type="submit" className="w-fit" disabled={isPending}>
-        <Mail aria-hidden /> {isPending ? 'Creating…' : 'Create email inbox'}
-      </Button>
+      <FormActions>
+        <Button type="submit" disabled={isPending}>
+          <Mail aria-hidden /> {isPending ? 'Creating…' : 'Create email inbox'}
+        </Button>
+      </FormActions>
     </form>
   );
 }

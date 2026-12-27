@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { isValidTaxFileNumber, normalizeDigits } from './identifiers';
+
 const isoDate = z.iso.date('Use a valid date');
 const required = (max: number, message: string) => z.string().trim().min(1, message).max(max);
 const optionalText = (max: number) =>
@@ -27,10 +29,24 @@ export const staffFiltersSchema = z.object({
   view: z.enum(STAFF_VIEWS).optional().catch(undefined),
 });
 
-export const PROFILE_SECTIONS = ['personal', 'pay', 'contract', 'payroll'] as const;
+export const PROFILE_SECTIONS = [
+  'personal',
+  'pay',
+  'attendance',
+  'leave',
+  'payroll',
+  'documents',
+] as const;
 export type ProfileSection = (typeof PROFILE_SECTIONS)[number];
+export const DOCUMENT_TABS = ['contracts', 'files', 'qualifications', 'notes'] as const;
+export type DocumentTab = (typeof DOCUMENT_TABS)[number];
 export const profileParamsSchema = z.object({
-  section: z.enum(PROFILE_SECTIONS).optional().catch(undefined),
+  // Contracts had a section of their own before ADR-133; old links and emails still say so.
+  section: z
+    .preprocess((value) => (value === 'contract' ? 'documents' : value), z.enum(PROFILE_SECTIONS))
+    .optional()
+    .catch(undefined),
+  tab: z.enum(DOCUMENT_TABS).optional().catch(undefined),
 });
 
 export const createDepartmentSchema = z.object({ name: required(60, 'Name the department') });
@@ -132,6 +148,18 @@ export const employeeStpSchema = z
   });
 export type EmployeeStpInput = z.output<typeof employeeStpSchema>;
 export type EmployeeStpValues = z.input<typeof employeeStpSchema>;
+
+/** The person's nine-digit tax file number, checked with the ATO's own check digit rule. */
+export const taxFileNumberSchema = z.object({
+  id: z.uuid(),
+  taxFileNumber: z
+    .string()
+    .trim()
+    .min(1, 'Enter the tax file number')
+    .transform(normalizeDigits)
+    .refine(isValidTaxFileNumber, 'That is not a valid tax file number'),
+});
+export type TaxFileNumberInput = z.output<typeof taxFileNumberSchema>;
 
 export type StaffFilters = z.output<typeof staffFiltersSchema>;
 export type ProfileFormValues = z.input<typeof updateProfileSchema>;

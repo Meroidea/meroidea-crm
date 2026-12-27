@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/data/page-header';
 import { PrintButton } from '@/components/data/print-button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { zonedToday } from '@/lib/dates';
 import { formatCalendarDate, formatDateTime } from '@/lib/format';
 import { MeroAIBasReview } from '@/modules/ai/components/meroai-books';
@@ -191,26 +192,26 @@ export default async function BasStatementPage({ params }: PageProps<'/books/bas
         )}
       </dl>
       {!ctx.tenant.businessNumber && (
-        <Notice tone="warning">
+        <Notice tone="error" role="alert">
           This business has no ABN recorded. Ask the platform owner to add it: a statement without
           the ABN is not accepted as evidence.
         </Notice>
       )}
 
       {statement.previousUnlodged && (
-        <Notice tone="warning">
+        <Notice tone="error" role="alert">
           The statement before this one has not been recorded as lodged. Lodge statements in order,
           so anything entered late is carried to the right one.
         </Notice>
       )}
       {statement.recomputedDiffers && (
-        <Notice tone="warning">
+        <Notice tone="error" role="alert">
           Working this statement out again from the books gives different labels from those recorded
           as lodged. The lodged figures are shown.
         </Notice>
       )}
       {statement.late && !lodged && (
-        <Notice tone="info">
+        <Notice tone="success" role="status">
           Includes entries dated up to {formatCalendarDate(statement.late.until)} that were made
           after the last statement was lodged ({formatDateTime(ctx, statement.late.since)}).
         </Notice>
@@ -654,21 +655,6 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="text-right">{children}</dd>
     </div>
-  );
-}
-
-function Notice({ tone, children }: { tone: 'warning' | 'info'; children: React.ReactNode }) {
-  return (
-    <p
-      role={tone === 'warning' ? 'alert' : 'status'}
-      className={
-        tone === 'warning'
-          ? 'rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text'
-          : 'rounded-md bg-primary/5 px-3 py-2 text-sm'
-      }
-    >
-      {children}
-    </p>
   );
 }
 

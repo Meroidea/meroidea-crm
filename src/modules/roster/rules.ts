@@ -17,8 +17,35 @@ export const DEFAULT_BREAK_RULES: BreakRule[] = [
   { fromMinutes: 600, minutes: 10, paid: true },
 ];
 
-export const TEAM_COLORS = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'] as const;
+/** Design tokens for teams, most distinct first: new teams take them in this order (ADR-130). */
+export const TEAM_COLORS = [
+  'roster-blue',
+  'roster-orange',
+  'roster-green',
+  'roster-pink',
+  'roster-yellow',
+  'roster-purple',
+  'roster-teal',
+  'roster-red',
+  'roster-navy',
+  'roster-lime',
+  'roster-brown',
+  'roster-sky',
+  'roster-plum',
+  'roster-coral',
+  'roster-olive',
+  'roster-lavender',
+] as const;
 export type TeamColor = (typeof TEAM_COLORS)[number];
+
+/** The colours a team may take: those no other team has or, once all are in use, every one. */
+export function freeTeamColors(taken: readonly string[]): TeamColor[] {
+  const free = TEAM_COLORS.filter((color) => !taken.includes(color));
+  return free.length > 0 ? free : [...TEAM_COLORS];
+}
+
+/** The CSS colour of a team; neutral grey when there is no team, so it never reads as one. */
+export const teamTone = (color: TeamColor | undefined) => `var(--${color ?? 'muted-foreground'})`;
 
 const minutesOf = (time: string) => {
   const [hour, minute] = time.split(':').map(Number);

@@ -126,7 +126,12 @@ export function MobileMenu() {
             className={`relative mt-auto px-4 pt-6 pb-5 ${ENTER}`}
             style={stagger(MENU_LINKS.length + 1)}
           >
-            <Button asChild size="lg" variant="outline" className="w-full">
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="w-full font-semibold text-logo-orange hover:text-logo-orange"
+            >
               <Link href="/login" onClick={close}>
                 Sign in
               </Link>

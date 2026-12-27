@@ -5,6 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 import { z } from 'zod';
 
 import { withParams } from '@/components/data/url';
+import { Notice } from '@/components/ui/notice';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { MeroAIThreadPanel } from '@/modules/ai/components/meroai-email';
@@ -329,14 +330,11 @@ export async function ConversationScreen({
           </header>
 
           {inBin && conversation.deletedAt && (
-            <p
-              role="status"
-              className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning-text"
-            >
+            <Notice tone="warning" role="status">
               In the Bin since {formatDateTime(ctx, conversation.deletedAt)}. It will be deleted
               forever on {formatDateTime(ctx, purgeDate(conversation.deletedAt))} unless it is
               restored, or the customer writes again.
-            </p>
+            </Notice>
           )}
 
           {area.meroAI && !inBin && (

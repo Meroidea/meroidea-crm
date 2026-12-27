@@ -14,7 +14,7 @@ test('a hire accepts their offer and gets the Staff login the admin chose for th
   const hireEmail = `sky-${stamp}@example.com`;
 
   // The admin hires someone and chooses the login they get on accepting (ADR-048).
-  await page.goto('/hiring/new');
+  await page.goto('/staff/new');
   await page.waitForLoadState('networkidle');
   await page.getByLabel('First name').fill('Sky');
   await page.getByLabel('Last name').fill('Newstart');
@@ -30,6 +30,15 @@ test('a hire accepts their offer and gets the Staff login the admin chose for th
 
   await expect(page).toHaveURL(/\/staff\/[0-9a-f-]{36}\?section=contract$/, { timeout: 30_000 });
   const staffUrl = page.url();
+  await page.waitForLoadState('networkidle');
+  // The contract can't go out until its blanks are filled in (ADR-138).
+  await page.getByRole('button', { name: 'Send for acceptance' }).click();
+  await expect(page.getByLabel(/^Main duties/)).toHaveAttribute('aria-invalid', 'true');
+  await page.getByLabel(/^Work location/).fill('1 Example Street, Sydney');
+  await page.getByLabel(/^Main duties/).fill('Make coffee\nServe customers');
+  await page.getByLabel(/^Paid every/).selectOption({ index: 1 });
+  const preview = page.getByRole('region', { name: 'Contract preview' });
+  await expect(preview.getByText('Serve customers')).toBeVisible();
   await page.getByRole('button', { name: 'Send for acceptance' }).click();
   const offerLink = await page.getByLabel('One-time link').inputValue();
   expect(offerLink).toMatch(/\/offer\/[\w-]{40,50}$/);
@@ -71,5 +80,78 @@ test('a hire accepts their offer and gets the Staff login the admin chose for th
   await page.goto(staffUrl.replace('section=contract', 'section=personal'));
   await expect(page.getByRole('heading', { name: 'Employment' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Give them a login' })).toHaveCount(0);
+
+  // Their access level and a password reset are on the profile (ADR-133).
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByLabel('Access level').locator('option:checked')).toHaveText('Staff');
+  await page.getByRole('button', { name: 'Send password reset link' }).click();
+  expect(await page.getByLabel('Password link').inputValue()).toMatch(/^http/);
+
+  // Name, email and phone are fixed now; other details still save (ADR-134).
+  await page.getByRole('button', { name: 'Edit details' }).click();
+  await expect(page.getByText(/were fixed when they accepted/)).toBeVisible();
+  await expect(page.getByLabel('First name')).toHaveCount(0);
+  await expect(page.getByLabel('Email', { exact: true })).toHaveCount(0);
+  await page.getByLabel('Preferred name').fill('Skye');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Details saved.')).toBeVisible();
+
+  // Payroll takes a tax file number, checked and never shown back.
+  await page.goto(staffUrl.replace('section=contract', 'section=payroll'));
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Tax file number (TFN)').fill('123 456 789');
+  await page.getByRole('button', { name: /TFN$/ }).click();
+  await expect(page.getByText('That is not a valid tax file number')).toBeVisible();
+  await page.getByLabel('Tax file number (TFN)').fill('123 456 782');
+  await page.getByRole('button', { name: /TFN$/ }).click();
+  await expect(page.getByText('TFN saved.')).toBeVisible();
+  await expect(page.getByText('123456782')).toHaveCount(0);
+  await expect(page.getByLabel('Tax treatment code')).toHaveCount(0);
+
+  // A change to pay conditions is signed by the admin, then by the staff member (ADR-135).
+  await page.goto(staffUrl.replace('section=contract', 'section=pay'));
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Change pay conditions' }).click();
+  await page.getByText('Part-time', { exact: true }).click();
+  await page.getByLabel('Start date').fill('2031-03-10');
+  await page.getByLabel('Reason for the change').fill('Moving to regular hours');
+  await page.getByLabel(/Hours a week|Hours per week/).fill('20');
+  await page.getByLabel(/Hourly rate/).fill('40');
+  await page.getByRole('button', { name: 'Save and review' }).click();
+  await expect(page.getByText('Waiting for your signature').first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.getByLabel(/^Agreed days and times/).fill('Monday to Thursday, 9 am to 2 pm');
+  await page.getByLabel('Type your full name to sign for the business').fill('Robin Admin');
+  await page.getByRole('button', { name: 'Sign and send' }).click();
+  const changeLink = await page.getByLabel('One-time link').inputValue();
+
+  await hirePage.goto(new URL(changeLink).pathname);
+  await hirePage.waitForLoadState('networkidle');
+  await expect(hirePage.getByText(/Signed for .* by Robin Admin/)).toBeVisible();
+  await expect(hirePage.getByText(/\$35\.50 an hour → \$40\.00 an hour/)).toBeVisible();
+  for (const box of await hirePage.getByRole('checkbox').all()) await box.check();
+  await hirePage.getByLabel('Type your full name to sign').fill('Sky Newstart');
+  await hirePage.getByRole('button', { name: 'Sign the change' }).click();
+  await expect(hirePage.getByText('You signed', { exact: true })).toBeVisible({ timeout: 30_000 });
+
+  // Signed by both, it waits for its day, and the log names both signatures.
+  await page.reload();
+  await expect(page.getByText(/New conditions start on/)).toBeVisible();
+  await expect(page.getByText('Signed, not started yet')).toBeVisible();
+  await page.getByText('Signed, not started yet').click();
+  await expect(page.getByText(/^Signed for the business by Robin Admin/)).toBeVisible();
+  await expect(page.getByText(/^Signed by Sky Newstart/)).toBeVisible();
+
+  // On their own details page the same things are fixed.
+  await hirePage.goto('/settings/profile');
+  await expect(hirePage.getByLabel(/Full name/)).not.toBeEditable();
+
+  // The signing record kept with the contract names who accepted it.
+  await page.goto(staffUrl);
+  await page.waitForLoadState('networkidle');
+  const signed = page.getByRole('listitem').filter({ hasText: 'Barista, Casual' });
+  await signed.locator('summary').click();
+  await expect(signed.getByText(/^Accepted by Sky Newstart/)).toBeVisible();
   await hireContext.close();
 });

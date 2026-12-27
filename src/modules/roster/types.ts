@@ -71,6 +71,8 @@ export type RosterRules = {
   loadings: Loadings;
   breakRules: BreakRule[];
   holidays: { id: string; day: string; name: string }[];
+  /** Trades past the usual hours, which some awards let ordinary hours follow (ADR-139). */
+  tradesLate: boolean;
 };
 
 /**

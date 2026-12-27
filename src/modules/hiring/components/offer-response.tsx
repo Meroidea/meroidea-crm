@@ -6,10 +6,13 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import type { Statement } from '@/modules/hiring/compliance';
 import {
   acceptOfferAction,
@@ -23,10 +26,13 @@ export function AcceptOffer({
   token,
   statements,
   contractor,
+  change = false,
 }: {
   token: string;
   statements: Statement[];
   contractor: boolean;
+  /** A change to their pay conditions rather than an offer. */
+  change?: boolean;
 }) {
   const router = useRouter();
   const [fullName, setFullName] = useState('');
@@ -78,7 +84,7 @@ export function AcceptOffer({
           onChange={(event) => setReadContract(event.target.checked)}
           className="mt-0.5 size-4 accent-primary"
         />
-        I have read and understood this {contractor ? 'agreement' : 'contract'}.
+        I have read and understood this {change ? 'change' : contractor ? 'agreement' : 'contract'}.
       </label>
       {statements.length > 0 && (
         <label className="flex items-start gap-2.5 text-sm">
@@ -94,8 +100,8 @@ export function AcceptOffer({
 
       <Field
         name="fullName"
-        label="Type your full name to accept"
-        hint="This is recorded with the date and time as your acceptance."
+        label={change ? 'Type your full name to sign' : 'Type your full name to accept'}
+        hint={`This is recorded with the date and time as your ${change ? 'signature' : 'acceptance'}.`}
         error={error ?? undefined}
       >
         <Input
@@ -106,14 +112,24 @@ export function AcceptOffer({
         />
       </Field>
 
-      <div className="flex flex-wrap gap-2">
-        <Button size="lg" onClick={() => respond(true)} disabled={!ready || isPending}>
-          Accept {contractor ? 'agreement' : 'offer'}
-        </Button>
+      <FormActions>
+        <ActionButton
+          size="lg"
+          onClick={() => respond(true)}
+          disabled={isPending}
+          reason={
+            !ready &&
+            (!readContract || !readStatements
+              ? 'Tick the box above to confirm you have read it'
+              : 'Type your full name first')
+          }
+        >
+          {change ? 'Sign the change' : `Accept ${contractor ? 'agreement' : 'offer'}`}
+        </ActionButton>
         <Button size="lg" variant="outline" onClick={() => respond(false)} disabled={isPending}>
           Decline
         </Button>
-      </div>
+      </FormActions>
     </div>
   );
 }
@@ -248,20 +264,22 @@ export function PayrollForm({ token }: { token: string }) {
       </div>
 
       {formError && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
-      <Button type="submit" size="lg" disabled={isSubmitting} className="self-start">
-        Send my details securely
-      </Button>
+      <FormActions>
+        <Button type="submit" size="lg" disabled={isSubmitting}>
+          Send my details securely
+        </Button>
+      </FormActions>
     </form>
   );
 }
 
 export function Done({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-3 rounded-lg border bg-accent/60 p-4">
+    <div className="no-print flex items-start gap-3 rounded-lg border bg-accent/60 p-4">
       <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
       <div>
         <p className="font-medium">{title}</p>

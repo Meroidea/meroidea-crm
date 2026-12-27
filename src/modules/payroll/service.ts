@@ -22,7 +22,10 @@ import {
 import { AppError } from '@/lib/errors';
 import { awardInterpreter } from '@/modules/awards';
 import { recordPayslipsInBooks } from '@/modules/books/hooks';
+import { withRatesOn, type AwardRateRow } from '@/modules/hiring/award-in-force';
 import { dayLoadings } from '@/modules/hiring/award-rates';
+import { readAwardRates } from '@/modules/hiring/award-sync';
+import { agreementOn } from '@/modules/hiring/pay-changes';
 import { getRosterRules } from '@/modules/roster/queries';
 import { centsToAmount, ORDINARY_LOADINGS } from '@/modules/roster/rules';
 import type { RosterRules } from '@/modules/roster/types';
@@ -42,6 +45,56 @@ import { suggestAllowanceType } from './stp';
 import { withholdingFor, type Withholding } from './payg';
 import type { PayslipShift, SkippedPerson } from './types';
 
+type Contract = typeof employmentContracts.$inferSelect;
+
+/**
+ * Someone's worked shifts grouped by the pay conditions in force on each day. A change that leaves
+ * pay alone, such as a new position title, does not split the period. The award's rates are the
+ * ones for that day too, and lift the pay where its minimum has passed the agreed rate (ADR-140).
+ */
+function payStretches(
+  agreements: Contract[],
+  shifts: WorkedShift[],
+  awardRates: AwardRateRow[],
+  periodStart: string,
+) {
+  const stretches = new Map<string, { contract: Contract; shifts: WorkedShift[] }>();
+  for (const shift of [...shifts].sort((a, b) => a.date.localeCompare(b.date))) {
+    const agreed = agreementOn(agreements, shift.date);
+    if (!agreed) continue;
+    const contract = withRatesOn(agreed, awardRates, shift.date, periodStart);
+    const key = [
+      contract.employmentType,
+      contract.payBasis,
+      contract.payRate,
+      contract.awardCode,
+      contract.classificationRef ?? contract.classification,
+      contract.rateSchedule?.operativeFrom,
+      contract.rateSchedule?.minimumHourly,
+    ].join('|');
+    const stretch = stretches.get(key) ?? { contract, shifts: [] };
+    stretch.contract = contract;
+    stretch.shifts.push(shift);
+    stretches.set(key, stretch);
+  }
+  return [...stretches.values()];
+}
+
+/**
+ * Whether pay under these terms is fully worked out here: the award has written-down rules and
+ * the pay database lists every rate they need, or there is no award to apply.
+ */
+function paidByAwardRules(terms: Contract): boolean {
+  if (terms.employmentType === 'contractor') return true;
+  if (!terms.awardName && !terms.awardCode) return true;
+  const interpreter = awardInterpreter(terms.awardCode);
+  return (
+    !!interpreter &&
+    !!terms.rateSchedule &&
+    interpreter.missingRates(terms.rateSchedule).length === 0
+  );
+}
+
 /**
  * Signs off a pay period and drafts a payslip for each person. The hours are either the
  * published roster's shifts or, when the business clocks in and out, the approved timesheet
@@ -57,11 +110,17 @@ import type { PayslipShift, SkippedPerson } from './types';
 export async function authoriseRoster(
   ctx: TenantContext,
   input: AuthoriseRosterInput,
-): Promise<{ created: number; skipped: SkippedPerson[]; taxByHand: SkippedPerson[] }> {
+): Promise<{
+  created: number;
+  skipped: SkippedPerson[];
+  taxByHand: SkippedPerson[];
+  /** Payslips someone should look over before releasing, with the reason for each. */
+  toCheck: SkippedPerson[];
+}> {
   requirePermission(ctx, 'payroll.manage');
   const rules: RosterRules = hasPermission(ctx, 'rosters.view')
     ? await getRosterRules(ctx)
-    : { loadings: ORDINARY_LOADINGS, breakRules: [], holidays: [] };
+    : { loadings: ORDINARY_LOADINGS, breakRules: [], holidays: [], tradesLate: false };
   return withRls(ctx, async (tx) => {
     const [roster] = await tx
       .select()
@@ -213,6 +272,11 @@ export async function authoriseRoster(
           )
           .orderBy(desc(employmentContracts.acceptedAt))
       : [];
+    const awardRates = await readAwardRates(
+      tx,
+      ctx.tenantId,
+      staff.map((employee) => employee.id),
+    );
     // Fund names and tax declarations are only readable with the sensitive-details permission;
     // without it the fund is left off the payslip and the tax is entered by hand, rather than
     // failing the pay run. The tax file number itself is never read, only whether there is one.
@@ -242,6 +306,7 @@ export async function authoriseRoster(
 
     const skipped: SkippedPerson[] = [];
     const taxByHand: SkippedPerson[] = [];
+    const toCheck: SkippedPerson[] = [];
     let created = 0;
     let taxCalculated = 0;
     for (const userId of userIds) {
@@ -254,50 +319,96 @@ export async function authoriseRoster(
         });
         continue;
       }
-      const contract = contracts.find((candidate) => candidate.employeeId === employee.id);
-      if (!contract) {
+      const agreements = contracts.filter((candidate) => candidate.employeeId === employee.id);
+      if (agreements.length === 0) {
         skipped.push({ name, reason: 'Has no accepted contract, so there is no pay rate.' });
         continue;
       }
-      if (contract.payBasis !== 'hourly') {
+      const entry = worked.get(userId);
+      if (!entry) continue;
+
+      // Each day is paid under the conditions in force that day (ADR-135).
+      const stretches = payStretches(
+        agreements,
+        workedShifts.filter((shift) => shift.userId === userId),
+        awardRates.filter((row) => row.employeeId === employee.id),
+        roster.startsOn,
+      );
+      const hourly = stretches.filter((stretch) => stretch.contract.payBasis === 'hourly');
+      const last = hourly.at(-1);
+      if (!last) {
         skipped.push({
           name,
           reason: 'Is paid an annual salary, which is not paid from roster hours.',
         });
         continue;
       }
-      const entry = worked.get(userId);
-      if (!entry) continue;
-
-      const schedule = contract.rateSchedule;
-      const pay = payslipLinesFor({
-        userId,
-        shifts: workedShifts,
-        rates: {
-          [userId]: {
-            hourly: contract.payRate,
-            loadings: dayLoadings(schedule?.dayRates ?? null),
-            ...(schedule &&
-            contract.employmentType !== 'contractor' &&
-            awardInterpreter(contract.awardCode)
-              ? {
-                  award: {
-                    code: schedule.awardCode,
-                    employment: contract.employmentType,
-                    schedule,
-                    under18: employee.dateOfBirth ? employee.dateOfBirth > adultBornBy : false,
-                  },
-                }
-              : {}),
+      const { contract } = last;
+      const parts = hourly.map((stretch) => {
+        const { contract: terms, shifts: own } = stretch;
+        const schedule = terms.rateSchedule;
+        const dates = new Set(own.map((shift) => shift.date));
+        return payslipLinesFor({
+          userId,
+          shifts: own,
+          rates: {
+            [userId]: {
+              hourly: terms.payRate,
+              loadings: dayLoadings(schedule?.dayRates ?? null),
+              ...(schedule &&
+              terms.employmentType !== 'contractor' &&
+              awardInterpreter(terms.awardCode)
+                ? {
+                    award: {
+                      code: schedule.awardCode,
+                      employment: terms.employmentType,
+                      schedule,
+                      under18: employee.dateOfBirth ? employee.dateOfBirth > adultBornBy : false,
+                    },
+                  }
+                : {}),
+            },
           },
-        },
-        rules,
-        holidays,
-        weeks,
-        ...(input.hoursFrom === 'timesheets'
-          ? { rosteredMinutesByDate: rosteredByUser[userId] ?? {} }
-          : {}),
+          rules,
+          holidays,
+          weeks,
+          ...(input.hoursFrom === 'timesheets'
+            ? {
+                rosteredMinutesByDate:
+                  stretches.length === 1
+                    ? (rosteredByUser[userId] ?? {})
+                    : Object.fromEntries(
+                        Object.entries(rosteredByUser[userId] ?? {}).filter(([date]) =>
+                          dates.has(date),
+                        ),
+                      ),
+              }
+            : {}),
+        });
       });
+      const pay = {
+        lines: parts.flatMap((part) => part.lines),
+        grossCents: parts.reduce((sum, part) => sum + part.grossCents, 0),
+        superableCents: parts.reduce((sum, part) => sum + part.superableCents, 0),
+      };
+      const paidDates = new Set(hourly.flatMap((part) => part.shifts.map((shift) => shift.date)));
+      const paidShifts = entry.shifts.filter((shift) => paidDates.has(shift.date));
+      if (stretches.length > 1) {
+        toCheck.push({
+          name,
+          reason:
+            hourly.length < stretches.length
+              ? 'Pay conditions changed during this period, and part of it is on a salary. Only the hourly days are on the payslip, so add the salary for the rest.'
+              : 'Pay conditions changed during this period. The days before and after were worked out separately, so check any overtime that builds up over the whole week.',
+        });
+      }
+      const byHand = hourly.find((stretch) => !paidByAwardRules(stretch.contract));
+      if (byHand) {
+        toCheck.push({
+          name,
+          reason: `Overtime, evening and night rates under ${byHand.contract.awardName ?? 'their award'} are not worked out automatically for this person. The hours were paid at their rate with the weekend and public holiday loading, so check them against the award.`,
+        });
+      }
       const gross = centsToAmount(pay.grossCents);
       const declaration = details.find((row) => row.employeeId === employee.id) ?? null;
       const withholding: Withholding = canReadDetails
@@ -332,7 +443,7 @@ export async function authoriseRoster(
         employeeName: `${employee.firstName} ${employee.lastName}`,
         employeeNumber: employee.employeeNumber,
         positionTitle: contract.positionTitle,
-        minutes: entry.minutes,
+        minutes: paidShifts.reduce((sum, shift) => sum + shift.minutes, 0),
         hourlyRate: contract.payRate,
         gross,
         taxWithheld: centsToAmount(taxCents),
@@ -350,7 +461,7 @@ export async function authoriseRoster(
         ),
         superFundName: declaration?.superFundName ?? null,
         currency: contract.currency,
-        shifts: entry.shifts,
+        shifts: paidShifts,
         createdBy: ctx.userId,
         updatedBy: ctx.userId,
       });
@@ -395,9 +506,10 @@ export async function authoriseRoster(
         skipped: skipped.length,
         taxCalculated,
         taxByHand: taxByHand.length,
+        toCheck: toCheck.length,
       },
     });
-    return { created, skipped, taxByHand };
+    return { created, skipped, taxByHand, toCheck };
   });
 }
 

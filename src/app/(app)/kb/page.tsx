@@ -53,9 +53,14 @@ export default async function KnowledgeBasePage({ searchParams }: PageProps<'/kb
           {articles.length === 0 ? (
             <div className="rounded-xl border bg-card">
               <EmptyState
+                clearHref={Boolean(q) && '/kb'}
                 icon={BookOpen}
                 title={q ? 'No article matches that search' : 'No articles yet'}
-                description="Start with a question customers often ask."
+                description={
+                  q
+                    ? 'Try fewer or simpler words.'
+                    : 'Write down the answer to a question customers often ask. They can then find it themselves.'
+                }
               />
             </div>
           ) : (

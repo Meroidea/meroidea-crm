@@ -4,12 +4,15 @@ import { Check, Copy, KeyRound, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import {
   inviteMemberAction,
+  resetTwoStepAction,
   sendPasswordLinkAction,
   setMemberStatusAction,
 } from '@/modules/access/actions';
@@ -24,9 +27,15 @@ export type Delivery = ({ emailed: true } | { emailed: false; link: string }) & 
 export function LinkResult({ delivery, onDone }: { delivery: Delivery; onDone: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div
+    <Notice
+      tone={delivery.emailed ? 'success' : 'warning'}
       role="status"
-      className="flex flex-col gap-2 rounded-lg border border-primary/30 bg-accent px-3 py-3 text-sm"
+      title={delivery.emailed ? 'Password link emailed' : 'Pass this link on yourself'}
+      action={
+        <Button type="button" size="sm" variant="outline" onClick={onDone}>
+          Done
+        </Button>
+      }
     >
       {delivery.emailed ? (
         <p>
@@ -40,8 +49,14 @@ export function LinkResult({ delivery, onDone }: { delivery: Delivery; onDone: (
             <strong>{delivery.name}</strong> yourself. It works once, expires soon, and will not be
             shown again.
           </p>
-          <div className="flex gap-2">
-            <Input readOnly value={delivery.link} aria-label="Password link" data-sensitive />
+          <div className="mt-2 flex gap-2">
+            <Input
+              readOnly
+              value={delivery.link}
+              aria-label="Password link"
+              className="bg-background"
+              data-sensitive
+            />
             <Button
               type="button"
               variant="outline"
@@ -56,12 +71,7 @@ export function LinkResult({ delivery, onDone }: { delivery: Delivery; onDone: (
           </div>
         </>
       )}
-      <div>
-        <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-          Done
-        </Button>
-      </div>
-    </div>
+    </Notice>
   );
 }
 
@@ -176,18 +186,18 @@ export function InviteMember({
         They get a one-time link to choose their own password. You never see or set it.
       </p>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
-      <div className="flex gap-2">
+      <FormActions>
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Adding…' : 'Add and send link'}
         </Button>
         <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -198,6 +208,7 @@ export function MemberAccess({
   name,
   status,
   isSelf,
+  canResetTwoStep,
   onError,
   onDelivery,
 }: {
@@ -205,6 +216,7 @@ export function MemberAccess({
   name: string;
   status: 'invited' | 'active' | 'deactivated';
   isSelf: boolean;
+  canResetTwoStep: boolean;
   onError: (message: string | null) => void;
   onDelivery: (delivery: Delivery) => void;
 }) {
@@ -212,7 +224,7 @@ export function MemberAccess({
   const [isPending, startTransition] = useTransition();
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       {status !== 'deactivated' && (
         <Button
           type="button"
@@ -230,6 +242,25 @@ export function MemberAccess({
         >
           <KeyRound aria-hidden />
           Password link
+        </Button>
+      )}
+      {!isSelf && canResetTwoStep && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-label={`Reset two-step sign-in for ${name}`}
+          disabled={isPending}
+          onClick={() =>
+            startTransition(async () => {
+              onError(null);
+              const result = await resetTwoStepAction({ userId });
+              if (!result.ok) onError(result.error.message);
+              router.refresh();
+            })
+          }
+        >
+          Reset two-step
         </Button>
       )}
       {!isSelf && (

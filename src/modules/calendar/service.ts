@@ -5,10 +5,12 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { calendarFeeds } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { audit } from '@/server/audit';
-import { hasPermission, type TenantContext } from '@/server/context';
+import type { TenantContext } from '@/server/context';
 import { createLinkToken } from '@/server/crypto';
 import { serverEnv } from '@/server/env';
 import { withRls } from '@/server/db/with-rls';
+
+import { feedIncludes } from './feed-includes';
 
 /** The address a calendar app subscribes to. The token is shown once and never stored. */
 export function calendarFeedUrl(token: string): string {
@@ -16,8 +18,8 @@ export function calendarFeedUrl(token: string): string {
 }
 
 function assertHasSomethingToShow(ctx: TenantContext) {
-  if (!hasPermission(ctx, 'tasks.view') && !hasPermission(ctx, 'rosters.view')) {
-    throw new AppError('FORBIDDEN', 'There are no tasks or shifts to put in a calendar.');
+  if (!feedIncludes(ctx)) {
+    throw new AppError('FORBIDDEN', 'There is nothing to put in a calendar.');
   }
 }
 

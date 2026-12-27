@@ -8,6 +8,7 @@ import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -59,7 +60,7 @@ export function PipelineList({
   addLabel?: string;
   placeholder?: string;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -230,9 +231,9 @@ export function PipelineList({
               <option value="b2c">B2C leads</option>
             </NativeSelect>
           )}
-          <Button type="submit" disabled={!name.trim()}>
+          <ActionButton type="submit" reason={!name.trim() && 'Enter a pipeline name first'}>
             Add
-          </Button>
+          </ActionButton>
           <Button type="button" variant="ghost" onClick={() => setAdding(false)}>
             Cancel
           </Button>
@@ -250,7 +251,7 @@ export function PipelineList({
           <Plus aria-hidden /> {addLabel}
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -288,7 +289,7 @@ function StageRulesSheet({
   customFields: { key: string; label: string }[];
   documentTypes: GateDocumentOption[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [owner, setOwner] = useState(
     stage.ownerUserId
       ? `user:${stage.ownerUserId}`
@@ -475,10 +476,10 @@ function StageRulesSheet({
                   value={item}
                   onChange={(e) => setItem(e.target.value)}
                 />
-                <Button
+                <ActionButton
                   type="button"
                   variant="outline"
-                  disabled={!item.trim()}
+                  reason={!item.trim() && 'Enter an item first'}
                   onClick={() => {
                     setChecklist([
                       ...checklist,
@@ -488,11 +489,11 @@ function StageRulesSheet({
                   }}
                 >
                   Add
-                </Button>
+                </ActionButton>
               </div>
             </fieldset>
           )}
-          <ErrorNote error={error} />
+          <ErrorNote error={error} onDismiss={() => setError(null)} />
           <SheetFooter className="mt-auto flex-row justify-end px-0">
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
@@ -593,7 +594,7 @@ export function ItemStageAdvanceList({
   targets: { pipeline: string; stages: Option[] }[];
   opportunityNoun: string;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className={cn('flex flex-col gap-2', isPending && 'opacity-80')}>
       <ul className="flex flex-col divide-y rounded-xl border bg-card">
@@ -631,7 +632,7 @@ export function ItemStageAdvanceList({
           </li>
         ))}
       </ul>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

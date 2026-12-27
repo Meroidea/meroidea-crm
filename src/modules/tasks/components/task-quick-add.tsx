@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import { NativeSelect } from '@/components/forms/native-select';
-import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/ui/action-button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { createTaskAction } from '@/modules/tasks/actions';
 import { TASK_TYPE_LABELS, TASK_TYPES } from '@/modules/tasks/schemas';
 
@@ -73,14 +74,15 @@ export function TaskQuickAdd({
           onChange={(event) => setTitle(event.target.value)}
           placeholder={placeholder}
         />
-        <Button
+        <ActionButton
           type="submit"
           size="icon"
           aria-label="Add task"
-          disabled={isPending || !title.trim()}
+          disabled={isPending}
+          reason={!title.trim() && 'Say what needs doing first'}
         >
           <Plus aria-hidden />
-        </Button>
+        </ActionButton>
       </div>
       <div className="flex flex-wrap gap-2">
         <Input
@@ -128,9 +130,9 @@ export function TaskQuickAdd({
         )}
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </form>
   );

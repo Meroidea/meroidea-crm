@@ -1,12 +1,14 @@
 'use client';
 
-import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import { CheckCircle2, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { Notice } from '@/components/ui/notice';
 import { submitModuleAction } from '@/modules/training/actions';
 
 type Question = { id: string; prompt: string; options: string[] };
@@ -48,47 +50,40 @@ export function ModulePlayer({
 
   if (result) {
     return (
-      <div
+      <Notice
+        tone={result.passed ? 'success' : 'error'}
         role="status"
-        className={cn(
-          'flex flex-col gap-3 rounded-xl border p-5',
-          result.passed ? 'bg-accent/60' : 'border-destructive/30 bg-destructive/5',
-        )}
-      >
-        <p className="flex items-center gap-2 font-medium">
-          {result.passed ? (
-            <CheckCircle2 aria-hidden className="size-5 text-primary" />
-          ) : (
-            <XCircle aria-hidden className="size-5 text-destructive-text" />
-          )}
-          {result.passed
+        title={
+          result.passed
             ? result.score === null
               ? 'Done. Thank you.'
               : `Passed with ${result.score}%.`
-            : `${result.score}%: you need ${passMark}% to pass.`}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {!result.passed && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                setResult(null);
-                setAnswers({});
-              }}
-            >
-              <RotateCcw aria-hidden /> Try again
+            : `${result.score}%: you need ${passMark}% to pass.`
+        }
+        action={
+          <>
+            {!result.passed && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setResult(null);
+                  setAnswers({});
+                }}
+              >
+                <RotateCcw aria-hidden /> Try again
+              </Button>
+            )}
+            {result.passed && nextHref && (
+              <Button asChild>
+                <Link href={nextHref}>Next module</Link>
+              </Button>
+            )}
+            <Button asChild variant={result.passed && nextHref ? 'outline' : 'default'}>
+              <Link href={courseHref}>Back to my training</Link>
             </Button>
-          )}
-          {result.passed && nextHref && (
-            <Button asChild>
-              <Link href={nextHref}>Next module</Link>
-            </Button>
-          )}
-          <Button asChild variant={result.passed && nextHref ? 'outline' : 'default'}>
-            <Link href={courseHref}>Back to my training</Link>
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
     );
   }
 
@@ -101,9 +96,9 @@ export function ModulePlayer({
             : 'When you have read and understood this module, mark it as done.'}
         </p>
         {error && (
-          <p role="alert" className="text-sm text-destructive-text">
+          <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
             {error}
-          </p>
+          </Notice>
         )}
         {!alreadyPassed && (
           <Button className="self-start" disabled={isPending} onClick={submit}>
@@ -137,23 +132,14 @@ export function ModulePlayer({
               <legend className="text-sm font-medium">
                 {index + 1}. {question.prompt}
               </legend>
-              <div className="mt-2 flex flex-col gap-1.5">
+              <div className="mt-2 flex flex-col gap-2">
                 {question.options.map((option, choice) => (
-                  <label
-                    key={choice}
-                    className={cn(
-                      'flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors',
-                      answers[question.id] === choice
-                        ? 'border-primary bg-accent'
-                        : 'hover:bg-muted',
-                    )}
-                  >
+                  <label key={choice} className="choice-card flex items-start px-3 py-2 text-sm">
                     <input
                       type="radio"
                       name={question.id}
                       checked={answers[question.id] === choice}
                       onChange={() => setAnswers({ ...answers, [question.id]: choice })}
-                      className="mt-0.5 size-4 accent-primary"
                     />
                     {option}
                   </label>
@@ -164,13 +150,19 @@ export function ModulePlayer({
         ))}
       </ol>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
-      <Button type="submit" className="self-start" disabled={isPending || !answered}>
-        {isPending ? 'Marking…' : 'Submit answers'}
-      </Button>
+      <FormActions>
+        <ActionButton
+          type="submit"
+          disabled={isPending}
+          reason={!answered && 'Answer every question first'}
+        >
+          {isPending ? 'Marking…' : 'Submit answers'}
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }

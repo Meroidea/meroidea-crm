@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
@@ -64,7 +65,7 @@ export function ReviewForm({ token }: { token: string }) {
             setError(
               Object.values(reply.error?.fieldErrors ?? {})[0]?.[0] ??
                 reply.error?.message ??
-                'Something went wrong. Try again.',
+                'That didn’t go through. Check your connection, then try again.',
             );
           } catch {
             setError('Could not send your review. Check your connection and try again.');
@@ -163,9 +164,9 @@ export function ReviewForm({ token }: { token: string }) {
         </label>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <Button type="submit" size="lg" disabled={isPending}>
         {isPending ? 'Sending…' : 'Send review'}

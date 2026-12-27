@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
   const result = await sweepAllTenants();
-  // The daily backstop for automations (ADR-114): stale opportunities, then anything waiting.
+  // A daily backstop for the hourly automations run (/api/cron/automations).
   const automations = await runAllAutomations();
   return NextResponse.json({ ok: true, data: { ...result, automations } });
 }

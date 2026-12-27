@@ -27,7 +27,7 @@ export const automations = pgTable(
       .notNull()
       .references(() => tenants.id, { onDelete: 'restrict' }),
     name: text().notNull(),
-    /** opportunity.stage_changed | opportunity.stale | inventory.low_stock */
+    /** One of TRIGGERS in src/modules/automations/catalog.ts. */
     trigger: text().notNull(),
     /** Narrows the trigger, e.g. { pipelineId, toStageId, toCategory }. Checked by Zod. */
     conditions: jsonb().notNull().default({}),
@@ -37,6 +37,11 @@ export const automations = pgTable(
      * to save the rule. Deactivated or without a permission, the step fails and is logged.
      */
     runAsUserId: uuid().notNull(),
+    /**
+     * When it was last switched on. A rule that counts days only looks from here on, so switching
+     * one on never chases months of old records at once (ADR-148).
+     */
+    activeSince: timestamp({ withTimezone: true }).notNull().defaultNow(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     createdBy: uuid(),
@@ -50,7 +55,7 @@ export const automations = pgTable(
       .where(sql`${table.deletedAt} is null and ${table.isActive}`),
     check(
       'automations_trigger_known',
-      sql`${table.trigger} in ('opportunity.stage_changed', 'opportunity.stale', 'inventory.low_stock')`,
+      sql`${table.trigger} in ('contact.created', 'contact.birthday', 'opportunity.stage_changed', 'opportunity.stale', 'quote.unanswered', 'quote.accepted', 'invoice.overdue', 'invoice.paid', 'task.overdue', 'ticket.created', 'review.received', 'leave.requested', 'inventory.low_stock', 'schedule')`,
     ),
     check('automations_conditions_object', sql`jsonb_typeof(${table.conditions}) = 'object'`),
     foreignKey({
@@ -71,7 +76,7 @@ export const automationActions = pgTable(
       .references(() => tenants.id, { onDelete: 'restrict' }),
     automationId: uuid().notNull(),
     position: integer().notNull(),
-    /** create_task | create_project | notify | draft_purchase_order */
+    /** One of ACTION_TYPES in src/modules/automations/catalog.ts. */
     type: text().notNull(),
     /** The step's settings, checked by Zod for its type. */
     config: jsonb().notNull().default({}),
@@ -82,7 +87,7 @@ export const automationActions = pgTable(
     unique('automation_actions_position_key').on(table.automationId, table.position),
     check(
       'automation_actions_type_known',
-      sql`${table.type} in ('create_task', 'create_project', 'notify', 'draft_purchase_order')`,
+      sql`${table.type} in ('send_email', 'remind_invoice', 'create_task', 'create_project', 'notify', 'send_summary', 'draft_purchase_order', 'wait')`,
     ),
     check('automation_actions_config_object', sql`jsonb_typeof(${table.config}) = 'object'`),
     foreignKey({
@@ -106,7 +111,7 @@ export const automationEvents = pgTable(
       .notNull()
       .references(() => tenants.id, { onDelete: 'restrict' }),
     type: text().notNull(),
-    /** opportunity | inventory_item */
+    /** opportunity | inventory_item | contact | quote | invoice | task | ticket | review | leave_request | automation */
     subjectType: text().notNull(),
     subjectId: uuid().notNull(),
     payload: jsonb().notNull().default({}),
@@ -139,10 +144,16 @@ export const automationRuns = pgTable(
       .references(() => tenants.id, { onDelete: 'restrict' }),
     automationId: uuid().notNull(),
     eventId: uuid().notNull(),
-    /** succeeded | failed | partial | skipped */
+    /** running | waiting | needs_approval, then succeeded | failed | partial | skipped */
     status: text().notNull(),
     /** [{ actionId, type, status, message, recordType, recordId }] — ids and our own words only. */
     steps: jsonb().notNull().default([]),
+    /** The steps still to do, as they were when it started: [{ id, type, config }] (ADR-148). */
+    pending: jsonb().notNull().default([]),
+    /** When a waiting run goes on; otherwise when it was taken up, or its email was ready to check. */
+    resumeAt: timestamp({ withTimezone: true }),
+    /** The person approving its email, while it is being sent. */
+    claimedBy: uuid(),
     startedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp({ withTimezone: true }),
   },
@@ -156,8 +167,12 @@ export const automationRuns = pgTable(
     ),
     check(
       'automation_runs_status_known',
-      sql`${table.status} in ('succeeded', 'failed', 'partial', 'skipped')`,
+      sql`${table.status} in ('running', 'waiting', 'needs_approval', 'succeeded', 'failed', 'partial', 'skipped')`,
     ),
+    index('automation_runs_open_idx')
+      .on(table.tenantId, table.status, table.resumeAt)
+      .where(sql`${table.finishedAt} is null`),
+    check('automation_runs_pending_array', sql`jsonb_typeof(${table.pending}) = 'array'`),
     foreignKey({
       columns: [table.tenantId, table.automationId],
       foreignColumns: [automations.tenantId, automations.id],

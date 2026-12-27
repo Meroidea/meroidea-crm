@@ -53,11 +53,11 @@ Each permission family belongs to a sub-module the platform owner switches on pe
 **organizations**; `documents` → **checklists**; `partners` → **partners**; `reports` →
 **reports**; `contacts.import` alone → **imports**; `portal` → **client_portal**; `quotes` →
 **quotes**; `purchasing` → **suppliers** (Orders share it, and also check the **orders** switch);
-`employees` → **staff** (Hiring shares it, and also checks the **hiring** switch); `automations` →
+`employees` → **staff** (hiring is part of it, ADR-136); `automations` →
 **automations**; `tasks` → **tasks**; `rosters` → **roster**; `timeoff` → **timeoff**;
 `timesheets` → **timesheets**; `reviews` → **reviews**; `tickets` → **helpdesk**; `recruitment`,
 `projects`, `productivity`, `expenses`, `concerns`, `training`, `inventory`, `invoices`, `payroll`,
-`files`, `books`, `webhooks` → sub-modules of the same name. Leads and Pipeline have no family of
+`files`, `calendar`, `books`, `webhooks` → sub-modules of the same name. Leads and Pipeline have no family of
 their own; their pages check the switch. `settings`, `users`, `roles` and `audit` are always
 available. A grant whose
 feature is off is dropped when the context is built, for every role including Admin, and the
@@ -111,6 +111,10 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | `sales.record` | | Type in, correct and remove a day's takings and post it to the books (posting also needs `books.record`, in the database too). A point-of-sale key acts with its saver's permissions (ADR-117). Feature `daily_sales` |
 | `webhooks.manage` | | Settings › Webhooks: keys other systems send events in with (a point-of-sale key needs `sales.record`, an invoice-status key `invoices.manage`), outbound endpoints, test sends and retries (ADR-117). Feature `webhooks`, off by default |
 | `products.manage` | | Products |
+| `calendar.view` | | Open the calendar (ADR-141): their own dates, the ones shared with them, their role or everyone, and dates from other areas their role already covers (own shifts and public holidays with `rosters.view`; own approved leave with `timeoff.request`, everyone's with `timeoff.manage`; own tasks with `tasks.view`; projects due with `projects.view`). Feature `calendar`. Enforced again by RLS on `calendar_entries` |
+| `calendar.create` | | Add dates, private or shared with chosen people, and change or remove their own. Nobody else can read a private date, the Admin included |
+| `calendar.manage` | | Share dates with roles or everyone, see every date shared with a role, and change or remove shared ones someone else added |
+| `calendar.birthdays` | | See current staff's birthdays from their staff records: name, day and month, never the year or age. Read through `app.staff_birthdays()`; the staff record still needs `employees.manage`. Off for Staff by default |
 | `files.view` | | See the document library, open documents read-only, download any version |
 | `files.edit` | | Edit documents in the browser editor and save new versions (ADR-108). Enforced again by RLS and `app.library_documents_guard`: no renaming, moving or deleting |
 | `files.manage` | | Upload, create blank Word, Excel and PowerPoint files, rename, move and delete documents. Enforced again by RLS on `library_documents` |
@@ -154,17 +158,17 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | `purchasing.manage` | | See and manage suppliers and their price lists, and place, re-send and cancel orders. Enforced again by RLS on `suppliers`, `supplier_items`, `purchase_orders`, `purchase_order_lines` |
 | `inventory.view` | | See stock items, quantities, values and each item's history |
 | `inventory.manage` | | Add and edit items, archive them, and record stock changes. Enforced again by RLS on the `inventory_*` tables |
-| `employees.manage` | | Hire, see employment records and contracts, send and withdraw offers. Enforced again by RLS on `employees` / `employment_contracts` |
-| `employees.view_sensitive` | | See that tax, bank and super details exist and reveal the numbers (each reveal audited). Enforced again by RLS on `employee_payroll_details` |
-| `rosters.view` | | See your own published shifts, the team each is in, and the workspace's loadings and public holidays |
-| `rosters.view_all` | | See everyone's published shifts and who is in each team. Enforced by RLS on `roster_shifts` / `roster_team_members` |
-| `rosters.manage` | | Create, edit, publish and delete rosters and shifts, including unpublished ones; manage teams, pay loadings, break rules and public holidays; email staff their roster. Enforced again by RLS on every roster table. Shift cost is shown only to someone who also holds `employees.manage`, because it is worked out from contract pay rates |
+| `employees.manage` | | Hire, see employment records and contracts, send and withdraw offers; prepare, sign and withdraw changes to pay conditions (ADR-135; platform support can't sign); keep staff documents, notes and usual availability, and be told before a document expires (ADR-133). Enforced again by RLS on `employees` / `employment_contracts` / `employee_documents` / `employee_notes` / `employee_availability`. Confirms award levels and sees everyone's pay rates and award rates (ADR-140). Without it, a person sees only their own pay rates, allowances and documents, on Profile and password, and can send a new one in. On the profile, time, leave and pay each still need their own permission, and changing an access level or sending a password link needs `users.manage` |
+| `employees.view_sensitive` | | See that tax, bank and super details exist and reveal the numbers (each reveal audited). With `employees.manage`, also record or replace a tax file number (ADR-134). Enforced again by RLS on `employee_payroll_details` |
+| `rosters.view` | | See your own published shifts, the position each is in, and the workspace's loadings and public holidays |
+| `rosters.view_all` | | See everyone's published shifts and who holds each position. Enforced by RLS on `roster_shifts` / `roster_team_members` |
+| `rosters.manage` | | Create, edit, publish and delete rosters and shifts, including unpublished ones; manage positions, pay loadings, break rules and public holidays; email staff their roster. Enforced again by RLS on every roster table. Shift cost is shown only to someone who also holds `employees.manage`, because it is worked out from contract pay rates |
 | `reports.view` | ✓ | Dashboards and reports, limited to scope |
 | `reports.export` | | Download a library report as PDF or CSV (audited as an export, and kept in the report access log) |
-| `reports.library` | | Open Insight → Reports, the report library (ADR-120). Each report there also needs its sub-modules and the permissions for the data it reads (`books.view`; `books.view_payroll` for the Payroll Summary; `books.tax` for TPAR and FBT; `inventory.view`; `productivity.view`; `training.view_all`; `reports.view` at its scope for Sales and Leads). Reading the report access log needs `audit.view` (Admin only) |
-| `automations.manage` | | Automations, a main module at `/automations` (ADR-114, ADR-119): create, change, switch on or off and delete rules, and read their log. A rule runs as whoever last saved or switched it on, with their permissions at run time |
+| `reports.library` | | Open Insight → Reports, the report library (ADR-120). Also opens Insight → Analytics, where each area needs the permission of its own page (ADR-149). Each report there also needs its sub-modules and the permissions for the data it reads (`books.view`; `books.view_payroll` for the Payroll Summary; `books.tax` for TPAR and FBT; `inventory.view`; `productivity.view`; `training.view_all`; `reports.view` at its scope for Sales and Leads). Reading the report access log needs `audit.view` (Admin only) |
+| `automations.manage` | | Automations, a main module at `/automations` (ADR-114, ADR-119, ADR-148): create, change, switch on or off and delete rules, read their log, and send or refuse the emails they prepare. What a rule may watch also needs that record's own permission (`TRIGGER_PERMISSION`), such as `invoices.manage` for invoices; an email about a customer outside the person's reach shows no words and can't be sent by them. Describing one in words needs `ai.use` as well. A rule runs as whoever last saved or switched it on, with their permissions at run time |
 | `settings.manage` | | Pipelines, stages, sources, lost reasons, document types, custom fields, labels, branding, and the business's trading hours (ADR-076; everyone in the business can read them) |
-| `users.manage` | | Invite, deactivate, change role/team |
+| `users.manage` | | Invite, deactivate, change role/team. Only an Admin can send a password link to an Admin, or be handed one that could not be emailed (ADR-143), or reset someone's two-step sign-in (ADR-144) |
 | `roles.manage` | | Edit roles and their permissions |
 | `audit.view` | | Audit log viewer and export (Settings › Audit log, `/settings/audit-log`). Enforced again by RLS on `audit_logs`, and it shows every value the log recorded whatever else the person may see. **Admin role only** (ADR-119): never offered in the roles editor, refused by `saveRole`, dropped from any other role's context, and refused in the database (`role_permissions_admin_only`) |
 
@@ -210,6 +214,10 @@ and work in `/platform`; inside a business they hold a temporary Admin seat mark
 | sales.record | ✓ | ✓ | | |
 | webhooks.manage | ✓ | | | |
 | products.manage | ✓ | | | |
+| calendar.view | ✓ | ✓ | ✓ | |
+| calendar.create | ✓ | ✓ | ✓ | |
+| calendar.manage | ✓ | ✓ | | |
+| calendar.birthdays | ✓ | ✓ | | |
 | files.view | ✓ | ✓ | ✓ | ✓ |
 | files.edit | ✓ | ✓ | ✓ | ✓ |
 | files.manage | ✓ | ✓ | | |

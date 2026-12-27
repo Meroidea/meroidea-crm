@@ -42,6 +42,12 @@ export function authedAction<S extends z.ZodType, T>(
       if (closed === 'awaiting_agreement') {
         throw new AppError('FORBIDDEN', 'The service agreement has not been accepted yet.');
       }
+      if (closed === 'under_age') {
+        throw new AppError('FORBIDDEN', 'You are not old enough to use this workspace.');
+      }
+      if (closed) {
+        throw new AppError('FORBIDDEN', 'Give your date of birth first. Reload the page to do so.');
+      }
       if (options.permission) requirePermission(ctx, options.permission);
       const input = options.input.parse(raw);
       const data = await handler(ctx, input);

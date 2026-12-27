@@ -16,7 +16,7 @@ export default async function PlatformLayout({ children }: { children: ReactNode
   return (
     <div className="relative isolate min-h-svh">
       <DotBackground />
-      <header className="flex h-14 items-center gap-4 border-b bg-card px-4 sm:px-8">
+      <header className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 border-b bg-card px-4 py-2 sm:px-8">
         <Link href="/platform" className="flex shrink-0 items-center">
           <MeroideaLogo height={22} label="Meroidea platform" className="hidden sm:inline-flex" />
           <MeroideaMark height={22} motion="once" className="sm:hidden" />
@@ -27,6 +27,12 @@ export default async function PlatformLayout({ children }: { children: ReactNode
           className="text-sm text-muted-foreground underline-offset-4 hover:underline"
         >
           Enquiries
+        </Link>
+        <Link
+          href="/platform/analytics"
+          className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+        >
+          Analytics
         </Link>
         <Link
           href="/platform/agreement"

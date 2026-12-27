@@ -69,9 +69,10 @@ export default async function EntriesPage({ searchParams }: PageProps<'/books/en
         <CardContent>
           {items.length === 0 ? (
             <EmptyState
+              clearHref="/books/entries"
               icon={BookOpen}
-              title="No transactions"
-              description="Nothing matches these filters."
+              title="No transactions match"
+              description="Try other dates or a different account, or clear the filters to see everything."
             />
           ) : (
             <ul className="divide-y">

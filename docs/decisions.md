@@ -4913,3 +4913,553 @@ open and closed above it, and a band of light crosses both on the same 1.4 s bea
 5. *No `loading.tsx`.* It would start sending the page before permission and not-found checks finish,
    so those answers would lose their status codes.
 6. With reduced motion the logo and skeleton stand still.
+
+## ADR-130 — One colour for each roster team
+
+**Status.** Accepted (2026-12-23, owner's request). Amends ADR-041.
+
+**Decision.** Each role or position on the roster is a roster team, and no two live teams in a
+business share a colour.
+
+1. *Sixteen colours, not five.* The chart colours were mostly blues and hard to tell apart. Teams get
+   their own `--roster-*` tokens, ordered so the first few are the most different.
+2. *Given, then changeable.* A new team starts on the first free colour. The team form fades colours
+   already in use and `saveTeam` refuses them, one save at a time per business.
+3. *A seventeenth team* may share a colour, because more than sixteen can't be told apart. Its name and
+   two-letter code still identify it. That is why there is no unique index.
+4. *Everywhere the same:* roster, its colour key, MeroAI's plan and timesheets. A vacant shift takes its
+   team's colour with a dashed edge; a shift without a team is grey.
+
+5. *Called positions.* People see "Position" on the roster, in timesheets and from MeroAI, because "team"
+   also means who reports to whom, and "role" means permissions. Code and tables keep `team`. The
+   timesheet workbook keeps "By Team", as it copies a layout payroll people already use.
+
+**Consequences.** Migration 0131 moves existing teams to the new colours: the oldest team keeps the
+nearest match to its old colour, and any that clashed get a free one.
+
+## ADR-131 — A minimum age for using a workspace
+
+**Status.** Accepted (2026-12-23, owner's request). Amends ADR-047.
+
+**Decision.** Nobody under 16 can use Meroidea. The platform owner sets each business's minimum age
+when onboarding it, 16 or older, and can change it later. Businesses can't.
+
+1. *Everyone is asked once.* After signing in, a person without a date of birth goes to `/age-check`.
+   This includes people who had logins before the rule. The page doesn't say which age is needed, so
+   it doesn't tell anyone what to type, and a second answer is not accepted.
+2. *Two sources, the younger counts:* what the person gave, and their staff record in that business.
+   Staff records are where a business checks real documents. A staff record that is too young stops a
+   login being made, linked or used.
+3. *Refused in the database too.* `app.tenant_ids()` and `app.has_permission()` treat someone too
+   young as having no access, so a missed check in the app opens nothing.
+4. *Birthdays let people in.* Age is worked out on each request, in the business's timezone. Someone
+   born on 29 February turns a year older on 1 March in other years.
+5. *Private.* The date is in its own table that only the person can read. It is never logged.
+6. *Mistakes.* A business corrects a staff record. Only the platform owner can clear a date the
+   person gave, after which they are asked again.
+
+**Consequences.** A typed date is a declaration, not proof: a person who lies is not caught unless
+their staff record disagrees. Real proof would need an identity-checking service, which means a new
+provider, a cost for each check and holding far more sensitive data. A business's customers (client
+portal, public forms) have no login to the workspace and are not asked.
+
+## ADR-132 — One card for every notification
+
+**Status.** Accepted (2026-12-23, owner's request and reference design).
+
+**Decision.** Everything that tells a person what happened, or what to watch out for, is a `Notice`
+card: tinted, with the icon in a white circle, a bold title, quieter text and a × where it can be
+closed. Success is green, error red, warning amber and information blue.
+
+1. *Never colour alone.* Each tone has its own mark, and errors a different shape.
+2. *A failure looks like one.* Many messages shared one grey line for "Saved." and for a refusal.
+   Such state is now a `NoticeMessage`, which carries its tone.
+3. *× only where it is safe.* A message that blocks work until someone acts on it has no ×.
+   Closing one in the notifications list marks it as read.
+4. *Not cards:* the error under a form field, "Saving…", "no results", badges and chat messages.
+   They label something in place rather than notify.
+
+## ADR-133 — The staff profile and staff documents
+
+**Status.** Accepted (2026-12-23, owner's request).
+
+**Decision.** Opening someone in People → Staff shows everything the business holds about them in six
+sections: Personal details, Pay conditions, Time & attendance, Leave & availability, Payroll, and
+Documents & contracts.
+
+1. *It gathers, it doesn't copy.* Time, shifts, leave and pay are read from their own modules, and
+   each keeps its own permission and feature switch. What someone can't open is left out.
+2. *Pay conditions come from the contract.* They are shown, not edited in place. ADR-135 adds
+   changing them.
+3. *Staff documents have their own table.* `documents` is for customers' checklists, with different
+   people allowed to see it.
+4. *Reminders at 60, 30 and 7 days and once expired*, in the app and by email, to the person and to
+   everyone who manages staff. Someone with no login is emailed at the address on their record.
+   Documents that expired over a month before being recorded raise no reminder, but are flagged.
+5. *A person can send in their own renewal.* It waits for an admin to check it, and the old one keeps
+   reminding until then. Otherwise uploading any file would silence the warning.
+6. *Notes are for admins.* The app says that the person may still have a legal right to ask for them.
+   A note can be removed but not reworded.
+7. *Removing a document deletes the file*, not just the listing. The record that it existed stays.
+8. *Document numbers are not stored.* The file has them, and a passport number in a text field is a
+   risk with no use here.
+
+**Consequences.** Availability is a guide for whoever builds the roster; the roster does not enforce
+it. Reminders go out when the daily run or someone's visit triggers them, so an email can arrive up
+to a day into a stage. The right-to-work document type is named in the module's catalogue, the one
+exception to the industry-word test, because every employer has to check it.
+
+## ADR-134 — Details fixed at acceptance, and the TFN in Payroll
+
+**Status.** Accepted (2026-12-23, owner's request).
+
+**Decision.** Once someone accepts their contract, the name, email and phone on their staff record can't
+be changed by anyone. To use another email, their employment is ended and they are hired again as a new
+staff member. In Payroll, the tax field on screen is the tax file number.
+
+1. *Enforced in the database*, by triggers that apply to every role, as well as in the service.
+2. *Their login too.* Someone working under an accepted contract can't change the name or phone on
+   their own details page, or the two would disagree.
+3. *A blank phone can be filled in once.* It is optional at hire, and nothing accepted is altered.
+4. *Preferred name, address, date of birth and emergency contact stay editable.* A new legal name goes
+   in as the preferred name, or by hiring again.
+5. *The TFN is its own field, not a new label on the tax treatment code.* The ATO treats them as two
+   things: the TFN identifies the person, and the six-character code says how tax is withheld. STP
+   reports both. Renaming the field would have put TFNs in an unencrypted column and reported them as
+   the wrong item. The TFN goes in the encrypted column, is checked by its check digit, is never shown
+   back except through the audited reveal, and needs `employees.view_sensitive`.
+6. *The code is worked out* from the declaration. A field for it, "Special tax category", appears only
+   when the declaration gives none, such as for a foreign resident.
+
+**Consequences.** Hiring again starts a new record: a new Employee ID, and separate leave, payslips and
+year-to-date figures. A typing mistake noticed after acceptance is fixed the same way, so the details
+should be checked before the contract is sent. An admin can still link a staff record to a login with
+another email; that changes who signs in, not the record.
+
+## ADR-135 — Changing pay conditions
+
+**Status.** Accepted (2026-12-23, owner's request).
+
+**Decision.** An admin can change someone's pay conditions (employment type, position, hours, pay,
+award, classification, end date) from their profile. The admin signs, then the staff member signs through
+an emailed one-time link. The change applies from the day or pay cycle the admin chose, and only if both
+have signed.
+
+1. *A change is a new row in `employment_contracts`*, pointing at the one it takes over from
+   (`supersedes_id`). Nothing agreed is overwritten, so the rows are the log.
+2. *Which conditions apply is a question about a day.* `agreementOn()` picks the accepted agreement with
+   the latest start on or before that day. The profile, staff list, roster costs, timesheets, payroll,
+   leave and STP all use that rule.
+3. *The past is closed.* A change can't start before today, or inside a period the person already has a
+   payslip for. This is checked when it is prepared, when it is sent and when the staff member signs. The
+   link stops working at the end of the start day.
+4. *Enforced in the database*, by a trigger that applies to every role: terms are frozen once sent, an
+   accepted agreement can't be edited, undone or deleted, and a change needs both signatures.
+5. *Changing in the middle of a pay cycle is allowed*, because the owner asked for a specific date. Each
+   day is paid on its own conditions, and the pay run names the person so someone checks weekly overtime,
+   which can't be split reliably. Upcoming pay cycles are offered first for that reason.
+6. *Employee to contractor is not a change of conditions.* It is a different legal relationship, so the
+   person is hired again.
+7. *Platform support can't sign.* The signature is the business's.
+8. *One change waits at a time*, so two people can't be asked to sign conflicting terms.
+
+**Consequences.** A signed change that has not started can only be replaced by another signed change. If
+the staff member doesn't sign by the start date, the change is dropped and made again with a later date.
+Someone moved from hourly to a salary partway through a cycle gets a payslip for the hourly days only,
+and the pay run says so.
+
+## ADR-136 — Hiring is part of Staff
+
+**Status.** Accepted (2026-12-23, owner's request). Refines ADR-118.
+
+**Decision.** People no longer has a separate Hiring page or switch. Everything it did is in Staff.
+
+1. *One list.* The two pages listed the same people. The staff list now shows where each offer stands
+   (contract not sent, awaiting acceptance, declined, withdrawn) and the start date, and opens a pending
+   person at their contract. *Offer pending* filters to them.
+2. *Hiring starts at `/staff/new`.* What is still to be set up before hiring is said there. Old
+   `/hiring` links redirect, including the ones from Recruitment.
+3. *One switch.* The `hiring` feature key is gone, leaving 39 sub-modules; Staff includes hiring. They already shared the
+   `employees.manage` permission, so nobody's access changes except where a business had Staff without
+   Hiring: it can now hire.
+4. *No migration.* The new code ignores a stored `hiring` key, and saving a business's features drops it.
+   The previous build still needs that key while a release rolls out.
+5. *The code stays in `src/modules/hiring`.* Moving it would change no behaviour.
+
+## ADR-137 — Award rates fill themselves in at hire
+
+**Status.** Accepted (2026-12-24, owner's request). Refines ADR-042.
+
+**Decision.** Choosing the employment type, position and date of birth is enough to suggest the award,
+the level and the rate. The admin can change each one.
+
+1. *Which award.* First the one used for that position before, then the business's latest, then the
+   usual one for its kind of business. It is a suggestion: which award covers someone depends on the
+   work and the business, which no database settles.
+2. *Which level.* Only levels their age and service allow are offered. The level turns on the duties, so
+   it is suggested only from an earlier hire in the same position, never guessed from the title.
+3. *Which rate.* The published ordinary-hour rate for that level and employment type, casual loading
+   included. A lower rate still needs a recorded reason.
+
+## ADR-138 — Contracts have placeholders to fill in
+
+**Status.** Accepted (2026-12-24, owner's request).
+
+**Decision.** A draft contract is generated for the employment type, with named blanks and optional
+clauses the admin completes beside a live preview. `employment_contracts.details` keeps the answers.
+
+1. *Nothing goes out half finished.* Required blanks are checked again on the server when it is sent or
+   signed, then the wording is frozen as before.
+2. *What the law requires is not editable.* The admin fills in blanks, chooses clauses and adds their own
+   terms; statutory statements and minimum entitlements stay as written.
+3. *It is not legal advice.* The wording follows the rules as read on the day it was written. A lawyer
+   should review each contract type once before a business relies on it.
+
+## ADR-139 — One award engine, five awards
+
+**Status.** Accepted (2026-12-24, owner's request). Extends ADR-043.
+
+**Decision.** `src/modules/awards/engine.ts` works out pay from a table of one award's rules. Restaurant
+(MA000119), Hospitality (MA000009), Retail (MA000004), Fast Food (MA000003) and Clerks (MA000002) are
+written down, each with what it does not cover.
+
+1. *Rates and rules are different things.* The pay database gives every award's rates. It does not say
+   which hours they apply to, so those rules are written from each award's text with clause references.
+2. *Other awards are not guessed.* Their rates and allowances show, ordinary hours and whole-day rates
+   are paid, and the payslip is flagged to check for overtime and evening rates.
+3. *Late trading is a setting.* Some awards let ordinary hours run later where the business trades late,
+   so the business says so (`workforce_settings.trades_late`).
+
+## ADR-140 — Award rates stay current by themselves
+
+**Status.** Accepted (2026-12-24, owner's request). Refines ADR-042 and ADR-137.
+
+**Context.** Rates were read once, at hire. People hired another way had none, and a July increase
+needed someone to notice it.
+
+**Decision.** Meroidea keeps its own copy of the Fair Work pay database, checks it every day, and keeps a
+dated record of the award rates that apply to each person.
+
+1. *Our copy answers first.* `award_data` is used if it was checked within a day; otherwise Fair Work is
+   asked, and if it can't be reached the saved copy is used and its date is shown.
+2. *`adminDb` for that copy.* It belongs to no business and nobody signed in may touch it, so a wrong rate
+   can't be put in it. The daily run also uses `adminDb`: it acts for no user and works across businesses.
+3. *The signed contract never changes.* A new `employee_award_rates` row says what applies from when. An
+   hourly rate below the new minimum is paid at the minimum. A rate above it stays as agreed. A lower
+   rate allowed for a recorded reason stays as well.
+4. *From when.* An award increase starts with the first full pay period on or after its date. A junior
+   moves up on their birthday, or after the service their award names.
+5. *Salaries are flagged, not raised.* Whether a salary covers the award depends on the hours worked, and
+   changing it is a change to pay conditions (ADR-135).
+6. *A person confirms the level once.* Position and age don't settle an award level: it depends on the
+   duties. Someone with none recorded, or a junior with more than one possible next level, is listed on
+   the staff page with the likely level already chosen. After that it needs a signed change.
+7. *Everyone can see their own.* Pay rate, penalties, allowances and the history show on the staff
+   profile and on the person's own Profile and password page.
+8. *Logins without a staff profile* are listed too, and setting one up links it to the login they have.
+
+## ADR-141 — A calendar people add dates to
+
+**Status.** Accepted (2026-12-24, owner's request). Extends ADR-117.
+
+**Decision.** Work gains a Calendar sub-module (`calendar`, the fortieth). People add events, meetings,
+birthdays and other dates, and choose who sees each one.
+
+1. *Four audiences.* Only me, chosen people, roles, or everyone. Staff share with chosen people; sharing with
+   a role or everyone needs `calendar.manage`, because it puts a date in front of people who did not ask.
+2. *Private means private.* No permission opens someone's private date, the Admin's included, and the
+   audit log records its kind and audience, never its title. A calendar people don't trust goes unused.
+   Whoever has access to the database itself could still read it.
+3. *Other areas are read, not copied.* Shifts, time off, tasks, projects and public holidays come from where
+   they live, only for people whose role already covers that area. The calendar gives nobody new access.
+4. *Birthdays show the day and month.* They come from staff records, through a function that never returns the
+   year. The date someone gives at the age check stays private (ADR-131). Seeing them is its own permission,
+   off for Staff by default: that date was collected to employ them, so the Admin decides who else sees it.
+5. *Repeats are worked out when read.* One row is one series. The 31st falls on a shorter month's last day and
+   29 February on the 28th. Times stay the same on the clock across daylight saving.
+6. *The feed follows.* A person's calendar address (ADR-117) now also holds the dates they can see. Birthdays,
+   leave and holidays stay out of it: anyone with the address can read it.
+7. *Off until switched on.* Existing roles have the permissions; the platform owner turns the sub-module on.
+   Support seats can look but not add: the calendar is the business's own.
+
+**Not built.** Reminders ahead of a date, replies to a meeting, and editing one repeat on its own.
+
+## ADR-142 — Reading the pay database gently, and saying when it fails
+
+**Status.** Accepted (2026-12-25, owner's request). Refines ADR-140.
+
+**Context.** The first daily run read the list of awards, then got `403` for the rates of the first three
+awards and stopped. The Commission's terms publish no request limit, and only the status had been logged,
+so the cause is not confirmed. Ten pages were being asked for at once.
+
+**Decision.**
+
+1. *Fewer at once.* The daily run reads two pages at a time and a lookup three.
+2. *Wait, then try again.* After a refusal the run waits 5, then 20 seconds; a lookup waits one second. A
+   `Retry-After` is honoured. One longer than 30 seconds ends the day's copying.
+3. *Progress is kept.* Each page of a full copy is saved as it arrives (`part_copy`), and the next run
+   carries on from there. Half-read pages are never used as rates. They are dropped when the award changes,
+   when the number of pages changes, or after a week.
+4. *The reason is kept.* The text of a refusal is logged and saved without our key.
+5. *The owner is told.* The platform console says when the last check did not finish or did not run, with
+   the Commission's own answer, and how many awards are held in full.
+
+## ADR-143 — Security review, second pass: the fourteen common ways in
+
+**Status.** Accepted (2026-12-25, owner's request). Follows ADR-059.
+
+**Context.** The owner asked for the whole system to be checked against fourteen common attacks: hidden admin
+pages, changed ids, keys in the browser, edited prices, negative quantities, faked payments, repeated
+requests, roles chosen at sign-up, guessed codes, instructions hidden in text for the AI, scripts in names,
+disguised uploads, secrets in Git, and direct database access.
+
+**Decision.**
+
+1. *Decided once.* Approving, declining, paying back or withdrawing an expense, and deciding or cancelling
+   leave, lock the row first. Payments and credits already did, with a database check behind them.
+   `tests/db/once-only.test.ts` asks for each several times at the same moment.
+2. *A password link is not a way up.* It signs its holder in. Only an Admin can send one to an Admin, only an
+   Admin is handed one that could not be emailed, and nobody sends one to a platform owner.
+3. *Profiles need an open business.* Reading colleagues and editing your own profile now need the active
+   business, as every other table does.
+4. *A login keeps its email.* `app.keep_login_email` refuses a change from the sign-in service. The console and
+   joining a second business go by that address. A wrong address means adding the person again (ADR-134).
+5. *Easy passwords are refused.* Common words with digits added, keyboard runs, repeated patterns and the
+   person's own address (`src/lib/password-strength.ts`). Ten characters alone let these through.
+6. *Email is read in one pass.* `htmlToText` takes time in line with the message's length, whatever is in it,
+   and the mail library no longer converts HTML itself.
+7. *Dependencies.* Updated within their ranges. What `npm audit --omit=dev` still lists is the mail library's
+   HTML converter, which point 6 switches off.
+
+**Not done here.** A nonce-based script policy and two-step sign-in followed in ADR-144. Leaked-password checks and the
+exposed schemas are settings in the Supabase dashboard, for the owner to change.
+
+## ADR-144 — Two-step sign-in, and only our own scripts
+
+**Status.** Accepted (2026-12-25, owner's request: close what ADR-143 left open, and keep it easy for the
+people who belong here).
+
+**Decision.**
+
+1. *A code from the person's phone.* Supabase Auth's own authenticator-app codes; no new dependency and no
+   text messages. Anyone can turn it on in Profile and password. The code is asked for at sign-in only, sends
+   itself once six digits are in, and can be filled in by the phone or password manager.
+2. *Platform owners must use it.* Their login opens every business. Without it `getPlatformAdmin` answers null
+   and they are taken to set it up. Their last device can't be removed.
+3. *One place decides.* `getSignedIn` (`src/server/session.ts`) checks the token with the auth server and says
+   whether a second step is owed. Until it is done `getTenantContext` is null, so every page, action and route
+   is closed without each having to ask. A reset link in someone's inbox does not get past it either.
+4. *A lost phone.* An Admin resets it for their people from Team members or the person's profile; that person
+   is told by email, and it is audited. For a business's only Admin, the platform owner does it from inside the
+   business. Platform owners add a spare device; failing that, their factor is deleted in the Supabase dashboard.
+5. *Wrong codes.* Ten in 15 minutes for one login, on top of Supabase's own limit.
+6. *A new password signs out every other session.*
+7. *Scripts.* `proxy.ts` gives each page a one-time number that only our scripts carry; the browser runs nothing
+   else (`src/lib/script-policy.ts`). Pages built once for everyone can't carry one: they are listed there, hold
+   nobody's data, and run scripts from this site only. A new such page must be added to that list. Unknown
+   addresses go to `[...missing]`, so that page works too. Clicking from
+   one of those pages into the app loads afresh once (`fresh-page.tsx`), because a browser keeps the policy
+   of the page it loaded.
+
+**Not built.** Making it compulsory for a business's Admins or staff, remembering a device after signing out,
+passkeys and recovery codes.
+
+## ADR-145 — Forms and lists that behave the same everywhere
+
+**Context.** The owner asked for a smooth, premium feel: predictable buttons, errors that explain
+the fix, Back that returns to the previous screen where it was left, visible progress, obvious
+choices, and screens that say what to do next. Each screen had grown its own answer. Back also had
+a real fault: it asked `document.referrer`, which never changes while moving around inside the app,
+so it often went to the section's front page.
+
+**Decision.** One shared piece per rule, so a new screen gets them by default:
+
+- **Buttons** live in `FormActions`, `DialogFooter` or `SheetFooter`, all placed by `.form-actions`:
+  the main button bottom right, Cancel to its left, deleting alone at the far left, whatever order
+  they are written in. Long forms add `sticky`. `PageHeader` puts its main action last too.
+- **Waiting buttons** are `ActionButton` with a `reason`. They stay reachable (`aria-disabled`, not
+  `disabled`), so hover, focus and tap can show the reason; in a form's bar it is also written out.
+  `disabled` is kept for "busy". A server check never depends on either.
+- **Fields** keep their label above. `Input` and `Textarea` move their placeholder onto the top line
+  once someone types, in CSS only, so the example is there to check against.
+- **Errors** without wording of their own come from `src/lib/plain-errors.ts`, set as Zod's default
+  in the browser and on the server. Every message says what to do; none says "invalid".
+- **Back** asks the browser's Navigation API whether the last screen was ours, with a note kept for
+  the tab where that is missing. `ScrollMemory` keeps how far down each screen was, and any part
+  marked `data-keep-scroll`, for the tab only, and restores it on Back and Forward even when the
+  page takes a moment to fill. `useLeaveForm` keeps saved forms out of the history.
+- **Progress** is `FormSteps` ("Step 2 of 3") on importing, hiring, accepting an offer or the
+  service agreement, signing a document and setting up two-step sign-in.
+- **Choices** are `.choice-card` or, for short ones in a row, `.choice-chip`: chosen means a
+  stronger border, a tick and a small lift, never colour alone.
+- **Empty screens** (`EmptyState`) say what will appear and what to do next, and offer a way back
+  when a search or filter hid everything.
+- **Text** stops at 65 characters' width unless it is laid out as a row or sits in its own box.
+
+**Not done.** Tables, calendars and the pipeline keep their full width: they are scanned, not read.
+Short add-one-thing rows keep their button beside the box.
+
+## ADR-146 — MeroAI's mark: orange and navy dots that become Meroidea's logo
+
+**Status.** Accepted (2026-12-26, owner's request). Replaces the look of ADR-086 and the white mark
+on the launcher of ADR-107. ADR-086's loop, pausing and reduced-motion rules stand.
+
+**Context.** The dots turned into the word "meroAI", which was also written right below. The owner
+asked for them to become Meroidea's logo instead, in the logo's two colours, and for the change
+itself to be creative and futuristic.
+
+**Decision.**
+
+1. *One loop, under eight seconds.* A glassy sphere with an orange and a navy band winding around
+   each other; two streams that leave it as a turning double helix; strands that fold into the two
+   ribbons on a honeycomb grid; a slanted beam that turns the dots into the finished logo; a glint
+   while it holds; and a vortex back to the sphere.
+2. *The real logo.* The dots are sampled from the logo's own artwork (`meroidea-logo-canvas.ts`), so
+   each lands where it belongs in the shade it has there, and the finished logo is that artwork.
+   A dot keeps its colour's ribbon throughout.
+3. *While MeroAI works* it stays a sphere, spinning faster, with an orange and a navy spark in orbit.
+4. *The name is written.* The mark no longer spells it, so the panel's heading and the launcher now
+   say "MeroAI" in text, as every other place already did.
+5. *The launcher is a pearl lens* in a rim of the business's colour. Navy ribbons can't be seen on
+   navy glass, and the logo is never recoloured (ADR-121).
+
+**Not done.** MeroAI's buttons, text and panels keep their black ink.
+
+## ADR-147 — MeroAI's chat is a floating window that grows out of its button
+
+**Status.** Accepted (2026-12-26, owner's request, from their sketch). Replaces the slide-over of
+ADR-074 and the part of ADR-107 where the launcher steps aside while the panel is open. What MeroAI
+can do, and the rule that conversations are never stored, are unchanged.
+
+**Context.** The panel slid in from the right, dimmed the page and blocked it. The owner drew a
+rounded window above the launcher, with a tail pointing at it, the launcher as the close button, the
+logo beside the name, and a pill to type in beside a round send button. They asked for an
+origin-aware morph.
+
+**Decision.**
+
+1. *A window, not a panel* (`AssistantChat`). At most 27rem by 42rem at the bottom right, and nearly
+   the whole screen on a phone. It stays below the top bar, and does not block or dim the page, so a person can read and work
+   beside it, and it stays open from page to page. Clicking the page does not close it. The launcher,
+   Escape and Ctrl+. (⌘.) do; on a phone, so does following a link in it.
+2. *The launcher is the close button.* It stays put, fills with the business's colour and its mark
+   turns into a cross. Its accessible name becomes "Close MeroAI".
+3. *The morph.* Launcher and window share the same position variables (`--meroai-size`, `-right`,
+   `-bottom`, `-lift`). The window is a `clip-path` over a box that also covers the launcher: closed,
+   the clip is exactly the launcher's circle; open, it is the window. So it grows out of the button
+   wherever the button is, without measuring, and its contents are never stretched. Height, width
+   and lift run on their own clocks. They are transitions on registered properties, so closing
+   part-way turns round from where it is. A browser without `@starting-style` shows the window at once.
+4. *Reduced motion.* A short fade, with no growing.
+5. *Focus.* Opening puts the cursor in the message box, except on touch screens, where the keyboard
+   would cover the window. Closing returns focus to the launcher.
+
+6. *Suggestions live in the message box* (owner's request, replacing the row of buttons). While it is
+   empty, what MeroAI can do for this person takes turns as the placeholder, what fits the page
+   first (Roster offers the roster; an open contact, a follow-up to them), and what was already
+   asked last. Part-way through a sentence, the rest of a matching one shows in grey. Tab types it;
+   Up and Down go through them. On a touch screen, sliding a finger along the
+   grey text types it, and the letters darken as it goes. The box shows no button for this (owner's
+   request); one only screen readers find covers phones without Tab or the slide. They go round once and rest, and don't turn by themselves under reduced motion. Nothing is sent until
+   the person sends it. `src/modules/ai/suggestions.ts` decides what is offered, without the AI.
+7. *Tab is never a trap.* It is only taken with the cursor at the end of the text and something to
+   offer, so a second Tab, or Shift+Tab at any time, leaves the box.
+8. *The mark stands alone in the header*, with no circle behind it.
+
+**Consequences.** The window sits under dialogs (z-index 39, launcher 40, dialogs 50). The browser
+tests set a placeholder AI key so the launcher shows; no test sends a question.
+
+## ADR-148 — Automations anyone can set up: say it in words, read it back, turn it on
+
+**Status.** Accepted (2026-12-26). Extends ADR-114. Builds on ADR-074 (Gemini, preview only),
+ADR-077 (payment reminders) and ADR-036 (review links).
+
+**Context.** The owner wants automation to be one of Meroidea's main strengths for small businesses:
+people who are not technical describe what they want in plain English, the system builds a working
+flow, and it asks when it needs an answer or permission. ADR-114 had three triggers and four steps,
+nothing that reached a customer, no waiting, and a form that assumed the person knew the terms.
+
+**Decision.**
+1. *Words in, rule out* (`ai/meroai-automations.ts`, `automations/draft.ts`). MeroAI gets the
+   conversation and what this business has, by name: triggers, steps, stages, people, roles. No ids
+   and no customer. It answers with a rule, one question, or "cannot". Our code finds each name
+   among the real records and asks when it fits none or several, then runs the form's own checks. A
+   slip the person can't help with goes back to the model, up to three tries. So a rule can't point
+   at something made up, and nothing gets in that the form would refuse.
+2. *Read back by code, not by the model* (`describe.ts`). The flow on screen is written from the
+   rule that will run. Nothing is saved until the person presses "Turn it on".
+3. *It works without MeroAI.* Ready-made automations (`recipes.ts`) cover the usual cases and are
+   offered only when the business and the person have what they need. The form does everything.
+4. *Triggers and steps* are one list (`catalog.ts`) that the form, MeroAI and the runner share. New
+   triggers: a new contact (not an import), birthday, unanswered or accepted quote, overdue or paid
+   invoice, late task, ticket, review, leave request, and a set time. New steps: email the customer,
+   payment reminder, business summary, wait.
+5. *Emails to customers ask first.* `askFirst` is on unless the person says otherwise. The run stops,
+   the person it runs as is told once, and the page shows the exact email to change, send or refuse.
+   It goes in the name of whoever sends it, with their permissions. The database hands the run to one
+   person (`app.automation_answer`) before anything is sent, so two people can't send it twice. If
+   sending fails it comes back. Fourteen days unanswered and it is dropped.
+6. *Existing rules hold.* Emails go through `sendContactEmail` and `sendInvoiceReminder`, so "do not
+   email", daily limits, the timeline and the audit log apply. Marketing goes only to people who
+   agreed and says how to stop (Spam Act 2003); offers, greetings and review requests count as
+   marketing. A reminder's amounts come from the invoice, never from the model.
+7. *Waits check before going on.* Hours are exact; days end at 9am the business's time. Then the
+   record is read again: an invoice paid, a quote answered, a task done, an opportunity moved on, or
+   the rule switched off stops the run and says why.
+8. *No pile when switching on.* Clock triggers look back at most six days and never before the rule
+   was switched on. Each finds a record once per rule.
+9. *Nobody learns more than they may.* Saving needs the permission of what the rule watches. A
+   summary is worked out for each reader with their own permissions. Emails to staff say only that
+   something is waiting.
+10. *The clock.* A Vercel Schedule calls `/api/cron/automations` hourly with `CRON_SECRET`. Schedules
+    run on Hobby (every 15 minutes at most, up to 15 minutes late), which ADR-114's daily cron could
+    not. It is a path, not a private function, because that would need the `@vercel/schedules`
+    package. The daily cron and the sweep while people work remain.
+11. *No loops.* A late task can only notify, since a task it made could fall due in turn. No step
+    creates a contact, or changes a stage, stock, an invoice or a quote.
+12. *Interrupted runs* are reported and never redone: an email may already have gone.
+
+**Consequences.** Schedules are in beta at Vercel; if they stop, set times and overdue checks fall
+back to when people use the app and once a day. A set time can be up to about 20 minutes late.
+An invoice has no contact, so an email after "invoice paid" goes to the one contact with the same
+address, or is not sent. A saved automation is changed by hand, not by words. The page counts steps
+done; it makes no claim about time saved.
+
+## ADR-149 — Analytics: the public website, the platform, and each business
+
+**Status.** Accepted (2026-12-27, owner's request: all three, with website visits measured inside
+Meroidea). Extends ADR-029, ADR-052 and ADR-120.
+
+**Context.** Nothing measured the public website: no visits, sources or enquiry rate. The console
+could not say which businesses use what they have. And the dashboard's charts are about
+opportunities, so a shop or restaurant without them had no trends at all.
+
+**Decision.**
+1. *Website: visits, not people.* A visit is a page load that arrives from outside the site and is
+   not a reload or the Back button. That needs no cookie, storage, fingerprint or hash of the
+   address, so nothing kept can identify anyone. The cost is that returning people cannot be told
+   from new ones, and the page says so.
+2. *What is counted* (`website_events`): pages, the contact form coming into view, and the form being
+   started, with the source, campaign, device and country. Enquiries carry the source of the visit
+   they were sent from, so sources can be judged by enquiries and not only by visits.
+3. *What is not*: programs that say what they are, and anyone signed in, since customers' staff pass
+   the home page on their way to work. Programs that pretend to be people are counted.
+4. *Our own endpoint* (`/api/visits`), not a vendor: no new company receives data, no new dependency.
+5. *Use of Meroidea* is counted from the audit log businesses already keep, so it covers the past and
+   records nothing new about staff. Counts and last-active days only. Support visits are left out.
+   People who only read are not in the log, and an automation counts as the person it runs as; the
+   page says both. A business is *gone quiet* after 14 days with nothing recorded. Sign-ins are not
+   shown: they are not logged, and people stay signed in for weeks.
+6. *Insight → Analytics* for a business: takings, hours, invoices, expenses, new contacts,
+   opportunities, tickets and reviews, each only with its feature and its own page's permission,
+   under RLS. It opens with `reports.library`, so no new permission. It is a live view like the
+   dashboard, so it is not in the report access log, and it has no download; reports do that.
+7. *Comparisons are honest.* Every period is set against the one before (a year against the same
+   months a year earlier). Where counting had not started, or there was nothing, no line or
+   percentage is drawn.
+8. *Charts are our own SVG* (`src/components/charts`), one measure and one axis each, with a table of
+   the same numbers. Recharts stays approved but not installed: it brings Redux Toolkit with it, and
+   one line chart does not need it.
+
+**Consequences.** Figures are read straight from the tables; if a query is measured slow, roll days up
+then. The website figures start on the day this is released.

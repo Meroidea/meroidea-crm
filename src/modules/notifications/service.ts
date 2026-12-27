@@ -37,8 +37,21 @@ export const NOTIFICATION_EMAIL: Record<string, string> = {
   document_expired: 'A document has expired',
   document_overdue: 'A requested document is overdue',
   document_uploaded: 'A customer uploaded a document',
+  staff_document_expiring: 'A staff document is due to expire soon',
+  staff_document_expired: 'A staff document has expired',
+  staff_document_uploaded: 'A staff member sent in a document to check',
+  my_document_expiring: 'One of your documents is due to expire soon',
+  my_document_expired: 'One of your documents has expired',
+  pay_change_signed: 'A staff member signed a change to their pay conditions',
+  pay_change_declined: 'A staff member declined a change to their pay conditions',
+  award_rates_changed: 'Award pay rates have changed for your staff',
+  award_level_needed: 'A staff member’s award level needs confirming',
+  my_pay_rates_changed: 'Your award pay rates have been updated',
+  calendar_shared: 'You have been added to a date on the calendar',
+  calendar_changed: 'A date you were added to has changed',
   quote_decided: 'A customer answered a quote',
   automation: 'An automation has something for you',
+  automation_approval: 'An automation has prepared an email for you to check',
 };
 
 export type NoticeInput = {

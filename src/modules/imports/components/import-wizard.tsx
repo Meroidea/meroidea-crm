@@ -4,10 +4,13 @@ import { CheckCircle2, FileUp, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { FormSteps } from '@/components/forms/form-steps';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import {
   Table,
   TableBody,
@@ -66,6 +69,8 @@ function toRecords(fileName: string, table: string[][]): Parsed {
  * Excel), map columns, choose what every row shares, then send rows to the server in chunks.
  * The server keeps the batch, checks every row like the form does, and writes a report.
  */
+const IMPORT_STEPS = ['Choose a file', 'Match the columns', 'Add the rows'];
+
 export function ImportWizard({
   sources,
   leadTypes,
@@ -149,7 +154,6 @@ export function ImportWizard({
   const needsSub = asLeads && Boolean(source && source.subSources.length > 0);
   const leadReady =
     !asLeads || (Boolean(sourceId) && (!needsSub || Boolean(subSourceId)) && Boolean(leadType));
-  const ready = hasName && !doubled && leadReady;
 
   const run = async () => {
     if (!parsed) return;
@@ -210,6 +214,7 @@ export function ImportWizard({
   if (result) {
     return (
       <div className="flex flex-col gap-4">
+        <FormSteps steps={IMPORT_STEPS} current={4} />
         <div className="flex items-start gap-3 rounded-xl border bg-accent/60 p-4">
           <CheckCircle2 aria-hidden className="mt-0.5 size-5 text-primary" />
           <div>
@@ -262,7 +267,8 @@ export function ImportWizard({
 
   if (!parsed) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-5">
+        <FormSteps steps={IMPORT_STEPS} current={1} />
         <label className="flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed bg-card px-6 py-12 text-center transition-colors hover:border-primary/50 hover:bg-accent/40">
           <span className="flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground">
             <FileUp aria-hidden className="size-6" />
@@ -285,9 +291,9 @@ export function ImportWizard({
           />
         </label>
         {error && (
-          <p role="alert" className="text-sm text-destructive-text">
+          <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
             {error}
-          </p>
+          </Notice>
         )}
       </div>
     );
@@ -295,6 +301,7 @@ export function ImportWizard({
 
   return (
     <div className="flex flex-col gap-5">
+      <FormSteps steps={IMPORT_STEPS} current={progress === null ? 2 : 3} />
       <div>
         <p className="font-medium">
           {parsed.fileName}, {parsed.rows.length.toLocaleString('en-AU')} rows
@@ -481,14 +488,25 @@ export function ImportWizard({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={run} disabled={!ready || progress !== null}>
+        <ActionButton
+          onClick={run}
+          disabled={progress !== null}
+          reason={
+            !hasName
+              ? 'Match a first-name or full-name column first'
+              : doubled
+                ? 'Two columns are matched to the same field'
+                : !leadReady &&
+                  `Choose the lead type, source${needsSub ? ' and sub-source' : ''} first`
+          }
+        >
           Import {parsed.rows.length.toLocaleString('en-AU')} rows
-        </Button>
+        </ActionButton>
         <Button variant="ghost" onClick={() => setParsed(null)} disabled={progress !== null}>
           Choose another file
         </Button>

@@ -9,6 +9,7 @@ import { useForm } from 'react-hook-form';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -156,9 +157,14 @@ function SupplierForm({ supplier, onDone }: { supplier?: SupplierDetail; onDone:
           <Textarea rows={2} {...input('notes')} />
         </Field>
         {formError && (
-          <p role="alert" className="col-span-2 text-sm text-destructive-text">
+          <Notice
+            tone="error"
+            role="alert"
+            className="col-span-2"
+            onDismiss={() => setFormError(null)}
+          >
             {formError}
-          </p>
+          </Notice>
         )}
       </div>
       <SheetFooter className="flex-row justify-end">

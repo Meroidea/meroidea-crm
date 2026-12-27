@@ -100,12 +100,16 @@ export function awardPayFor(
   rates: RosterRates,
   holidays: ReadonlySet<string>,
   weeks: number,
+  tradesLate: boolean,
   /** Given when `shifts` are hours actually worked: what the person was rostered for each day. */
   rosteredMinutesByDate?: Record<string, number>,
 ): AwardPay | null {
   const person = rates[userId];
   const interpreter = awardInterpreter(person?.award?.code);
   if (!person?.award || !interpreter) return null;
+  // Without every rate the rules cannot run, and the hours still have to be paid: hours at the
+  // person's rate with the day's loading, as for an award with no rules here.
+  if (interpreter.missingRates(person.award.schedule).length > 0) return null;
   return interpreter.pay({
     employment: person.award.employment,
     schedule: person.award.schedule,
@@ -113,6 +117,7 @@ export function awardPayFor(
     under18: person.award.under18,
     publicHolidays: holidays,
     weeks,
+    tradesLate,
     ...(rosteredMinutesByDate ? { rosteredMinutesByDate } : {}),
     shifts: shifts
       .filter((shift) => shift.userId === userId)
@@ -151,6 +156,7 @@ export function costRoster(
       rates,
       holidays,
       weeks,
+      rules.tradesLate,
       rosteredByUser ? (rosteredByUser[userId] ?? {}) : undefined,
     );
     if (pay) awardPay.set(userId, pay);

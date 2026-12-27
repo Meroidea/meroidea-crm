@@ -7,6 +7,7 @@ import { Field } from '@/components/forms/field';
 import { uploadScan } from '@/components/upload/upload-scan';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { BLOCKED_PREFIX } from '@/lib/upload-problem';
 import { MAX_RESUME_BYTES, RESUME_ACCEPT } from '@/modules/recruitment/resumes';
@@ -78,7 +79,9 @@ export function ApplyForm({ token }: { token: string }) {
               if (resume) await uploadScan.clean(resume.name);
               return setDone(true);
             }
-            const message = reply.error?.message ?? 'Something went wrong. Try again.';
+            const message =
+              reply.error?.message ??
+              'That didn’t go through. Check your connection, then try again.';
             const fileProblem = reply.error?.fieldErrors?.resume?.[0];
             if (resume && (message.startsWith(BLOCKED_PREFIX) || fileProblem)) {
               setError('Your application was not sent because of the résumé.');
@@ -133,9 +136,9 @@ export function ApplyForm({ token }: { token: string }) {
         </label>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <Button type="submit" size="lg" disabled={isPending}>
         {isPending ? 'Sending…' : 'Send application'}

@@ -3,9 +3,11 @@
 import { ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { stageColorVar } from '@/lib/stage-color';
@@ -85,7 +87,7 @@ export type SourceRow = {
 };
 
 export function SourcesEditor({ sources }: { sources: SourceRow[] }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [newSource, setNewSource] = useState('');
   const [newSub, setNewSub] = useState<Record<string, string>>({});
 
@@ -155,14 +157,14 @@ export function SourcesEditor({ sources }: { sources: SourceRow[] }) {
                     setNewSub((current) => ({ ...current, [source.id]: event.target.value }))
                   }
                 />
-                <Button
+                <ActionButton
                   type="submit"
                   size="sm"
                   variant="outline"
-                  disabled={!(newSub[source.id] ?? '').trim()}
+                  reason={!(newSub[source.id] ?? '').trim() && 'Enter a name first'}
                 >
                   <Plus aria-hidden /> Add
-                </Button>
+                </ActionButton>
               </form>
             </div>
           </li>
@@ -185,11 +187,15 @@ export function SourcesEditor({ sources }: { sources: SourceRow[] }) {
           value={newSource}
           onChange={(event) => setNewSource(event.target.value)}
         />
-        <Button type="submit" variant="outline" disabled={!newSource.trim()}>
+        <ActionButton
+          type="submit"
+          variant="outline"
+          reason={!newSource.trim() && 'Enter a source name first'}
+        >
           <Plus aria-hidden /> Add source
-        </Button>
+        </ActionButton>
       </form>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -215,7 +221,7 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 function StatusEdit({ status, onDone }: { status?: StatusRow; onDone: () => void }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [name, setName] = useState(status?.name ?? '');
   const [kind, setKind] = useState<'working' | 'closed'>('working');
   const [leadType, setLeadType] = useState<string>(status?.leadType ?? '');
@@ -287,21 +293,26 @@ function StatusEdit({ status, onDone }: { status?: StatusRow; onDone: () => void
           Ask for a reason
         </label>
       )}
-      <ErrorNote error={error} />
-      <div className="flex justify-end gap-2">
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" size="sm" disabled={isPending || !name.trim()}>
+        <ActionButton
+          type="submit"
+          size="sm"
+          disabled={isPending}
+          reason={!name.trim() && 'Enter a name first'}
+        >
           Save
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }
 
 export function StatusesEditor({ statuses }: { statuses: StatusRow[] }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   return (
     <div className={cn('flex max-w-3xl flex-col gap-3', isPending && 'opacity-80')}>
@@ -389,7 +400,7 @@ export function StatusesEditor({ statuses }: { statuses: StatusRow[] }) {
           <Plus aria-hidden /> Add status
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -403,7 +414,7 @@ export function ReasonsEditor({
   reasons: { id: string; name: string; isActive: boolean }[];
   placeholder: string;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [name, setName] = useState('');
   return (
     <div className={cn('flex max-w-xl flex-col gap-3', isPending && 'opacity-80')}>
@@ -444,11 +455,11 @@ export function ReasonsEditor({
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <Button type="submit" variant="outline" disabled={!name.trim()}>
+        <ActionButton type="submit" variant="outline" reason={!name.trim() && 'Enter a name first'}>
           <Plus aria-hidden /> Add
-        </Button>
+        </ActionButton>
       </form>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

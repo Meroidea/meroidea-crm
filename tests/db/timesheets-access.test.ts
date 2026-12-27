@@ -9,7 +9,7 @@ import { timeEntries } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { acceptOffer } from '@/modules/hiring/public';
 import { acceptOfferSchema, createHireSchema } from '@/modules/hiring/schemas';
-import { createHire, sendContract } from '@/modules/hiring/service';
+import { createHire } from '@/modules/hiring/service';
 import { linkEmployeeLogin } from '@/modules/hiring/staff-service';
 import { listPayslipsForRoster } from '@/modules/payroll/queries';
 import { authoriseRosterSchema } from '@/modules/payroll/schemas';
@@ -38,6 +38,7 @@ import {
   destroyWorkspace,
   handedOver,
 } from '../support/workspaces';
+import { sendFilled } from '../support/contracts';
 
 const stamp = Date.now();
 const mail = (name: string) => `${name}-${stamp}@example.com`;
@@ -221,7 +222,7 @@ describe('paying from timesheets', () => {
         payRate: '30.00',
       }),
     );
-    const link = handedOver(await sendContract(owner, hired.contractId));
+    const link = handedOver(await sendFilled(owner, hired.contractId));
     await acceptOffer(
       acceptOfferSchema.parse({
         token: link.split('/offer/')[1],

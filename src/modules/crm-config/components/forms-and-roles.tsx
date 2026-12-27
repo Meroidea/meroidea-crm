@@ -4,10 +4,12 @@ import { Pencil, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -32,7 +34,7 @@ export type WebFormRow = {
  * are listed with whether they are live, and published ones can be copied onto a website.
  */
 export function WebFormsEditor({ forms, appUrl }: { forms: WebFormRow[]; appUrl: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className={cn('flex max-w-3xl flex-col gap-3', isPending && 'opacity-80')}>
       {forms.length === 0 && (
@@ -104,7 +106,7 @@ export function WebFormsEditor({ forms, appUrl }: { forms: WebFormRow[]; appUrl:
           <Plus aria-hidden /> New form
         </Link>
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -133,7 +135,7 @@ function RoleEdit({
   templates: { key: string; name: string; description: string; grants: Record<string, string> }[];
   onDone: () => void;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [name, setName] = useState(role?.name ?? '');
   const [description, setDescription] = useState(role?.description ?? '');
   const [grants, setGrants] = useState<Record<string, string>>(role?.grants ?? {});
@@ -232,15 +234,20 @@ function RoleEdit({
           ))}
         </fieldset>
       ))}
-      <ErrorNote error={error} />
-      <div className="flex justify-end gap-2">
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" size="sm" disabled={isPending || !name.trim()}>
+        <ActionButton
+          type="submit"
+          size="sm"
+          disabled={isPending}
+          reason={!name.trim() && 'Enter a role name first'}
+        >
           Save role
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }
@@ -254,7 +261,7 @@ export function RolesEditor({
   groups: PermissionGroup[];
   templates: { key: string; name: string; description: string; grants: Record<string, string> }[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   return (
     <div className={cn('flex max-w-3xl flex-col gap-3', isPending && 'opacity-80')}>
@@ -289,14 +296,14 @@ export function RolesEditor({
                       Edit
                     </Button>
                     {!['manager', 'member'].includes(role.key) && (
-                      <Button
+                      <ActionButton
                         size="sm"
                         variant="ghost"
-                        disabled={role.people > 0}
+                        reason={role.people > 0 && 'Move its people to another role first'}
                         onClick={() => run(() => deleteRoleAction({ id: role.id }))}
                       >
                         Remove
-                      </Button>
+                      </ActionButton>
                     )}
                   </span>
                 )}
@@ -312,7 +319,7 @@ export function RolesEditor({
           <Plus aria-hidden /> Add role
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

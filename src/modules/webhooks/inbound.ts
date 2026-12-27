@@ -11,7 +11,7 @@ import { audit } from '@/server/audit';
 import {
   hasFeature,
   loadTenantContext,
-  workspaceClosedReason,
+  closedToBackgroundWork,
   type TenantContext,
 } from '@/server/context';
 import { hashLinkToken } from '@/server/crypto';
@@ -101,7 +101,7 @@ export async function receiveInbound(
     !ctx ||
     ctx.tenantId !== row.tenantId ||
     ctx.isSupport ||
-    workspaceClosedReason(ctx) ||
+    closedToBackgroundWork(ctx) ||
     !hasFeature(ctx, 'webhooks')
   ) {
     return {

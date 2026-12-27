@@ -4,6 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { revealPayrollDetailsAction } from '@/modules/hiring/actions';
 import type { PayrollSummary, RevealedPayroll } from '@/modules/hiring/types';
 
@@ -29,7 +30,7 @@ export function PayrollCard({
 
   const rows: [string, string][] = [
     [
-      'Tax file number',
+      'Tax file number (TFN)',
       revealed
         ? (revealed.taxFileNumber ?? 'Not provided')
         : summary.hasTaxFileNumber
@@ -37,13 +38,20 @@ export function PayrollCard({
           : 'Not provided',
     ],
     ['Account name', summary.bankAccountName ?? '—'],
-    ['BSB', revealed ? (revealed.bankBsb ?? '—') : '••••••'],
+    ['BSB', revealed ? (revealed.bankBsb ?? '—') : summary.received ? '••••••' : '—'],
     [
       'Account number',
-      revealed ? (revealed.bankAccount ?? '—') : `•••••${summary.bankAccountLast3 ?? ''}`,
+      revealed
+        ? (revealed.bankAccount ?? '—')
+        : summary.received
+          ? `•••••${summary.bankAccountLast3 ?? ''}`
+          : '—',
     ],
     ['Super fund', summary.superFundName ?? '—'],
-    ['Super member number', revealed ? (revealed.superMemberNumber ?? '—') : '••••••'],
+    [
+      'Super member number',
+      revealed ? (revealed.superMemberNumber ?? '—') : summary.received ? '••••••' : '—',
+    ],
   ];
 
   return (
@@ -73,9 +81,9 @@ export function PayrollCard({
         </p>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

@@ -6,11 +6,15 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 
+import { useLeaveForm } from '@/components/layout/scroll-memory';
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice, MessageNotice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { formatMoney } from '@/lib/format';
+import { failed, succeeded, type NoticeMessage } from '@/lib/notice-message';
 import {
   markInvoicePaidAction,
   markInvoiceSentAction,
@@ -32,6 +36,7 @@ export function InvoiceEditor({
   currency: string;
 }) {
   const router = useRouter();
+  const leave = useLeaveForm();
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -78,7 +83,7 @@ export function InvoiceEditor({
       setFormError(result.error.message);
       return;
     }
-    router.push(`/invoices/${result.data.id}`);
+    leave.saved(`/invoices/${result.data.id}`);
     router.refresh();
   });
 
@@ -221,25 +226,25 @@ export function InvoiceEditor({
       </Field>
 
       {formError && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => router.push('/invoices')}>
+      <FormActions sticky>
+        <Button type="button" variant="outline" onClick={() => leave.cancel('/invoices')}>
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
           {invoice ? 'Save draft' : 'Create draft'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
 
 export function InvoiceActions({ id, status }: { id: string; status: InvoiceStatus }) {
   const router = useRouter();
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const run = (
@@ -250,10 +255,10 @@ export function InvoiceActions({ id, status }: { id: string; status: InvoiceStat
     startTransition(async () => {
       setNote(null);
       const result = await action();
-      if (!result.ok) return setNote(result.error.message);
+      if (!result.ok) return setNote(failed(result.error.message));
       const data = result.data as { sent?: boolean; reason?: string | null };
-      if (data.sent === false) setNote(data.reason ?? 'It could not be sent.');
-      else if (data.sent) setNote('Emailed to the customer.');
+      if (data.sent === false) setNote(failed(data.reason ?? 'It could not be sent.'));
+      else if (data.sent) setNote(succeeded('Emailed to the customer.'));
       router.refresh();
     });
   };
@@ -297,11 +302,7 @@ export function InvoiceActions({ id, status }: { id: string; status: InvoiceStat
           <Ban aria-hidden /> Void
         </Button>
       </div>
-      {note && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {note}
-        </p>
-      )}
+      <MessageNotice message={note} onDismiss={() => setNote(null)} />
     </div>
   );
 }

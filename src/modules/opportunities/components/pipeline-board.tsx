@@ -19,6 +19,7 @@ import { useState, useTransition } from 'react';
 
 import { Avatar } from '@/components/data/avatar';
 import { NativeSelect } from '@/components/forms/native-select';
+import { Notice } from '@/components/ui/notice';
 import { formatMoney } from '@/lib/format';
 import { stageColorVar } from '@/lib/stage-color';
 import { cn } from '@/lib/utils';
@@ -169,13 +170,16 @@ function Column({
       {column.category !== 'open' && (
         <p className="-mt-1 px-3 pb-1 text-[11px] text-muted-foreground">Last 30 days</p>
       )}
-      <div className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
+      <div
+        data-keep-scroll={`stage-${column.stageId}`}
+        className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2"
+      >
         {column.cards.map((card) => (
           <DraggableCard key={card.id} card={card} currency={currency} disabled={!canEdit} />
         ))}
         {column.cards.length === 0 && (
           <p className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
-            {canEdit ? 'Drop here' : 'Empty'}
+            {canEdit ? 'Drag a card here to move it to this stage' : 'Nothing in this stage yet'}
           </p>
         )}
       </div>
@@ -259,29 +263,21 @@ export function PipelineBoard({ columns: initial, currency, lostReasons, canEdit
   return (
     <>
       {error && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
 
       {/* Phones: stage picker + list. */}
       <div className="flex flex-col gap-3 md:hidden">
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <div data-keep-scroll="stages" className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-1 pb-4">
           {columns.map((column) => (
             <button
               key={column.stageId}
               type="button"
               onClick={() => setMobileStage(column.stageId)}
               aria-pressed={column.stageId === mobileColumn?.stageId}
-              className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm',
-                column.stageId === mobileColumn?.stageId
-                  ? 'border-primary bg-accent font-medium'
-                  : 'bg-card',
-              )}
+              className="choice-chip shrink-0 gap-1.5 px-3 py-1.5 text-sm"
             >
               <span
                 aria-hidden
@@ -318,7 +314,7 @@ export function PipelineBoard({ columns: initial, currency, lostReasons, canEdit
         ))}
         {mobileColumn && mobileColumn.cards.length === 0 && (
           <p className="rounded-lg border border-dashed px-3 py-8 text-center text-sm text-muted-foreground">
-            Nothing in this stage.
+            Nothing in this stage yet. Choose another stage above, or move a card here.
           </p>
         )}
       </div>
@@ -331,7 +327,10 @@ export function PipelineBoard({ columns: initial, currency, lostReasons, canEdit
         onDragEnd={onDragEnd}
         onDragCancel={() => setActive(null)}
       >
-        <div className="-mx-4 hidden gap-3 overflow-x-auto px-4 pb-4 md:-mx-6 md:flex md:min-h-[calc(100svh-15rem)] md:px-6">
+        <div
+          data-keep-scroll="board"
+          className="-mx-4 hidden gap-3 overflow-x-auto px-4 pb-4 md:-mx-6 md:flex md:min-h-[calc(100svh-15rem)] md:px-6"
+        >
           {columns.map((column) => (
             <Column key={column.stageId} column={column} currency={currency} canEdit={canEdit} />
           ))}

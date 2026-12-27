@@ -74,6 +74,8 @@ export type OfferTerms = {
   classification: string | null;
   /** Minimum hourly rate for the classification, when one is known. */
   minimumRate: string | null;
+  /** The salary the award publishes for a full-time year, for awards that set pay that way. */
+  minimumAnnual?: string | null;
   belowMinimumReason: string | null;
   contractorAbn: string | null;
   /** True when `minimumRate` is the award's published casual rate, loading included. */
@@ -95,6 +97,10 @@ export function isBelowMinimum(terms: OfferTerms): boolean {
   if (terms.payBasis === 'hourly') return hundredths(terms.payRate) < minimum;
   // Annual salary against (minimum × 52 weeks × weekly hours), all scaled by 100 to stay whole.
   const hours = hundredths(terms.hoursPerWeek ?? FULL_TIME_HOURS);
+  // The award's own salary settles it: an hourly figure worked out from it was rounded.
+  if (terms.minimumAnnual && hours <= hundredths(FULL_TIME_HOURS)) {
+    return hundredths(terms.payRate) * 3800n < hundredths(terms.minimumAnnual) * hours;
+  }
   return hundredths(terms.payRate) * 100n < minimum * 52n * hours;
 }
 

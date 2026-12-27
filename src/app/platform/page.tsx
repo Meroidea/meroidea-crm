@@ -7,9 +7,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { BUSINESS_TYPES, FEATURES } from '@/lib/features';
 import { formatCalendarDate } from '@/lib/format';
+import { awardRunStatus } from '@/modules/hiring/award-run-status';
 import { payrollKeyStatus } from '@/modules/hiring/key-rotation';
 import { socialCredentialsPending } from '@/modules/social/key-rotation';
 import { readSignupExposure } from '@/modules/platform/auth-settings';
+import { AwardRunNotice } from '@/modules/platform/components/award-run-notice';
 import { EncryptionKeyPanel } from '@/modules/platform/components/platform-tools';
 import { SignupExposureNotice } from '@/modules/platform/components/signup-exposure-notice';
 import { listBusinesses } from '@/modules/platform/service';
@@ -18,11 +20,12 @@ import { requirePlatformAdmin } from '@/server/platform';
 
 export default async function PlatformPage() {
   const admin = await requirePlatformAdmin();
-  const [businesses, payrollKeys, socialPending, signupExposure] = await Promise.all([
+  const [businesses, payrollKeys, socialPending, signupExposure, awardRun] = await Promise.all([
     listBusinesses(admin),
     payrollKeyStatus(admin),
     socialCredentialsPending(admin),
     readSignupExposure(),
+    awardRunStatus(admin),
   ]);
   // Social account tokens share the payroll key (ADR-064); one re-encryption moves both.
   const keys = { ...payrollKeys, pending: payrollKeys.pending + socialPending };
@@ -43,6 +46,7 @@ export default async function PlatformPage() {
         }
       />
       <SignupExposureNotice exposure={signupExposure} />
+      <AwardRunNotice status={awardRun} />
       {businesses.length === 0 ? (
         <div className="rounded-xl border bg-card">
           <EmptyState

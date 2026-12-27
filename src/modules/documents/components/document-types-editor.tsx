@@ -3,10 +3,12 @@
 import { Pencil, Plus } from 'lucide-react';
 import { useId, useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { addDocumentTypeAction, updateDocumentTypeAction } from '@/modules/documents/actions';
@@ -130,16 +132,21 @@ function TypeForm({
           Sensitive: downloading needs the “Download documents” permission
         </label>
       </div>
-      <div className="flex justify-end gap-2 sm:col-span-2">
+      <FormActions className="sm:col-span-2">
         {onCancel && (
           <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
             Cancel
           </Button>
         )}
-        <Button type="submit" size="sm" disabled={pending || !draft.name.trim()}>
+        <ActionButton
+          type="submit"
+          size="sm"
+          disabled={pending}
+          reason={!draft.name.trim() && 'Enter the document’s name first'}
+        >
           {submitLabel}
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }
@@ -153,7 +160,7 @@ function TypeRow({
   pipelines: { id: string; name: string }[];
   names: Names;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState(false);
   const save = (fields: Partial<DocumentTypeRow> & Partial<Draft>) =>
     run(
@@ -225,7 +232,7 @@ function TypeRow({
           onSubmit={(draft) => save(draft)}
         />
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </li>
   );
 }
@@ -240,7 +247,7 @@ export function DocumentTypesEditor({
   pipelines: { id: string; name: string }[];
   names: Names;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [adding, setAdding] = useState(false);
   const [formKey, setFormKey] = useState(0);
   return (
@@ -286,7 +293,7 @@ export function DocumentTypesEditor({
           <Plus aria-hidden /> Add a document type
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

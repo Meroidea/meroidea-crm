@@ -32,7 +32,7 @@ Next.js on Vercel ────────────────────�
 ├── public/
 ├── src/
 │   ├── app/
-│   │   ├── (auth)/           login, forgot-password, reset-password, accept-invite
+│   │   ├── (auth)/           login, two-step, forgot-password, set-password
 │   │   ├── (app)/            authenticated shell (sidebar, topbar, notifications)
 │   │   │   ├── dashboard/
 │   │   │   ├── my-day/       overdue / today / upcoming tasks + stale opportunities
@@ -262,6 +262,11 @@ and applies `scopeFilter` with `reports.view` scope.
 | Activity volume | interactions per user per day/week by type |
 
 CSV export streams from the same query functions, is permission-gated, and audited.
+
+**Analytics (ADR-149).** Three screens share one period picker (`src/lib/analytics-range.ts`) and the
+charts in `src/components/charts`: Insight → Analytics for a business (`src/modules/insights`), and
+for the platform owner `/platform/analytics` (the public website, `src/modules/website-analytics`)
+and `/platform/analytics/businesses` (use of Meroidea, `src/modules/platform/usage.ts`).
 
 ## 11. Notifications
 

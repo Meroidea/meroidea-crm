@@ -6,10 +6,13 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -153,9 +156,9 @@ export function RaiseConcernButton({
               <Textarea rows={7} maxLength={5000} {...input('details')} />
             </Field>
             {formError && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
                 {formError}
-              </p>
+              </Notice>
             )}
             <SheetFooter className="mt-auto px-0">
               <Button type="submit" disabled={isSubmitting}>
@@ -200,9 +203,15 @@ export function ConcernReply({ concernId }: { concernId: string }) {
           {...fieldA11y('concern-reply', error ?? undefined)}
         />
       </Field>
-      <Button type="submit" className="self-end" disabled={isPending || body.trim().length === 0}>
-        {isPending ? 'Sending…' : 'Send reply'}
-      </Button>
+      <FormActions>
+        <ActionButton
+          type="submit"
+          disabled={isPending}
+          reason={body.trim().length === 0 && 'Write your message first'}
+        >
+          {isPending ? 'Sending…' : 'Send reply'}
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }
@@ -252,9 +261,9 @@ export function ConcernStatusControls({
         </Button>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

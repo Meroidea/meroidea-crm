@@ -3,7 +3,9 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 
 /**
@@ -58,9 +60,9 @@ export function ArticleFeedback({ slug, article }: { slug: string; article: stri
   };
   if (state === 'thanks') {
     return (
-      <p role="status" className="text-sm text-muted-foreground">
+      <Notice tone="success" role="status">
         Thanks for telling us.
-      </p>
+      </Notice>
     );
   }
   return (
@@ -102,15 +104,17 @@ export function ArticleFeedback({ slug, article }: { slug: string; article: stri
             className="hidden"
             aria-hidden
           />
-          <Button type="submit" size="sm" className="w-fit" disabled={busy}>
-            Send
-          </Button>
+          <FormActions>
+            <Button type="submit" size="sm" disabled={busy}>
+              Send
+            </Button>
+          </FormActions>
         </form>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

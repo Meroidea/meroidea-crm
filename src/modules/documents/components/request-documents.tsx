@@ -3,11 +3,14 @@
 import { Copy, Link2, Mail, Send, X } from 'lucide-react';
 import { useId, useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { formatDate } from '@/lib/format';
 import {
@@ -47,7 +50,7 @@ function RequestForm({
   onDone: (sent: SentResult) => void;
 }) {
   const ids = useId();
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const open = checklist.requirements.filter(
     (requirement) => requirement.status === 'pending' || requirement.status === 'rejected',
   );
@@ -80,10 +83,9 @@ function RequestForm({
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1 text-sm font-medium">Documents to ask for</legend>
         {open.map((requirement) => (
-          <label key={requirement.id} className="flex items-center gap-2 text-sm">
+          <label key={requirement.id} className="choice-card flex items-center px-3 py-2 text-sm">
             <input
               type="checkbox"
-              className="size-4 accent-primary"
               checked={chosen.includes(requirement.id)}
               onChange={(event) =>
                 setChosen((current) =>
@@ -123,22 +125,20 @@ function RequestForm({
         </Field>
         <fieldset className="flex flex-col gap-1.5">
           <legend className="mb-1 text-sm font-medium">Send it</legend>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="choice-card flex items-center px-3 py-2 text-sm">
             <input
               type="radio"
               name={`${ids}-delivery`}
-              className="size-4 accent-primary"
               checked={delivery === 'email'}
               disabled={!checklist.customerHasEmail}
               onChange={() => setDelivery('email')}
             />
             By email{!checklist.customerHasEmail && ' (no address on file)'}
           </label>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="choice-card flex items-center px-3 py-2 text-sm">
             <input
               type="radio"
               name={`${ids}-delivery`}
-              className="size-4 accent-primary"
               checked={delivery === 'link'}
               onChange={() => setDelivery('link')}
             />
@@ -150,12 +150,17 @@ function RequestForm({
         The link only lets them add files to these documents. They can’t see anything already on
         file, and you still verify what they send.
       </p>
-      <div className="flex justify-end">
-        <Button type="submit" size="sm" disabled={isPending || chosen.length === 0}>
+      <FormActions>
+        <ActionButton
+          type="submit"
+          size="sm"
+          disabled={isPending}
+          reason={chosen.length === 0 && 'Tick at least one document first'}
+        >
           <Send aria-hidden /> {delivery === 'email' ? 'Send' : 'Create link'}
-        </Button>
-      </div>
-      <ErrorNote error={error} />
+        </ActionButton>
+      </FormActions>
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </form>
   );
 }
@@ -171,7 +176,7 @@ function RequestRow({
   canRevoke: boolean;
   timezone: string;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const live = request.live;
   const arrived = request.documents.filter((document) => document.arrived).length;
   const day = (date: Date) => formatDate({ tenant: { timezone } }, date);
@@ -217,7 +222,7 @@ function RequestRow({
           {request.documents.map((document) => document.typeName).join(', ')}
         </p>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </li>
   );
 }
@@ -281,18 +286,22 @@ export function RequestDocuments({
         />
       )}
       {result?.emailed && (
-        <p className="rounded-md border px-3 py-2 text-sm">
+        <Notice tone="success" role="status">
           Emailed. You’ll get a notification when they upload.
-        </p>
+        </Notice>
       )}
       {result?.link && (
-        <div className="flex flex-col gap-2 rounded-md border border-warning-border bg-warning px-3 py-2 text-sm text-warning-text">
-          <span>
+        <Notice
+          tone="warning"
+          role="status"
+          title={result.emailFailed ? 'Email not sent' : 'Link ready'}
+        >
+          <p>
             {result.emailFailed
               ? 'The email could not be sent. Copy this link and send it to them another way. It won’t be shown again.'
               : 'Copy this link and send it to them. It won’t be shown again.'}
-          </span>
-          <div className="flex gap-2">
+          </p>
+          <div className="mt-2 flex gap-2">
             <Input
               readOnly
               value={result.link}
@@ -318,7 +327,7 @@ export function RequestDocuments({
               <Copy aria-hidden /> {copied ? 'Copied' : 'Copy'}
             </Button>
           </div>
-        </div>
+        </Notice>
       )}
       {checklist.requests.length > 0 && (
         <ul>

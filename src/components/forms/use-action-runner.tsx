@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { Notice } from '@/components/ui/notice';
+
 type Result<T> =
   | { ok: true; data: T }
   | { ok: false; error: { message: string; fieldErrors?: Record<string, string[]> } };
@@ -29,13 +31,19 @@ export function useActionRunner() {
   return { run, error, isPending, setError };
 }
 
-export function ErrorNote({ error }: { error: string | null }) {
+export function ErrorNote({
+  error,
+  onDismiss,
+  size,
+}: {
+  error: string | null;
+  onDismiss?: () => void;
+  /** `sm` inside a table row or beside a small button. */
+  size?: 'default' | 'sm';
+}) {
   return error ? (
-    <p
-      role="alert"
-      className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-    >
+    <Notice tone="error" role="alert" size={size} onDismiss={onDismiss}>
       {error}
-    </p>
+    </Notice>
   ) : null;
 }

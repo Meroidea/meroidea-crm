@@ -1,11 +1,10 @@
 'use client';
 
-import { Bell } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { markNotificationReadAction } from '@/modules/notifications/actions';
 
 /** Tells a business's Admin which features were switched on, until they act on it or dismiss it. */
@@ -28,28 +27,26 @@ export function FeatureNotice({
     });
 
   return (
-    <Card className="border-primary/20 bg-gradient-to-br from-accent to-card" role="status">
-      <CardHeader>
-        <CardTitle className="flex items-start gap-2">
-          <Bell aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-          <span className="flex flex-col gap-1">
-            {notices.map((notice) => (
-              <span key={notice.id}>{notice.title}</span>
-            ))}
-          </span>
-        </CardTitle>
-        {latest.body && <CardDescription>{latest.body}</CardDescription>}
-      </CardHeader>
-      <CardContent className="flex flex-wrap gap-2">
-        {next && (
-          <Button disabled={isPending} onClick={() => close(next)}>
-            Review role access
+    <Notice
+      tone="info"
+      role="status"
+      title={notices.map((notice) => (
+        <p key={notice.id}>{notice.title}</p>
+      ))}
+      action={
+        <>
+          {next && (
+            <Button size="sm" disabled={isPending} onClick={() => close(next)}>
+              Review role access
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" disabled={isPending} onClick={() => close(null)}>
+            Dismiss
           </Button>
-        )}
-        <Button variant="ghost" disabled={isPending} onClick={() => close(null)}>
-          Dismiss
-        </Button>
-      </CardContent>
-    </Card>
+        </>
+      }
+    >
+      {latest.body}
+    </Notice>
   );
 }

@@ -88,15 +88,18 @@ export function EmailList({
           the customer brings a thread back.
         </p>
       )}
-      <nav aria-label="Show" className="flex gap-1.5 overflow-x-auto border-b px-3 py-2 lg:hidden">
+      <nav
+        aria-label="Show"
+        className="flex gap-1.5 overflow-x-auto border-b px-3 pt-2 pb-3 lg:hidden"
+      >
         {INBOX_VIEWS.map((key) => (
           <Link
             key={key}
             href={withParams('/email', current, { view: key === 'open' ? undefined : key })}
             aria-current={view === key ? 'page' : undefined}
             className={cn(
-              'shrink-0 rounded-md border px-2.5 py-0.5 text-sm whitespace-nowrap text-muted-foreground',
-              view === key && 'border-primary bg-accent font-medium text-foreground',
+              'choice-chip shrink-0 px-2.5 py-0.5 text-sm whitespace-nowrap text-muted-foreground',
+              view === key && 'font-medium text-foreground',
             )}
           >
             {VIEW_LABELS[key]}
@@ -107,11 +110,11 @@ export function EmailList({
       {rows.length === 0 ? (
         <EmptyState
           icon={Mail}
-          title={hasAccounts ? 'Nothing here' : 'No inbox address yet'}
+          title={hasAccounts ? 'No emails here' : 'No inbox address yet'}
           description={
             hasAccounts
               ? filters.q
-                ? 'Nothing matches that search.'
+                ? 'Try a name, an address, or one word from the subject.'
                 : folder === 'review'
                   ? 'Emails from people who are not contacts yet appear here, to link or set aside.'
                   : folder === 'filtered'
@@ -138,7 +141,7 @@ export function EmailList({
           }
         />
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div data-keep-scroll="email-list" className="min-h-0 flex-1 overflow-y-auto">
           {groups.map(({ group, rows: groupRows }) => (
             <section key={group} aria-label={DAY_GROUP_LABELS[group]}>
               <h3 className="sticky top-0 z-10 border-b bg-card/95 px-3 py-1.5 text-xs font-semibold text-muted-foreground backdrop-blur">

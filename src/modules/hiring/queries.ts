@@ -1,66 +1,24 @@
 import 'server-only';
 
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 
-import { departments, employeePayrollDetails, employees, employmentContracts } from '@/db/schema';
+import {
+  departments,
+  employeePayrollDetails,
+  employees,
+  employmentContracts,
+  users,
+} from '@/db/schema';
+import { zonedToday } from '@/lib/dates';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
 
-import { toContractDetail } from './contract-view';
-import type { EmployeeDetail, EmployeeListRow } from './types';
-
-/** Everyone hired or offered work, newest first, each with their latest contract. */
-export async function listEmployees(ctx: TenantContext): Promise<EmployeeListRow[]> {
-  requirePermission(ctx, 'employees.manage');
-  const rows = await withRls(ctx, (tx) =>
-    tx
-      .select({
-        id: employees.id,
-        employeeNumber: employees.employeeNumber,
-        firstName: employees.firstName,
-        lastName: employees.lastName,
-        email: employees.email,
-        status: employees.status,
-        createdAt: employees.createdAt,
-        contractId: employmentContracts.id,
-        contractStatus: employmentContracts.status,
-        contractCreatedAt: employmentContracts.createdAt,
-        employmentType: employmentContracts.employmentType,
-        positionTitle: employmentContracts.positionTitle,
-        startDate: employmentContracts.startDate,
-      })
-      .from(employees)
-      .leftJoin(
-        employmentContracts,
-        and(
-          eq(employmentContracts.tenantId, employees.tenantId),
-          eq(employmentContracts.employeeId, employees.id),
-          isNull(employmentContracts.deletedAt),
-        ),
-      )
-      .where(and(eq(employees.tenantId, ctx.tenantId), isNull(employees.deletedAt)))
-      .orderBy(desc(employees.createdAt), desc(employmentContracts.createdAt)),
-  );
-
-  // One row per person: the join is ordered newest contract first, so keep the first seen.
-  const latest = new Map<string, EmployeeListRow>();
-  for (const row of rows) {
-    if (latest.has(row.id)) continue;
-    latest.set(row.id, {
-      id: row.id,
-      employeeNumber: row.employeeNumber,
-      fullName: `${row.firstName} ${row.lastName}`,
-      email: row.email,
-      status: row.status,
-      contractId: row.contractId,
-      contractStatus: row.contractStatus,
-      employmentType: row.employmentType,
-      positionTitle: row.positionTitle,
-      startDate: row.startDate,
-    });
-  }
-  return [...latest.values()];
-}
+import { withRatesOn } from './award-in-force';
+import { readAwardRates } from './award-sync';
+import type { Statement } from './compliance';
+import { payChangeData, payTerms, toContractDetail } from './contract-view';
+import { currentAgreement } from './pay-changes';
+import type { EmployeeDetail } from './types';
 
 export async function getEmployee(ctx: TenantContext, id: string): Promise<EmployeeDetail | null> {
   requirePermission(ctx, 'employees.manage');
@@ -89,7 +47,16 @@ export async function getEmployee(ctx: TenantContext, id: string): Promise<Emplo
         ),
       )
       .orderBy(desc(employmentContracts.createdAt));
-    const contract = history[0];
+    const contract = currentAgreement(history, zonedToday(ctx.tenant.timezone));
+    const senderIds = [
+      ...new Set(history.flatMap((row) => [row.sentBy, row.createdBy]).filter((id) => id !== null)),
+    ];
+    const senders = senderIds.length
+      ? await tx
+          .select({ id: users.id, fullName: users.fullName })
+          .from(users)
+          .where(inArray(users.id, senderIds))
+      : [];
 
     const [department] = employee.departmentId
       ? await tx
@@ -121,13 +88,37 @@ export async function getEmployee(ctx: TenantContext, id: string): Promise<Emplo
           .limit(1)
       : [];
 
+    const awardRows = (await readAwardRates(tx, ctx.tenantId, [id])).filter(
+      (row) => row.contractId === contract?.id,
+    );
+    const paid = contract && withRatesOn(contract, awardRows, zonedToday(ctx.tenant.timezone));
+
     return {
+      ratesNow: paid
+        ? {
+            payRate: paid.payRate,
+            raised: Number(paid.payRate) !== Number(contract.payRate),
+            awardCode: paid.awardCode,
+            awardName: paid.awardName,
+            classification: paid.classification,
+            classificationRef: paid.classificationRef,
+            schedule: paid.rateSchedule,
+            history: awardRows
+              .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom))
+              .map(({ effectiveFrom, reason, schedule }) => ({
+                effectiveFrom,
+                reason,
+                minimumHourly: schedule.minimumHourly,
+              })),
+          }
+        : null,
       id: employee.id,
       employeeNumber: employee.employeeNumber,
       firstName: employee.firstName,
       lastName: employee.lastName,
       email: employee.email,
       phone: employee.phone,
+      detailsFixed: history.some((row) => row.acceptedAt !== null),
       preferredName: employee.preferredName,
       dateOfBirth: employee.dateOfBirth,
       address: employee.address,
@@ -140,7 +131,15 @@ export async function getEmployee(ctx: TenantContext, id: string): Promise<Emplo
       endedOn: employee.endedOn,
       endReason: employee.endReason,
       status: employee.status,
-      contract: contract ? toContractDetail(contract, employee, ctx.tenant.name) : null,
+      employmentBasis: employee.employmentBasis,
+      contract: contract
+        ? toContractDetail(
+            contract,
+            employee,
+            ctx.tenant,
+            history.find((row) => row.id === contract.supersedesId),
+          )
+        : null,
       contracts: history.map((row) => ({
         id: row.id,
         status: row.status,
@@ -148,9 +147,38 @@ export async function getEmployee(ctx: TenantContext, id: string): Promise<Emplo
         positionTitle: row.positionTitle,
         startDate: row.startDate,
         createdAt: row.createdAt,
+        sentAt: row.sentAt,
+        sentByName: senders.find((sender) => sender.id === row.sentBy)?.fullName ?? null,
+        viewedAt: row.viewedAt,
+        acceptedAt: row.acceptedAt,
+        acceptedName: row.acceptedName,
+        acceptedIp: row.acceptedIp,
+        declinedAt: row.declinedAt,
+        body: row.body,
+        statements: row.statements as Statement[],
+        supersedesId: row.supersedesId,
+        changeReason: row.changeReason,
+        createdByName: senders.find((sender) => sender.id === row.createdBy)?.fullName ?? null,
+        employerSignedAt: row.employerSignedAt,
+        employerSignedName: row.employerSignedName,
+        employerSignedIp: row.employerSignedIp,
+        tokenExpiresAt: row.tokenExpiresAt,
+        classificationRef: row.classificationRef,
+        minimumRate: row.minimumRate,
+        belowMinimumReason: row.belowMinimumReason,
+        contractorAbn: row.contractorAbn,
+        details: row.details,
+        changeData: (() => {
+          const before = history.find((item) => item.id === row.supersedesId);
+          return row.status === 'draft' && before
+            ? payChangeData(row, before, employee, ctx.tenant)
+            : null;
+        })(),
+        terms: payTerms(row),
       })),
       payroll: payroll
         ? {
+            received: payroll.bankAccountName !== null,
             submittedAt: payroll.submittedAt,
             hasTaxFileNumber: Boolean(payroll.taxFileNumberCiphertext),
             bankAccountName: payroll.bankAccountName,

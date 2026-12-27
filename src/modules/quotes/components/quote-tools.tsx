@@ -6,12 +6,16 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 
+import { useLeaveForm } from '@/components/layout/scroll-memory';
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { SearchSelect, type SearchOption } from '@/components/forms/search-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice, MessageNotice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { formatMoney } from '@/lib/format';
+import { failed, succeeded, type NoticeMessage } from '@/lib/notice-message';
 import { searchContactOptionsAction } from '@/modules/contacts/actions';
 import { centsToMoney, lineCents, taxCents } from '@/modules/invoices/line-preview';
 import {
@@ -74,6 +78,7 @@ export function QuoteEditor({
   opportunities: { id: string; name: string }[];
 }) {
   const router = useRouter();
+  const leave = useLeaveForm();
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -121,7 +126,7 @@ export function QuoteEditor({
       setFormError(result.error.message);
       return;
     }
-    router.push(`/quotes/${result.data.id}`);
+    leave.saved(`/quotes/${result.data.id}`);
     router.refresh();
   });
 
@@ -286,18 +291,18 @@ export function QuoteEditor({
       </Field>
 
       {formError && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => router.back()}>
+      <FormActions sticky>
+        <Button type="button" variant="outline" onClick={() => leave.cancel('/quotes')}>
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
           {quote ? 'Save draft' : 'Create draft'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -318,7 +323,7 @@ export function QuoteActions({
   canInvoice: boolean;
 }) {
   const router = useRouter();
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const run = (
@@ -330,14 +335,16 @@ export function QuoteActions({
     startTransition(async () => {
       setNote(null);
       const result = await action();
-      if (!result.ok) return setNote(result.error.message);
+      if (!result.ok) return setNote(failed(result.error.message));
       const data = result.data as { sent?: boolean; reason?: string | null; withPortal?: boolean };
-      if (data.sent === false) setNote(data.reason ?? 'It could not be sent.');
+      if (data.sent === false) setNote(failed(data.reason ?? 'It could not be sent.'));
       else if (data.sent) {
         setNote(
-          data.withPortal
-            ? 'Emailed to the customer with a link to accept or decline it online.'
-            : 'Emailed to the customer. They can reply to accept it.',
+          succeeded(
+            data.withPortal
+              ? 'Emailed to the customer with a link to accept or decline it online.'
+              : 'Emailed to the customer. They can reply to accept it.',
+          ),
         );
       }
       if (after) after(result.data);
@@ -401,7 +408,7 @@ export function QuoteActions({
               run(
                 () => deleteQuoteAction({ id }),
                 'Remove this quote?',
-                () => router.push('/quotes'),
+                () => router.replace('/quotes'),
               )
             }
           >
@@ -409,11 +416,7 @@ export function QuoteActions({
           </Button>
         )}
       </div>
-      {note && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {note}
-        </p>
-      )}
+      <MessageNotice message={note} onDismiss={() => setNote(null)} />
     </div>
   );
 }

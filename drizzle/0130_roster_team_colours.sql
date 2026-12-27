@@ -1,0 +1,1 @@
+ALTER TABLE "roster_teams" ALTER COLUMN "color" DROP DEFAULT;

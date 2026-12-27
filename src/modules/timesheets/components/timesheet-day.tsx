@@ -5,11 +5,15 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition, type CSSProperties } from 'react';
 
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice, MessageNotice } from '@/components/ui/notice';
 import { formatMoney } from '@/lib/format';
+import { failed, succeeded, type NoticeMessage } from '@/lib/notice-message';
 import { cn } from '@/lib/utils';
 import { formatHours, teamCode } from '@/modules/roster/hours';
+import { teamTone } from '@/modules/roster/rules';
 import { centsToAmount, shiftLength } from '@/modules/roster/rules';
 import {
   decideEntriesAction,
@@ -34,13 +38,13 @@ function useRun() {
         setError(
           Object.values(result.error?.fieldErrors ?? {})[0]?.[0] ??
             result.error?.message ??
-            'Something went wrong.',
+            'That didn’t go through. Check your connection, then try again.',
         );
         return;
       }
       router.refresh();
     });
-  return { run, error, isPending };
+  return { run, error, isPending, setError };
 }
 
 const money = (cents: number, currency: string) => formatMoney(centsToAmount(cents), currency);
@@ -60,7 +64,7 @@ function DayRow({
   locked: boolean;
 }) {
   const { shift, entry } = row;
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   const [start, setStart] = useState(entry?.startTime ?? '');
   const [end, setEnd] = useState(entry?.endTime ?? '');
   const [breakMinutes, setBreakMinutes] = useState(entry ? String(entry.breakMinutes) : '');
@@ -105,7 +109,7 @@ function DayRow({
     row.workedCents !== null && row.rosteredCents !== null
       ? row.workedCents - row.rosteredCents
       : null;
-  const tone = { '--tone': `var(--${row.team?.color ?? 'chart-3'})` } as CSSProperties;
+  const tone = { '--tone': teamTone(row.team?.color) } as CSSProperties;
   const field = (
     value: string,
     set: (next: string) => void,
@@ -145,7 +149,7 @@ function DayRow({
         <span
           aria-hidden
           style={tone}
-          className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--tone)_22%,var(--card))] text-sm font-semibold"
+          className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--tone)_55%,var(--card))] text-sm font-semibold"
         >
           {teamCode(row.team?.name) || '–'}
         </span>
@@ -154,7 +158,7 @@ function DayRow({
             {row.fullName}
           </p>
           <p className="mt-1 truncate text-xs text-muted-foreground">
-            {row.team?.name ?? (shift ? 'No team' : 'Not rostered this day')}
+            {row.team?.name ?? (shift ? 'No position' : 'Not rostered this day')}
           </p>
           {entry && (
             <p className="mt-1.5 text-xs text-muted-foreground">
@@ -240,9 +244,9 @@ function DayRow({
             </ul>
           )}
           {error && (
-            <p role="alert" className="text-sm text-destructive-text">
+            <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
               {error}
-            </p>
+            </Notice>
           )}
         </div>
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2 text-xs">
@@ -337,16 +341,23 @@ function DayRow({
             </Button>
           ) : (
             <div className="flex flex-col gap-1.5">
-              <Button
+              <ActionButton
                 type="button"
                 variant="outline"
                 className="w-full"
-                disabled={isPending || running || !complete || !row.canApprove}
+                disabled={isPending}
+                reason={
+                  running
+                    ? 'They are still clocked on'
+                    : !complete
+                      ? 'Enter a start and finish time first'
+                      : !row.canApprove && 'Someone else needs to approve this one'
+                }
                 title={row.canApprove ? undefined : 'Someone else has to authorise your own time'}
                 onClick={() => save(true)}
               >
                 <Check aria-hidden /> Authorise
-              </Button>
+              </ActionButton>
               {dirty && entry && complete && !running && (
                 <Button
                   type="button"
@@ -434,20 +445,21 @@ export function TimesheetDay({
 
 /** Approves every finished, saved stretch of time on the day that is still waiting. */
 export function ApproveAll({ ids }: { ids: string[] }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   return (
     <div className="flex flex-col items-end gap-1">
-      <Button
+      <ActionButton
         type="button"
-        disabled={isPending || ids.length === 0}
+        disabled={isPending}
+        reason={ids.length === 0 && 'There is nothing left to approve'}
         onClick={() => run(() => decideEntriesAction({ ids, decision: 'approved' }))}
       >
         <Check aria-hidden /> Authorise all{ids.length > 0 ? ` (${ids.length})` : ''}
-      </Button>
+      </ActionButton>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );
@@ -457,7 +469,7 @@ const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 /** Downloads the period's approved time: the timesheet workbook, or a plain CSV file. */
 export function ExportPeriod({ date, disabled }: { date: string; disabled: boolean }) {
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoticeMessage | null>(null);
   const [isPending, startTransition] = useTransition();
   const save = (blob: Blob, filename: string, rows: number) => {
     const url = URL.createObjectURL(blob);
@@ -466,13 +478,13 @@ export function ExportPeriod({ date, disabled }: { date: string; disabled: boole
     link.download = filename;
     link.click();
     URL.revokeObjectURL(url);
-    setNote(`Exported ${rows} authorised ${rows === 1 ? 'entry' : 'entries'}.`);
+    setNote(succeeded(`Exported ${rows} authorised ${rows === 1 ? 'entry' : 'entries'}.`));
   };
   const workbook = () =>
     startTransition(async () => {
       setNote(null);
       const result = await exportTimesheetWorkbookAction({ date });
-      if (!result.ok) return setNote(result.error.message);
+      if (!result.ok) return setNote(failed(result.error.message));
       const bytes = Uint8Array.from(atob(result.data.base64), (char) => char.charCodeAt(0));
       save(new Blob([bytes], { type: XLSX }), result.data.filename, result.data.rows);
     });
@@ -480,7 +492,7 @@ export function ExportPeriod({ date, disabled }: { date: string; disabled: boole
     startTransition(async () => {
       setNote(null);
       const result = await exportTimesheetsAction({ date });
-      if (!result.ok) return setNote(result.error.message);
+      if (!result.ok) return setNote(failed(result.error.message));
       save(
         new Blob([result.data.csv], { type: 'text/csv' }),
         result.data.filename,
@@ -497,11 +509,7 @@ export function ExportPeriod({ date, disabled }: { date: string; disabled: boole
           <Download aria-hidden /> Export to Excel
         </Button>
       </div>
-      {note && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {note}
-        </p>
-      )}
+      <MessageNotice message={note} onDismiss={() => setNote(null)} />
     </div>
   );
 }

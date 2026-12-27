@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ function ReplyForm({
   canManageShared: boolean;
   onDone: () => void;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const form = useForm<FormValues, unknown, SubmitValues>({
     resolver: zodResolver(cannedResponseSchema),
     defaultValues: {
@@ -111,15 +112,15 @@ function ReplyForm({
           Share with the whole team
         </label>
       )}
-      <ErrorNote error={error} />
-      <div className="flex gap-2">
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
         <Button type="submit" size="sm" disabled={isPending}>
           {isPending ? 'Saving…' : 'Save'}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -133,7 +134,7 @@ export function CannedResponses({
   canManageShared: boolean;
 }) {
   const [editing, setEditing] = useState<string | 'new' | null>(null);
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="flex flex-col gap-4">
       {editing === 'new' ? (
@@ -143,10 +144,10 @@ export function CannedResponses({
           <Plus aria-hidden /> New saved reply
         </Button>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       {replies.length === 0 ? (
         <p className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">
-          No saved replies yet.
+          No saved replies yet. Save an answer you type often, then insert it in one click.
         </p>
       ) : (
         <ul className="divide-y overflow-hidden rounded-xl border bg-card">

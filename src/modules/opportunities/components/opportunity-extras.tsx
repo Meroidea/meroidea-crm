@@ -1,14 +1,17 @@
 'use client';
 
-import { CheckCircle2, Clock, Plus, X } from 'lucide-react';
+import { CheckCircle2, Plus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SearchSelect, type SearchOption } from '@/components/forms/search-select';
+import { Notice } from '@/components/ui/notice';
 import { searchContactOptionsAction } from '@/modules/contacts/actions';
 import {
   addOpportunityContactAction,
@@ -32,7 +35,7 @@ export function StageChecklist({
   done: string[];
   canEdit: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="flex flex-col gap-2">
       <ul className="flex flex-col gap-1.5">
@@ -70,7 +73,7 @@ export function StageChecklist({
         {done.filter((id) => items.some((item) => item.id === id)).length} of {items.length} done,
         needed before moving forward
       </p>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -90,61 +93,59 @@ export function ApprovalBanner({
   canDecide: boolean;
   canWithdraw: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [note, setNote] = useState('');
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-warning-border bg-warning p-4 text-sm text-warning-text">
-      <p className="flex items-center gap-2 font-medium">
-        <Clock aria-hidden className="size-4" /> Waiting for approval to move to{' '}
-        {approval.stageName}
-      </p>
+    <Notice tone="warning" title={`Waiting for approval to move to ${approval.stageName}`}>
       <p>
         Asked by {approval.requestedByName ?? 'a former member'} on {approval.when}
         {approval.note ? `: “${approval.note}”` : ''}
       </p>
-      {canDecide && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            aria-label="Note (optional)"
-            placeholder="Note (optional)"
-            className="h-8 max-w-xs bg-background"
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-          />
-          <Button
-            size="sm"
-            disabled={isPending}
-            onClick={() =>
-              run(() => decideApprovalAction({ approvalId: approval.id, approve: true, note }))
-            }
-          >
-            <CheckCircle2 aria-hidden /> Approve and move
-          </Button>
+      <div className="mt-2 flex flex-col gap-2">
+        {canDecide && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              aria-label="Note (optional)"
+              placeholder="Note (optional)"
+              className="h-8 max-w-xs bg-background"
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+            <Button
+              size="sm"
+              disabled={isPending}
+              onClick={() =>
+                run(() => decideApprovalAction({ approvalId: approval.id, approve: true, note }))
+              }
+            >
+              <CheckCircle2 aria-hidden /> Approve and move
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isPending}
+              onClick={() =>
+                run(() => decideApprovalAction({ approvalId: approval.id, approve: false, note }))
+              }
+            >
+              Decline
+            </Button>
+          </div>
+        )}
+        {!canDecide && canWithdraw && (
           <Button
             size="sm"
             variant="outline"
+            className="w-fit"
             disabled={isPending}
-            onClick={() =>
-              run(() => decideApprovalAction({ approvalId: approval.id, approve: false, note }))
-            }
+            onClick={() => run(() => withdrawApprovalAction({ approvalId: approval.id }))}
           >
-            Decline
+            Withdraw request
           </Button>
-        </div>
-      )}
-      {!canDecide && canWithdraw && (
-        <Button
-          size="sm"
-          variant="outline"
-          className="w-fit"
-          disabled={isPending}
-          onClick={() => run(() => withdrawApprovalAction({ approvalId: approval.id }))}
-        >
-          Withdraw request
-        </Button>
-      )}
-      <ErrorNote error={error} />
-    </div>
+        )}
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
+      </div>
+    </Notice>
   );
 }
 
@@ -168,7 +169,7 @@ export function OpportunityPeople({
   roles: string[];
   canEdit: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [adding, setAdding] = useState(false);
   const [contactId, setContactId] = useState('');
   const [role, setRole] = useState(roles[0] ?? 'Other');
@@ -233,22 +234,27 @@ export function OpportunityPeople({
                 </option>
               ))}
             </NativeSelect>
-            <ErrorNote error={error} />
-            <div className="flex justify-end gap-2">
+            <ErrorNote error={error} onDismiss={() => setError(null)} />
+            <FormActions>
               <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={isPending || !contactId}>
+              <ActionButton
+                type="submit"
+                size="sm"
+                disabled={isPending}
+                reason={!contactId && 'Choose a person first'}
+              >
                 Add
-              </Button>
-            </div>
+              </ActionButton>
+            </FormActions>
           </form>
         ) : (
           <Button size="sm" variant="outline" className="w-fit" onClick={() => setAdding(true)}>
             <Plus aria-hidden /> Add a person
           </Button>
         ))}
-      {!adding && <ErrorNote error={error} />}
+      {!adding && <ErrorNote error={error} onDismiss={() => setError(null)} />}
     </div>
   );
 }

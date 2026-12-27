@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 
 import { PrintButton } from '@/components/data/print-button';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { AppError } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
 import { findReport, categoryLabel } from '@/modules/reports/catalog';
@@ -112,20 +113,14 @@ export default async function ReportPage({ params, searchParams }: PageProps<'/r
       />
 
       {blocked && (
-        <p
-          role="alert"
-          className="rounded-lg border border-warning-border bg-warning px-3 py-2 text-sm text-warning-text"
-        >
+        <Notice tone="warning" role="alert">
           {blocked}
-        </p>
+        </Notice>
       )}
       {problem && (
-        <p
-          role="alert"
-          className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
+        <Notice tone="error" role="alert">
           {problem}
-        </p>
+        </Notice>
       )}
 
       {document ? (

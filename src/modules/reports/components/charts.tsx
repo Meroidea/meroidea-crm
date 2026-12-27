@@ -3,7 +3,7 @@ import { stageColorVar } from '@/lib/stage-color';
 /** Horizontal bars with a label and a value; widths relative to the largest entry. */
 export function BarList({
   rows,
-  emptyText = 'No data yet.',
+  emptyText = 'Nothing to show for these dates yet. Try a longer period.',
 }: {
   rows: {
     key: string;

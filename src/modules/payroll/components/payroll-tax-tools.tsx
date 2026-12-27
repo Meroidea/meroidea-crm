@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
@@ -31,7 +32,7 @@ const amount = (cents: number) =>
 
 /** The state staff work in unless a person is set otherwise (ADR-102). */
 export function DefaultStateForm({ defaultState }: { defaultState: PayrollTaxState | null }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [state, setState] = useState<string>(defaultState ?? '');
   return (
     <div className="flex flex-wrap items-end gap-3">
@@ -58,7 +59,7 @@ export function DefaultStateForm({ defaultState }: { defaultState: PayrollTaxSta
       >
         Save
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -83,7 +84,7 @@ export function RegistrationForm({
   /** States already registered: not offered when adding. */
   taken: PayrollTaxState[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const choices = PAYROLL_TAX_STATES.filter((code) => !taken.includes(code));
   const [values, setValues] = useState<RegistrationValues>(
     initial ?? {
@@ -176,12 +177,13 @@ export function RegistrationForm({
           </Field>
         </>
       )}
-      <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+      <FormActions className="sm:col-span-3">
         <Button type="submit" variant="outline" disabled={isPending}>
           {initial ? 'Save' : 'Register'}
         </Button>
         {initial && (
           <Button
+            className="text-destructive-text"
             type="button"
             variant="ghost"
             disabled={isPending}
@@ -190,8 +192,8 @@ export function RegistrationForm({
             Remove
           </Button>
         )}
-        <ErrorNote error={error} />
-      </div>
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
+      </FormActions>
     </form>
   );
 }
@@ -206,7 +208,7 @@ export function PersonStateSelect({
   name: string;
   state: PayrollTaxState | null;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="flex flex-col gap-1">
       <NativeSelect
@@ -227,7 +229,7 @@ export function PersonStateSelect({
           </option>
         ))}
       </NativeSelect>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -252,7 +254,7 @@ export type ReturnInputs = {
 
 /** Records a return as lodged, with any wages not on Meroidea payslips added. */
 export function RecordReturnForm({ inputs }: { inputs: ReturnInputs }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [other, setOther] = useState('');
   const [lodgedOn, setLodgedOn] = useState(inputs.today);
   const [reference, setReference] = useState('');
@@ -335,21 +337,21 @@ export function RecordReturnForm({ inputs }: { inputs: ReturnInputs }) {
           {tax === null ? '—' : result?.status === 'computed' ? amount(result.taxCents) : '—'}
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2 sm:col-span-4">
+      <FormActions className="sm:col-span-4">
         <Button type="submit" size="sm" disabled={isPending || tax === null}>
           Record as lodged
         </Button>
         {result?.status === 'not_computed' && (
           <span className="text-sm text-destructive">{result.reason}</span>
         )}
-        <ErrorNote error={error} />
-      </div>
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
+      </FormActions>
     </form>
   );
 }
 
 export function VoidReturnForm({ id }: { id: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [reason, setReason] = useState('');
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -369,7 +371,7 @@ export function VoidReturnForm({ id }: { id: string }) {
       >
         Void
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }

@@ -4,11 +4,15 @@ import { Check, Copy, ImageUp, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { BrandMark } from '@/components/brand/brand-mark';
 import { uploadScan } from '@/components/upload/upload-scan';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MessageNotice } from '@/components/ui/notice';
+import { failed, succeeded, type NoticeMessage } from '@/lib/notice-message';
 import { brandColorWorksAsTheme, normalizeBrandColor } from '@/lib/tenant/brand';
 import {
   removeLogoAction,
@@ -32,14 +36,14 @@ export function BrandingForm({ name, slug, logoVersion, color, signInUrl }: Prop
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(color ?? '');
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<NoticeMessage | null>(null);
   const [copied, setCopied] = useState(false);
   const [isPending, startTransition] = useTransition();
   const preview = normalizeBrandColor(draft);
   const tooLight = preview !== null && !brandColorWorksAsTheme(preview);
 
   const done = (result: { ok: true } | { ok: false; error: { message: string } }, text: string) => {
-    setMessage(result.ok ? { ok: true, text } : { ok: false, text: result.error.message });
+    setMessage(result.ok ? succeeded(text) : failed(result.error.message));
     if (result.ok) router.refresh();
   };
 
@@ -124,7 +128,7 @@ export function BrandingForm({ name, slug, logoVersion, color, signInUrl }: Prop
         }}
       >
         <Label htmlFor="brand-color">Brand colour</Label>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <input
             type="color"
             aria-label="Pick a brand colour"
@@ -140,9 +144,20 @@ export function BrandingForm({ name, slug, logoVersion, color, signInUrl }: Prop
             onChange={(event) => setDraft(event.target.value)}
             className="w-32 font-mono"
           />
-          <Button type="submit" disabled={isPending || (draft !== '' && !preview)}>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {tooLight
+            ? 'This colour is too light for buttons and links to stay readable, so it will mark your logo and emails only.'
+            : 'Used for buttons, links and the menu in your workspace, on your sign-in page and in emails to your team.'}
+        </p>
+        <FormActions>
+          <ActionButton
+            type="submit"
+            disabled={isPending}
+            reason={draft !== '' && !preview && 'Enter a colour code like #0B3F7A'}
+          >
             Save colour
-          </Button>
+          </ActionButton>
           {color && (
             <Button
               type="button"
@@ -158,12 +173,7 @@ export function BrandingForm({ name, slug, logoVersion, color, signInUrl }: Prop
               Use Meroidea’s
             </Button>
           )}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {tooLight
-            ? 'This colour is too light for buttons and links to stay readable, so it will mark your logo and emails only.'
-            : 'Used for buttons, links and the menu in your workspace, on your sign-in page and in emails to your team.'}
-        </p>
+        </FormActions>
       </form>
 
       <div className="flex flex-col gap-2">
@@ -193,14 +203,7 @@ export function BrandingForm({ name, slug, logoVersion, color, signInUrl }: Prop
         </p>
       </div>
 
-      {message && (
-        <p
-          role="status"
-          className={message.ok ? 'text-sm text-muted-foreground' : 'text-sm text-destructive-text'}
-        >
-          {message.text}
-        </p>
-      )}
+      <MessageNotice message={message} onDismiss={() => setMessage(null)} />
     </div>
   );
 }

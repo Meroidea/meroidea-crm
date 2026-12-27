@@ -4,8 +4,11 @@ import { Check, Copy, Download, Pencil, Plus, Printer } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ErrorNote } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -47,22 +50,15 @@ function useRun() {
       after?.();
       router.refresh();
     });
-  return { run, error, isPending };
+  return { run, error, isPending, setError };
 }
-
-const ErrorNote = ({ error }: { error: string | null }) =>
-  error ? (
-    <p role="alert" className="text-sm text-destructive-text">
-      {error}
-    </p>
-  ) : null;
 
 export function ReviewLinkButton({
   link,
 }: {
   link?: { id: string; name: string; prompt: string; isActive: boolean };
 }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(link?.name ?? '');
   const [prompt, setPrompt] = useState(link?.prompt ?? DEFAULT_PROMPT);
@@ -127,7 +123,7 @@ export function ReviewLinkButton({
                 onChange={(event) => setPrompt(event.target.value)}
               />
             </Field>
-            <ErrorNote error={error} />
+            <ErrorNote error={error} onDismiss={() => setError(null)} />
             <SheetFooter className="mt-auto px-0">
               <Button type="submit" disabled={isPending}>
                 {isPending ? 'Saving…' : 'Save'}
@@ -153,7 +149,7 @@ export function ReviewLinkActions({
   qrSvg: string;
   businessName: string;
 }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   const [copied, setCopied] = useState(false);
 
   /** Opens a clean one-page sign in a new window and prints it. Built from text nodes, not HTML strings. */
@@ -219,7 +215,7 @@ export function ReviewLinkActions({
           {link.isActive ? 'Switch off' : 'Switch on'}
         </Button>
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -234,7 +230,7 @@ export function ReviewHandling({
   status: ReviewStatus;
   internalNote: string | null;
 }) {
-  const { run, error, isPending } = useRun();
+  const { run, error, isPending, setError } = useRun();
   const [next, setNext] = useState(status);
   const [note, setNote] = useState(internalNote ?? '');
   const changed = next !== status || note !== (internalNote ?? '');
@@ -267,13 +263,21 @@ export function ReviewHandling({
           onChange={(event) => setNote(event.target.value)}
           className="h-8 min-w-48 flex-1"
         />
-        <Button type="submit" size="sm" disabled={isPending || !changed}>
+      </div>
+      <FormActions>
+        <ActionButton
+          type="submit"
+          size="sm"
+          disabled={isPending}
+          reason={!changed && 'Nothing has changed yet'}
+        >
           Save
-        </Button>
+        </ActionButton>
         <Button
           type="button"
           size="sm"
           variant="ghost"
+          className="text-destructive-text"
           disabled={isPending}
           onClick={() => {
             if (window.confirm('Remove this review? This cannot be undone.')) {
@@ -283,8 +287,8 @@ export function ReviewHandling({
         >
           Remove
         </Button>
-      </div>
-      <ErrorNote error={error} />
+      </FormActions>
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </form>
   );
 }

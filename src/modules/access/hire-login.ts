@@ -5,6 +5,8 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { auditLogs, employees, roles, tenantMemberships, tenants } from '@/db/schema';
+import { ageOn } from '@/lib/age';
+import { zonedToday } from '@/lib/dates';
 import { logoVersion } from '@/lib/tenant/brand';
 import { absoluteFrontDoorUrl, absoluteLogoUrl } from '@/modules/settings/branding';
 import { adminDb } from '@/server/db/admin';
@@ -32,6 +34,7 @@ export type HireLoginResult =
         | 'already_linked'
         | 'role_unavailable'
         | 'email_in_use'
+        | 'under_age'
         | 'no_seats'
         | 'failed';
     };
@@ -131,6 +134,9 @@ export async function createLoginForAcceptedHire(input: {
       lastName: employees.lastName,
       userId: employees.userId,
       loginRoleId: employees.loginRoleId,
+      dateOfBirth: employees.dateOfBirth,
+      timezone: tenants.timezone,
+      minimumUserAge: tenants.minimumUserAge,
       businessName: tenants.name,
       businessSlug: tenants.slug,
       businessColor: tenants.primaryColor,
@@ -148,6 +154,15 @@ export async function createLoginForAcceptedHire(input: {
     .limit(1);
   if (!employee?.loginRoleId) return { created: false, reason: 'not_requested' };
   if (employee.userId) return { created: false, reason: 'already_linked' };
+
+  // They may work here, but nobody younger than the business's minimum age gets a login (ADR-131).
+  const age = employee.dateOfBirth
+    ? ageOn(employee.dateOfBirth, zonedToday(employee.timezone))
+    : null;
+  if (age !== null && age < employee.minimumUserAge) {
+    await record(input.tenantId, input.employeeId, { loginCreated: false, reason: 'under_age' });
+    return { created: false, reason: 'under_age' };
+  }
 
   // The Admin role is never handed out by hiring, whatever was stored.
   const [role] = await db

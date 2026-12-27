@@ -76,7 +76,11 @@ export const generateStaffRosterTool: ToolDefinition<Args> = {
               description: 'HH:MM, 24-hour. Earlier than the start means overnight.',
             },
             staffNeeded: { type: 'integer', description: 'How many people on this shift.' },
-            teamName: { type: 'string', description: 'A roster team, if the user named one.' },
+            teamName: {
+              type: 'string',
+              description:
+                'A roster position (role), if the user named one. Say position, not team, to the user.',
+            },
             note: { type: 'string' },
           },
           required: ['weekdays', 'startTime', 'endTime', 'staffNeeded'],
@@ -109,7 +113,7 @@ export const generateStaffRosterTool: ToolDefinition<Args> = {
           (item) => item.name.toLowerCase() === requirement.teamName!.toLowerCase(),
         );
         if (!team) {
-          return feedback(`There is no roster team called "${requirement.teamName}".`, {
+          return feedback(`There is no position called "${requirement.teamName}".`, {
             teams: teams.map((item) => item.name),
           });
         }
@@ -180,7 +184,7 @@ const removeArgs = z.object({
 export const removeRosterShiftsTool: ToolDefinition<z.output<typeof removeArgs>> = {
   name: 'remove_roster_shifts',
   description:
-    'Prepare removing shifts from a roster, for the manager to confirm: all of them (the default), the vacant ones, one person’s, one day’s, or one team’s. Without date, the roster the user has open (or this week’s) is used. Nothing is removed until the user confirms in the app.',
+    'Prepare removing shifts from a roster, for the manager to confirm: all of them (the default), the vacant ones, one person’s, one day’s, or one position’s. Without date, the roster the user has open (or this week’s) is used. Nothing is removed until the user confirms in the app.',
   parameters: {
     type: 'object',
     properties: {
@@ -192,7 +196,7 @@ export const removeRosterShiftsTool: ToolDefinition<z.output<typeof removeArgs>>
       which: { type: 'string', enum: ['all', 'vacant', 'person', 'day', 'team'] },
       personName: { type: 'string', description: 'For which=person.' },
       day: { type: 'string', description: 'For which=day: YYYY-MM-DD.' },
-      teamName: { type: 'string', description: 'For which=team.' },
+      teamName: { type: 'string', description: 'The position, for which=team.' },
     },
   },
   args: removeArgs,

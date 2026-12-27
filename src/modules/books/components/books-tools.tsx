@@ -6,12 +6,15 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { saveCsv } from '@/components/data/csv-download';
 import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { toCsv } from '@/lib/csv';
 
 import {
@@ -40,7 +43,7 @@ import type { AccountOption, TaxOption } from './entry-forms';
 
 export function SetupBooksForm({ defaultStart }: { defaultStart: string }) {
   const router = useRouter();
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const {
     register,
     handleSubmit,
@@ -87,12 +90,12 @@ export function SetupBooksForm({ defaultStart }: { defaultStart: string }) {
         </NativeSelect>
       </Field>
       <div className="flex flex-col gap-2 sm:col-span-3">
-        <ErrorNote error={error} />
-        <div>
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
+        <FormActions>
           <Button type="submit" disabled={isPending}>
             {isPending ? 'Setting up…' : 'Set up the books'}
           </Button>
-        </div>
+        </FormActions>
       </div>
     </form>
   );
@@ -101,7 +104,7 @@ export function SetupBooksForm({ defaultStart }: { defaultStart: string }) {
 /** Voids an entry by posting its reversal. Asks first: it cannot be undone. */
 export function VoidEntryButton({ id }: { id: string }) {
   const router = useRouter();
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState('');
   if (!confirming) {
@@ -123,7 +126,7 @@ export function VoidEntryButton({ id }: { id: string }) {
         value={reason}
         onChange={(event) => setReason(event.target.value)}
       />
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       <div className="flex gap-2">
         <Button
           variant="destructive"
@@ -147,7 +150,7 @@ export function VoidEntryButton({ id }: { id: string }) {
 }
 
 export function CatchUpButton() {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [posted, setPosted] = useState<number | null>(null);
   return (
     <div className="flex flex-col gap-2">
@@ -167,11 +170,11 @@ export function CatchUpButton() {
         </Button>
       </div>
       {posted !== null && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <Notice tone="success" role="status" onDismiss={() => setPosted(null)}>
           {posted === 0 ? 'Everything was already in the books.' : `${posted} entries brought in.`}
-        </p>
+        </Notice>
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -185,7 +188,7 @@ export function PayPayslipForm({
   today: string;
   banks: AccountOption[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [bankAccountId, setBank] = useState(banks[0]?.id ?? '');
   const [date, setDate] = useState(today);
   return (
@@ -216,7 +219,7 @@ export function PayPayslipForm({
       >
         Record paid
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -231,13 +234,14 @@ export function ReportExport({
   fileName: string;
   rows: Record<string, string | number | null>[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="no-print flex flex-col items-end gap-1">
-      <Button
+      <ActionButton
         size="sm"
         variant="outline"
-        disabled={isPending || rows.length === 0}
+        disabled={isPending}
+        reason={rows.length === 0 && 'Add at least one opening balance first'}
         onClick={() =>
           run(
             () => recordBooksExportAction(report),
@@ -246,8 +250,8 @@ export function ReportExport({
         }
       >
         Export CSV
-      </Button>
-      <ErrorNote error={error} />
+      </ActionButton>
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
@@ -261,7 +265,7 @@ export function BooksSettingsForm({
   banks: AccountOption[];
   incomeAccounts: AccountOption[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [saved, setSaved] = useState(false);
   const {
     register,
@@ -324,17 +328,17 @@ export function BooksSettingsForm({
         </NativeSelect>
       </Field>
       <div className="flex flex-col gap-2 sm:col-span-2">
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
         {saved && !error && (
-          <p role="status" className="text-sm text-muted-foreground">
+          <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
             Saved.
-          </p>
+          </Notice>
         )}
-        <div>
+        <FormActions>
           <Button type="submit" disabled={isPending}>
             Save settings
           </Button>
-        </div>
+        </FormActions>
       </div>
     </form>
   );
@@ -347,7 +351,7 @@ export function AccountForm({
   account?: AccountFormValues & { id: string };
   taxCodes: TaxOption[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [saved, setSaved] = useState(false);
   const {
     register,
@@ -438,24 +442,24 @@ export function AccountForm({
         </label>
       )}
       <div className="flex flex-col gap-2 sm:col-span-3">
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
         {saved && !error && (
-          <p role="status" className="text-sm text-muted-foreground">
+          <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
             Saved.
-          </p>
+          </Notice>
         )}
-        <div>
+        <FormActions>
           <Button type="submit" disabled={isPending}>
             {account ? 'Save account' : 'Add account'}
           </Button>
-        </div>
+        </FormActions>
       </div>
     </form>
   );
 }
 
 export function ArchiveAccountButton({ id, archived }: { id: string; archived: boolean }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   return (
     <div className="flex flex-col gap-2">
       <div>
@@ -468,13 +472,13 @@ export function ArchiveAccountButton({ id, archived }: { id: string; archived: b
           {archived ? 'Restore account' : 'Archive account'}
         </Button>
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </div>
   );
 }
 
 export function TaxCodeForm({ taxCode }: { taxCode?: z.input<typeof saveTaxCodeSchema> }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const {
     register,
     handleSubmit,
@@ -542,7 +546,7 @@ export function TaxCodeForm({ taxCode }: { taxCode?: z.input<typeof saveTaxCodeS
         </Button>
       </div>
       <div className="sm:col-span-12">
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onDismiss={() => setError(null)} />
       </div>
     </form>
   );

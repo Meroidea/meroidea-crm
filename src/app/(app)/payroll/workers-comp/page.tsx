@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/data/page-header';
 import { PrintButton } from '@/components/data/print-button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import {
   RecordDeclarationForm,
@@ -38,13 +39,13 @@ export default async function WorkersCompPage() {
         description={ctx.tenant.legalName ?? ctx.tenant.name}
         actions={<PrintButton />}
       />
-      <p className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
+      <Notice tone="info" title="How wages are counted" dismissible>
         Each scheme counts wages by its own definition. Pay from released payslips is split into the
         parts definitions differ on; each policy counts the parts its insurer’s definition includes.
         People count in the state set under Payroll tax (where they work). Add fringe benefits,
         contractors deemed workers and pay outside Meroidea as other wages, then declare to your
         insurer and record it here.
-      </p>
+      </Notice>
       {data.unplaced.length > 0 && (
         <p className="text-sm text-destructive">
           {data.unplaced.length} {data.unplaced.length === 1 ? 'person has' : 'people have'} no

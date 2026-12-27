@@ -1,3 +1,4 @@
+import { CircleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Label } from '@/components/ui/label';
@@ -22,7 +23,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('flex flex-col gap-2', className)}>
       <Label htmlFor={name}>
         {label}
         {required && (
@@ -33,7 +34,11 @@ export function Field({
       </Label>
       {children}
       {error ? (
-        <p id={`${name}-error`} className="text-sm text-destructive-text">
+        <p
+          id={`${name}-error`}
+          className="flex items-start gap-1.5 text-sm text-destructive-text motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1"
+        >
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           {error}
         </p>
       ) : hint ? (

@@ -8,6 +8,7 @@ import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import {
   Table,
   TableBody,
@@ -43,7 +44,7 @@ export function LeadsTable({
   owners: { value: string; label: string }[];
   canAssign: boolean;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [selected, setSelected] = useState<string[]>([]);
   const [target, setTarget] = useState('auto');
   const [message, setMessage] = useState<string | null>(null);
@@ -98,13 +99,18 @@ export function LeadsTable({
           >
             {isPending ? 'Assigning…' : 'Apply'}
           </Button>
-          <ErrorNote error={error} />
+          <ErrorNote error={error} onDismiss={() => setError(null)} />
         </div>
       )}
       {message && (
-        <p role="status" className="border-b px-4 py-2 text-sm text-muted-foreground">
+        <Notice
+          tone="success"
+          role="status"
+          className="m-3 w-auto"
+          onDismiss={() => setMessage(null)}
+        >
           {message}
-        </p>
+        </Notice>
       )}
       <Table>
         <TableHeader>

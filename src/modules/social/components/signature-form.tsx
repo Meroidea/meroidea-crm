@@ -3,8 +3,10 @@
 import { Save } from 'lucide-react';
 import { useRef, useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { saveSignatureAction } from '@/modules/social/actions';
 
 import type { EmailDoc } from '../email-doc';
@@ -27,7 +29,7 @@ export function SignatureForm({
   const [useOnNew, setUseOnNew] = useState(signature?.useOnNew ?? true);
   const [useOnReplies, setUseOnReplies] = useState(signature?.useOnReplies ?? true);
   const [saved, setSaved] = useState(false);
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
 
   const uploadPicture = async (file: File): Promise<string | null> => {
     setSaved(false);
@@ -89,15 +91,17 @@ export function SignatureForm({
         />
         Add it to replies and forwards
       </label>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       {saved && (
-        <p role="status" className="rounded-md bg-accent px-3 py-2 text-sm">
+        <Notice tone="success" role="status" onDismiss={() => setSaved(false)}>
           Signature saved.
-        </p>
+        </Notice>
       )}
-      <Button type="submit" className="w-fit" disabled={isPending}>
-        <Save aria-hidden /> {isPending ? 'Saving…' : 'Save signature'}
-      </Button>
+      <FormActions>
+        <Button type="submit" disabled={isPending}>
+          <Save aria-hidden /> {isPending ? 'Saving…' : 'Save signature'}
+        </Button>
+      </FormActions>
       <p className="text-xs text-muted-foreground">
         Only you see and use your signature. Leave it empty to remove it.
       </p>

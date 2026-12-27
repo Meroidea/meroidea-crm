@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import { buildRateSchedule } from '@/modules/hiring/award-rates';
@@ -9,9 +11,12 @@ import {
   dayKind,
   DEFAULT_BREAK_RULES,
   describeBreaks,
+  freeTeamColors,
   loadingFor,
   shiftCostCents,
   shiftLength,
+  TEAM_COLORS,
+  teamTone,
   unpaidMinutes,
 } from '@/modules/roster/rules';
 import type { RosterRules } from '@/modules/roster/types';
@@ -19,6 +24,7 @@ import type { RosterRules } from '@/modules/roster/types';
 import rows from '../fixtures/fwc-award-rows.json';
 
 const rules: RosterRules = {
+  tradesLate: false,
   loadings: { saturday: 1.25, sunday: 1.5, publicHoliday: 2.5 },
   breakRules: DEFAULT_BREAK_RULES,
   holidays: [{ id: 'h', day: '2026-10-05', name: 'Labour Day' }],
@@ -230,5 +236,24 @@ describe('costing a roster for someone under an award with written-down rules', 
     expect(costs.get('a16')?.lines.map((line) => line.kind)).toEqual(['ordinary', 'overtime']);
     expect(costs.get('b1')).toMatchObject({ basis: 'rate', cents: 24000, lines: [] });
     expect(costs.get('v')).toMatchObject({ basis: 'rate', cents: null });
+  });
+});
+
+describe('team colours', () => {
+  it('offers only colours no other team has, in order', () => {
+    expect(freeTeamColors([])[0]).toBe('roster-blue');
+    expect(freeTeamColors(['roster-blue', 'roster-green'])[0]).toBe('roster-orange');
+    expect(freeTeamColors(['roster-blue'])).not.toContain('roster-blue');
+  });
+
+  it('lets colours repeat only once every one is in use', () => {
+    expect(freeTeamColors(TEAM_COLORS.slice(1))).toEqual([TEAM_COLORS[0]]);
+    expect(freeTeamColors(TEAM_COLORS)).toEqual([...TEAM_COLORS]);
+  });
+
+  it('defines every colour in the stylesheet, and greys a shift without a team', () => {
+    const css = readFileSync('src/app/globals.css', 'utf8');
+    for (const color of TEAM_COLORS) expect(css).toContain(`--${color}: #`);
+    expect(teamTone(undefined)).toBe('var(--muted-foreground)');
   });
 });

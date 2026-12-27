@@ -10,6 +10,7 @@ import { Field, fieldA11y } from '@/components/forms/field';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { submitEnquiryAction } from '@/modules/enquiries/actions';
 import {
@@ -17,6 +18,7 @@ import {
   TEAM_SIZES,
   type SubmitEnquiryInput,
 } from '@/modules/enquiries/schemas';
+import { countStep, enquiryArrival } from '@/modules/website-analytics/visit';
 
 const EMPTY: SubmitEnquiryInput = {
   name: '',
@@ -46,7 +48,7 @@ export function ContactForm() {
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
-    const result = await submitEnquiryAction(values);
+    const result = await submitEnquiryAction({ ...values, arrival: enquiryArrival() });
     if (!result.ok) {
       for (const [field, messages] of Object.entries(result.error.fieldErrors ?? {})) {
         setError(field as keyof SubmitEnquiryInput, { message: messages[0] });
@@ -84,7 +86,12 @@ export function ContactForm() {
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="relative grid gap-4 sm:grid-cols-2">
+    <form
+      onSubmit={onSubmit}
+      onChange={() => countStep('form_started')}
+      noValidate
+      className="relative grid gap-4 sm:grid-cols-2"
+    >
       <Field name="name" label="Your name" error={errors.name?.message} required>
         <Input autoComplete="name" {...input('name')} />
       </Field>
@@ -135,12 +142,14 @@ export function ContactForm() {
       </div>
 
       {formError && (
-        <p
+        <Notice
+          tone="error"
           role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text sm:col-span-2"
+          className="sm:col-span-2"
+          onDismiss={() => setFormError(null)}
         >
           {formError}
-        </p>
+        </Notice>
       )}
 
       <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">

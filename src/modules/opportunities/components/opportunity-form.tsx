@@ -5,12 +5,15 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
+import { useLeaveForm } from '@/components/layout/scroll-memory';
+import { FormActions } from '@/components/forms/form-actions';
 import { Field, fieldA11y, searchA11y } from '@/components/forms/field';
 import { FormSection } from '@/components/forms/form-section';
 import { NativeSelect } from '@/components/forms/native-select';
 import { SearchSelect, type SearchOption } from '@/components/forms/search-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import type { Labels } from '@/lib/tenant/labels';
 import { CustomFieldInputs } from '@/modules/custom-fields/components/custom-field-inputs';
 import type { CustomFieldDefinition } from '@/modules/custom-fields/validation';
@@ -70,6 +73,7 @@ export function OpportunityForm({
   currency: string;
 }) {
   const router = useRouter();
+  const leave = useLeaveForm();
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -104,7 +108,7 @@ export function OpportunityForm({
       setFormError(result.error.message);
       return;
     }
-    router.push(`/opportunities/${result.data.id}`);
+    leave.saved(`/opportunities/${result.data.id}`);
     router.refresh();
   });
 
@@ -343,21 +347,18 @@ export function OpportunityForm({
       </FormSection>
 
       {formError && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={() => router.back()}>
+      <FormActions sticky>
+        <Button type="button" variant="ghost" onClick={() => leave.cancel('/opportunities')}>
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Saving…' : opportunityId ? 'Save changes' : `Create ${singular}`}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

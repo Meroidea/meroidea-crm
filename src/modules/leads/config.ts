@@ -179,14 +179,18 @@ export function validateSource(
       });
     }
     if (subSourceId) {
-      throw new AppError('VALIDATION', 'Choose the source first.', { sourceId: ['Required'] });
+      throw new AppError('VALIDATION', 'Choose the source first.', {
+        sourceId: ['Choose one from the list'],
+      });
     }
     return;
   }
   const source = config.sources.find((candidate) => candidate.id === sourceId);
   const unchanged = options.previous?.sourceId === sourceId;
   if (!source || (!source.isActive && !unchanged)) {
-    throw new AppError('VALIDATION', 'That source isn’t available.', { sourceId: ['Invalid'] });
+    throw new AppError('VALIDATION', 'That source isn’t available.', {
+      sourceId: ['Choose one from the list'],
+    });
   }
   const activeSubs = source.subSources.filter((sub) => sub.isActive);
   if (subSourceId) {
@@ -194,7 +198,7 @@ export function validateSource(
     const subUnchanged = unchanged && options.previous?.subSourceId === subSourceId;
     if (!sub || (!sub.isActive && !subUnchanged)) {
       throw new AppError('VALIDATION', 'Choose a sub-source of that source.', {
-        subSourceId: ['Invalid'],
+        subSourceId: ['Choose one from the list'],
       });
     }
   } else if (options.required && activeSubs.length > 0) {

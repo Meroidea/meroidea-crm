@@ -88,6 +88,7 @@ export default async function AuditPage({ searchParams }: PageProps<'/settings/a
         {entries.length === 0 ? (
           <CardContent>
             <EmptyState
+              clearHref={filtered && '/settings/audit-log'}
               icon={ScrollText}
               title={filtered ? 'Nothing matches' : 'Nothing recorded yet'}
               description={

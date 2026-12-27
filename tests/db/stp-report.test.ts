@@ -206,7 +206,7 @@ describe('the STP year report', () => {
     const rae = report.payees.find((payee) => payee.employeeId === readyId)!;
     expect(rae.status).toMatchObject({ basis: 'P', taxTreatment: 'RTXXXX', missing: [] });
     const ian = report.payees.find((payee) => payee.employeeId === incompleteId)!;
-    expect(ian.status?.missing).toEqual(['Date of birth', 'Tax file number declaration']);
+    expect(ian.status?.missing).toEqual(['Date of birth', 'Tax file number (TFN)']);
   });
 });
 

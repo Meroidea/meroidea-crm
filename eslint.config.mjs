@@ -63,6 +63,8 @@ const eslintConfig = defineConfig([
       'src/modules/leads/public.ts',
       // Scheduled lead alerts across businesses; in the app, only for the caller's own business.
       'src/modules/notifications/alerts.ts',
+      // Scheduled expiry reminders to staff who have no login (ADR-133).
+      'src/modules/staff-files/reminders.ts',
       // The platform owner's console works across every business by design (ADR-029).
       'src/modules/platform/service.ts',
       // The admin's service-agreement link: they cannot sign in until they accept (ADR-047).
@@ -71,12 +73,25 @@ const eslintConfig = defineConfig([
       'src/modules/files/editor-save.ts',
       // Re-sealing payroll details onto a new key, across businesses, for platform owners (ADR-040).
       'src/modules/hiring/key-rotation.ts',
+      // Our copy of Fair Work's published rates: public data with no tenant, closed to every signed-in
+      // role so nobody can put a wrong rate in it (ADR-140).
+      'src/server/award-store.ts',
+      // The daily award rates run across businesses, called only by the scheduler's route (ADR-140).
+      'src/modules/hiring/award-daily.ts',
       // Per-sender counters for the public forms; no tenant data, no session (ADR-039).
       'src/server/rate-limit.ts',
       // The website's "Let's talk" form: no session; it only ever inserts a new enquiry.
       'src/modules/enquiries/public.ts',
       // Website enquiries are platform data, read only by platform owners (ADR-029).
       'src/modules/enquiries/service.ts',
+      // Counts visits to the public website: no session; it only ever inserts, and nothing that
+      // identifies the visitor (ADR-149).
+      'src/modules/website-analytics/collect.ts',
+      // Website figures are platform data, read only by platform owners (ADR-149).
+      'src/modules/website-analytics/queries.ts',
+      // How much each business uses Meroidea, for platform owners: counts only, never a person or
+      // a record (ADR-149).
+      'src/modules/platform/usage.ts',
       // Social inbox webhooks: Meta's verified by signature, TikTok's only trigger a read through
       // TikTok's API with the account's own token; no session (ADR-064).
       'src/modules/social/webhooks.ts',

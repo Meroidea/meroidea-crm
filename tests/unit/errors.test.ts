@@ -36,7 +36,7 @@ describe('toActionError', () => {
 
     expect(toActionError(leaky)).toEqual({
       code: 'INTERNAL',
-      message: 'Something went wrong. Please try again.',
+      message: 'That didn’t go through on our side. Wait a moment, then try again.',
     });
   });
 });

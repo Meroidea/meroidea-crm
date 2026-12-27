@@ -1,8 +1,9 @@
 import type { NextConfig } from 'next';
 
-// Directives that hold without nonces, so they cannot break the editor, video embeds or Next's own
-// scripts. A full script policy is a separate step (ADR-059).
-const baseDirectives = "base-uri 'self'; form-action 'self'; object-src 'none'";
+import { BASE_POLICY, BUILT_ONCE_SCRIPTS } from './src/lib/script-policy';
+
+// For pages built once for everyone. proxy.ts sets a stricter one on every other page (ADR-144).
+const baseDirectives = `${BASE_POLICY}; ${BUILT_ONCE_SCRIPTS}`;
 
 // Pages whose address carries a one-time secret: never sent onward in a Referer header.
 const secretLinkPages = '/:area(offer|agreement|r|support|jobs|f|sign|upload|portal)/:path*';
@@ -40,6 +41,10 @@ const nextConfig: NextConfig = {
       ['/books/reports/gst', '/reports/gst-detail'],
       ['/books/reports/tpar', '/books/tpar'],
       ['/books/reports/fbt', '/books/fbt'],
+      // Hiring became part of Staff (ADR-136).
+      ['/hiring', '/staff'],
+      ['/hiring/new', '/staff/new'],
+      ['/hiring/:id', '/staff/:id?section=documents'],
       ['/inventory/valuation', '/reports/stock-valuation'],
     ];
     return moved.map(([source, destination]) => ({ source, destination, permanent: false }));

@@ -93,6 +93,7 @@ export default async function OrganizationsPage({ searchParams }: PageProps<'/or
       <Card className="gap-0 overflow-hidden py-0">
         {page.items.length === 0 ? (
           <EmptyState
+            clearHref={Boolean(filters.q || filters.type) && '/organizations'}
             icon={Building2}
             title={
               filters.q || filters.type

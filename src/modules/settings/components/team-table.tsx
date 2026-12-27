@@ -1,11 +1,13 @@
 'use client';
 
+import { ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import { Avatar } from '@/components/data/avatar';
 import { NativeSelect } from '@/components/forms/native-select';
 import { Badge } from '@/components/ui/badge';
+import { Notice } from '@/components/ui/notice';
 import {
   type Delivery,
   InviteMember,
@@ -22,17 +24,21 @@ type Member = {
   roleId: string;
   roleName: string;
   teamName: string | null;
+  hasTwoStep: boolean;
 };
 
 export function TeamTable({
   members,
   roles,
   canManage,
+  canResetTwoStep,
   currentUserId,
 }: {
   members: Member[];
   roles: { id: string; name: string; key: string }[];
   canManage: boolean;
+  /** Only an Admin may turn off someone else’s second step. */
+  canResetTwoStep: boolean;
   currentUserId: string;
 }) {
   const router = useRouter();
@@ -45,12 +51,9 @@ export function TeamTable({
       {canManage && <InviteMember roles={roles} />}
       {delivery && <LinkResult delivery={delivery} onDone={() => setDelivery(null)} />}
       {error && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <ul className="flex flex-col divide-y rounded-xl border bg-card">
         {members.map((member) => (
@@ -68,6 +71,11 @@ export function TeamTable({
                 {member.teamName && `, ${member.teamName}`}
               </p>
             </div>
+            {member.hasTwoStep && (
+              <Badge variant="secondary">
+                <ShieldCheck aria-hidden /> Two-step on
+              </Badge>
+            )}
             {member.status !== 'active' && <Badge variant="outline">{member.status}</Badge>}
             {canManage ? (
               <NativeSelect
@@ -102,6 +110,7 @@ export function TeamTable({
                 name={member.fullName}
                 status={member.status}
                 isSelf={member.userId === currentUserId}
+                canResetTwoStep={canResetTwoStep && member.hasTwoStep}
                 onError={setError}
                 onDelivery={setDelivery}
               />

@@ -32,7 +32,7 @@ export default async function RecruitmentPage() {
           <EmptyState
             icon={Briefcase}
             title="No jobs yet"
-            description="Create a job to get an apply page you can share wherever you advertise."
+            description="Create a job and you get an apply page to share. People who apply then appear here, ready to compare."
           />
         </div>
       ) : (

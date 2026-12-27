@@ -19,10 +19,13 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice, MessageNotice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
+import { succeeded, type NoticeMessage } from '@/lib/notice-message';
 import { cn } from '@/lib/utils';
 import { deleteDraftAction, saveDraftAction, sendSignRequestAction } from '@/modules/esign/actions';
 import {
@@ -93,7 +96,7 @@ export function RequestEditor({ request }: { request: SignRequestDetail }) {
   const [armed, setArmed] = useState<FieldKind | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<NoticeMessage | null>(null);
   const [invitations, setInvitations] = useState<Invitation[] | null>(null);
   const [dirty, setDirty] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -234,7 +237,7 @@ export function RequestEditor({ request }: { request: SignRequestDetail }) {
   const onSave = () =>
     startTransition(async () => {
       if (await save()) {
-        setNotice('Draft saved.');
+        setNotice(succeeded('Draft saved.'));
         router.refresh();
       }
     });
@@ -449,14 +452,16 @@ export function RequestEditor({ request }: { request: SignRequestDetail }) {
               </li>
             ))}
           </ol>
-          <Button
+          <ActionButton
             type="button"
             variant="outline"
             onClick={addSigner}
-            disabled={signers.length >= MAX_SIGNERS}
+            reason={
+              signers.length >= MAX_SIGNERS && `A document can have up to ${MAX_SIGNERS} signers`
+            }
           >
             <Plus aria-hidden /> Add signer
-          </Button>
+          </ActionButton>
         </section>
 
         <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
@@ -555,18 +560,11 @@ export function RequestEditor({ request }: { request: SignRequestDetail }) {
         </section>
 
         {error && (
-          <p
-            role="alert"
-            className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-          >
+          <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
             {error}
-          </p>
+          </Notice>
         )}
-        {notice && !error && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {notice}
-          </p>
-        )}
+        {!error && <MessageNotice message={notice} onDismiss={() => setNotice(null)} />}
         <div className="flex flex-wrap gap-2">
           <Button type="button" onClick={onSend} disabled={isPending}>
             <Send aria-hidden /> Send for signature

@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/data/page-header';
 import { PrintButton } from '@/components/data/print-button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { zonedToday } from '@/lib/dates';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import { centsToAmount } from '@/modules/roster/rules';
@@ -218,18 +219,16 @@ export default async function StpPage({ searchParams }: PageProps<'/payroll/stp'
         </button>
       </form>
 
-      <div
+      <Notice
+        tone="warning"
         role="note"
-        className="rounded-xl border border-warning-border bg-warning p-4 text-sm text-warning-text"
+        title="Meroidea does not send these reports to the ATO yet."
       >
-        <p className="font-medium">Meroidea does not send these reports to the ATO yet.</p>
-        <p className="mt-1">
-          STP reports must be lodged through STP-enabled software or a sending service on or before
-          each payday. Until Meroidea connects one, lodge through such a product or your registered
-          agent, using these figures. The finalisation declaration for {report.year.label} is due by{' '}
-          {formatCalendarDate(report.finalisationDue)} (30 September for closely held payees).
-        </p>
-      </div>
+        STP reports must be lodged through STP-enabled software or a sending service on or before
+        each payday. Until Meroidea connects one, lodge through such a product or your registered
+        agent, using these figures. The finalisation declaration for {report.year.label} is due by{' '}
+        {formatCalendarDate(report.finalisationDue)} (30 September for closely held payees).
+      </Notice>
 
       <section aria-labelledby="checks" className="flex flex-col gap-2">
         <h2 id="checks" className="text-base font-semibold">

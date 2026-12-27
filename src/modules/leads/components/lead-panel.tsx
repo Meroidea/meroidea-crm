@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRightLeft, Check, CircleAlert, Clock, Send, Undo2, X } from 'lucide-react';
+import { ArrowRightLeft, Check, CircleAlert, Send, Undo2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -17,9 +17,11 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import {
   Sheet,
   SheetContent,
@@ -151,11 +153,13 @@ function ConvertFields({
             </p>
           )}
           {matches.map((match) => (
-            <label key={match.id} className="flex items-center gap-2 text-sm">
+            <label
+              key={match.id}
+              className="choice-card flex flex-wrap items-center gap-x-2 px-3 py-2 text-sm"
+            >
               <input
                 type="radio"
                 name="org-choice"
-                className="accent-primary"
                 checked={
                   values.organizationMode === 'existing' && values.organizationId === match.id
                 }
@@ -167,11 +171,10 @@ function ConvertFields({
               </span>
             </label>
           ))}
-          <label className="flex items-center gap-2 text-sm">
+          <label className="choice-card flex items-center px-3 py-2 text-sm">
             <input
               type="radio"
               name="org-choice"
-              className="accent-primary"
               checked={values.organizationMode === 'new'}
               onChange={() => set({ organizationMode: 'new' })}
             />
@@ -417,12 +420,12 @@ export function LeadPanel(props: LeadPanelProps) {
         </dl>
 
         {kind === 'pending_acceptance' && (
-          <div className="flex flex-col gap-2 rounded-lg border border-warning-border bg-warning p-3 text-sm text-warning-text">
-            <p className="flex items-center gap-2 font-medium">
-              <Clock aria-hidden className="size-4" />
-              Waiting for {lead.handoverToName ?? 'someone'} to{' '}
-              {props.path === 'approval' ? 'approve' : 'accept'}
-            </p>
+          <Notice
+            tone="warning"
+            title={`Waiting for ${lead.handoverToName ?? 'someone'} to ${
+              props.path === 'approval' ? 'approve' : 'accept'
+            }`}
+          >
             {props.when.handoverDue && (
               <p className={props.overdue.acceptance ? 'font-medium' : undefined}>
                 {props.overdue.acceptance ? 'Overdue since' : 'Due by'} {props.when.handoverDue}
@@ -432,7 +435,7 @@ export function LeadPanel(props: LeadPanelProps) {
             {lead.handoverSummary && (
               <p className="whitespace-pre-wrap">“{lead.handoverSummary}”</p>
             )}
-          </div>
+          </Notice>
         )}
         {kind === 'returned' && lead.rejectedReasonName && (
           <div className="flex flex-col gap-1 border-t pt-3 text-sm">
@@ -526,12 +529,13 @@ export function LeadPanel(props: LeadPanelProps) {
                 onChange={(e) => setNote(e.target.value)}
               />
             </Field>
-            <ErrorNote error={error} />
+            <ErrorNote error={error} onDismiss={() => setError(null)} />
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-            <Button
-              disabled={isPending || statusId === lead.statusId}
+            <ActionButton
+              disabled={isPending}
+              reason={statusId === lead.statusId && 'Choose a different status first'}
               onClick={() =>
                 run(
                   () =>
@@ -541,7 +545,7 @@ export function LeadPanel(props: LeadPanelProps) {
               }
             >
               {isPending ? 'Saving…' : 'Save'}
-            </Button>
+            </ActionButton>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -580,12 +584,13 @@ export function LeadPanel(props: LeadPanelProps) {
                 onChange={(e) => setNote(e.target.value)}
               />
             </Field>
-            <ErrorNote error={error} />
+            <ErrorNote error={error} onDismiss={() => setError(null)} />
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-            <Button
-              disabled={isPending || !reasonId}
+            <ActionButton
+              disabled={isPending}
+              reason={!reasonId && 'Choose a reason first'}
               onClick={() =>
                 run(
                   () => rejectHandoverAction({ contactId: props.contactId, reasonId, note }),
@@ -597,7 +602,7 @@ export function LeadPanel(props: LeadPanelProps) {
               }
             >
               {isPending ? 'Saving…' : 'Return it'}
-            </Button>
+            </ActionButton>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -677,7 +682,7 @@ export function LeadPanel(props: LeadPanelProps) {
                 onChange={(e) => setSummary(e.target.value)}
               />
             </Field>
-            <ErrorNote error={error} />
+            <ErrorNote error={error} onDismiss={() => setError(null)} />
             <SheetFooter className="mt-auto flex-row justify-end px-0">
               <Button type="button" variant="ghost" onClick={close}>
                 Cancel
@@ -750,7 +755,7 @@ export function LeadPanel(props: LeadPanelProps) {
                 </NativeSelect>
               </Field>
             )}
-            <ErrorNote error={error} />
+            <ErrorNote error={error} onDismiss={() => setError(null)} />
             <SheetFooter className="mt-auto flex-row justify-end px-0">
               <Button type="button" variant="ghost" onClick={close}>
                 Cancel

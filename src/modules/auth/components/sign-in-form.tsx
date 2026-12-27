@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 
 import { announceNavigation } from '@/components/motion/navigation-progress';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { signInAction } from '@/modules/auth/actions';
 import { signInSchema, type SignInInput } from '@/modules/auth/schemas';
 
@@ -52,12 +53,9 @@ export function SignInForm({ workspace }: { workspace?: string } = {}) {
       />
 
       {formError && (
-        <p
-          role="alert"
-          className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
-        >
+        <Notice tone="error" role="alert" onDismiss={() => setFormError(null)}>
           {formError}
-        </p>
+        </Notice>
       )}
 
       <Button type="submit" size="lg" disabled={isSubmitting}>

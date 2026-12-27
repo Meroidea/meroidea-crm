@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { Notice } from '@/components/ui/notice';
 import { formatCalendarDate, formatDateTime, formatMoney } from '@/lib/format';
 import { OrderStatusBadge } from '@/modules/purchasing/components/order-status';
 import { OrderActions } from '@/modules/purchasing/components/order-tools';
@@ -51,12 +52,18 @@ export default async function OrderPage({ params }: PageProps<'/orders/[id]'>) {
         </p>
       </div>
 
-      <div
-        className={
-          order.status === 'not_sent'
-            ? 'rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text'
-            : 'rounded-lg border bg-card px-4 py-3 text-sm'
+      <Notice
+        tone={
+          order.status === 'sent' ? 'success' : order.status === 'not_sent' ? 'warning' : 'info'
         }
+        title={
+          order.status === 'not_sent'
+            ? 'This order has not reached the supplier.'
+            : order.status === 'draft'
+              ? 'A draft, not sent.'
+              : undefined
+        }
+        action={<OrderActions id={order.id} status={order.status} dates={dates} />}
       >
         {order.status === 'sent' && (
           <p>
@@ -66,24 +73,18 @@ export default async function OrderPage({ params }: PageProps<'/orders/[id]'>) {
           </p>
         )}
         {order.status === 'not_sent' && (
-          <p>
-            <span className="font-medium">This order has not reached the supplier.</span> It is
-            saved here; send it once email is working, or pass the details on yourself.
-          </p>
+          <p>It is saved here; send it once email is working, or pass the details on yourself.</p>
         )}
         {order.status === 'draft' && (
           <p>
-            <span className="font-medium">A draft, not sent.</span> An automation started it when
-            stock ran low. Check the lines, choose a delivery date and send it.
+            An automation started it when stock ran low. Check the lines, choose a delivery date and
+            send it.
           </p>
         )}
         {order.status === 'cancelled' && (
           <p>Cancelled here. The supplier is not told automatically.</p>
         )}
-        <div className="mt-3">
-          <OrderActions id={order.id} status={order.status} dates={dates} />
-        </div>
-      </div>
+      </Notice>
 
       <section className="overflow-hidden rounded-xl border bg-card">
         <div className="overflow-x-auto">

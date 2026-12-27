@@ -5,9 +5,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { Field } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 
 type Reply<T> = {
@@ -89,7 +91,10 @@ export function SupportForm({ token }: { token: string }) {
           );
           if (reply.ok) return setCreated(reply.data ?? 'received');
           setFieldErrors(reply.error?.fieldErrors ?? {});
-          setError(reply.error?.message ?? 'Something went wrong. Try again.');
+          setError(
+            reply.error?.message ??
+              'That didn’t go through. Check your connection, then try again.',
+          );
         });
       }}
     >
@@ -156,9 +161,9 @@ export function SupportForm({ token }: { token: string }) {
         </label>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
       <Button type="submit" size="lg" disabled={isPending}>
         {isPending ? 'Sending…' : 'Send request'}
@@ -182,7 +187,10 @@ export function CustomerReply({ token }: { token: string }) {
           setError(null);
           const reply = await post(`/api/support/ticket/${token}`, { body });
           if (!reply.ok)
-            return setError(reply.error?.message ?? 'Something went wrong. Try again.');
+            return setError(
+              reply.error?.message ??
+                'That didn’t go through. Check your connection, then try again.',
+            );
           setBody('');
           router.refresh();
         });
@@ -198,15 +206,15 @@ export function CustomerReply({ token }: { token: string }) {
         onChange={(event) => setBody(event.target.value)}
       />
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
-      <div>
+      <FormActions>
         <Button type="submit" disabled={isPending}>
           {isPending ? 'Sending…' : 'Send reply'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

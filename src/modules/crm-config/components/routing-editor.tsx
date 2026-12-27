@@ -107,7 +107,7 @@ function RuleSheet({
   sources: Option[];
   subSources: Option[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [values, setValues] = useState(() => ({
     name: rule?.name ?? '',
     stage: rule?.stage ?? 'intake',
@@ -257,7 +257,7 @@ function RuleSheet({
             />
             Rule is on
           </label>
-          <ErrorNote error={error} />
+          <ErrorNote error={error} onDismiss={() => setError(null)} />
           <SheetFooter className="mt-auto flex-row justify-end px-0">
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
@@ -285,7 +285,7 @@ export function RoutingEditor({
   sources: Option[];
   subSources: Option[];
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [editing, setEditing] = useState<RuleRow | 'new' | null>(null);
   const nameOf = (id: string) =>
     people.find((person) => person.value === id)?.label ?? 'Former member';
@@ -363,7 +363,7 @@ export function RoutingEditor({
       <Button variant="outline" className="w-fit" onClick={() => setEditing('new')}>
         <Plus aria-hidden /> Add rule
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
       {editing && (
         <RuleSheet
           key={editing === 'new' ? 'new' : editing.id}

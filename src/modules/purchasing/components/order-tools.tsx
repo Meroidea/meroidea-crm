@@ -4,12 +4,16 @@ import { Ban, RotateCw, Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice, MessageNotice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
+import { failed, succeeded, type NoticeMessage } from '@/lib/notice-message';
 import {
   cancelOrderAction,
   placeOrderAction,
@@ -93,7 +97,7 @@ export function OrderBuilder({
         lines: lines.map((line) => ({ supplierItemId: line.item.id, quantity: line.quantity })),
       });
       if (!result.ok) return setError(result.error.message);
-      router.push(`/orders/${result.data.id}`);
+      router.replace(`/orders/${result.data.id}`);
       router.refresh();
     });
 
@@ -145,11 +149,7 @@ export function OrderBuilder({
         )}
       </div>
 
-      {supplierId && blocked && (
-        <p className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
-          {blocked}
-        </p>
-      )}
+      {supplierId && blocked && <Notice tone="warning">{blocked}</Notice>}
 
       {supplierId && !blocked && (
         <>
@@ -205,7 +205,9 @@ export function OrderBuilder({
                 );
               })}
               {shown.length === 0 && (
-                <li className="px-4 py-6 text-sm text-muted-foreground">No items match.</li>
+                <li className="px-4 py-6 text-sm text-muted-foreground">
+                  No items match. Try another word.
+                </li>
               )}
             </ul>
           </section>
@@ -230,18 +232,25 @@ export function OrderBuilder({
               </span>
             </p>
             {(error || invalid.length > 0) && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <Notice tone="error" role="alert" onDismiss={() => setError(null)}>
                 {error ?? 'Check the highlighted quantities: use numbers like 3 or 1.5.'}
-              </p>
+              </Notice>
             )}
-            <Button
+            <ActionButton
               size="lg"
               className="ml-auto"
-              disabled={isPending || lines.length === 0 || invalid.length > 0 || !deliveryDate}
+              disabled={isPending}
+              reason={
+                lines.length === 0
+                  ? 'Add a quantity to at least one item'
+                  : invalid.length > 0
+                    ? 'Fix the highlighted quantities first'
+                    : !deliveryDate && 'Choose a delivery date first'
+              }
               onClick={submit}
             >
               <Send aria-hidden /> Send order
-            </Button>
+            </ActionButton>
           </div>
         </>
       )}
@@ -260,7 +269,7 @@ export function OrderActions({
   dates?: { date: string; orderBy: string }[];
 }) {
   const router = useRouter();
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<NoticeMessage | null>(null);
   const [deliveryDate, setDeliveryDate] = useState(dates[0]?.date ?? '');
   const [isPending, startTransition] = useTransition();
   if (status === 'cancelled') return null;
@@ -273,8 +282,12 @@ export function OrderActions({
       const result = draft
         ? await sendDraftOrderAction({ id, deliveryDate })
         : await resendOrderAction({ id });
-      if (!result.ok) return setNote(result.error.message);
-      setNote(result.data.sent ? 'Sent.' : result.data.reason);
+      if (!result.ok) return setNote(failed(result.error.message));
+      setNote(
+        result.data.sent
+          ? succeeded('Sent.')
+          : failed(result.data.reason ?? 'It could not be sent.'),
+      );
       router.refresh();
     });
   const cancel = () => {
@@ -288,7 +301,7 @@ export function OrderActions({
       return;
     startTransition(async () => {
       const result = await cancelOrderAction({ id });
-      if (!result.ok) return setNote(result.error.message);
+      if (!result.ok) return setNote(failed(result.error.message));
       router.refresh();
     });
   };
@@ -321,15 +334,16 @@ export function OrderActions({
           )}
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button
+      <FormActions>
+        <ActionButton
           variant={status === 'sent' ? 'outline' : 'default'}
-          disabled={isPending || (draft && !deliveryDate)}
+          disabled={isPending}
+          reason={draft && !deliveryDate && 'Choose a delivery date first'}
           onClick={resend}
         >
           {draft ? <Send aria-hidden /> : <RotateCw aria-hidden />}{' '}
           {status === 'sent' ? 'Send again' : draft ? 'Send to supplier' : 'Send now'}
-        </Button>
+        </ActionButton>
         <Button
           variant="outline"
           className="text-destructive-text"
@@ -338,12 +352,8 @@ export function OrderActions({
         >
           <Ban aria-hidden /> {draft ? 'Discard draft' : 'Cancel order'}
         </Button>
-      </div>
-      {note && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {note}
-        </p>
-      )}
+      </FormActions>
+      <MessageNotice message={note} onDismiss={() => setNote(null)} />
     </div>
   );
 }

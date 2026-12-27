@@ -9,6 +9,7 @@ import { ListPagination } from '@/components/data/list-pagination';
 import { PageHeader } from '@/components/data/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { formatDate } from '@/lib/format';
 import {
   DownloadButton,
@@ -56,7 +57,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
             : 'Your business’s shared files, with every version kept.'
         }
         actions={
-          <div className="flex flex-wrap gap-2">
+          <>
             {hasPermission(ctx, 'files.request_signatures') && (
               <Button asChild variant="outline">
                 <Link href="/documents/signatures">
@@ -78,14 +79,14 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
             )}
             {canManage && canEdit && <NewDocumentButton folders={folders} />}
             {canManage && <UploadButton folders={folders} />}
-          </div>
+          </>
         }
       />
       {!canEdit && (
-        <p className="rounded-lg border border-warning-border bg-warning px-4 py-3 text-sm text-warning-text">
+        <Notice tone="warning">
           Editing in the browser is switched off for now. Files can still be uploaded, stored and
           downloaded, with every version kept.
-        </p>
+        </Notice>
       )}
       <FilterBar
         filters={{ q: filters.q, type: filters.type, folder: filters.folder }}
@@ -113,14 +114,15 @@ export default async function DocumentsPage({ searchParams }: PageProps<'/docume
         <Card>
           <CardContent>
             <EmptyState
+              clearHref={filtering && '/documents'}
               icon={Files}
               title={filtering ? 'Nothing matches' : 'No documents yet'}
               description={
                 filtering
                   ? 'Try a different search, type or folder.'
                   : canManage
-                    ? 'Upload Word, Excel, PowerPoint or PDF files to share them with your team.'
-                    : 'Documents appear here once someone adds them.'
+                    ? 'Upload a Word, Excel, PowerPoint or PDF file, or start a blank one. Your team can open it straight away.'
+                    : 'Nothing has been shared yet. Ask whoever manages documents to add what you need.'
               }
             />
           </CardContent>

@@ -3,9 +3,11 @@
 import { Loader2, Send, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
@@ -288,12 +290,14 @@ export function ChatWindow({
       </div>
 
       {error && (
-        <p
+        <Notice
+          tone="error"
           role="alert"
-          className="mx-4 mb-2 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive-text"
+          className="mx-4 mb-2 w-auto"
+          onDismiss={() => setError(null)}
         >
           {error}
-        </p>
+        </Notice>
       )}
 
       {starting ? (
@@ -340,9 +344,14 @@ export function ChatWindow({
               }
             }}
           />
-          <Button type="submit" size="icon" aria-label="Send" disabled={!draft.trim()}>
+          <ActionButton
+            type="submit"
+            size="icon"
+            aria-label="Send"
+            reason={!draft.trim() && 'Type a message first'}
+          >
             <Send aria-hidden className="size-4" />
-          </Button>
+          </ActionButton>
         </form>
       )}
     </div>

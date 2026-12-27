@@ -8,6 +8,7 @@ import { useId, useRef, useState } from 'react';
 import { uploadScan } from '@/components/upload/upload-scan';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { cn } from '@/lib/utils';
 import { publicEnv } from '@/lib/env.public';
 import {
@@ -188,9 +189,9 @@ function ItemRow({ token, item, honeypot }: { token: string; item: Item; honeypo
         </div>
       )}
       {error && (
-        <p role="alert" className="text-xs text-destructive-text">
+        <Notice tone="error" role="alert" size="sm" onDismiss={() => setError(null)}>
           {error}
-        </p>
+        </Notice>
       )}
     </li>
   );

@@ -8,6 +8,7 @@ import {
   invoicePaymentAllocations,
   invoicePayments,
   invoices,
+  users,
 } from '@/db/schema';
 import { AppError } from '@/lib/errors';
 import { zonedToday } from '@/lib/dates';
@@ -23,6 +24,7 @@ import { audit } from '@/server/audit';
 import { requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 import { isEmailConfigured, sendEmail } from '@/server/email';
+import { enforceRateLimit } from '@/server/rate-limit';
 
 import { getInvoice } from './queries';
 import type { CreditNoteInput, RecordPaymentInput, SaveInvoiceInput } from './schemas';
@@ -271,6 +273,74 @@ export async function sendInvoice(
     sentTo: invoice.customerEmail,
   });
   return { sent: true, reason: null };
+}
+
+/** Reminders one person may send in a day: far more than a small business has overdue. */
+const DAILY_REMINDER_LIMIT = 200;
+
+/**
+ * Emails a payment reminder for an invoice that is still owed (ADR-148), in the business's name,
+ * with replies going to the person sending it. Refused once it is paid: the customer may have
+ * paid while the reminder waited for someone's OK.
+ */
+export async function sendInvoiceReminder(
+  ctx: TenantContext,
+  input: { invoiceId: string; subject: string; body: string },
+): Promise<{ id: string }> {
+  requirePermission(ctx, 'invoices.manage');
+  const invoice = await getInvoice(ctx, input.invoiceId);
+  if (!invoice) throw new AppError('NOT_FOUND', 'That invoice was not found.');
+  if (invoice.status !== 'sent' || Number(invoice.balance) <= 0) {
+    throw new AppError('CONFLICT', 'Nothing is owed on this invoice any more.');
+  }
+  if (!invoice.customerEmail) {
+    throw new AppError('VALIDATION', 'Add the customer’s email address to the invoice first.');
+  }
+  const [me] = await withRls(ctx, (tx) =>
+    tx.select({ email: users.email }).from(users).where(eq(users.id, ctx.userId)).limit(1),
+  );
+  await enforceRateLimit(
+    {
+      bucket: `invoice-reminder:${ctx.tenantId}`,
+      subject: ctx.userId,
+      limit: DAILY_REMINDER_LIMIT,
+      windowSeconds: 24 * 60 * 60,
+    },
+    `You can send up to ${DAILY_REMINDER_LIMIT} reminders a day.`,
+  );
+  const result = await sendEmail({
+    to: invoice.customerEmail,
+    subject: input.subject,
+    replyTo: me?.email || ctx.email || undefined,
+    fromName: ctx.tenant.name,
+    ...renderEmail({
+      sender: { kind: 'business', name: ctx.tenant.name, color: ctx.tenant.primaryColor },
+      preheader: `${formatMoney(invoice.balance, invoice.currency)} was due ${formatCalendarDate(invoice.dueDate)}.`,
+      blocks: input.body
+        .split(/\n{2,}/)
+        .filter((paragraph) => paragraph.trim())
+        .map((paragraph) => ({ type: 'paragraph' as const, text: paragraph })),
+      signature: [],
+      reason: `You received this about an invoice from ${ctx.tenant.name}. Reply to this email with any questions about it.`,
+    }),
+  });
+  if (!result.sent) {
+    throw new AppError(
+      'INTERNAL',
+      result.reason === 'not_configured'
+        ? 'Email sending isn’t set up for this workspace yet.'
+        : 'The email could not be sent. Try again in a minute.',
+    );
+  }
+  await withRls(ctx, (tx) =>
+    audit(tx, ctx, {
+      action: 'update',
+      entityType: 'invoice',
+      entityId: invoice.id,
+      context: { reminder: 'sent' },
+    }),
+  );
+  return { id: invoice.id };
 }
 
 /** For an invoice handed over some other way: printed, or attached to your own email. */

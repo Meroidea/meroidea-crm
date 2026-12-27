@@ -3,8 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { FormActions } from '@/components/forms/form-actions';
 import { NativeSelect } from '@/components/forms/native-select';
 import { ErrorNote, useActionRunner } from '@/components/forms/use-action-runner';
+import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatMoney } from '@/lib/format';
@@ -60,7 +62,7 @@ export function RecordPaymentForm({
   today: string;
   banks: BankOption[] | null;
 }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [amount, setAmount] = useState(balance);
   const [date, setDate] = useState(today);
   const [reference, setReference] = useState('');
@@ -96,18 +98,18 @@ export function RecordPaymentForm({
         </label>
         <BankSelect banks={banks} value={accountId} onChange={setAccountId} />
       </div>
-      <ErrorNote error={error} />
-      <div>
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
         <Button type="submit" size="sm" disabled={isPending}>
           {isPending ? 'Recording…' : 'Record payment'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
 
 export function CreditNoteForm({ invoiceId, today }: { invoiceId: string; today: string }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(today);
   const [reason, setReason] = useState('');
@@ -139,18 +141,18 @@ export function CreditNoteForm({ invoiceId, today }: { invoiceId: string; today:
           <Input value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
       </div>
-      <ErrorNote error={error} />
-      <div>
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
         <Button type="submit" size="sm" variant="outline" disabled={isPending}>
           {isPending ? 'Issuing…' : 'Issue credit note'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }
 
 export function VoidMoneyButton({ id, kind }: { id: string; kind: 'payment' | 'credit' }) {
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [confirming, setConfirming] = useState(false);
   if (!confirming) {
     return (
@@ -174,7 +176,7 @@ export function VoidMoneyButton({ id, kind }: { id: string; kind: 'payment' | 'c
       <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
         Keep
       </Button>
-      <ErrorNote error={error} />
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
     </span>
   );
 }
@@ -192,7 +194,7 @@ export function MultiPaymentForm({
   banks: BankOption[] | null;
 }) {
   const router = useRouter();
-  const { run, error, isPending } = useActionRunner();
+  const { run, error, isPending, setError } = useActionRunner();
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [date, setDate] = useState(today);
   const [payerName, setPayer] = useState('');
@@ -215,7 +217,7 @@ export function MultiPaymentForm({
               accountId,
               allocations: chosen.map(([invoiceId, amount]) => ({ invoiceId, amount })),
             }),
-          () => router.push('/invoices'),
+          () => router.replace('/invoices'),
         );
       }}
     >
@@ -265,12 +267,16 @@ export function MultiPaymentForm({
       <p className="text-right font-semibold tabular-nums">
         Payment total {formatMoney(formatCents(total), currency)}
       </p>
-      <ErrorNote error={error} />
-      <div>
-        <Button type="submit" disabled={isPending || chosen.length === 0}>
+      <ErrorNote error={error} onDismiss={() => setError(null)} />
+      <FormActions>
+        <ActionButton
+          type="submit"
+          disabled={isPending}
+          reason={chosen.length === 0 && 'Tick at least one invoice first'}
+        >
           {isPending ? 'Recording…' : 'Record payment'}
-        </Button>
-      </div>
+        </ActionButton>
+      </FormActions>
     </form>
   );
 }

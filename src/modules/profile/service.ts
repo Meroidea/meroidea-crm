@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import { users } from '@/db/schema';
 import { AppError } from '@/lib/errors';
@@ -31,6 +31,20 @@ export async function updateMyProfile(
     if (before.fullName !== input.fullName) changes.fullName = [before.fullName, input.fullName];
     if (before.phone !== input.phone) changes.phone = [before.phone, input.phone];
     if (Object.keys(changes).length === 0) return;
+
+    // The name and phone a contract was accepted under are fixed (ADR-134); a trigger says so too.
+    // A phone that was never recorded may be added once.
+    if (changes.fullName || (changes.phone && before.phone)) {
+      const [row] = (await tx.execute(sql`select app.my_details_fixed() as fixed`)) as unknown as {
+        fixed: boolean;
+      }[];
+      if (row?.fixed) {
+        throw new AppError(
+          'CONFLICT',
+          'Your name and phone were fixed when you accepted your contract.',
+        );
+      }
+    }
 
     await tx
       .update(users)
