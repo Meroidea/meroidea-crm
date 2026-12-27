@@ -4425,6 +4425,8 @@ days kept as a sales record and posted to the books when Bookkeeping is on.
    published shifts, read as them through the ordinary queries. An unknown, revoked or replaced
    link, a person who left, or a closed business all get "not found"; 60 fetches an hour per link.
    The `.ics` is written by hand (`ical.ts`, RFC 5545 escaping and folding): no dependency.
+   A support visit can neither make a link nor read one, and the button is not shown to it:
+   a client's dates must not stay on our own phones after the visit.
    `robots.txt` must allow `/api/calendar/`: Google Calendar obeys it and otherwise refuses the
    address (fixed 2026-12-27).
 7. *Inbound webhooks* (`webhook_keys`, `webhook_receipts`, `/api/webhooks/in/pos-sales` and
