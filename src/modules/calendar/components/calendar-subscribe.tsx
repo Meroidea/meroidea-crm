@@ -51,8 +51,8 @@ export function CalendarSubscribe({
           <DialogTitle>Show in your calendar app</DialogTitle>
           <DialogDescription>
             Subscribe from Google Calendar, Outlook or Apple Calendar to see {includes} there. Your
-            calendar app checks for changes every hour or so. Anyone with the address can see them,
-            so keep it to yourself.
+            calendar app decides how often to check for changes; Google can take up to a day. Anyone
+            with the address can see them, so keep it to yourself.
           </DialogDescription>
         </DialogHeader>
         {url ? (
