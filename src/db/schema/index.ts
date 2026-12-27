@@ -2,6 +2,7 @@ export * from './tenancy';
 export * from './audit';
 export * from './crm';
 export * from './sales';
+export * from './website-events';
 export * from './work';
 export * from './roster';
 export * from './hiring';

@@ -18,6 +18,10 @@ export const websiteEnquiries = pgTable(
     businessType: text(),
     teamSize: text(),
     message: text().notNull(),
+    /** How the sender came to the website (ADR-149), as on `website_events`. Null when unknown. */
+    channel: text(),
+    source: text(),
+    campaign: text(),
     /** new → contacted → closed; set by a platform owner. */
     status: text().notNull().default('new'),
     handledBy: uuid(),

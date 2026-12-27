@@ -84,6 +84,14 @@ const eslintConfig = defineConfig([
       'src/modules/enquiries/public.ts',
       // Website enquiries are platform data, read only by platform owners (ADR-029).
       'src/modules/enquiries/service.ts',
+      // Counts visits to the public website: no session; it only ever inserts, and nothing that
+      // identifies the visitor (ADR-149).
+      'src/modules/website-analytics/collect.ts',
+      // Website figures are platform data, read only by platform owners (ADR-149).
+      'src/modules/website-analytics/queries.ts',
+      // How much each business uses Meroidea, for platform owners: counts only, never a person or
+      // a record (ADR-149).
+      'src/modules/platform/usage.ts',
       // Social inbox webhooks: Meta's verified by signature, TikTok's only trigger a read through
       // TikTok's API with the account's own token; no session (ADR-064).
       'src/modules/social/webhooks.ts',

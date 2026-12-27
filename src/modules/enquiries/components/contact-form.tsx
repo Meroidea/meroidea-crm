@@ -18,6 +18,7 @@ import {
   TEAM_SIZES,
   type SubmitEnquiryInput,
 } from '@/modules/enquiries/schemas';
+import { countStep, enquiryArrival } from '@/modules/website-analytics/visit';
 
 const EMPTY: SubmitEnquiryInput = {
   name: '',
@@ -47,7 +48,7 @@ export function ContactForm() {
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
-    const result = await submitEnquiryAction(values);
+    const result = await submitEnquiryAction({ ...values, arrival: enquiryArrival() });
     if (!result.ok) {
       for (const [field, messages] of Object.entries(result.error.fieldErrors ?? {})) {
         setError(field as keyof SubmitEnquiryInput, { message: messages[0] });
@@ -85,7 +86,12 @@ export function ContactForm() {
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="relative grid gap-4 sm:grid-cols-2">
+    <form
+      onSubmit={onSubmit}
+      onChange={() => countStep('form_started')}
+      noValidate
+      className="relative grid gap-4 sm:grid-cols-2"
+    >
       <Field name="name" label="Your name" error={errors.name?.message} required>
         <Input autoComplete="name" {...input('name')} />
       </Field>
