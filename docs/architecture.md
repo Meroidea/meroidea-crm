@@ -263,6 +263,11 @@ and applies `scopeFilter` with `reports.view` scope.
 
 CSV export streams from the same query functions, is permission-gated, and audited.
 
+**Analytics (ADR-149).** Three screens share one period picker (`src/lib/analytics-range.ts`) and the
+charts in `src/components/charts`: Insight → Analytics for a business (`src/modules/insights`), and
+for the platform owner `/platform/analytics` (the public website, `src/modules/website-analytics`)
+and `/platform/analytics/businesses` (use of Meroidea, `src/modules/platform/usage.ts`).
+
 ## 11. Notifications
 
 - **Event-driven** (inside the service transaction): assigned to you, mentioned, import finished.
