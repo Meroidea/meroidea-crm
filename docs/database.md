@@ -2756,10 +2756,35 @@ company        text not null
 business_type  text                     -- free text: the public site stays industry-neutral
 team_size      text                     -- one of TEAM_SIZES in src/modules/enquiries/schemas.ts
 message        text not null
+channel        text                     -- how they came to the website, as on website_events (ADR-149)
+source         text
+campaign       text
 status         text not null default 'new' check (status in ('new', 'contacted', 'closed'))
 handled_by     uuid                     -- the platform owner's auth user id
 handled_at     timestamptz
 created_at     timestamptz not null default now()
+index (created_at)
+```
+
+### website_events 🟢 (not tenant data; ADR-149)
+What happens on the public website, counted without knowing who: no address, browser string, cookie
+or visitor number, hashed or not. Written by `src/modules/website-analytics/collect.ts` (no session,
+insert only, behind per-sender and site-wide hourly limits) and read by platform owners in
+`/platform/analytics`, both through `adminDb`. Rows older than 25 months are swept on about one
+write in a hundred. RLS is enabled with no policies, and `anon` and `authenticated` have no
+privileges.
+```sql
+id          bigint pk generated always as identity
+kind        text not null check (kind in ('page_view', 'contact_seen', 'form_started'))
+path        text not null            -- one of WEBSITE_PAGES
+is_visit    boolean not null default false  -- a page view that began a visit (from outside)
+channel     text                     -- search | ai | social | paid | email | referral | direct
+source      text                     -- the site's name or host, or the link's utm_source
+campaign    text                     -- the link's utm_campaign
+device      text not null check (device in ('phone', 'tablet', 'computer'))
+country     char(2)                  -- from Vercel's request header
+created_at  timestamptz not null default now()
+check (not is_visit or kind = 'page_view')
 index (created_at)
 ```
 

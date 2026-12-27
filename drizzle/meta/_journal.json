@@ -1051,6 +1051,20 @@
       "when": 1798265951971,
       "tag": "0149_automations_anything_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1798331439626,
+      "tag": "0150_website_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1798331442459,
+      "tag": "0151_website_events_rules",
+      "breakpoints": true
     }
   ]
 }

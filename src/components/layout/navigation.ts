@@ -18,6 +18,7 @@ import {
   FileCheck2,
   Files,
   Banknote,
+  ChartLine,
   ChartPie,
   CircleDollarSign,
   Handshake,
@@ -421,6 +422,14 @@ export const NAVIGATION: NavGroup[] = [
     title: 'Insight',
     icon: ChartPie,
     items: [
+      {
+        href: '/analytics',
+        icon: ChartLine,
+        label: { title: 'Analytics' },
+        permission: 'reports.library',
+        feature: 'reports',
+        available: true,
+      },
       {
         href: '/reports',
         icon: BarChart3,

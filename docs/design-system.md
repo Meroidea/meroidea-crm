@@ -186,3 +186,11 @@ Rules for new screens, on the website and in the app:
   lightning) are not used. Pick an icon that shows the thing itself.
 - **Wording.** Say what the screen shows or what to do next. No taglines, no praise, no "quiet".
   On the website, claim only what the product does today.
+
+## Charts (ADR-149)
+
+Use `src/components/charts`: `TrendLine` for change over time, `StatTile` for one figure with its
+change, `RangePicker` for the period, one row above everything it changes. One measure and one axis
+per chart; two measures are two charts. The period before is always the grey line. Say a change in
+words with an arrow, never by colour alone and never as good or bad: fewer hours may be either.
+Every chart keeps its table of the same numbers and its arrow-key reading.

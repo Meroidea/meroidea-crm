@@ -5424,3 +5424,42 @@ back to when people use the app and once a day. A set time can be up to about 20
 An invoice has no contact, so an email after "invoice paid" goes to the one contact with the same
 address, or is not sent. A saved automation is changed by hand, not by words. The page counts steps
 done; it makes no claim about time saved.
+
+## ADR-149 — Analytics: the public website, the platform, and each business
+
+**Status.** Accepted (2026-12-27, owner's request: all three, with website visits measured inside
+Meroidea). Extends ADR-029, ADR-052 and ADR-120.
+
+**Context.** Nothing measured the public website: no visits, sources or enquiry rate. The console
+could not say which businesses use what they have. And the dashboard's charts are about
+opportunities, so a shop or restaurant without them had no trends at all.
+
+**Decision.**
+1. *Website: visits, not people.* A visit is a page load that arrives from outside the site and is
+   not a reload or the Back button. That needs no cookie, storage, fingerprint or hash of the
+   address, so nothing kept can identify anyone. The cost is that returning people cannot be told
+   from new ones, and the page says so.
+2. *What is counted* (`website_events`): pages, the contact form coming into view, and the form being
+   started, with the source, campaign, device and country. Enquiries carry the source of the visit
+   they were sent from, so sources can be judged by enquiries and not only by visits.
+3. *What is not*: programs that say what they are, and anyone signed in, since customers' staff pass
+   the home page on their way to work. Programs that pretend to be people are counted.
+4. *Our own endpoint* (`/api/visits`), not a vendor: no new company receives data, no new dependency.
+5. *Use of Meroidea* is counted from the audit log businesses already keep, so it covers the past and
+   records nothing new about staff. Counts and last-active days only. Support visits are left out.
+   People who only read are not in the log, and an automation counts as the person it runs as; the
+   page says both. A business is *gone quiet* after 14 days with nothing recorded. Sign-ins are not
+   shown: they are not logged, and people stay signed in for weeks.
+6. *Insight → Analytics* for a business: takings, hours, invoices, expenses, new contacts,
+   opportunities, tickets and reviews, each only with its feature and its own page's permission,
+   under RLS. It opens with `reports.library`, so no new permission. It is a live view like the
+   dashboard, so it is not in the report access log, and it has no download; reports do that.
+7. *Comparisons are honest.* Every period is set against the one before (a year against the same
+   months a year earlier). Where counting had not started, or there was nothing, no line or
+   percentage is drawn.
+8. *Charts are our own SVG* (`src/components/charts`), one measure and one axis each, with a table of
+   the same numbers. Recharts stays approved but not installed: it brings Redux Toolkit with it, and
+   one line chart does not need it.
+
+**Consequences.** Figures are read straight from the tables; if a query is measured slow, roll days up
+then. The website figures start on the day this is released.

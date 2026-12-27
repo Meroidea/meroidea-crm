@@ -5,6 +5,7 @@ import type { z } from 'zod';
 
 import { websiteEnquiries } from '@/db/schema';
 import { AppError } from '@/lib/errors';
+import { classifyArrival } from '@/modules/website-analytics/classify';
 import { adminDb } from '@/server/db/admin';
 import { sendEmail } from '@/server/email';
 import { renderEmail } from '@/server/email-template';
@@ -55,6 +56,7 @@ export async function submitEnquiry(
       businessType: input.businessType,
       teamSize: input.teamSize,
       message: input.message,
+      ...classifyArrival(input.arrival),
     })
     .returning({ id: websiteEnquiries.id });
   if (!created) throw new AppError('INTERNAL', 'Your message could not be saved.');

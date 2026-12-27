@@ -25,6 +25,7 @@ test('no page is wider than the screen, even with a very long email address', as
   await expectNoOverflow(page, '/');
   await addOwnerSession(context);
   await expectNoOverflow(page, '/platform/new');
+  await expectNoOverflow(page, '/platform/analytics');
 
   const stamp = `${Date.now()}-${testInfo.project.name}`;
   await onboardBusiness(page, context, stamp, 'consultancy');
