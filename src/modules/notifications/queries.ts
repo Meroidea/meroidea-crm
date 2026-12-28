@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, count, desc, eq, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 
 import { notifications } from '@/db/schema';
 import type { TenantContext } from '@/server/context';
@@ -33,6 +33,7 @@ export async function countUnread(ctx: TenantContext): Promise<number> {
   return row?.total ?? 0;
 }
 
+/** The person's own notices, newest first, with every unread one ahead of those already read. */
 export async function listNotifications(
   ctx: TenantContext,
   limit = 100,
@@ -50,7 +51,7 @@ export async function listNotifications(
       })
       .from(notifications)
       .where(and(eq(notifications.tenantId, ctx.tenantId), eq(notifications.userId, ctx.userId)))
-      .orderBy(desc(notifications.createdAt))
+      .orderBy(sql`${notifications.readAt} is not null`, desc(notifications.createdAt))
       .limit(limit),
   );
 }

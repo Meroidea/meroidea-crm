@@ -150,7 +150,7 @@ export async function syncMailbox(
         }
         let last = fresh ? Math.max(0, Number(status.uidNext) - 1) : Number(mailbox.lastUid);
         for (const uid of uids) {
-          if (await readOne(imap, mailbox, validity, uid)) stored += 1;
+          if (await readOne(imap, mailbox, validity, uid, fresh)) stored += 1;
           if (!fresh) last = Math.max(last, uid);
         }
         await finish(mailbox, { uidValidity: validity, lastUid: String(last), error: null });
@@ -182,6 +182,7 @@ async function readOne(
   mailbox: Claimed,
   validity: string,
   uid: number,
+  earlier: boolean,
 ): Promise<boolean> {
   const externalId = `imap:${validity}:${uid}`;
   if (await emailAlreadyStored(mailbox.accountId, externalId)) return false;
@@ -249,6 +250,7 @@ async function readOne(
       automated: isAutomated(headers, sender),
       sentAt: parsed.date ?? new Date(),
       attachments,
+      earlier,
     },
   );
   if (!stored) return false;

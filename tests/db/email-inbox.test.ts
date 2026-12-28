@@ -8,6 +8,7 @@ import { AppError } from '@/lib/errors';
 import { anonymizeContact } from '@/modules/contacts/privacy';
 import { textToEmailDoc, type EmailDoc } from '@/modules/social/email-doc';
 import { createEmailInbox } from '@/modules/social/email-service';
+import { markNotCustomer } from '@/modules/social/email-triage';
 import { getConversation, listAccounts, listConversations } from '@/modules/social/queries';
 import {
   deleteDraft,
@@ -20,6 +21,7 @@ import {
   suggestAddresses,
 } from '@/modules/social/compose-service';
 import {
+  markConversationRead,
   replyToConversation,
   replyWithEmail,
   checkComposeUpload,
@@ -28,6 +30,7 @@ import {
   startEmailConversation,
 } from '@/modules/social/service';
 import { setAccountSettings } from '@/modules/social/team-service';
+import { storeReceivedEmail } from '@/modules/social/webhooks';
 import type { TenantContext } from '@/server/context';
 import { adminDb } from '@/server/db/admin';
 import { withRls } from '@/server/db/with-rls';
@@ -1161,5 +1164,84 @@ describe('erasing a person', () => {
       )
     )[0]!.id;
     expect(await getConversation(owner, conversationId)).not.toBeNull();
+  });
+});
+
+describe('telling the team about an email (ADR-151)', () => {
+  const noticesFor = (conversationId: string) =>
+    rows<{ user_id: string; title: string; url: string; body: string | null; unread: boolean }>(sql`
+      select user_id, title, url, body, read_at is null as unread from notifications
+      where dedupe_key = ${`conversation_message:${conversationId}`} order by user_id`);
+  const write = (from: string, subject: string) =>
+    arrives({
+      from,
+      to: [INBOX],
+      subject,
+      text: 'Private words',
+      messageId: `<told-${stamp}-${sequence}@example.com>`,
+    });
+
+  it('says who wrote and opens that thread, for the business’s own people only', async () => {
+    const emailId = await write(`Alex Example <${mail('told')}>`, 'Secret subject');
+    const id = (await conversationOf(emailId))!.conversation_id;
+    const told = await noticesFor(id);
+    expect(told.map((notice) => notice.user_id).sort()).toEqual(
+      [owner.userId, manager.userId].sort(),
+    );
+    for (const notice of told) {
+      expect(notice).toMatchObject({
+        title: 'New email from Alex Example',
+        url: `/email/${id}`,
+        body: null,
+        unread: true,
+      });
+    }
+    await markConversationRead(owner, id);
+    const after = await noticesFor(id);
+    expect(after.find((notice) => notice.user_id === owner.userId)?.unread).toBe(false);
+    expect(after.find((notice) => notice.user_id === manager.userId)?.unread).toBe(true);
+  });
+
+  it('stays quiet about a sender marked "Not a customer"', async () => {
+    const first = (await conversationOf(await write(mail('told-news'), 'Offer one')))!;
+    expect((await noticesFor(first.conversation_id))[0]?.title).toBe(
+      `New email from ${mail('told-news')}`,
+    );
+    await markNotCustomer(owner, first.conversation_id);
+    const second = (await conversationOf(await write(mail('told-news'), 'Offer two')))!;
+    expect(second.conversation_id).not.toBe(first.conversation_id);
+    expect(await noticesFor(second.conversation_id)).toEqual([]);
+  });
+
+  it('stays quiet about earlier mail brought in when a mailbox is first read', async () => {
+    const base = {
+      token: null,
+      sender: mail('told-old'),
+      fromName: 'Old Mail',
+      to: [INBOX],
+      cc: [],
+      subject: 'Last week',
+      text: 'Hello',
+      references: [],
+      inReplyTo: null,
+      verified: true,
+      automated: false,
+      sentAt: new Date(),
+      attachments: [],
+    };
+    const account = { id: accountId, tenantId };
+    const old = await storeReceivedEmail(account, {
+      ...base,
+      externalId: `imap:1:${stamp}`,
+      messageId: `<old-${stamp}@example.com>`,
+      earlier: true,
+    });
+    expect(await noticesFor(old!.conversationId)).toEqual([]);
+    const fresh = await storeReceivedEmail(account, {
+      ...base,
+      externalId: `imap:1:${stamp + 1}`,
+      messageId: `<new-${stamp}@example.com>`,
+    });
+    expect(await noticesFor(fresh!.conversationId)).toHaveLength(2);
   });
 });

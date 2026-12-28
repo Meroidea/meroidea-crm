@@ -584,7 +584,11 @@ describe('switching features on for a business already running', () => {
     staff = await contextFor(staffId, cafeTenant);
     await setBusinessFeatures(admin, { tenantId: cafeTenant, features: ['roster', 'inventory'] });
     // Earlier tests switched features on too; start from nothing unread.
-    await markRead(await contextFor(cafeOwnerId, cafeTenant), 'all');
+    const cafe = await contextFor(cafeOwnerId, cafeTenant);
+    await markRead(
+      cafe,
+      (await listUnreadFeatureNotices(cafe)).map((notice) => notice.id),
+    );
   });
 
   it('tells the business’s Admin in their workspace, and not its staff or another business', async () => {
@@ -622,7 +626,7 @@ describe('switching features on for a business already running', () => {
   it('stops showing the notice once the Admin dismisses it', async () => {
     const owner = await contextFor(cafeOwnerId, cafeTenant);
     const [notice] = await listUnreadFeatureNotices(owner);
-    await markRead(owner, notice?.id ?? '');
+    await markRead(owner, [notice!.id]);
     expect(await listUnreadFeatureNotices(owner)).toEqual([]);
   });
 
