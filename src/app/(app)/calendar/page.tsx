@@ -75,6 +75,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/calenda
         openDay={params.day ?? null}
         items={calendar.items}
         entries={calendar.entries}
+        isVisiting={ctx.isSupport}
         canCreate={hasPermission(ctx, 'calendar.create') && !ctx.isSupport}
         canManage={hasPermission(ctx, 'calendar.manage')}
         share={share}

@@ -1498,9 +1498,9 @@ plus the `invoices` feature switch.
 |---|---|---|
 | id, tenant_id | uuid | |
 | owner_user_id | uuid | Who added it; FK `(tenant_id, user_id)` to `tenant_memberships`; never granted for update |
-| title, kind | text | 1 to 160 characters; `event`, `meeting`, `birthday`, `deadline`, `reminder`, `other` |
+| title, kind | text | 1 to 160 characters; `event`, `meeting`, `birthday`, `deadline`, `reminder`, `note`, `other` |
 | starts_on, ends_on | date | First and last calendar day in the business's timezone; at most 366 days apart |
-| all_day, starts_at, ends_at | boolean, timestamptz | Times only when it is not all day |
+| all_day, starts_at, ends_at | boolean, timestamptz | Times only when it is not all day. A `reminder` or `note` has one time, so both are the same |
 | repeats, repeats_until | text, date | `none`, `weekly`, `fortnightly`, `monthly`, `yearly`. Repeats are worked out when read (`src/modules/calendar/repeat.ts`), never stored |
 | location, note | text | |
 | audience | text | `me`, `people`, `roles`, `everyone` |
@@ -3113,6 +3113,7 @@ Defined in custom migrations; each calls a SQL function that inserts `notificati
 | `runAllAutomations` 🟢 (ADR-114, ADR-148) | hourly, `/api/cron/automations` (vercel.json `schedules`, up to 15 minutes late), and daily with the lead alerts (`/api/cron/lead-alerts`) as a backstop; for one business at most every 15 minutes while its people use the app (`sweepIfDue`); and right after any Server Action that leaves an event waiting (`after()`) | `app.automation_emit_stale` records quiet opportunities and `app.automation_emit_due` what the clock starts, for businesses with such a rule. Runs whose wait is over go on; a run stuck for 10 minutes is marked failed, never redone; an email nobody approved in 14 days is dropped. Then waiting events are claimed (`for update skip locked`, 10-minute claim, 5 tries) and each matching rule runs as its `run_as_user_id` through the module services (`automations/runner.ts`, allowed `adminDb` only to read rules and events and write runs). Prunes runs and events older than 90 days |
 | `purge_soft_deleted` 🟡 | weekly | hard-delete rows soft-deleted > 90 days (and their files) |
 | `sla_sweep` 🟢 | every 5 min | `app.sla_sweep()` (ADR-069): sets `*_breached_at` on running targets past due, and notifies (`sla_at_risk`, `sla_breached`, dedupe key per ticket and target) the assignee, the policy's escalation person on a breach, or everyone with `tickets.manage` when nobody else applies. Scheduled by migration `0078` where `pg_cron` is available |
+| `calendar_reminder_sweep` 🟢 | every 5 min | `app.calendar_reminder_sweep()` (ADR-150): notifies (`calendar_reminder`, dedupe key per entry, day and time) the owner of a due reminder and whoever it is shared with, if their role has `calendar.view`. With no time it is due at 8:00 am in the business's timezone. Over an hour late, it is dropped. Scheduled by migration `0153` where `pg_cron` is available |
 
 pg_cron runs in UTC. "Tenant local time" jobs run hourly and select tenants whose
 `now() at time zone tenants.timezone` is in the target hour — this handles Sydney's daylight

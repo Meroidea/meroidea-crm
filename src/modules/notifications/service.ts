@@ -48,6 +48,7 @@ export const NOTIFICATION_EMAIL: Record<string, string> = {
   award_level_needed: 'A staff member’s award level needs confirming',
   my_pay_rates_changed: 'Your award pay rates have been updated',
   calendar_shared: 'You have been added to a date on the calendar',
+  calendar_reminder: 'A reminder on your calendar is due',
   calendar_changed: 'A date you were added to has changed',
   quote_decided: 'A customer answered a quote',
   automation: 'An automation has something for you',

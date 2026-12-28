@@ -96,7 +96,7 @@ export function ItemDetails({
               </Row>
             )}
             {entry?.location && <Row label="Place">{entry.location}</Row>}
-            {entry?.note && <Row label="Note">{entry.note}</Row>}
+            {entry?.note && <Row label="Details">{entry.note}</Row>}
             {entry && <Row label="Shared with">{entry.sharedWith}</Row>}
             {entry && !entry.isMine && <Row label="Added by">{entry.ownerName}</Row>}
           </dl>

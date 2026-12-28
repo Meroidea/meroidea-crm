@@ -13,7 +13,7 @@ import {
 import { calendarFeedFor } from '@/modules/calendar/public';
 import { calendarEntrySchema } from '@/modules/calendar/schemas';
 import { createCalendarFeed } from '@/modules/calendar/service';
-import { zonedToday } from '@/lib/dates';
+import { addDaysToDate, instantToZoned, zonedToday } from '@/lib/dates';
 import type { TenantContext } from '@/server/context';
 import { adminDb } from '@/server/db/admin';
 import { withRls } from '@/server/db/with-rls';
@@ -413,5 +413,118 @@ describe('time and repeats', () => {
     expect((await listTodayOnCalendar(reader, today)).map((item) => item.title)).toEqual([
       'Open day',
     ]);
+  });
+});
+
+describe('reminders (ADR-150)', () => {
+  const minutes = (n: number) =>
+    instantToZoned(alex.tenant.timezone, new Date(Date.now() + n * 60_000));
+  // A past reminder is refused, so this saves a note and turns it into one that was added long ago.
+  const remind = async (title: string, change: object = {}, ctx = alex, kind = 'reminder') => {
+    const at = minutes(-5);
+    const { id } = await saveCalendarEntry(
+      ctx,
+      entry({
+        title,
+        kind: 'note',
+        startsOn: at.date,
+        endsOn: at.date,
+        startTime: at.time,
+        ...change,
+      }),
+    );
+    // As if it had been added before it was due.
+    await adminDb().execute(
+      sql`update calendar_entries set kind = ${kind}, created_at = now() - interval '400 days' where id = ${id}`,
+    );
+    return id;
+  };
+  const sweep = () => adminDb().execute(sql`select app.calendar_reminder_sweep()`);
+  const reminded = async (title: string) =>
+    (
+      (await adminDb().execute(sql`
+        select user_id from notifications
+        where type = 'calendar_reminder' and title = ${`Reminder: ${title}`}`)) as unknown as {
+        user_id: string;
+      }[]
+    ).map((row) => row.user_id);
+
+  it('tells only the owner of a private one, and only once', async () => {
+    await remind('Ring the bank');
+    await sweep();
+    await sweep();
+    expect(await reminded('Ring the bank')).toEqual([alex.userId]);
+  });
+
+  it('tells the people, role or business it is shared with, and nobody else', async () => {
+    await remind('Shared call', { audience: 'people', userIds: [blair.userId] });
+    await remind('Managers only', { audience: 'roles', roleIds: [roleIds.manager] }, owner);
+    await remind('Fire drill', { audience: 'everyone' }, owner);
+    await sweep();
+    expect((await reminded('Shared call')).sort()).toEqual([alex.userId, blair.userId].sort());
+    expect((await reminded('Managers only')).sort()).toEqual([owner.userId, manager.userId].sort());
+    expect((await reminded('Fire drill')).sort()).toEqual([...alphaUsers].sort());
+  });
+
+  it('follows repeats', async () => {
+    const at = minutes(-5).date;
+    const on = (startsOn: string, repeats: string, repeatsUntil = '') => ({
+      startsOn,
+      endsOn: startsOn,
+      repeats,
+      repeatsUntil,
+    });
+    await remind('Weekly due', on(addDaysToDate(at, -21), 'weekly'));
+    await remind('Fortnight off', on(addDaysToDate(at, -21), 'fortnightly'));
+    await remind('Stopped', on(addDaysToDate(at, -21), 'weekly', addDaysToDate(at, -1)));
+    await sweep();
+    expect(await reminded('Weekly due')).toEqual([alex.userId]);
+    expect(await reminded('Fortnight off')).toEqual([]);
+    expect(await reminded('Stopped')).toEqual([]);
+  });
+
+  it('stays quiet when it is not due, too late, removed, or not a reminder', async () => {
+    const soon = minutes(10);
+    const late = minutes(-90);
+    await remind('Not yet', { startsOn: soon.date, startTime: soon.time });
+    await remind('Too late', { startsOn: late.date, startTime: late.time });
+    await remind('Only a note', {}, alex, 'note');
+    await deleteCalendarEntry(alex, await remind('Removed'));
+    await adminDb().execute(sql`
+      update calendar_entries set created_at = now()
+      where id = ${await remind('Added late')}`);
+    await sweep();
+    for (const title of ['Not yet', 'Too late', 'Only a note', 'Removed', 'Added late']) {
+      expect(await reminded(title), title).toEqual([]);
+    }
+  });
+
+  it('refuses one whose time has passed, unless it comes round again', async () => {
+    const at = minutes(-5);
+    const past = { kind: 'reminder', startsOn: at.date, startTime: at.time };
+    expect(await code(saveCalendarEntry(alex, entry(past)))).toBe('VALIDATION');
+    expect(await code(saveCalendarEntry(alex, entry({ ...past, repeats: 'weekly' })))).toBe('OK');
+    const { id } = await saveCalendarEntry(
+      alex,
+      entry({ title: 'Later', kind: 'reminder', startsOn: '2031-05-10' }),
+    );
+    expect(await code(saveCalendarEntry(alex, entry({ ...past, id })))).toBe('VALIDATION');
+  });
+
+  it('stays quiet while the calendar is switched off, and people cannot run it', async () => {
+    await remind('Switched off');
+    const set = (on: boolean) =>
+      adminDb().execute(
+        on
+          ? sql`update tenants set features = array_append(features, 'calendar') where id = ${alphaTenant}`
+          : sql`update tenants set features = array_remove(features, 'calendar') where id = ${alphaTenant}`,
+      );
+    await set(false);
+    await sweep();
+    await set(true);
+    expect(await reminded('Switched off')).toEqual([]);
+    expect(
+      await pgCode(withRls(alex, (tx) => tx.execute(sql`select app.calendar_reminder_sweep()`))),
+    ).toBe('42501');
   });
 });
