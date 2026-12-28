@@ -136,6 +136,33 @@ describe('the form', () => {
     expect(fails({ repeats: 'weekly', repeatsUntil: '2030-05-01' })).toEqual(['repeatsUntil']);
   });
 
+  it('gives a reminder or a note one day and at most one time', () => {
+    for (const kind of ['reminder', 'note']) {
+      const timed = calendarEntrySchema.parse({
+        ...base,
+        kind,
+        startTime: '14:30',
+        // Left over from choosing something else first.
+        endsOn: '2030-05-12',
+        endTime: '09:00',
+        location: 'Hall',
+      });
+      expect(timed).toMatchObject({
+        allDay: false,
+        endsOn: '2030-05-10',
+        startTime: '14:30',
+        endTime: '14:30',
+        location: null,
+      });
+      expect(calendarEntrySchema.parse(timed)).toEqual(timed);
+      expect(calendarEntrySchema.parse({ ...base, kind, allDay: false })).toMatchObject({
+        allDay: true,
+        startTime: null,
+        endTime: null,
+      });
+    }
+  });
+
   it('needs someone to share with', () => {
     expect(fails({ audience: 'people' })).toEqual(['userIds']);
     expect(fails({ audience: 'roles' })).toEqual(['roleIds']);
@@ -163,6 +190,20 @@ describe('showing and exporting a longer date', () => {
       'All day',
       'Until 12:30 pm',
     ]);
+  });
+
+  it('shows and exports one time for a reminder', () => {
+    const day = '2030-05-10';
+    const item = { key: 'a', title: 'Call', startsOn: day, endsOn: day };
+    const time = { start: '14:30', end: '14:30' };
+    expect(timeOnDay({ ...item, group: 'reminder', time }, day)).toBe('2:30 pm');
+    const at = new Date('2030-05-10T04:30:00Z');
+    const body = buildCalendar({
+      name: 'Test',
+      events: [{ uid: 'a', kind: 'timed', start: at, end: at, summary: 'Call' }],
+    });
+    expect(body).toContain('DTSTART:20300510T043000Z');
+    expect(body).not.toContain('DTEND');
   });
 
   it('ends an all-day event the day after its last day, as calendar apps expect', () => {

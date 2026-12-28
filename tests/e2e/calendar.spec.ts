@@ -40,7 +40,7 @@ test('dates are private, shared with a person, or for everyone, as the role allo
   await page.getByLabel('Who can see it').selectOption({ label: 'Everyone in the business' });
   await save(page);
   await openForm(page, 'Monthly check-in', '2031-05-20');
-  await page.getByLabel('Kind of date').selectOption({ label: 'Meeting' });
+  await page.getByText('Meeting', { exact: true }).click();
   await page.getByLabel('All day').uncheck();
   await page.getByLabel('Starts at').fill('14:00');
   await page.getByLabel('Finishes at').fill('14:30');
@@ -50,6 +50,38 @@ test('dates are private, shared with a person, or for everyone, as the role allo
   await expect(page.getByText('Choose at least one person')).toBeVisible();
   await page.getByLabel('Casey Crew').check();
   await save(page);
+
+  // Clicking a day opens the form for it; a reminder or a note takes one time at most.
+  const phone = testInfo.project.name.startsWith('mobile');
+  const openDay = async (date: string, name: RegExp) => {
+    await page.goto(MONTH);
+    await page.waitForLoadState('networkidle');
+    if (phone) {
+      await page.getByRole('button', { name }).click();
+      await page.getByRole('button', { name: 'Add to this day' }).click();
+    } else {
+      await page.locator(`[data-day="${date}"]`).click({ position: { x: 60, y: 90 } });
+    }
+  };
+  await openDay('2031-05-22', /22 May/);
+  await page.getByText('Reminder', { exact: true }).click();
+  await expect(page.locator('input[name="startsOn"]')).toHaveValue('2031-05-22');
+  await expect(page.getByLabel('All day')).toHaveCount(0);
+  await page.getByLabel('Title').fill('Order stock');
+  await page.getByLabel('Time (optional)').fill('14:30');
+  expect(await fits(page)).toBe(true);
+  await save(page);
+  await openDay('2031-05-23', /23 May/);
+  await page.getByText('Note', { exact: true }).click();
+  await page.getByLabel('Title').fill('Oven is noisy');
+  await expect(page.getByLabel('Time (optional)')).toHaveValue('');
+  await save(page);
+  await page.goto(`${MONTH}&view=list`);
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByRole('button', { name: /Order stock/ })).toContainText(
+    '2:30 pm, Reminders',
+  );
+  await expect(page.getByRole('button', { name: /Oven is noisy/ })).toContainText('All day, Notes');
 
   const staff = await signInAs(browser, staffLink, 'casey-crew-password-1');
   await staff.page.goto(`${MONTH}&view=list`);

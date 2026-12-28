@@ -101,7 +101,9 @@ export function buildCalendar(input: {
         'TRANSP:TRANSPARENT',
       );
     } else {
-      lines.push(`DTSTART:${stamp(event.start)}`, `DTEND:${stamp(event.end)}`);
+      lines.push(`DTSTART:${stamp(event.start)}`);
+      // One moment has no end: the standard wants an end to be later than its start.
+      if (event.end > event.start) lines.push(`DTEND:${stamp(event.end)}`);
     }
     lines.push(`SUMMARY:${escapeText(event.summary)}`);
     if (event.location) lines.push(`LOCATION:${escapeText(event.location)}`);

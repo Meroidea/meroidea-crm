@@ -1065,6 +1065,20 @@
       "when": 1798331442459,
       "tag": "0151_website_events_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1798417006198,
+      "tag": "0152_calendar_notes_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1798417009202,
+      "tag": "0153_calendar_reminder_sweep",
+      "breakpoints": true
     }
   ]
 }

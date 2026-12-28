@@ -13,7 +13,10 @@ import { audit } from '@/server/audit';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls, type Tx } from '@/server/db/with-rls';
 
-import { isBroadAudience, type Audience, type CalendarEntryInput } from './schemas';
+import { isBroadAudience, isMoment, type Audience, type CalendarEntryInput } from './schemas';
+
+/** When a reminder with no time is due, as in app.calendar_reminder_sweep. */
+const REMIND_AT = '08:00';
 
 /** A platform owner on support is visiting: the calendar is the business's own. */
 function refuseSupport(ctx: TenantContext) {
@@ -115,11 +118,32 @@ export async function saveCalendarEntry(
     note: input.note,
     ...shared,
   };
-  if (values.startsAt && values.endsAt && values.endsAt <= values.startsAt) {
+  if (
+    !isMoment(input.kind) &&
+    values.startsAt &&
+    values.endsAt &&
+    values.endsAt <= values.startsAt
+  ) {
     throw new AppError('VALIDATION', 'The finish has to be after the start.', {
       endTime: ['The finish has to be after the start'],
     });
   }
+
+  // One that has already gone by would be saved and then never remind anyone.
+  const remindAt =
+    input.kind === 'reminder' && input.repeats === 'none'
+      ? (values.startsAt ?? zonedDateTimeToInstant(zone, input.startsOn, REMIND_AT))
+      : null;
+  const refusePastReminder = () => {
+    if (!remindAt || remindAt.getTime() > Date.now()) return;
+    throw new AppError('VALIDATION', 'That reminder would already have passed.', {
+      startTime: [
+        input.startTime
+          ? 'This time has passed, choose a later one'
+          : 'Without a time it is due at 8:00 am, which has passed. Choose a time',
+      ],
+    });
+  };
 
   const result = await withRls(ctx, async (tx) => {
     const notice = (userId: string, type: 'calendar_shared' | 'calendar_changed'): NoticeInput => ({
@@ -135,6 +159,7 @@ export async function saveCalendarEntry(
     });
 
     if (!input.id) {
+      refusePastReminder();
       const [created] = await tx
         .insert(calendarEntries)
         .values({ ...values, tenantId: ctx.tenantId, ownerUserId: ctx.userId })
@@ -177,6 +202,7 @@ export async function saveCalendarEntry(
       entry.endsOn !== values.endsOn ||
       entry.startsAt?.getTime() !== values.startsAt?.getTime() ||
       entry.endsAt?.getTime() !== values.endsAt?.getTime();
+    if (moved || entry.kind !== input.kind) refusePastReminder();
     const already = new Set(entry.audienceUserIds);
     const emails = await notify(
       tx,

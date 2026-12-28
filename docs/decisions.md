@@ -5186,7 +5186,7 @@ birthdays and other dates, and choose who sees each one.
 7. *Off until switched on.* Existing roles have the permissions; the platform owner turns the sub-module on.
    Support seats can look but not add: the calendar is the business's own.
 
-**Not built.** Reminders ahead of a date, replies to a meeting, and editing one repeat on its own.
+**Not built.** Reminders ahead of a date (one due at its own time came with ADR-150), replies to a meeting, and editing one repeat on its own.
 
 ## ADR-142 — Reading the pay database gently, and saying when it fails
 
@@ -5467,3 +5467,22 @@ opportunities, so a shop or restaurant without them had no trends at all.
 
 **Consequences.** Figures are read straight from the tables; if a query is measured slow, roll days up
 then. The website figures start on the day this is released.
+
+## ADR-150 — Calendar: click a day, notes, and reminders that remind
+
+**Status.** Accepted (2026-12-28, owner's request). Extends ADR-141.
+
+**Decision.**
+1. *Click a day to add to it.* On a phone, choose the day, then "Add to this day". The day's plus button stays,
+   for the keyboard.
+2. *A note is its own kind*, and reminders and notes have their own colour and filter.
+3. *Reminders and notes are one moment*: a day and at most one time, stored as a start and an equal end. They
+   have no finish, last day or place, so the form is short.
+4. *A reminder notifies in Meroidea* when it is due, or at 8:00 am with no time. It goes to its owner and to
+   whoever it is shared with. A private one reaches its owner only. One whose time has already passed is refused,
+   because it would be saved and never remind anyone.
+5. *The database raises them* (`app.calendar_reminder_sweep`, every five minutes), like the ticket targets: the
+   hosting plan's own schedule runs hourly at best. So one can arrive up to five minutes late.
+6. *Support seats still cannot add*, and the page now says so instead of only leaving the button out.
+
+**Not built.** Emails or phone alerts for reminders, and choosing how long ahead to be reminded.

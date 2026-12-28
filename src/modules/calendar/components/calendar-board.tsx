@@ -55,6 +55,8 @@ export type CalendarBoardProps = {
   openDay: string | null;
   items: CalendarItem[];
   entries: CalendarEntry[];
+  /** On a support visit, where dates can be looked at but not added. */
+  isVisiting: boolean;
   canCreate: boolean;
   canManage: boolean;
   share: ShareOptions;
@@ -151,6 +153,12 @@ export function CalendarBoard(props: CalendarBoardProps) {
   return (
     <div className="flex flex-col gap-4">
       <MessageNotice message={message} onDismiss={() => setMessage(null)} />
+      {props.isVisiting && (
+        <p className="text-sm text-muted-foreground">
+          You are on a support visit, so you can look but not add. People in the business add to the
+          calendar from their own login.
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -281,7 +289,12 @@ export function CalendarBoard(props: CalendarBoardProps) {
                   <div
                     key={day}
                     data-day={day}
+                    // A shortcut for the mouse: the day's plus button does the same from the keyboard.
+                    onClick={(event) => {
+                      if (canCreate && !(event.target as Element).closest('button')) add(day);
+                    }}
                     className={cn(
+                      canCreate && 'cursor-pointer hover:bg-accent/40',
                       'group/day flex min-h-28 min-w-0 flex-col gap-1 border-b p-1.5',
                       index % 7 !== 6 && 'border-r',
                       index >= days.length - 7 && 'border-b-0',
@@ -356,6 +369,11 @@ export function CalendarBoard(props: CalendarBoardProps) {
               <p className="px-2 py-2 text-sm text-muted-foreground">Nothing on this day yet.</p>
             ) : (
               <DayList day={selected} items={on(selected)} onOpen={openItem} />
+            )}
+            {canCreate && (
+              <Button variant="outline" className="mt-2 w-full" onClick={() => add(selected)}>
+                <Plus aria-hidden /> Add to this day
+              </Button>
             )}
           </section>
         </>

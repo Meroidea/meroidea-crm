@@ -15,7 +15,7 @@ import { listApprovedLeaveBetween } from '@/modules/timeoff/queries';
 
 import { birthdaysBetween, occurrencesBetween } from './repeat';
 import { isBroadAudience, type Audience, type EntryKind, type Repeats } from './schemas';
-import { groupOfKind, type CalendarEntry, type CalendarItem } from './types';
+import type { CalendarEntry, CalendarItem } from './types';
 
 const names = new Intl.ListFormat('en-AU', { type: 'conjunction' });
 
@@ -115,7 +115,7 @@ export function entryItems(entries: CalendarEntry[], from: string, to: string): 
   return entries.flatMap((entry) =>
     occurrencesBetween(entry, from, to).map((day) => ({
       key: `entry-${entry.id}-${day.startsOn}`,
-      group: groupOfKind(entry.kind),
+      group: entry.kind,
       title: entry.title,
       ...day,
       time:

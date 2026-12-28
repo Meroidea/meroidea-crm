@@ -4,13 +4,17 @@ import { daysBetweenDates } from '@/lib/dates';
 
 export const ENTRY_KINDS = [
   'event',
+  'reminder',
+  'note',
   'meeting',
   'birthday',
   'deadline',
-  'reminder',
   'other',
 ] as const;
 export type EntryKind = (typeof ENTRY_KINDS)[number];
+
+/** A reminder or a note belongs to one day, at one time or none: it never starts and finishes. */
+export const isMoment = (kind: EntryKind) => kind === 'reminder' || kind === 'note';
 
 export const ENTRY_KIND_LABELS: Record<EntryKind, string> = {
   event: 'Event',
@@ -18,6 +22,7 @@ export const ENTRY_KIND_LABELS: Record<EntryKind, string> = {
   birthday: 'Birthday',
   deadline: 'Deadline',
   reminder: 'Reminder',
+  note: 'Note',
   other: 'Other date',
 };
 
@@ -91,13 +96,24 @@ export const calendarEntrySchema = z
     userIds: z.array(z.uuid()).max(200, 'Choose up to 200 people'),
     roleIds: z.array(z.uuid()).max(50),
   })
+  .transform((value) =>
+    isMoment(value.kind)
+      ? {
+          ...value,
+          endsOn: value.startsOn,
+          allDay: !value.startTime,
+          endTime: value.startTime,
+          location: null,
+        }
+      : value,
+  )
   .superRefine((value, ctx) => {
     const issue = (path: string, message: string) =>
       ctx.addIssue({ code: 'custom', path: [path], message });
     const span = daysBetweenDates(value.startsOn, value.endsOn);
     if (span < 0) issue('endsOn', 'The last day cannot be before the first day');
     if (span > 366) issue('endsOn', 'A date can cover up to a year');
-    if (!value.allDay) {
+    if (!value.allDay && !isMoment(value.kind)) {
       if (!value.startTime) issue('startTime', 'Choose a start time');
       if (!value.endTime) issue('endTime', 'Choose a finish time');
       if (value.startTime && value.endTime && span === 0 && value.endTime <= value.startTime) {
