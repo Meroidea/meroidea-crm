@@ -95,7 +95,7 @@ test('the bell opens notifications over the page, to open or dismiss', async ({
     expect(row!.n).toBe(0);
 
     // A new one pops up below the bell by itself, goes after three seconds, and waits there.
-    const popup = page.getByRole('status', { name: 'New notifications' });
+    const popup = page.getByRole('group', { name: 'New notifications' });
     const arrives = (title: string, url: string) => sql`
       insert into notifications (tenant_id, user_id, type, title, url)
       select m.tenant_id, m.user_id, 'conversation_message', ${title}, ${url}

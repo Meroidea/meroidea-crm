@@ -53,7 +53,9 @@ export function NoticePopups({
 
   return (
     <div
-      role="status"
+      // Announced as they arrive. A group, not a status: these hold links and buttons.
+      role="group"
+      aria-live="polite"
       aria-label="New notifications"
       className="pointer-events-none fixed top-14 right-3 z-40 w-[min(26rem,calc(100%-1.5rem))] md:right-6"
     >
