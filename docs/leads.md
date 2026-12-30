@@ -279,7 +279,7 @@ assignments, handovers and decisions, conversions, merges and approvals, plus fi
 the audit log (field names only; values can be personal data). Every change is in `audit_logs`.
 
 ### 6.4 Notifications and SLAs
-Notices appear under the bell and on `/notifications`; important ones are also emailed. Emails
+Notices appear under the bell (`/notifications` opens it); important ones are also emailed. Emails
 never contain the lead's details, only that something is waiting and a link. Nobody is notified
 about their own action.
 

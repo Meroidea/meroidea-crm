@@ -5486,3 +5486,29 @@ then. The website figures start on the day this is released.
 6. *Support seats still cannot add*, and the page now says so instead of only leaving the button out.
 
 **Not built.** Emails or phone alerts for reminders, and choosing how long ahead to be reminded.
+
+## ADR-151 — Notifications open under the bell, not on a page of their own
+
+**Status.** Accepted (2026-12-28, owner's request). Extends ADR-128 and ADR-132; replaces "email not" in
+ADR-128 item 1 and its once a minute in item 2.
+
+**Decision.**
+1. *The bell opens the notices over the current page*, which is lightly blurred behind them. Someone checking a notice
+   keeps their place and anything half typed.
+2. *Opening a notice* goes to what it is about and marks it read. *Dismissing* it (its button, a swipe on a
+   touch screen, or "Clear all") marks it read and takes it off the list.
+3. *Nothing is deleted.* The latest ones already dealt with are behind "Show earlier", so a wrong swipe loses
+   nothing, and an alert that has been raised once is not raised again.
+4. *"Clear all" clears what was on the screen*, by id. One that arrives in between stays unread.
+5. *`/notifications` still works*, because emails link to it: it opens the panel over My Day.
+6. *Read when opened*, from `/api/notifications`, so pages do not carry a list most people will not open.
+7. *A new notice pops up* below the bell for three seconds, on any page, and then waits under the bell unread.
+   Pointing at it or reaching it by keyboard keeps it there. It can be opened or dismissed like the rest. What
+   was waiting before the page opened does not pop up, nor does one about the page already on screen, and
+   at most three show at once.
+8. *A received email is a notice too*: "New email from" its sender, opening that thread, to the same people as
+   a chat message. Each email counts as new, even in a thread already unread. Not told: a sender marked "Not a
+   customer", and earlier mail brought in when a mailbox is first read. The subject and words stay out of it.
+9. *Checked every half minute* while the tab is in view, which also reads the business's own mailboxes when due
+   (every two minutes, ADR-117). So a pop-up follows a Meroidea inbox email within about half a minute and an
+   own-mailbox email within about three. Realtime stays for the inbox only (ADR-065).

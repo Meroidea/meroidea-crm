@@ -224,7 +224,7 @@ export function MarkRead({
   conversationId: string;
   unread: number;
   /**
-   * The person may have a notice about it (chat channels, ADR-128): opening it answers that, even
+   * The person may have a notice about it (ADR-128, ADR-151): opening it answers that, even
    * when a colleague had read the messages already.
    */
   notices?: boolean;

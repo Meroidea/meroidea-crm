@@ -272,8 +272,8 @@ and `/platform/analytics/businesses` (use of Meroidea, `src/modules/platform/usa
 
 - **Event-driven** (inside the service transaction): assigned to you, mentioned, import finished.
 - **Time-driven** (pg_cron, `database.md` §12): due soon, overdue, stale opportunities.
-- UI: bell with unread count (fetched with the layout; refreshed on navigation). Email or push
-  delivery is Phase 2 and reads from the same table.
+- UI: bell with unread count (fetched with the layout, then every half minute). A new notice pops up
+  below it for three seconds; the bell opens them all over the page (ADR-151); there is no separate page, and `/notifications` opens the same panel.
 
 ## 12. Environments & hosting
 
