@@ -36,6 +36,11 @@ const serverEnvSchema = z.object({
     .optional(),
   /** Fair Work Commission Modern Awards Pay Database. Without it, minimums are entered by hand. */
   FWC_API_KEY: z.string().min(1).optional(),
+  /**
+   * ABN Lookup (ADR-152): the GUID the Australian Business Register emails after registering for
+   * its free web services. Without it, ABNs are only checked for typing errors.
+   */
+  ABN_LOOKUP_GUID: z.string().trim().min(1).optional(),
   /** 32 random bytes, base64. Encrypts tax file, bank and super numbers at rest. */
   HR_ENCRYPTION_KEY: z.string().min(40).optional(),
   /**

@@ -24,6 +24,7 @@ import {
   type BusinessAgreement,
 } from '@/modules/platform/service';
 import { businessStatus } from '@/modules/platform/status';
+import { isAbnLookupConfigured } from '@/server/abn-lookup';
 import { requirePlatformAdmin } from '@/server/platform';
 
 export const metadata: Metadata = { title: 'Business' };
@@ -81,6 +82,7 @@ export default async function BusinessPage({ params }: PageProps<'/platform/[id]
       />
       <BusinessIdentityForm
         tenantId={business.id}
+        registerConnected={isAbnLookupConfigured()}
         initial={{
           companyName: business.name,
           legalName: business.legalName ?? '',

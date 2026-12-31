@@ -27,6 +27,7 @@ import { YOUNGEST_USER_AGE } from '@/lib/age';
 import { BUSINESS_TYPES, type FeatureKey } from '@/lib/features';
 import { failed, succeeded, warned, type NoticeMessage } from '@/lib/notice-message';
 import { FeatureTree } from '@/modules/platform/components/feature-tree';
+import { RegisterLookup } from '@/modules/platform/components/register-lookup';
 import type { AgreementLinkDelivery } from '@/modules/platform/service';
 import {
   createBusinessAction,
@@ -95,7 +96,7 @@ export function LinkHandover({ delivery, to }: { delivery: AgreementLinkDelivery
   );
 }
 
-export function NewBusinessForm() {
+export function NewBusinessForm({ registerConnected }: { registerConnected: boolean }) {
   const router = useRouter();
   const [values, setValues] = useState<NewBusiness>({
     companyName: '',
@@ -183,6 +184,13 @@ export function NewBusinessForm() {
     >
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-2 font-semibold">The business</legend>
+        {registerConnected && (
+          <RegisterLookup
+            id="business-register"
+            values={values}
+            onUse={(details) => setValues((current) => ({ ...current, ...details }))}
+          />
+        )}
         {field('companyName', 'Business name')}
         {field('legalName', 'Legal name', { hint: 'Only if it differs from the business name' })}
         {field('businessNumber', 'ABN', { inputMode: 'numeric' })}

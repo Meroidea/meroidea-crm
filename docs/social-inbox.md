@@ -40,9 +40,10 @@ choose which Pages and Instagram accounts to share; Instagram needs no Facebook 
    sent from the thread. Use a test Page and Instagram account you own; in development mode,
    people with a role on the app can already use everything, which is how to record it.
    Optionally request the *Human Agent* feature so replies between 24 hours and 7 days work.
-7. **Privacy policy and data deletion.** The app needs a privacy policy URL and a data deletion
-   instructions URL (a page explaining that a business disconnects in Settings › Connected accounts and can
-   ask the platform owner to delete stored messages).
+7. **Privacy policy and data deletion.** In App settings → Basic, the privacy policy URL is
+   `https://<your domain>/privacy`, the terms are `/terms`, and the data deletion instructions URL
+   is `/privacy#data-deletion`. That section says how a customer is erased and how a business
+   disconnects: change it in the same change as either.
 8. **Settings** (Vercel, production): `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID`,
    `META_WEBHOOK_VERIFY_TOKEN`, and `META_GRAPH_VERSION` (default `v27.0`; move it forward when Meta
    retires that version).

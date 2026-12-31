@@ -741,7 +741,7 @@ name or ABN the platform owner never verified.
 **Consequences.** A service agreement must be published before any business can be onboarded.
 Its wording is for a lawyer to write; the system only stores and records it. The ABN check
 catches typing errors but does not prove the ABN is registered to that business (the ABN Lookup
-web service could, later). Businesses onboarded before this change have no agreement record and
+web service could, later; ADR-152 now does). Businesses onboarded before this change have no agreement record and
 stay active; asking them to accept, and asking every business to accept a new version, are not
 built yet. Changing a business's admin to someone else is not built yet. The accept page has no
 per-sender rate limit; the link's 256-bit secret is the protection.
@@ -5512,3 +5512,36 @@ ADR-128 item 1 and its once a minute in item 2.
 9. *Checked every half minute* while the tab is in view, which also reads the business's own mailboxes when due
    (every two minutes, ADR-117). So a pop-up follows a Meroidea inbox email within about half a minute and an
    own-mailbox email within about three. Realtime stays for the inbox only (ADR-065).
+
+## ADR-152 — ABN Lookup: checking a business against the Australian Business Register
+
+**Status.** Accepted (2026-12-31, owner's request). Completes what ADR-047 left for later.
+
+**Context.** The ABN check digit catches typing errors only. An ABN that was never issued, has been
+cancelled, or belongs to another business passed, and payslips, invoices and activity statements are
+issued under it.
+
+**Decision.**
+1. *The register's own free JSON service*, called from `src/server/abn-lookup.ts` with a GUID
+   (`ABN_LOOKUP_GUID`, server only). No reseller, no new dependency. The GUID travels in the address, so
+   neither the address nor a failed request's message is ever logged.
+2. *Find, then fill.* On the onboarding form and a business's details, the platform owner types an ABN,
+   an ACN or a name and sees legal name, status, kind of entity, GST, location and business names. "Use
+   these details" fills the form; a business name already typed is kept.
+3. *Checked again when saved*, because the screen can be skipped. Never issued or cancelled is refused.
+   Only a new ABN is checked, so a business whose ABN later lapses can still be edited.
+4. *An outage never blocks.* If the register is not connected or does not answer, the save goes on and
+   the business's audit log says so (`abnCheck`: `active`, `register unavailable`, `not connected`),
+   with the registered name when there is one.
+5. *A name that does not match warns, and does not refuse.* The register stopped collecting
+   trading names in 2012 and sole traders are listed under their own name, so a true business can fail to match.
+6. *Failures are not answers.* The service replies HTTP 200 to everything. Only "No record found" counts
+   as not found; any other message, such as a refused GUID, is an error.
+7. *Nothing is copied.* Only what the owner saves is kept, and there is no cache.
+
+**Consequences.** This shows an ABN is current and whose it is; it does not show that the person signing
+up is that business. ABN Lookup is a public copy of the register and can lag it. The response format was
+taken from published clients, because the register's site could not be reached while this was built: try
+one lookup with the real GUID before relying on it. Contractors, taxable-payment payees and CRM
+organizations are not looked up yet; opening this to businesses needs a per-business rate limit, since
+they would share one GUID.

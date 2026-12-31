@@ -19,6 +19,7 @@ import {
 } from '@/modules/platform/actions';
 
 import { LinkHandover } from './platform-tools';
+import { RegisterLookup } from './register-lookup';
 
 type Identity = {
   companyName: string;
@@ -33,9 +34,11 @@ type Identity = {
 export function BusinessIdentityForm({
   tenantId,
   initial,
+  registerConnected,
 }: {
   tenantId: string;
   initial: Identity;
+  registerConnected: boolean;
 }) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
@@ -73,6 +76,13 @@ export function BusinessIdentityForm({
           });
         }}
       >
+        {registerConnected && (
+          <RegisterLookup
+            id="identity-register"
+            values={values}
+            onUse={(details) => setValues((current) => ({ ...current, ...details }))}
+          />
+        )}
         {field('companyName', 'Business name')}
         {field('legalName', 'Legal name')}
         {field('businessNumber', 'ABN')}

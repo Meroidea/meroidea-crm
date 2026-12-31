@@ -15,6 +15,7 @@ import {
   createBusinessSchema,
   deleteBusinessSchema,
   publishAgreementSchema,
+  registerQuerySchema,
   setFeaturesSchema,
   setLocationSchema,
   setMinimumAgeSchema,
@@ -22,15 +23,17 @@ import {
   setStatusSchema,
   tenantIdSchema,
 } from './schemas';
+import { findOnRegister } from './register';
 import * as platformService from './service';
 
 /** Every platform action checks the caller is a platform owner before anything else. */
 async function platformAction<T>(
   work: (admin: PlatformAdmin) => Promise<T>,
+  { readOnly = false }: { readOnly?: boolean } = {},
 ): Promise<ActionResult<T>> {
   try {
     const data = await work(await assertPlatformAdmin());
-    revalidatePath('/platform', 'layout');
+    if (!readOnly) revalidatePath('/platform', 'layout');
     return { ok: true, data };
   } catch (error) {
     if (!isExpectedActionError(error)) {
@@ -46,6 +49,13 @@ export async function createBusinessAction(raw: unknown) {
   return platformAction((admin) =>
     platformService.createBusiness(admin, createBusinessSchema.parse(raw)),
   );
+}
+
+/** Looks a business up on the Australian Business Register (ADR-152). */
+export async function findOnRegisterAction(raw: unknown) {
+  return platformAction((admin) => findOnRegister(admin, registerQuerySchema.parse(raw).query), {
+    readOnly: true,
+  });
 }
 
 export async function setBusinessFeaturesAction(raw: unknown) {
