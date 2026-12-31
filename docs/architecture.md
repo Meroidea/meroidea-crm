@@ -111,7 +111,7 @@ so a module's validation, rules, and endpoints sit together.
 ```ts
 export default async function OpportunitiesPage({ searchParams }) {
   const ctx = await getTenantContext();                     // redirects to /login if needed
-  requirePermission(ctx, 'opportunities.view');
+  requirePageAccess(ctx, 'opportunities.view');
   const data = await listOpportunities(ctx, parseFilters(searchParams));  // withRls + scopeFilter inside
   return <OpportunitiesTable data={data} labels={ctx.labels} />;
 }

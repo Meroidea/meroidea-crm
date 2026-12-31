@@ -149,7 +149,7 @@ export function ReplyText({ text }: { text: string }) {
           case 'table': {
             const [head, ...rows] = block.rows;
             return (
-              <div key={index} className="overflow-x-auto rounded-md border">
+              <div key={index} className="relative overflow-x-auto rounded-md border">
                 <table className="w-full text-xs">
                   {head && (
                     <thead className="bg-muted">

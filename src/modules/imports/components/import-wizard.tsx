@@ -311,7 +311,7 @@ export function ImportWizard({
         </p>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border">
+      <div className="relative overflow-x-auto rounded-xl border">
         <Table>
           <TableHeader>
             <TableRow>

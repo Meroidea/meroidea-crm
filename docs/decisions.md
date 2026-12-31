@@ -5545,3 +5545,30 @@ taken from published clients, because the register's site could not be reached w
 one lookup with the real GUID before relying on it. Contractors, taxable-payment payees and CRM
 organizations are not looked up yet; opening this to businesses needs a per-business rate limit, since
 they would share one GUID.
+
+## ADR-153 — Pre-release test: payroll holds until tax is settled, and pages refuse with "not found"
+
+**Status.** Accepted (2026-12-31, from the full journey test before commercial release).
+
+**Context.** Driving a hire from contract to payslip in a browser showed that the notes made while
+authorising a roster (tax to enter by hand, payslips to check) were kept only on the form, which the page
+replaced at once. Nobody saw them, and a payslip with $0 tax could be released. Only MeroAI's route
+(ADR-083) stopped.
+
+**Decision.**
+1. *The notes are saved on the draft payslip* (`tax_note`, `review_notes`) and shown on the pay run until
+   it is released.
+2. *`releasePayslips` refuses while any draft has a `tax_note`.* Entering an amount, or confirming the one
+   shown (zero can be right), clears it. The rule is in the service, so every route has it. Drafts made
+   before this with an untouched zero are asked about too.
+3. *Weekend and public-holiday loadings always reach pay.* They were dropped, silently, when whoever
+   ran payroll could not see rosters. `rosterRulesForPay` reads them for pay whatever that person sees.
+4. *A national public holiday missing from the business's list is pointed out* before authorising and on
+   each payslip that worked it. The list starts empty and pay follows it. It is not filled in or paid
+   automatically: substitute days and state holidays differ, and the business decides.
+5. *A page someone may not open answers 404*, inside the workspace (`requirePageAccess`). It used to fail
+   with a 500, so an ordinary refusal looked like a fault to the person and in the error log.
+6. *Sign-in cookies are `Secure` in production* (`src/lib/auth-cookies.ts`), from server and browser alike.
+
+**Consequences.** State public holidays, and national ones moved to a weekday, are still not pointed out.
+Someone with no award on their contract gets no note about penalty rates.

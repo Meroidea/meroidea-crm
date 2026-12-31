@@ -1457,7 +1457,9 @@ lines jsonb not null default '[]'   -- what the pay is made up of: [{ title, kin
 minutes       integer not null         -- worked time after breaks
 hourly_rate   numeric(14,2) not null   -- from the accepted contract
 gross         numeric(14,2) not null   -- round(hourly_rate * minutes / 60, 2), computed in SQL
-tax_withheld  numeric(14,2) not null default 0   -- entered by payroll; not calculated
+tax_withheld  numeric(14,2) not null default 0   -- calculated where the declaration allows (ADR-055), else entered
+tax_note      text                               -- why the tax still has to be entered; blocks release while set (ADR-153)
+review_notes  jsonb not null default '[]'        -- what to look over before releasing, in plain words (ADR-153)
 net           numeric(14,2) not null   -- check: gross - tax_withheld
 super_rate    numeric(5,2) not null, super_amount numeric(14,2) not null
 super_fund_name text

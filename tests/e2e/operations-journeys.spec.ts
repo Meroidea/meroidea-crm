@@ -199,4 +199,11 @@ test('a person clocks in and out', async ({ page, context }, testInfo) => {
   await expect(page.getByRole('button', { name: 'Clock out' })).toBeVisible();
   await page.getByRole('button', { name: 'Clock out' }).click();
   await expect(page.getByRole('button', { name: 'Clock in' })).toBeVisible();
+  // The week's table scrolls inside its card; the page itself never scrolls sideways.
+  await expect(page.getByRole('table').first()).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
 });

@@ -115,7 +115,7 @@ export function TimesheetSheet({
                   : `${formatHours(person.approvedMinutes)} authorised`}
               </p>
             </header>
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full min-w-[38rem] text-left text-sm">
                 <thead className="text-xs text-muted-foreground">
                   <tr className="border-b">

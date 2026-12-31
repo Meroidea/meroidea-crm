@@ -224,7 +224,7 @@ export function MeroAITimesheets({
               Nothing in this pay period has finished yet, so there is nothing to authorise.
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border bg-card">
+            <div className="relative overflow-x-auto rounded-lg border bg-card">
               <table className="w-full min-w-[56rem] text-left text-sm">
                 <thead className="border-b bg-muted/60 text-xs text-muted-foreground">
                   <tr>

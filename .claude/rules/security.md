@@ -32,7 +32,8 @@ change as touching sensitive personal data.
 
 1. `getTenantContext()` → `{ userId, tenantId, membershipId, roleKey, permissions, teamIds }`.
    Throws `UNAUTHENTICATED` if no valid session, `FORBIDDEN` if no active membership.
-2. `requirePermission(ctx, key)`; for records also `assertCanAccess(ctx, key, record)`.
+2. `requirePermission(ctx, key)`, or `requirePageAccess(ctx, key)` in a page, which answers "not found"
+   (404) instead of failing (ADR-153); for records also `assertCanAccess(ctx, key, record)`.
 3. Zod-parse all input. Never spread raw input into an insert/update.
 4. Return `NOT_FOUND` (not `FORBIDDEN`) for records outside the user's scope — don't leak existence.
 
