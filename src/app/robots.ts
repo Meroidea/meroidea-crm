@@ -8,7 +8,9 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: '*',
-      allow: '/',
+      // Google Calendar obeys this file when someone subscribes to their calendar address, so the
+      // feeds stay open (ADR-117). Nothing links to one, and each is sent with noindex.
+      allow: ['/', '/api/calendar/'],
       disallow: [
         '/platform',
         '/api/',

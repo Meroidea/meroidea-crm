@@ -1,8 +1,9 @@
 import 'server-only';
 
-import { and, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 
 import {
+  emailSenderRules,
   rolePermissions,
   socialAccounts,
   socialConversations,
@@ -431,6 +432,7 @@ export async function afterInboundMessage(
   tx: Tx,
   scope: AccountScope & { conversationId: string },
   sender: SenderTrust = TRUSTED,
+  options: { tellTeam?: boolean } = {},
 ): Promise<void> {
   // In a savepoint: the customer's message is already stored in this transaction, and a problem
   // here must never undo it (the provider would retry, and in time give up on the message).
@@ -441,6 +443,7 @@ export async function afterInboundMessage(
       name: error instanceof Error ? error.name : typeof error,
     });
   }
+  if (options.tellTeam === false) return;
   // Apart from the rest, so a problem in one never costs the other.
   try {
     await tx.transaction((savepoint) => tellTeam(savepoint, scope));
@@ -454,7 +457,7 @@ export async function afterInboundMessage(
 /**
  * Tells the team a customer wrote (ADR-128): the colleague looking after the conversation, or,
  * when nobody is, everyone who can reply. The notice names the customer and the channel, never
- * what was said. Email has its own folders and unread counts, and is left out.
+ * what was said. An email (ADR-151) says so too, unless its sender was marked "Not a customer".
  */
 async function tellTeam(tx: Tx, scope: AccountScope & { conversationId: string }): Promise<void> {
   const [row] = await tx
@@ -463,6 +466,10 @@ async function tellTeam(tx: Tx, scope: AccountScope & { conversationId: string }
       name: socialConversations.participantName,
       username: socialConversations.participantUsername,
       phone: socialConversations.participantPhone,
+      email: socialConversations.participantEmail,
+      filtered: sql<boolean>`${socialConversations.contactId} is null and exists (
+        select 1 from ${emailSenderRules} r where r.tenant_id = ${socialConversations.tenantId}
+          and r.email = ${socialConversations.participantEmail})`,
       platform: socialAccounts.platform,
       status: tenants.status,
       features: tenants.features,
@@ -473,7 +480,6 @@ async function tellTeam(tx: Tx, scope: AccountScope & { conversationId: string }
       and(
         eq(socialAccounts.tenantId, socialConversations.tenantId),
         eq(socialAccounts.id, socialConversations.accountId),
-        ne(socialAccounts.platform, 'email'),
       ),
     )
     .innerJoin(tenants, eq(tenants.id, socialConversations.tenantId))
@@ -487,6 +493,8 @@ async function tellTeam(tx: Tx, scope: AccountScope & { conversationId: string }
   if (!row || !isTenantOpen(row.status) || !permissionAvailable('social.reply', row.features)) {
     return;
   }
+  const isEmail = row.platform === 'email';
+  if (isEmail && (row.filtered || !row.features.includes('email_channel'))) return;
   const people = await tx
     .select({ userId: tenantMemberships.userId, permission: rolePermissions.permission })
     .from(tenantMemberships)
@@ -516,17 +524,25 @@ async function tellTeam(tx: Tx, scope: AccountScope & { conversationId: string }
   const told =
     row.assignedUserId && readers.has(row.assignedUserId) ? [row.assignedUserId] : repliers;
   const channel = CHANNEL_NAMES[row.platform as SocialPlatform];
-  const name = row.name ?? (row.username ? `@${row.username}` : row.phone ? `+${row.phone}` : null);
+  const name =
+    row.name?.trim() ||
+    (row.username ? `@${row.username}` : row.phone ? `+${row.phone}` : isEmail ? row.email : null);
+  const title = isEmail
+    ? `New email${name ? ` from ${name}` : ''}`
+    : name
+      ? `New message from ${name} on ${channel}`
+      : `New message on ${channel}`;
   await notifyRepeating(
     tx,
     scope.tenantId,
     told.map((userId) => ({
       userId,
       type: 'conversation_message',
-      title: name ? `New message from ${name} on ${channel}` : `New message on ${channel}`,
-      url: `/social/${scope.conversationId}`,
+      title,
+      url: `/${isEmail ? 'email' : 'social'}/${scope.conversationId}`,
       dedupeKey: `conversation_message:${scope.conversationId}`,
     })),
+    { everyTime: isEmail },
   );
 }
 

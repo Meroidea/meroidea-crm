@@ -65,7 +65,7 @@ tool only prepares a preview; writes happen when a person approves, through modu
 
 One business register is read: ABN Lookup (Australian Business Register, free), from
 `src/server/abn-lookup.ts` with `ABN_LOOKUP_GUID` on the server, in the platform console only
-(owner's request, ADR-150).
+(owner's request, ADR-152).
 
 One third-party browser script is approved: Meta's JavaScript SDK (`connect.facebook.net`), for
 WhatsApp Embedded Signup, loaded on the Connected accounts page only and only after an admin

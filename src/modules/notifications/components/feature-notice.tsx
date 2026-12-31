@@ -5,7 +5,7 @@ import { useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
-import { markNotificationReadAction } from '@/modules/notifications/actions';
+import { markNotificationsReadAction } from '@/modules/notifications/actions';
 
 /** Tells a business's Admin which features were switched on, until they act on it or dismiss it. */
 export function FeatureNotice({
@@ -21,7 +21,7 @@ export function FeatureNotice({
 
   const close = (then: string | null) =>
     startTransition(async () => {
-      await Promise.all(notices.map((notice) => markNotificationReadAction({ id: notice.id })));
+      await markNotificationsReadAction({ ids: notices.map((notice) => notice.id) });
       if (then) router.push(then);
       else router.refresh();
     });

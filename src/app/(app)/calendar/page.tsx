@@ -28,6 +28,7 @@ function weeksOf(firstDay: string): string[] {
 export default async function CalendarPage({ searchParams }: PageProps<'/calendar'>) {
   const ctx = await requireTenantContext();
   requirePermission(ctx, 'calendar.view');
+  const includes = feedIncludes(ctx);
   const params = calendarParamsSchema.parse(await searchParams);
   const today = zonedToday(ctx.tenant.timezone);
   const month = params.month ?? (params.day ?? today).slice(0, 7);
@@ -46,15 +47,17 @@ export default async function CalendarPage({ searchParams }: PageProps<'/calenda
         title="Calendar"
         description="Your dates, the ones shared with you, and what is already planned for you."
         actions={
-          <CalendarSubscribe
-            includes={feedIncludes(ctx) ?? 'your calendar dates'}
-            feed={
-              feed && {
-                created: formatDateTime(ctx, feed.createdAt),
-                lastRead: feed.lastFetchedAt ? formatDateTime(ctx, feed.lastFetchedAt) : null,
+          includes && (
+            <CalendarSubscribe
+              includes={includes}
+              feed={
+                feed && {
+                  created: formatDateTime(ctx, feed.createdAt),
+                  lastRead: feed.lastFetchedAt ? formatDateTime(ctx, feed.lastFetchedAt) : null,
+                }
               }
-            }
-          />
+            />
+          )
         }
       />
       <CalendarBoard
@@ -72,6 +75,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/calenda
         openDay={params.day ?? null}
         items={calendar.items}
         entries={calendar.entries}
+        isVisiting={ctx.isSupport}
         canCreate={hasPermission(ctx, 'calendar.create') && !ctx.isSupport}
         canManage={hasPermission(ctx, 'calendar.manage')}
         share={share}

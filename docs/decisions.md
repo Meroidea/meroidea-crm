@@ -741,7 +741,7 @@ name or ABN the platform owner never verified.
 **Consequences.** A service agreement must be published before any business can be onboarded.
 Its wording is for a lawyer to write; the system only stores and records it. The ABN check
 catches typing errors but does not prove the ABN is registered to that business (the ABN Lookup
-web service could, later; ADR-150 now does). Businesses onboarded before this change have no agreement record and
+web service could, later; ADR-152 now does). Businesses onboarded before this change have no agreement record and
 stay active; asking them to accept, and asking every business to accept a new version, are not
 built yet. Changing a business's admin to someone else is not built yet. The accept page has no
 per-sender rate limit; the link's 256-bit secret is the protection.
@@ -4425,6 +4425,10 @@ days kept as a sales record and posted to the books when Bookkeeping is on.
    published shifts, read as them through the ordinary queries. An unknown, revoked or replaced
    link, a person who left, or a closed business all get "not found"; 60 fetches an hour per link.
    The `.ics` is written by hand (`ical.ts`, RFC 5545 escaping and folding): no dependency.
+   A support visit can neither make a link nor read one, and the button is not shown to it:
+   a client's dates must not stay on our own phones after the visit.
+   `robots.txt` must allow `/api/calendar/`: Google Calendar obeys it and otherwise refuses the
+   address (fixed 2026-12-27).
 7. *Inbound webhooks* (`webhook_keys`, `webhook_receipts`, `/api/webhooks/in/pos-sales` and
    `/invoice-status`). A key (`mwk_` and 256 random bits, only its hash stored, shown once) has a
    kind and acts as the person who last saved it (RLS keeps `created_by` the saver). A call is
@@ -5182,7 +5186,7 @@ birthdays and other dates, and choose who sees each one.
 7. *Off until switched on.* Existing roles have the permissions; the platform owner turns the sub-module on.
    Support seats can look but not add: the calendar is the business's own.
 
-**Not built.** Reminders ahead of a date, replies to a meeting, and editing one repeat on its own.
+**Not built.** Reminders ahead of a date (one due at its own time came with ADR-150), replies to a meeting, and editing one repeat on its own.
 
 ## ADR-142 — Reading the pay database gently, and saying when it fails
 
@@ -5464,7 +5468,52 @@ opportunities, so a shop or restaurant without them had no trends at all.
 **Consequences.** Figures are read straight from the tables; if a query is measured slow, roll days up
 then. The website figures start on the day this is released.
 
-## ADR-150 — ABN Lookup: checking a business against the Australian Business Register
+## ADR-150 — Calendar: click a day, notes, and reminders that remind
+
+**Status.** Accepted (2026-12-28, owner's request). Extends ADR-141.
+
+**Decision.**
+1. *Click a day to add to it.* On a phone, choose the day, then "Add to this day". The day's plus button stays,
+   for the keyboard.
+2. *A note is its own kind*, and reminders and notes have their own colour and filter.
+3. *Reminders and notes are one moment*: a day and at most one time, stored as a start and an equal end. They
+   have no finish, last day or place, so the form is short.
+4. *A reminder notifies in Meroidea* when it is due, or at 8:00 am with no time. It goes to its owner and to
+   whoever it is shared with. A private one reaches its owner only. One whose time has already passed is refused,
+   because it would be saved and never remind anyone.
+5. *The database raises them* (`app.calendar_reminder_sweep`, every five minutes), like the ticket targets: the
+   hosting plan's own schedule runs hourly at best. So one can arrive up to five minutes late.
+6. *Support seats still cannot add*, and the page now says so instead of only leaving the button out.
+
+**Not built.** Emails or phone alerts for reminders, and choosing how long ahead to be reminded.
+
+## ADR-151 — Notifications open under the bell, not on a page of their own
+
+**Status.** Accepted (2026-12-28, owner's request). Extends ADR-128 and ADR-132; replaces "email not" in
+ADR-128 item 1 and its once a minute in item 2.
+
+**Decision.**
+1. *The bell opens the notices over the current page*, which is lightly blurred behind them. Someone checking a notice
+   keeps their place and anything half typed.
+2. *Opening a notice* goes to what it is about and marks it read. *Dismissing* it (its button, a swipe on a
+   touch screen, or "Clear all") marks it read and takes it off the list.
+3. *Nothing is deleted.* The latest ones already dealt with are behind "Show earlier", so a wrong swipe loses
+   nothing, and an alert that has been raised once is not raised again.
+4. *"Clear all" clears what was on the screen*, by id. One that arrives in between stays unread.
+5. *`/notifications` still works*, because emails link to it: it opens the panel over My Day.
+6. *Read when opened*, from `/api/notifications`, so pages do not carry a list most people will not open.
+7. *A new notice pops up* below the bell for three seconds, on any page, and then waits under the bell unread.
+   Pointing at it or reaching it by keyboard keeps it there. It can be opened or dismissed like the rest. What
+   was waiting before the page opened does not pop up, nor does one about the page already on screen, and
+   at most three show at once.
+8. *A received email is a notice too*: "New email from" its sender, opening that thread, to the same people as
+   a chat message. Each email counts as new, even in a thread already unread. Not told: a sender marked "Not a
+   customer", and earlier mail brought in when a mailbox is first read. The subject and words stay out of it.
+9. *Checked every half minute* while the tab is in view, which also reads the business's own mailboxes when due
+   (every two minutes, ADR-117). So a pop-up follows a Meroidea inbox email within about half a minute and an
+   own-mailbox email within about three. Realtime stays for the inbox only (ADR-065).
+
+## ADR-152 — ABN Lookup: checking a business against the Australian Business Register
 
 **Status.** Accepted (2026-12-31, owner's request). Completes what ADR-047 left for later.
 

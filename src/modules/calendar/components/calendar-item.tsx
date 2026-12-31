@@ -24,6 +24,7 @@ export function clock(time: string): string {
 export function timeOnDay(item: CalendarItem, day: string): string {
   if (!item.time) return 'All day';
   if (item.startsOn === item.endsOn) {
+    if (item.time.end === item.time.start && item.group !== 'shift') return clock(item.time.start);
     const overnight = item.time.end <= item.time.start;
     return `${clock(item.time.start)} to ${clock(item.time.end)}${overnight ? ' (next day)' : ''}`;
   }

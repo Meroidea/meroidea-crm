@@ -51,7 +51,7 @@ export async function createBusinessAction(raw: unknown) {
   );
 }
 
-/** Looks a business up on the Australian Business Register (ADR-150). */
+/** Looks a business up on the Australian Business Register (ADR-152). */
 export async function findOnRegisterAction(raw: unknown) {
   return platformAction((admin) => findOnRegister(admin, registerQuerySchema.parse(raw).query), {
     readOnly: true,

@@ -61,6 +61,7 @@ export function Notice({
   size = 'default',
   onDismiss,
   dismissible = false,
+  dismissLabel = 'Close this notice',
   className,
   ...props
 }: Omit<ComponentProps<'div'>, 'title'> & {
@@ -72,6 +73,8 @@ export function Notice({
   size?: 'default' | 'sm';
   onDismiss?: () => void;
   dismissible?: boolean;
+  /** Says what the close button closes, when several notices are shown together. */
+  dismissLabel?: string;
 }) {
   const [closed, setClosed] = useState(false);
   if (closed) return null;
@@ -113,10 +116,11 @@ export function Notice({
       {(onDismiss || dismissible) && (
         <button
           type="button"
-          aria-label="Close this notice"
+          aria-label={dismissLabel}
           onClick={() => (onDismiss ? onDismiss() : setClosed(true))}
           className={cn(
-            'flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-card hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+            // Above a title whose link covers the whole card.
+            'relative z-10 flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-card hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
             small ? 'size-6' : 'size-7',
           )}
         >

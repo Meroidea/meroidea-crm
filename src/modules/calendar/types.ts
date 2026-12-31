@@ -3,6 +3,8 @@ import type { Audience, EntryKind, Repeats } from './schemas';
 /** What a calendar item is shown and filtered as. */
 export const CALENDAR_GROUPS = [
   { key: 'event', label: 'Events' },
+  { key: 'reminder', label: 'Reminders' },
+  { key: 'note', label: 'Notes' },
   { key: 'meeting', label: 'Meetings' },
   { key: 'birthday', label: 'Birthdays' },
   { key: 'deadline', label: 'Deadlines' },
@@ -14,9 +16,6 @@ export const CALENDAR_GROUPS = [
   { key: 'project', label: 'Projects due' },
 ] as const;
 export type CalendarGroup = (typeof CALENDAR_GROUPS)[number]['key'];
-
-export const groupOfKind = (kind: EntryKind): CalendarGroup =>
-  kind === 'reminder' ? 'other' : kind;
 
 /** One thing on one stretch of days. Built from calendar entries and from other areas' dates. */
 export type CalendarItem = {

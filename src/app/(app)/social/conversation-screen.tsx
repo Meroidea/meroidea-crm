@@ -270,7 +270,7 @@ export async function ConversationScreen({
           />
         }
       >
-        <MarkRead conversationId={conversation.id} unread={conversation.unreadCount} />
+        <MarkRead conversationId={conversation.id} unread={conversation.unreadCount} notices />
         <section
           aria-label={`Email with ${name}`}
           className="flex min-h-[70dvh] min-w-0 flex-1 flex-col gap-3 rounded-xl border bg-muted/30 p-3 sm:p-4 lg:min-h-0 lg:overflow-hidden"

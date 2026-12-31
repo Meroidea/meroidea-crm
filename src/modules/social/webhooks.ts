@@ -969,6 +969,8 @@ export type ReceivedEmail = {
   automated: boolean;
   sentAt: Date;
   attachments: StoredAttachment[];
+  /** Earlier mail brought in when a mailbox is first read: nobody is told it has just arrived. */
+  earlier?: boolean;
 };
 
 /**
@@ -1036,6 +1038,7 @@ export async function storeReceivedEmail(
         tx,
         { ...scope, conversationId },
         { trusted: email.verified, automated: email.automated },
+        { tellTeam: !email.earlier },
       );
     }
     return message ? { ...message, conversationId } : null;

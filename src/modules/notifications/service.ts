@@ -48,6 +48,7 @@ export const NOTIFICATION_EMAIL: Record<string, string> = {
   award_level_needed: 'A staff member’s award level needs confirming',
   my_pay_rates_changed: 'Your award pay rates have been updated',
   calendar_shared: 'You have been added to a date on the calendar',
+  calendar_reminder: 'A reminder on your calendar is due',
   calendar_changed: 'A date you were added to has changed',
   quote_decided: 'A customer answered a quote',
   automation: 'An automation has something for you',
@@ -109,11 +110,13 @@ export async function notify(
  * Notices about something that keeps happening (a customer writing again, ADR-128): one row per
  * person and `dedupeKey`. While it is unread a repeat changes nothing; once read, a repeat brings
  * the same row back as new, so a long chat never fills the list. In the workspace only, no email.
+ * With `everyTime`, a repeat counts as new while unread too (an email is not a line of a chat).
  */
 export async function notifyRepeating(
   tx: Tx,
   tenantId: string,
   notices: (NoticeInput & { dedupeKey: string })[],
+  options: { everyTime?: boolean } = {},
 ): Promise<void> {
   if (notices.length === 0) return;
   await tx
@@ -131,7 +134,7 @@ export async function notifyRepeating(
     .onConflictDoUpdate({
       target: [notifications.tenantId, notifications.userId, notifications.dedupeKey],
       set: { title: sql`excluded.title`, readAt: null, createdAt: sql`now()` },
-      setWhere: isNotNull(notifications.readAt),
+      setWhere: options.everyTime ? undefined : isNotNull(notifications.readAt),
     });
 }
 
@@ -219,7 +222,8 @@ export async function sendNoticeEmails(
   return { failed };
 }
 
-export async function markRead(ctx: TenantContext, id: string | 'all'): Promise<{ id: string }> {
+/** Marks the person's own notices as read. One that is not theirs is left alone. */
+export async function markRead(ctx: TenantContext, ids: string[]): Promise<{ ids: string[] }> {
   return withRls(ctx, async (tx) => {
     await tx
       .update(notifications)
@@ -229,9 +233,9 @@ export async function markRead(ctx: TenantContext, id: string | 'all'): Promise<
           eq(notifications.tenantId, ctx.tenantId),
           eq(notifications.userId, ctx.userId),
           isNull(notifications.readAt),
-          id === 'all' ? undefined : eq(notifications.id, id),
+          inArray(notifications.id, ids),
         ),
       );
-    return { id };
+    return { ids };
   });
 }

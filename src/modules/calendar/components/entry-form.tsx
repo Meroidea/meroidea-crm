@@ -25,10 +25,12 @@ import {
   calendarEntrySchema,
   ENTRY_KIND_LABELS,
   ENTRY_KINDS,
+  isMoment,
   REPEAT_LABELS,
   REPEATS,
   type Audience,
   type CalendarEntryValues,
+  type EntryKind,
 } from '@/modules/calendar/schemas';
 import type { CalendarEntry } from '@/modules/calendar/types';
 
@@ -45,6 +47,17 @@ const AUDIENCE_HINTS: Record<Audience, string> = {
   roles: 'People who manage the calendar can see it too.',
   everyone: 'Everyone who can open the calendar sees it.',
 };
+
+/** Nine in the morning, or the next full hour for a reminder today: an earlier one is no use. */
+function firstTime(kind: EntryKind, day: string): string {
+  if (kind === 'note') return '';
+  const now = new Date();
+  const isToday = day === new Intl.DateTimeFormat('en-CA', { dateStyle: 'short' }).format(now);
+  if (kind !== 'reminder' || !isToday || now.getHours() < 8 || now.getHours() === 23) {
+    return '09:00';
+  }
+  return `${String(now.getHours() + 1).padStart(2, '0')}:00`;
+}
 
 function valuesFor(entry: CalendarEntry | null, day: string): CalendarEntryValues {
   if (!entry) {
@@ -72,7 +85,7 @@ function valuesFor(entry: CalendarEntry | null, day: string): CalendarEntryValue
     allDay: entry.allDay,
     startsOn: entry.startsOn,
     endsOn: entry.endsOn,
-    startTime: entry.startTime ?? '09:00',
+    startTime: entry.startTime ?? (isMoment(entry.kind) ? '' : '09:00'),
     endTime: entry.endTime ?? '10:00',
     repeats: entry.repeats,
     repeatsUntil: entry.repeatsUntil ?? '',
@@ -185,10 +198,12 @@ export function EntryForm({
     resolver: zodResolver(calendarEntrySchema, undefined, { raw: true }),
     defaultValues: valuesFor(entry, day),
   });
-  const [allDay, repeats, audience, userIds, roleIds] = useWatch({
+  const [chosenKind, allDay, repeats, audience, userIds, roleIds] = useWatch({
     control,
-    name: ['allDay', 'repeats', 'audience', 'userIds', 'roleIds'],
+    name: ['kind', 'allDay', 'repeats', 'audience', 'userIds', 'roleIds'],
   });
+
+  const moment = isMoment(chosenKind);
 
   // A date someone else shared stays shared, and only a manager shares beyond chosen people.
   const isMine = !entry || entry.isMine;
@@ -201,7 +216,7 @@ export function EntryForm({
     setFormError(null);
     const result = await saveCalendarEntryAction({
       ...values,
-      startTime: values.allDay ? null : values.startTime,
+      startTime: values.allDay && !isMoment(values.kind) ? null : values.startTime,
       endTime: values.allDay ? null : values.endTime,
       userIds: values.audience === 'people' ? values.userIds : [],
       roleIds: values.audience === 'roles' ? values.roleIds : [],
@@ -223,8 +238,15 @@ export function EntryForm({
   });
   const kind = register('kind', {
     onChange: () => {
+      const now = getValues('kind');
+      // A note needs no time unless one is given; everything else starts from a sensible one.
+      if (!entry) setValue('startTime', firstTime(now, getValues('startsOn')));
+      else if (!isMoment(now) && !getValues('startTime')) setValue('startTime', '09:00');
+      if (!isMoment(now) && (getValues('endTime') ?? '') <= (getValues('startTime') ?? '')) {
+        setValue('endTime', '10:00');
+      }
       // A birthday comes round every year, so a new one starts that way.
-      if (!entry && getValues('kind') === 'birthday') {
+      if (!entry && now === 'birthday') {
         setValue('repeats', 'yearly');
         setValue('allDay', true);
       }
@@ -245,38 +267,62 @@ export function EntryForm({
           <DialogDescription>
             {entry && entry.repeats !== 'none'
               ? 'It repeats, so this changes every time it comes round.'
-              : 'An event, meeting, birthday or anything else to remember.'}
+              : 'Choose what it is, then give it a title and a time if it has one.'}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 text-sm font-medium">What is it?</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {ENTRY_KINDS.map((value) => (
+                <label key={value} className="choice-chip px-3 py-1 text-sm">
+                  <input type="radio" value={value} className="sr-only" {...kind} />
+                  {ENTRY_KIND_LABELS[value]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <Field name="title" label="Title" required error={errors.title?.message}>
             <Input {...input('title')} autoComplete="off" />
           </Field>
-          <Field name="kind" label="Kind of date" error={errors.kind?.message}>
-            <NativeSelect {...fieldA11y('kind', errors.kind?.message)} {...kind}>
-              {ENTRY_KINDS.map((value) => (
-                <option key={value} value={value}>
-                  {ENTRY_KIND_LABELS[value]}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
-          <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm">
-            <input type="checkbox" className="size-4 accent-primary" {...register('allDay')} />
-            All day
-          </label>
+          {!moment && (
+            <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm">
+              <input type="checkbox" className="size-4 accent-primary" {...register('allDay')} />
+              All day
+            </label>
+          )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field name="startsOn" label="First day" required error={errors.startsOn?.message}>
+            <Field
+              name="startsOn"
+              label={moment ? 'Day' : 'First day'}
+              required
+              error={errors.startsOn?.message}
+            >
               <Input
                 type="date"
                 {...fieldA11y('startsOn', errors.startsOn?.message)}
                 {...startsOn}
               />
             </Field>
-            <Field name="endsOn" label="Last day" required error={errors.endsOn?.message}>
-              <Input type="date" {...input('endsOn')} />
-            </Field>
-            {!allDay && (
+            {moment ? (
+              <Field
+                name="startTime"
+                label="Time (optional)"
+                hint={
+                  chosenKind === 'reminder'
+                    ? 'You are reminded then, or at 8:00 am when there is no time.'
+                    : undefined
+                }
+                error={errors.startTime?.message}
+              >
+                <Input type="time" {...input('startTime')} />
+              </Field>
+            ) : (
+              <Field name="endsOn" label="Last day" required error={errors.endsOn?.message}>
+                <Input type="date" {...input('endsOn')} />
+              </Field>
+            )}
+            {!moment && !allDay && (
               <>
                 <Field
                   name="startTime"
@@ -311,16 +357,22 @@ export function EntryForm({
               </Field>
             )}
           </div>
-          <Field name="location" label="Place (optional)" error={errors.location?.message}>
-            <Input {...input('location')} />
-          </Field>
-          <Field name="note" label="Note (optional)" error={errors.note?.message}>
+          {!moment && (
+            <Field name="location" label="Place (optional)" error={errors.location?.message}>
+              <Input {...input('location')} />
+            </Field>
+          )}
+          <Field name="note" label="Details (optional)" error={errors.note?.message}>
             <Textarea rows={2} {...input('note')} />
           </Field>
           <Field
             name="audience"
             label="Who can see it"
-            hint={AUDIENCE_HINTS[audience]}
+            hint={
+              chosenKind === 'reminder' && audience !== 'me'
+                ? `${AUDIENCE_HINTS[audience]} Everyone it is shared with is reminded.`
+                : AUDIENCE_HINTS[audience]
+            }
             error={errors.audience?.message}
           >
             <NativeSelect {...input('audience')}>

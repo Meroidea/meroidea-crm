@@ -23,7 +23,7 @@ export const finishImportAction = authedAction(
   {
     permission: 'contacts.import',
     input: finishImportSchema,
-    revalidate: ['/imports', '/leads', '/notifications'],
+    revalidate: ['/imports', '/leads'],
   },
   (ctx, input) => finishImport(ctx, input.batchId),
 );

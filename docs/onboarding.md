@@ -7,7 +7,7 @@
 > the admin's name and email, optional clock-in location, and features. Those identity details
 > are locked to the platform console. With `ABN_LOOKUP_GUID` set, the form finds the business on the
 > Australian Business Register by ABN, ACN or name and fills in its details, and a cancelled or
-> never-issued ABN is refused (ADR-150). The business starts as `awaiting_agreement`; its admin is
+> never-issued ABN is refused (ADR-152). The business starts as `awaiting_agreement`; its admin is
 > emailed a one-time link to read and accept the current service agreement (typed name, version,
 > time, IP and browser are recorded), which opens the workspace and takes them straight to
 > choosing their own password. Nobody else ever knows it. The admin then adds staff

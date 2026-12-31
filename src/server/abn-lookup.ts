@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors';
 import { serverEnv } from '@/server/env';
 
 /**
- * ABN Lookup: the public view of the Australian Business Register (ADR-150), read through its
+ * ABN Lookup: the public view of the Australian Business Register (ADR-152), read through its
  * free JSON service. Needs the GUID the register emails after its web services agreement is
  * accepted: https://abr.business.gov.au/Tools/WebServices
  *

@@ -27,7 +27,7 @@ function StatusBadge({ active, status }: { active: boolean; status: string }) {
 
 /**
  * Finds a business on the Australian Business Register by ABN, ACN or name, shows what the
- * register says, and fills the form's name and ABN from it (ADR-150). Sits inside a form, so it
+ * register says, and fills the form's name and ABN from it (ADR-152). Sits inside a form, so it
  * never submits it.
  */
 export function RegisterLookup({

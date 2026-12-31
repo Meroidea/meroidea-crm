@@ -27,7 +27,7 @@ export function formatAbn(value: string): string {
   return `${digits.slice(0, 2)} ${digits.slice(2, 5)} ${digits.slice(5, 8)} ${digits.slice(8)}`;
 }
 
-/** What the Australian Business Register publishes about one ABN (ADR-150). */
+/** What the Australian Business Register publishes about one ABN (ADR-152). */
 export type RegisterRecord = {
   /** Eleven digits, no spaces. */
   abn: string;

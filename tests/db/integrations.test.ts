@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { addDaysToDate, zonedToday } from '@/lib/dates';
 import { AppError } from '@/lib/errors';
+import { GET as readCalendar } from '@/app/api/calendar/[file]/route';
+import { feedIncludes } from '@/modules/calendar/feed-includes';
 import { calendarFeedFor } from '@/modules/calendar/public';
 import { createCalendarFeed, revokeCalendarFeed } from '@/modules/calendar/service';
 import { createContactSchema, linkOrganizationSchema } from '@/modules/contacts/schemas';
@@ -134,6 +136,27 @@ describe('calendar feeds', () => {
     await expectDenied(() =>
       withRls(owner, (tx) => tx.execute(sql`select token_hash from calendar_feeds`)),
     );
+  });
+
+  it('is not offered on a support visit, whose links would never be answered', async () => {
+    expect(feedIncludes(owner)).not.toBeNull();
+    const visiting = { ...owner, isSupport: true };
+    expect(feedIncludes(visiting)).toBeNull();
+    await expectCode(() => createCalendarFeed(visiting), 'FORBIDDEN');
+  });
+
+  it('gives a calendar app a calendar file at the address, and notes that it was read', async () => {
+    const file = `${tokenOf((await createCalendarFeed(member)).url)}.ics`;
+    const response = await readCalendar(new Request(`http://localhost/api/calendar/${file}`), {
+      params: Promise.resolve({ file }),
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('text/calendar; charset=utf-8');
+    expect(await response.text()).toMatch(/^BEGIN:VCALENDAR\r\n[^]*END:VCALENDAR\r\n$/);
+    const [feed] = await rows<{ read: boolean }>(sql`
+      select last_fetched_at is not null as read from calendar_feeds
+      where user_id = ${member.userId} and revoked_at is null`);
+    expect(feed?.read).toBe(true);
   });
 
   it('answers not found for a revoked, replaced or made-up link', async () => {

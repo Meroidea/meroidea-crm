@@ -45,7 +45,7 @@ const identity = {
     .regex(/^[0-9+()\s-]+$/, 'Use digits, spaces, + ( ) and - only'),
 };
 
-/** What to look for on the Australian Business Register: an ABN, an ACN or a name (ADR-150). */
+/** What to look for on the Australian Business Register: an ABN, an ACN or a name (ADR-152). */
 export const registerQuerySchema = z.object({
   query: z.string().trim().min(2, 'Type an ABN, an ACN or a name').max(200),
 });

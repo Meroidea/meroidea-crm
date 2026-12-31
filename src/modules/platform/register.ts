@@ -10,7 +10,7 @@ import {
 } from '@/server/abn-lookup';
 import type { PlatformAdmin } from '@/server/platform';
 
-/** Finding and checking a business on the Australian Business Register (ADR-150). */
+/** Finding and checking a business on the Australian Business Register (ADR-152). */
 
 export type RegisterAnswer =
   { kind: 'record'; record: RegisterRecord } | { kind: 'matches'; matches: RegisterMatch[] };
