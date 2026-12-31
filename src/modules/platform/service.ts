@@ -32,6 +32,7 @@ import { removeObjects, removeSocialMedia } from '@/server/storage';
 import { createSupabaseAdminClient } from '@/server/supabase/admin';
 
 import { deletionOrder } from './delete-order';
+import { checkAbnForSaving } from './register';
 
 import type {
   BusinessIdentityInput,
@@ -210,6 +211,7 @@ export async function createBusiness(
     );
   }
 
+  const abnCheck = await checkAbnForSaving(input.businessNumber);
   const adminEmail = input.adminEmail.toLowerCase();
   const supabase = createSupabaseAdminClient();
   const { data, error } = await supabase.auth.admin.createUser({
@@ -283,6 +285,7 @@ export async function createBusiness(
             clockLocation: input.latitude ? 'set' : 'none',
             tradingHours: input.tradingHours ? 'set' : 'none',
             agreementSent: true,
+            ...abnCheck,
           },
         });
       },
@@ -407,6 +410,18 @@ export async function updateBusinessIdentity(
   input: BusinessIdentityInput,
 ): Promise<{ id: string }> {
   const db = adminDb();
+  // Only a new ABN is checked, so a business whose ABN has since lapsed can still be edited. Asked
+  // before the transaction, which should not wait on another service with a row locked.
+  const [current] = await db
+    .select({ businessNumber: tenants.businessNumber })
+    .from(tenants)
+    .where(eq(tenants.id, input.tenantId))
+    .limit(1);
+  if (!current) throw new AppError('NOT_FOUND', 'That business was not found.');
+  const abnCheck =
+    current.businessNumber === input.businessNumber
+      ? undefined
+      : await checkAbnForSaving(input.businessNumber);
   return db.transaction(async (tx) => {
     const [before] = await tx
       .select({
@@ -441,6 +456,7 @@ export async function updateBusinessIdentity(
       entityType: 'tenant',
       entityId: input.tenantId,
       changes,
+      ...(abnCheck && { context: abnCheck }),
     });
     return { id: input.tenantId };
   });

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { tradingWeekSchema } from '@/modules/trading-hours/schemas';
 
 import { YOUNGEST_USER_AGE } from '@/lib/age';
+import { formatAbn } from '@/lib/abn';
 import { BUSINESS_TYPES, FEATURE_KEYS, withPrerequisites } from '@/lib/features';
 import { isValidAbn } from '@/modules/hiring/identifiers';
 
@@ -33,10 +34,7 @@ const identity = {
     .string()
     .trim()
     .refine(isValidAbn, 'Enter a valid 11-digit ABN')
-    .transform((value) => {
-      const digits = value.replace(/[\s-]/g, '');
-      return `${digits.slice(0, 2)} ${digits.slice(2, 5)} ${digits.slice(5, 8)} ${digits.slice(8)}`;
-    }),
+    .transform(formatAbn),
   primaryContactName: z.string().trim().min(2, 'Enter the primary contact’s name').max(120),
   primaryContactEmail: z.email('Enter a valid email address').max(200),
   primaryContactPhone: z
@@ -46,6 +44,11 @@ const identity = {
     .max(40)
     .regex(/^[0-9+()\s-]+$/, 'Use digits, spaces, + ( ) and - only'),
 };
+
+/** What to look for on the Australian Business Register: an ABN, an ACN or a name (ADR-150). */
+export const registerQuerySchema = z.object({
+  query: z.string().trim().min(2, 'Type an ABN, an ACN or a name').max(200),
+});
 
 export const businessIdentitySchema = z.object({ tenantId: z.uuid(), ...identity });
 export type BusinessIdentityInput = z.output<typeof businessIdentitySchema>;

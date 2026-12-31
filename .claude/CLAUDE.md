@@ -63,6 +63,10 @@ One AI provider is approved: Google Gemini, through the official `@google/genai`
 from `src/server/ai.ts` with `GEMINI_API_KEY` on the server (owner's request, ADR-074). Every AI
 tool only prepares a preview; writes happen when a person approves, through module services.
 
+One business register is read: ABN Lookup (Australian Business Register, free), from
+`src/server/abn-lookup.ts` with `ABN_LOOKUP_GUID` on the server, in the platform console only
+(owner's request, ADR-150).
+
 One third-party browser script is approved: Meta's JavaScript SDK (`connect.facebook.net`), for
 WhatsApp Embedded Signup, loaded on the Connected accounts page only and only after an admin
 clicks to connect (owner's approval, ADR-066). Load it nowhere else.

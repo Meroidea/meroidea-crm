@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppError } from '@/lib/errors';
 import { BUSINESS_TYPES, featureForPermission } from '@/lib/features';
@@ -40,6 +40,7 @@ import {
 } from '@/server/context';
 import { adminDb } from '@/server/db/admin';
 import { withRls } from '@/server/db/with-rls';
+import { serverEnv } from '@/server/env';
 import type { PlatformAdmin } from '@/server/platform';
 
 import {
@@ -228,6 +229,99 @@ describe('onboarding a business', () => {
       expect.arrayContaining(['contacts', 'pipeline', 'tasks']),
     );
     expect(preset('consultancy')).not.toContain('inventory');
+  });
+});
+
+describe('checking the ABN with the register (ADR-150)', () => {
+  const env = () => serverEnv() as { ABN_LOOKUP_GUID?: string };
+  let before: string | undefined;
+  /** Only the register is stood in for; the logins and the database are real. */
+  const registerSays = (answer: Record<string, unknown> | null) => {
+    const real = globalThis.fetch;
+    const asked = vi.fn();
+    vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+      if (!String(input).startsWith('https://abr.business.gov.au/')) return real(input, init);
+      asked();
+      if (!answer) return Promise.reject(new TypeError('fetch failed'));
+      return Promise.resolve(new Response(`callback(${JSON.stringify(answer)})`));
+    });
+    return asked;
+  };
+  const found = (status: string) => ({
+    Abn: '53004085616',
+    AbnStatus: status,
+    AbnStatusEffectiveFrom: '2020-01-01',
+    EntityName: 'EXAMPLE HOLDINGS PTY LTD',
+    BusinessName: [],
+    Gst: null,
+    Message: '',
+  });
+  const change = (businessNumber: string, companyName = 'Corner Cafe') =>
+    updateBusinessIdentity(
+      admin,
+      businessIdentitySchema.parse({
+        tenantId: cafeTenant,
+        companyName,
+        businessNumber,
+        primaryContactName: 'Cara Cafe',
+        primaryContactEmail: mail('cafe-contact'),
+        primaryContactPhone: '02 5550 1234',
+      }),
+    );
+  const lastContext = async () => {
+    const rows = (await adminDb().execute(sql`
+      select context from audit_logs where tenant_id = ${cafeTenant} and entity_type = 'tenant'
+      order by created_at desc limit 1`)) as unknown as { context: unknown }[];
+    return rows[0]?.context;
+  };
+
+  beforeEach(() => {
+    before = env().ABN_LOOKUP_GUID;
+    env().ABN_LOOKUP_GUID = '00000000-0000-0000-0000-000000000000';
+  });
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    delete env().ABN_LOOKUP_GUID;
+    await change('51 824 753 556');
+    if (before) env().ABN_LOOKUP_GUID = before;
+  });
+
+  it('refuses a cancelled ABN and one never issued, and creates no login for them', async () => {
+    registerSays(found('Cancelled'));
+    await expectCode(() => change('53 004 085 616'), 'CONFLICT');
+    registerSays({ Abn: '53004085616', AbnStatus: '', Message: 'No record found' });
+    await expectCode(() => change('53 004 085 616'), 'CONFLICT');
+    const adminEmail = mail('never-issued');
+    await expectCode(
+      () => createBusiness(admin, business({ businessNumber: '53 004 085 616', adminEmail })),
+      'CONFLICT',
+    );
+    const logins = (await adminDb().execute(
+      sql`select id from auth.users where email = ${adminEmail}`,
+    )) as unknown as unknown[];
+    expect(logins).toHaveLength(0);
+    expect((await getBusiness(admin, cafeTenant))?.businessNumber).toBe('51 824 753 556');
+  });
+
+  it('records the registered name of an ABN it accepts', async () => {
+    registerSays(found('Active'));
+    await change('53 004 085 616');
+    expect(await lastContext()).toEqual({
+      abnCheck: 'active',
+      registeredName: 'EXAMPLE HOLDINGS PTY LTD',
+    });
+  });
+
+  it('saves when the register is down, and says it was not checked', async () => {
+    registerSays(null);
+    await change('53 004 085 616');
+    expect(await lastContext()).toEqual({ abnCheck: 'register unavailable' });
+  });
+
+  it('does not ask again when the ABN has not changed', async () => {
+    const asked = registerSays(found('Cancelled'));
+    await change('51 824 753 556', 'Corner Cafe and Bar');
+    expect(asked).not.toHaveBeenCalled();
   });
 });
 
