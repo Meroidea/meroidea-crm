@@ -16,13 +16,13 @@ import {
   StageSelect,
 } from '@/modules/recruitment/components/recruitment-tools';
 import { getApplicant } from '@/modules/recruitment/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Applicant' };
 
 export default async function ApplicantPage({ params }: PageProps<'/recruitment/applicants/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'recruitment.manage');
+  requirePageAccess(ctx, 'recruitment.manage');
   const parsed = z.object({ id: z.uuid() }).safeParse(await params);
   const applicant = parsed.success ? await getApplicant(ctx, parsed.data.id) : null;
   if (!applicant) notFound();

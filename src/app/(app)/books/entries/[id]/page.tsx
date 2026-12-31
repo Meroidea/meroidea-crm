@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { VoidEntryButton } from '@/modules/books/components/books-tools';
 import { ENTRY_KIND_LABELS, formatAmount } from '@/modules/books/labels';
 import { getEntry } from '@/modules/books/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Transaction' };
 
@@ -38,7 +38,7 @@ export default async function EntryPage({
   searchParams,
 }: PageProps<'/books/entries/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.view');
+  requirePageAccess(ctx, 'books.view');
   const parsed = z.object({ id: z.uuid() }).safeParse(await params);
   const entry = parsed.success ? await getEntry(ctx, parsed.data.id) : null;
   if (!entry) notFound();

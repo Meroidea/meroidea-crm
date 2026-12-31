@@ -14,9 +14,9 @@ import {
 } from '@/lib/dates';
 import type { AwardPayLine, AwardWarning } from '@/modules/awards';
 import { costRoster } from '@/modules/roster/insights';
-import { getRosterRules, listPayRates, listRosterTeams } from '@/modules/roster/queries';
-import { centsToAmount, DEFAULT_BREAK_RULES, ORDINARY_LOADINGS } from '@/modules/roster/rules';
-import type { RosterRules, RosterTeam } from '@/modules/roster/types';
+import { listPayRates, listRosterTeams, rosterRulesForPay } from '@/modules/roster/queries';
+import { centsToAmount } from '@/modules/roster/rules';
+import type { RosterTeam } from '@/modules/roster/types';
 import { audit } from '@/server/audit';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
@@ -90,13 +90,6 @@ export type TimesheetPeriod = {
     team: string | null;
     note: string | null;
   })[];
-};
-
-const NO_RULES: RosterRules = {
-  loadings: ORDINARY_LOADINGS,
-  breakRules: DEFAULT_BREAK_RULES,
-  holidays: [],
-  tradesLate: false,
 };
 
 /**
@@ -199,7 +192,7 @@ export async function getTimesheetPeriod(
 
   const [rates, rules, teams] = await Promise.all([
     listPayRates(ctx, data.from),
-    seesRoster ? getRosterRules(ctx) : NO_RULES,
+    rosterRulesForPay(ctx),
     seesRoster ? listRosterTeams(ctx) : [],
   ]);
   const nameOf = new Map(data.people.map((person) => [person.id, person.fullName]));

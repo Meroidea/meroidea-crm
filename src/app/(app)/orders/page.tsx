@@ -11,14 +11,14 @@ import { formatCalendarDate, formatDate, formatMoney } from '@/lib/format';
 import { OrderStatusBadge } from '@/modules/purchasing/components/order-status';
 import { listOrders } from '@/modules/purchasing/queries';
 import { orderNumber } from '@/modules/purchasing/types';
-import { hasFeature, requirePermission, requireTenantContext } from '@/server/context';
+import { hasFeature, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Orders' };
 
 export default async function OrdersPage() {
   const ctx = await requireTenantContext();
   if (!hasFeature(ctx, 'orders')) notFound();
-  requirePermission(ctx, 'purchasing.manage');
+  requirePageAccess(ctx, 'purchasing.manage');
   const orders = await listOrders(ctx);
 
   return (

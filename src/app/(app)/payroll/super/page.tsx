@@ -16,7 +16,7 @@ import type { ContributionState, DueRule } from '@/modules/payroll/payday-super'
 import { financialYearOf } from '@/modules/payroll/stp-report';
 import { superOverview } from '@/modules/payroll/super-queries';
 import { centsToAmount } from '@/modules/roster/rules';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Super payments' };
 
@@ -45,7 +45,7 @@ const METHOD = { clearing_house: 'Clearing house', fund: 'Fund directly', other:
 
 export default async function SuperPage({ searchParams }: PageProps<'/payroll/super'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'payroll.manage');
+  requirePageAccess(ctx, 'payroll.manage');
   const { view } = params.parse(await searchParams);
   const overview = await superOverview(ctx, { view: 'open' });
   const year = financialYearOf(overview.today);

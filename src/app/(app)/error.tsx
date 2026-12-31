@@ -5,17 +5,16 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
 /**
- * Shown when a page in the workspace cannot be opened: most often because the person lacks the
- * permission, or the feature is not switched on for their business. The reason is deliberately
- * not spelled out, since error details are not sent to the browser.
+ * Shown when a page in the workspace breaks. A page someone may not open answers "not found"
+ * instead (not-found.tsx), so this always means a fault. Its details never reach the browser.
  */
 export default function WorkspaceError({ retry }: { error: Error; retry: () => void }) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-20 text-center">
-      <h1 className="text-xl font-semibold">This page isn’t available</h1>
+      <h1 className="text-xl font-semibold">This page could not be opened</h1>
       <p className="text-sm text-muted-foreground">
-        It may not be part of your workspace, or you may not have access to it. If you think you
-        should, ask your workspace admin.
+        Something went wrong on our side. Try again; if it keeps happening, tell your workspace
+        admin which page it was.
       </p>
       <div className="mt-2 flex gap-2">
         <Button asChild>

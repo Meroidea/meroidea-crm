@@ -6,13 +6,13 @@ import { TrainingOverview } from '@/modules/training/components/training-overvie
 import { TrainingTabs } from '@/modules/training/components/training-tabs';
 import { getTrainingFor } from '@/modules/training/queries';
 import { trainingParamsSchema } from '@/modules/training/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'My training' };
 
 export default async function MyTrainingPage({ searchParams }: PageProps<'/training'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'training.learn');
+  requirePageAccess(ctx, 'training.learn');
   const { course } = trainingParamsSchema.parse(await searchParams);
   const [overview, name] = await Promise.all([getTrainingFor(ctx, ctx.userId), getMyName(ctx)]);
 

@@ -11,13 +11,13 @@ import { QuoteContactPicker, QuoteEditor } from '@/modules/quotes/components/quo
 import { getLastQuoteFromDetails } from '@/modules/quotes/queries';
 import { newQuoteParamsSchema } from '@/modules/quotes/schemas';
 import { DEFAULT_QUOTE_DAYS } from '@/modules/quotes/types';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'New quote' };
 
 export default async function NewQuotePage({ searchParams }: PageProps<'/quotes/new'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'quotes.manage');
+  requirePageAccess(ctx, 'quotes.manage');
   const params = newQuoteParamsSchema.parse(await searchParams);
   const contactLabel = ctx.tenant.labels.contact.singular;
 

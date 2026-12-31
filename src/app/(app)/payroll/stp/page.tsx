@@ -20,7 +20,7 @@ import {
 } from '@/modules/payroll/stp';
 import { financialYearOf, totalPaidCents, type StpYtd } from '@/modules/payroll/stp-report';
 import { reconciles, stpYearReport, type StpPayee } from '@/modules/payroll/stp-queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Single Touch Payroll' };
 
@@ -117,7 +117,7 @@ function payeeRow(payee: StpPayee) {
 
 export default async function StpPage({ searchParams }: PageProps<'/payroll/stp'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'payroll.manage');
+  requirePageAccess(ctx, 'payroll.manage');
   const today = zonedToday(ctx.tenant.timezone);
   const current = financialYearOf(today);
   const yearStart = params.parse(await searchParams).year ?? current.start;

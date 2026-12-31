@@ -18,7 +18,7 @@ import { BooksNav } from '@/modules/books/components/books-nav';
 import { formatAmount } from '@/modules/books/labels';
 import { getBooksSettings } from '@/modules/books/queries';
 import { BILL_FILTERS, billParamsSchema, type BillFilter } from '@/modules/books/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Bills' };
 
@@ -42,7 +42,7 @@ const STATUS: Record<
 
 export default async function BillsPage({ searchParams }: PageProps<'/books/bills'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.view');
+  requirePageAccess(ctx, 'books.view');
   if (!(await getBooksSettings(ctx))) redirect('/books');
   const params = billParamsSchema.parse(await searchParams);
   const status = params.status ?? 'open';

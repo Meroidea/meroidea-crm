@@ -13,7 +13,7 @@ import { FBT_CATEGORIES, FBT_RATES, fbtYearOf } from '@/modules/books/fbt';
 import { fbtYearReport, type FbtBenefitRow } from '@/modules/books/fbt-queries';
 import { formatAmount } from '@/modules/books/labels';
 import { getBooksSettings } from '@/modules/books/queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Fringe benefits tax' };
 
@@ -47,7 +47,7 @@ const toForm = (benefit: FbtBenefitRow): FbtFormValues => ({
 
 export default async function FbtPage({ searchParams }: PageProps<'/books/fbt'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.tax');
+  requirePageAccess(ctx, 'books.tax');
   if (!(await getBooksSettings(ctx))) redirect('/books');
   const current = fbtYearOf(zonedToday(ctx.tenant.timezone));
   const year = params.parse(await searchParams).year ?? current;

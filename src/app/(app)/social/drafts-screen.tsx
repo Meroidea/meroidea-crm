@@ -7,7 +7,7 @@ import { formatRelative } from '@/lib/format';
 import { listDrafts } from '@/modules/social/compose-service';
 import { InboxRealtime } from '@/modules/social/components/inbox-realtime';
 import { inboxFiltersSchema } from '@/modules/social/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 import { EmailWorkspace } from './email-workspace';
 import { areaSettings, areaSwitchedOn, loadInboxArea } from './inbox-area';
@@ -15,7 +15,7 @@ import { areaSettings, areaSwitchedOn, loadInboxArea } from './inbox-area';
 /** The person's own drafts (ADR-091), latest first; one opens again in Compose. */
 export async function DraftsScreen() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'social.view');
+  requirePageAccess(ctx, 'social.view');
   if (!areaSwitchedOn(ctx.tenant.features, 'email') || !hasPermission(ctx, 'social.reply')) {
     notFound();
   }

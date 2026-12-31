@@ -18,7 +18,7 @@ import {
 import { getRunningTimer, listMyOpenTasks, listProjects } from '@/modules/projects/queries';
 import { PROJECT_STATUS_LABELS } from '@/modules/projects/schemas';
 import { formatHours } from '@/modules/roster/hours';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Projects' };
 
@@ -26,7 +26,7 @@ const STATUS_VARIANT = { active: 'default', on_hold: 'outline', completed: 'seco
 
 export default async function ProjectsPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'projects.view');
+  requirePageAccess(ctx, 'projects.view');
   const canManage = hasPermission(ctx, 'projects.manage');
   const today = zonedToday(ctx.tenant.timezone);
   const [projects, myTasks, timer, people] = await Promise.all([

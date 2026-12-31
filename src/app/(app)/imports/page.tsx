@@ -10,13 +10,13 @@ import { LEAD_TYPE_LABELS } from '@/modules/contacts/schemas';
 import { ImportWizard } from '@/modules/imports/components/import-wizard';
 import { listImportBatches } from '@/modules/imports/queries';
 import { contactFormSetup } from '@/modules/leads/form-setup';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Imports' };
 
 export default async function ImportsPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'contacts.import');
+  requirePageAccess(ctx, 'contacts.import');
   const [setup, batches] = await Promise.all([contactFormSetup(ctx), listImportBatches(ctx)]);
   const label = ctx.tenant.labels.contact;
 

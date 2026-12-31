@@ -15,7 +15,7 @@ import {
   RAISED_WITH_LABELS,
   concernViewSchema,
 } from '@/modules/concerns/schemas';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Questions & concerns' };
 
@@ -27,7 +27,7 @@ const STATUS_VARIANT = {
 
 export default async function ConcernsPage({ searchParams }: PageProps<'/concerns'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'concerns.raise');
+  requirePageAccess(ctx, 'concerns.raise');
   const handles = canHandleConcerns(ctx);
   // Those who answer concerns land on what is waiting for them; everyone else on their own.
   const view = handles ? (concernViewSchema.parse(await searchParams).view ?? 'raised') : 'mine';

@@ -20,7 +20,7 @@ import { basOverview, type BasPeriodRow } from '@/modules/books/bas-queries';
 import { BasSettingsForm } from '@/modules/books/components/bas-tools';
 import { BooksNav } from '@/modules/books/components/books-nav';
 import { formatAmount } from '@/modules/books/labels';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Activity statements' };
 
@@ -40,7 +40,7 @@ function daysBetween(from: string, to: string): number {
 
 export default async function BasPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.view');
+  requirePageAccess(ctx, 'books.view');
   const overview = await basOverview(ctx);
   if (!overview) redirect('/books');
   const { settings, periods, nextDue, today } = overview;

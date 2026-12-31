@@ -58,6 +58,16 @@ export function nationalHolidays(year: number): Set<string> {
   ]);
 }
 
+/**
+ * The national public holidays among these dates that the business has not listed. Pay follows the
+ * business's own list, so a missing one is paid as an ordinary day; this is what lets us say so.
+ */
+export function unlistedHolidays(dates: Iterable<string>, listed: ReadonlySet<string>): string[] {
+  return [...new Set(dates)]
+    .filter((date) => !listed.has(date) && nationalHolidays(Number(date.slice(0, 4))).has(date))
+    .sort();
+}
+
 export function isBusinessDay(value: string): boolean {
   const weekday = utc(value).getUTCDay();
   if (weekday === 0 || weekday === 6) return false;

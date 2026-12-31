@@ -21,13 +21,13 @@ import { DOCUMENT_FORMATS, formatBytes } from '@/modules/files/formats';
 import { countBin, listDocuments, listFolders } from '@/modules/files/queries';
 import { documentFiltersSchema } from '@/modules/files/schemas';
 import type { DocumentRow } from '@/modules/files/types';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Documents' };
 
 export default async function DocumentsPage({ searchParams }: PageProps<'/documents'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'files.view');
+  requirePageAccess(ctx, 'files.view');
   const filters = documentFiltersSchema.parse(await searchParams);
   const canManage = hasPermission(ctx, 'files.manage');
   const [{ items: documents, nextCursor }, folders, inBin] = await Promise.all([

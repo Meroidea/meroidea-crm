@@ -4,13 +4,13 @@ import { PageHeader } from '@/components/data/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { OrganizationForm } from '@/modules/organizations/components/organization-form';
 import { countOrganizationsByType } from '@/modules/organizations/queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'New organization' };
 
 export default async function NewOrganizationPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'organizations.manage');
+  requirePageAccess(ctx, 'organizations.manage');
   const types = await countOrganizationsByType(ctx, {});
   const label = ctx.tenant.labels.organization;
 

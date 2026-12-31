@@ -15,7 +15,7 @@ import { getPipelineSummaries } from '@/modules/pipelines/queries';
 import {
   hasFeature,
   hasPermission,
-  requirePermission,
+  requirePageAccess,
   requireTenantContext,
 } from '@/server/context';
 
@@ -24,7 +24,7 @@ export const metadata: Metadata = { title: 'Pipeline' };
 export default async function PipelinePage({ searchParams }: PageProps<'/pipeline'>) {
   const ctx = await requireTenantContext();
   if (!hasFeature(ctx, 'pipeline')) notFound();
-  requirePermission(ctx, 'opportunities.view');
+  requirePageAccess(ctx, 'opportunities.view');
   const filters = opportunityListFiltersSchema.parse(await searchParams);
   const summaries = (await getPipelineSummaries(ctx)).filter((pipeline) => pipeline.isActive);
   const pipelineId = summaries.some((pipeline) => pipeline.id === filters.pipeline)

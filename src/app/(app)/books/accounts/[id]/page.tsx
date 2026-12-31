@@ -22,7 +22,7 @@ import {
   listTaxCodes,
 } from '@/modules/books/queries';
 import { reportParamsSchema } from '@/modules/books/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Account transactions' };
 
@@ -31,7 +31,7 @@ export default async function AccountPage({
   searchParams,
 }: PageProps<'/books/accounts/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.view');
+  requirePageAccess(ctx, 'books.view');
   const parsed = z.object({ id: z.uuid() }).safeParse(await params);
   if (!parsed.success) notFound();
   const settings = await getBooksSettings(ctx);

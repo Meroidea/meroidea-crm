@@ -5,13 +5,13 @@ import { addDaysToDate, zonedToday } from '@/lib/dates';
 import { InvoiceEditor } from '@/modules/invoices/components/invoice-tools';
 import { getLastFromDetails } from '@/modules/invoices/queries';
 import { DEFAULT_PAYMENT_DAYS, defaultTaxRate } from '@/modules/invoices/types';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'New invoice' };
 
 export default async function NewInvoicePage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'invoices.manage');
+  requirePageAccess(ctx, 'invoices.manage');
   const today = zonedToday(ctx.tenant.timezone);
 
   return (

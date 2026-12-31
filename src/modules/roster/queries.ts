@@ -282,6 +282,15 @@ export async function listRosterTeams(ctx: TenantContext): Promise<RosterTeam[]>
 /** Loadings, break rules and public holidays; ordinary rates until the workspace saves its own. */
 export async function getRosterRules(ctx: TenantContext): Promise<RosterRules> {
   requirePermission(ctx, 'rosters.view');
+  return rosterRulesForPay(ctx);
+}
+
+/**
+ * The same rules for working out pay, whatever the caller may see of rosters: whoever runs payroll
+ * must pay the business's weekend and public-holiday loadings, or people are underpaid. The
+ * database lets every member read these settings.
+ */
+export async function rosterRulesForPay(ctx: TenantContext): Promise<RosterRules> {
   return withRls(ctx, async (tx) => {
     const [settings] = await tx
       .select()

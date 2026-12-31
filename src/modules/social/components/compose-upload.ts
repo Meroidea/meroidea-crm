@@ -3,6 +3,7 @@
 import { createBrowserClient } from '@supabase/ssr';
 
 import { uploadScan } from '@/components/upload/upload-scan';
+import { authCookieOptions } from '@/lib/auth-cookies';
 import { publicEnv } from '@/lib/env.public';
 import { checkComposeUploadAction, startComposeUploadAction } from '@/modules/social/actions';
 
@@ -35,6 +36,7 @@ export async function uploadComposeFile(
   const uploaded = await createBrowserClient(
     publicEnv.supabaseUrl,
     publicEnv.supabasePublishableKey,
+    { cookieOptions: authCookieOptions },
   )
     .storage.from('social-media')
     .uploadToSignedUrl(ticket.data.path, ticket.data.token, file, { contentType: file.type });

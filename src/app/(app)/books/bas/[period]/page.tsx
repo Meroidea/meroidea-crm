@@ -46,7 +46,7 @@ const PAYG_REASONS = VARIATION_REASONS.map((reason) => ({
   label: `${reason.code} – ${reason.label}`,
 }));
 import { isAiConfigured } from '@/server/ai';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Activity statement' };
 
@@ -66,7 +66,7 @@ const CHECK_ICON = { error: OctagonAlert, warning: AlertTriangle, info: Info } a
 
 export default async function BasStatementPage({ params }: PageProps<'/books/bas/[period]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.view');
+  requirePageAccess(ctx, 'books.view');
   const { period: key } = await params;
   const statement = await getBasStatement(ctx, key);
   if (!statement) notFound();

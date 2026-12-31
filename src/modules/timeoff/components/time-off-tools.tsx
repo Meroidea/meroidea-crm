@@ -90,9 +90,10 @@ export function RequestLeaveButton({
     router.refresh();
   });
 
-  const input = (name: keyof RequestLeaveValues) => ({
+  // On change, not on leaving the field: Enter in a date sends the form with the field still open.
+  const input = (name: keyof RequestLeaveValues, onChange?: () => void) => ({
     ...fieldA11y(name, errors[name]?.message),
-    ...register(name),
+    ...register(name, { onChange }),
   });
 
   return (
@@ -139,10 +140,10 @@ export function RequestLeaveButton({
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field name="startsOn" label="First day" error={errors.startsOn?.message}>
-                <Input type="date" {...input('startsOn')} onBlur={suggestDays} />
+                <Input type="date" {...input('startsOn', suggestDays)} />
               </Field>
               <Field name="endsOn" label="Last day" error={errors.endsOn?.message}>
-                <Input type="date" {...input('endsOn')} onBlur={suggestDays} />
+                <Input type="date" {...input('endsOn', suggestDays)} />
               </Field>
             </div>
             <Field

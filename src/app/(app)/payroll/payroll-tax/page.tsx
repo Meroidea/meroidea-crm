@@ -19,7 +19,7 @@ import { daysInFinancialYear, STATE_NAMES, toCents } from '@/modules/payroll/pay
 import { payrollTaxYear, type PayrollTaxPeriod } from '@/modules/payroll/payroll-tax-queries';
 import { financialYearOf } from '@/modules/payroll/stp-report';
 import { centsToAmount } from '@/modules/roster/rules';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 import { zonedToday } from '@/lib/dates';
 
 export const metadata: Metadata = { title: 'Payroll tax' };
@@ -34,7 +34,7 @@ const params = z.object({
 
 export default async function PayrollTaxPage({ searchParams }: PageProps<'/payroll/payroll-tax'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'payroll.manage');
+  requirePageAccess(ctx, 'payroll.manage');
   const current = financialYearOf(zonedToday(ctx.tenant.timezone));
   const yearStart = params.parse(await searchParams).year ?? current.start;
   const data = await payrollTaxYear(ctx, yearStart);

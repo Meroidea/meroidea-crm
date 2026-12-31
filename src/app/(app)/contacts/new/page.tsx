@@ -6,13 +6,13 @@ import { ContactForm } from '@/modules/contacts/components/contact-form';
 import { assignableOwners } from '@/modules/contacts/owners';
 import { contactFormSetup } from '@/modules/leads/form-setup';
 import { listActiveMembers } from '@/modules/members/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'New lead or contact' };
 
 export default async function NewContactPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'contacts.create');
+  requirePageAccess(ctx, 'contacts.create');
   const label = ctx.tenant.labels.contact;
   const [members, setup] = await Promise.all([listActiveMembers(ctx), contactFormSetup(ctx)]);
 

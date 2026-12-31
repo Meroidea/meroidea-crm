@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/data/page-header';
 import { zonedToday } from '@/lib/dates';
 import { JournalForm, MoneyForm, TransferForm } from '@/modules/books/components/entry-forms';
 import { getBooksSettings, listAccounts, listTaxCodes } from '@/modules/books/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'New transaction' };
 
@@ -32,9 +32,9 @@ const TITLES = {
 
 export default async function NewEntryPage({ searchParams }: PageProps<'/books/entries/new'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.view');
+  requirePageAccess(ctx, 'books.view');
   const { kind } = kindSchema.parse(await searchParams);
-  requirePermission(
+  requirePageAccess(
     ctx,
     kind === 'journal'
       ? 'books.journal'

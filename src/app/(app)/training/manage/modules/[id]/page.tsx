@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { DeleteModuleButton, ModuleEditor } from '@/modules/training/components/manage-tools';
 import { getModuleToEdit } from '@/modules/training/queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Edit module' };
 
@@ -14,7 +14,7 @@ export default async function EditModulePage({
   params,
 }: PageProps<'/training/manage/modules/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'training.manage');
+  requirePageAccess(ctx, 'training.manage');
   const parsed = z.object({ id: z.uuid() }).safeParse(await params);
   const lesson = parsed.success ? await getModuleToEdit(ctx, parsed.data.id) : null;
   if (!lesson) notFound();

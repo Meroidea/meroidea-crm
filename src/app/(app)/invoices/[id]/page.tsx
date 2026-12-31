@@ -18,13 +18,13 @@ import {
 import { getInvoice } from '@/modules/invoices/queries';
 import { invoiceIdSchema } from '@/modules/invoices/schemas';
 import { creditNoteNumber, invoiceNumber } from '@/modules/invoices/types';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Invoice' };
 
 export default async function InvoicePage({ params, searchParams }: PageProps<'/invoices/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'invoices.manage');
+  requirePageAccess(ctx, 'invoices.manage');
   const parsed = invoiceIdSchema.safeParse(await params);
   const invoice = parsed.success ? await getInvoice(ctx, parsed.data.id) : null;
   if (!invoice) notFound();

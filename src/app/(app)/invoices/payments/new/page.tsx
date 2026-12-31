@@ -6,13 +6,13 @@ import { zonedToday } from '@/lib/dates';
 import { listBankOptions } from '@/modules/books/queries';
 import { MultiPaymentForm } from '@/modules/invoices/components/payment-tools';
 import { listOutstandingInvoices } from '@/modules/invoices/queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Record a payment' };
 
 export default async function NewPaymentPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'invoices.manage');
+  requirePageAccess(ctx, 'invoices.manage');
   const [invoices, banks] = await Promise.all([listOutstandingInvoices(ctx), listBankOptions(ctx)]);
   return (
     <div className="flex w-full max-w-4xl flex-col gap-5">

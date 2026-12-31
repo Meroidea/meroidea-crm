@@ -16,13 +16,13 @@ import { STATE_NAMES, toCents } from '@/modules/payroll/payroll-tax';
 import { WAGE_PARTS, WAGE_PART_KEYS } from '@/modules/payroll/workers-comp';
 import { workersCompOverview } from '@/modules/payroll/workers-comp-queries';
 import { centsToAmount } from '@/modules/roster/rules';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Workers’ compensation' };
 
 export default async function WorkersCompPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'payroll.manage');
+  requirePageAccess(ctx, 'payroll.manage');
   const data = await workersCompOverview(ctx);
   const money = (cents: number) => formatMoney(centsToAmount(cents), ctx.tenant.currency);
 

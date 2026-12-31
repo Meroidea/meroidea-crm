@@ -21,14 +21,14 @@ import { firstResponseTarget, resolutionTarget, targetProps } from '@/modules/he
 import { articleUrl, articleViewsForContact } from '@/modules/kb/queries';
 import { PLATFORM_LABELS } from '@/modules/social/format';
 import { getConversation } from '@/modules/social/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 import { serverEnv } from '@/server/env';
 
 export const metadata: Metadata = { title: 'Ticket' };
 
 export default async function TicketPage({ params }: PageProps<'/helpdesk/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'tickets.work');
+  requirePageAccess(ctx, 'tickets.work');
   const parsed = z.object({ id: z.uuid() }).safeParse(await params);
   const ticket = parsed.success ? await getTicket(ctx, parsed.data.id) : null;
   if (!ticket) notFound();

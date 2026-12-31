@@ -4,6 +4,7 @@ import { createBrowserClient } from '@supabase/ssr';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { authCookieOptions } from '@/lib/auth-cookies';
 import { publicEnv } from '@/lib/env.public';
 import { cn } from '@/lib/utils';
 
@@ -19,7 +20,9 @@ export function InboxRealtime({ tenantId }: { tenantId: string }) {
   const [live, setLive] = useState(false);
 
   useEffect(() => {
-    const supabase = createBrowserClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey);
+    const supabase = createBrowserClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey, {
+      cookieOptions: authCookieOptions,
+    });
     let timer: ReturnType<typeof setTimeout> | undefined;
     let fallback: ReturnType<typeof setInterval> | undefined;
     let cancelled = false;

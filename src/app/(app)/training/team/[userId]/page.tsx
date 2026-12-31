@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { TrainingOverview } from '@/modules/training/components/training-overview';
 import { getMember, getTrainingFor } from '@/modules/training/queries';
 import { trainingParamsSchema } from '@/modules/training/schemas';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Individual training' };
 
@@ -16,7 +16,7 @@ export default async function PersonTrainingPage({
   searchParams,
 }: PageProps<'/training/team/[userId]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'training.view_all');
+  requirePageAccess(ctx, 'training.view_all');
   const parsed = z.object({ userId: z.uuid() }).safeParse(await params);
   const member = parsed.success ? await getMember(ctx, parsed.data.userId) : null;
   if (!member) notFound();

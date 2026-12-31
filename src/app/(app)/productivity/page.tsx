@@ -8,7 +8,7 @@ import { formatCalendarDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { getProductivity } from '@/modules/productivity/queries';
 import { formatHours } from '@/modules/roster/hours';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Productivity' };
 
@@ -21,7 +21,7 @@ const count = (value: number | null) => (value === null ? '—' : String(value))
 
 export default async function ProductivityPage({ searchParams }: PageProps<'/productivity'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'productivity.view');
+  requirePageAccess(ctx, 'productivity.view');
   const period = paramsSchema.parse(await searchParams).period ?? 'week';
   const today = zonedToday(ctx.tenant.timezone);
   const thisMonday = mondayOf(today);

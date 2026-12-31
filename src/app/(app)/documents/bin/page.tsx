@@ -15,7 +15,7 @@ import { RestoreDocumentButton } from '@/modules/files/components/files-tools';
 import { DOCUMENT_FORMATS, formatBytes } from '@/modules/files/formats';
 import { countBin, listBin } from '@/modules/files/queries';
 import { binFiltersSchema } from '@/modules/files/schemas';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Document Bin' };
 
@@ -25,7 +25,7 @@ export const metadata: Metadata = { title: 'Document Bin' };
  */
 export default async function DocumentBinPage({ searchParams }: PageProps<'/documents/bin'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'files.manage');
+  requirePageAccess(ctx, 'files.manage');
   const filters = binFiltersSchema.parse(await searchParams);
   const [{ items, nextCursor }, inBin] = await Promise.all([listBin(ctx, filters), countBin(ctx)]);
   const removed = filters.view === 'removed';

@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { ModuleEditor } from '@/modules/training/components/manage-tools';
 import { getCourseToManage } from '@/modules/training/queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'New module' };
 
@@ -14,7 +14,7 @@ export default async function NewModulePage({
   params,
 }: PageProps<'/training/manage/[courseId]/modules/new'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'training.manage');
+  requirePageAccess(ctx, 'training.manage');
   const parsed = z.object({ courseId: z.uuid() }).safeParse(await params);
   const course = parsed.success ? await getCourseToManage(ctx, parsed.data.courseId) : null;
   if (!course) notFound();

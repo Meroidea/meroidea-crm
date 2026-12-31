@@ -21,6 +21,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
+import { authCookieOptions } from '@/lib/auth-cookies';
 import { publicEnv } from '@/lib/env.public';
 import {
   decideExpenseAction,
@@ -72,7 +73,11 @@ export function NewExpenseButton({ today, currency }: { today: string; currency:
       sizeBytes: upload.size,
     });
     if (!ticket.ok) return { error: ticket.error.message };
-    const sent = await createBrowserClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey)
+    const sent = await createBrowserClient(
+      publicEnv.supabaseUrl,
+      publicEnv.supabasePublishableKey,
+      { cookieOptions: authCookieOptions },
+    )
       .storage.from('documents')
       .uploadToSignedUrl(ticket.data.path, ticket.data.token, upload, {
         contentType: RECEIPT_FORMATS[extension].mimeType,

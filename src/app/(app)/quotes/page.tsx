@@ -14,7 +14,7 @@ import { QuoteStateBadge } from '@/modules/quotes/components/quote-state-badge';
 import { countQuotes, listQuotes } from '@/modules/quotes/queries';
 import { quoteParamsSchema, type QuoteFilter } from '@/modules/quotes/schemas';
 import { quoteNumber } from '@/modules/quotes/types';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Quotes' };
 
@@ -36,7 +36,7 @@ const EMPTY: Record<QuoteFilter, string> = {
 
 export default async function QuotesPage({ searchParams }: PageProps<'/quotes'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'quotes.view');
+  requirePageAccess(ctx, 'quotes.view');
   const params = quoteParamsSchema.parse(await searchParams);
   const status = params.status ?? 'all';
   const [{ items: quotes, nextBefore }, counts] = await Promise.all([

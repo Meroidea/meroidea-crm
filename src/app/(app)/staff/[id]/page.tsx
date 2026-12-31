@@ -24,7 +24,7 @@ import { listStaff } from '@/modules/hiring/staff-queries';
 import { profileParamsSchema, type ProfileSection } from '@/modules/hiring/staff-schemas';
 import { staffDocumentState } from '@/modules/staff-files/catalog';
 import { listStaffDocuments } from '@/modules/staff-files/queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 import { AttendanceSection } from './_sections/attendance';
 import { DocumentsSection } from './_sections/documents';
@@ -55,7 +55,7 @@ const PERSON_STATUS = {
 
 export default async function StaffProfilePage({ params, searchParams }: PageProps<'/staff/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'employees.manage');
+  requirePageAccess(ctx, 'employees.manage');
   const parsed = employeeIdSchema.safeParse(await params);
   const employee = parsed.success ? await getEmployee(ctx, parsed.data.id) : null;
   if (!employee) notFound();

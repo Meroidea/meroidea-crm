@@ -19,6 +19,10 @@ export type PayslipRow = {
   net: string;
   superAmount: string;
   currency: string;
+  /** Why the tax still has to be entered by hand; null once it is settled. */
+  taxNote: string | null;
+  /** What to look over before releasing. */
+  reviewNotes: string[];
 };
 
 export type PayslipDetail = PayslipRow & {

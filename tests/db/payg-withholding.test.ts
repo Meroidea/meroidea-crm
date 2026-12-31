@@ -11,9 +11,9 @@ import { acceptOfferSchema, createHireSchema } from '@/modules/hiring/schemas';
 import { createHire, payrollBinding } from '@/modules/hiring/service';
 import { linkEmployeeLogin } from '@/modules/hiring/staff-service';
 import { taxCents } from '@/modules/payroll/payg';
-import { listPayslipsForRoster } from '@/modules/payroll/queries';
+import { getPayRun, listPayslipsForRoster, listUnlistedHolidays } from '@/modules/payroll/queries';
 import { authoriseRosterSchema } from '@/modules/payroll/schemas';
-import { authoriseRoster } from '@/modules/payroll/service';
+import { authoriseRoster, releasePayslips, setTaxWithheld } from '@/modules/payroll/service';
 import { createRosterSchema, publishRosterSchema, saveShiftSchema } from '@/modules/roster/schemas';
 import { createRoster, publishRoster, saveShift } from '@/modules/roster/service';
 import type { TenantContext } from '@/server/context';
@@ -204,5 +204,50 @@ describe('PAYG withholding on a pay run', () => {
     const rosterId = await weekRoster('2027-06-28');
     const result = await authoriseRoster(owner, authorise(rosterId, '2027-07-01'));
     expect(result.taxByHand).toHaveLength(5);
+  });
+
+  it('keeps what still needs doing on each draft, and holds the release until tax is settled', async () => {
+    const rosterId = await weekRoster('2026-10-19');
+    await authoriseRoster(owner, authorise(rosterId, '2026-10-22'));
+    const drafts = await listPayslipsForRoster(owner, rosterId);
+    const waiting = drafts.filter((slip) => slip.taxNote);
+    expect(waiting.map((slip) => slip.employeeName)).toEqual(['Tom Payg', 'Uma Payg']);
+    expect(drafts.every((slip) => slip.reviewNotes.length === 0)).toBe(true);
+
+    await expect(releasePayslips(owner, rosterId)).rejects.toMatchObject({ code: 'CONFLICT' });
+    const held = await listPayslipsForRoster(owner, rosterId);
+    expect(held.every((slip) => slip.status === 'draft')).toBe(true);
+
+    // One is typed in; the other is confirmed to be zero.
+    await setTaxWithheld(owner, { id: waiting[0]!.id, taxWithheld: '300.80' });
+    await expect(releasePayslips(owner, rosterId)).rejects.toThrow(/Uma Payg/);
+    await setTaxWithheld(owner, { id: waiting[1]!.id, taxWithheld: '0.00' });
+    expect(await releasePayslips(owner, rosterId)).toEqual({ released: 5 });
+  });
+
+  it('pays weekend and holiday loadings even when whoever runs payroll cannot see rosters', async () => {
+    await adminDb().execute(sql`
+      insert into workforce_settings (tenant_id, saturday_loading, sunday_loading, public_holiday_loading)
+      values (${tenantId}, 1.5, 2, 2.5)
+      on conflict (tenant_id) do update set public_holiday_loading = 2.5`);
+    await adminDb().execute(sql`
+      insert into public_holidays (tenant_id, day, name) values (${tenantId}, '2026-11-02', 'Test day')`);
+    const grants = new Map(owner.grants);
+    grants.delete('rosters.view');
+    const rosterId = await weekRoster('2026-11-02');
+    await authoriseRoster({ ...owner, grants }, authorise(rosterId, '2026-11-05'));
+    const slips = await listPayslipsForRoster(owner, rosterId);
+    // Monday at 2.5 times and Tuesday at the plain rate: 320 x 2.5 + 320.
+    expect(slips.map((slip) => slip.gross)).toEqual(slips.map(() => '1120.00'));
+  });
+
+  it('says so when a national holiday missing from the list was paid as an ordinary day', async () => {
+    const rosterId = await weekRoster('2026-12-25');
+    const run = await getPayRun(owner, rosterId);
+    expect(await listUnlistedHolidays(owner, run!)).toEqual(['2026-12-25', '2026-12-26']);
+    const result = await authoriseRoster(owner, authorise(rosterId, '2026-12-31'));
+    expect(result.toCheck).toHaveLength(5);
+    const slips = await listPayslipsForRoster(owner, rosterId);
+    expect(slips.every((slip) => /public holiday/.test(slip.reviewNotes.join(' ')))).toBe(true);
   });
 });

@@ -3,10 +3,13 @@ import 'server-only';
 import { and, asc, desc, eq, gte, isNull, lt, lte, or, sql } from 'drizzle-orm';
 
 import { payslips, rosterShifts, rosters, users } from '@/db/schema';
+import { addDaysToDate } from '@/lib/dates';
+import { rosterRulesForPay } from '@/modules/roster/queries';
 import { centsToAmount } from '@/modules/roster/rules';
 import { hasPermission, requirePermission, type TenantContext } from '@/server/context';
 import { withRls } from '@/server/db/with-rls';
 
+import { unlistedHolidays } from './payday-super';
 import { financialYearStart } from './types';
 import type { PayRunRoster, PayslipDetail, PayslipRow, PayslipShift } from './types';
 
@@ -25,6 +28,8 @@ const columns = {
   net: payslips.net,
   superAmount: payslips.superAmount,
   currency: payslips.currency,
+  taxNote: payslips.taxNote,
+  reviewNotes: payslips.reviewNotes,
 };
 
 export const PAY_RUN_PAGE_SIZE = 30;
@@ -88,6 +93,18 @@ export async function getPayRun(
       .limit(1),
   );
   return row ?? null;
+}
+
+/** National public holidays worked in a pay run's period but missing from the business's list. */
+export async function listUnlistedHolidays(
+  ctx: TenantContext,
+  run: { id: string; startsOn: string; endsOn: string },
+): Promise<string[]> {
+  requirePermission(ctx, 'payroll.manage');
+  const { holidays } = await rosterRulesForPay(ctx);
+  const dates: string[] = [];
+  for (let day = run.startsOn; day <= run.endsOn; day = addDaysToDate(day, 1)) dates.push(day);
+  return unlistedHolidays(dates, new Set(holidays.map((holiday) => holiday.day)));
 }
 
 export async function listPayslipsForRoster(
@@ -221,6 +238,8 @@ export async function getPayslip(ctx: TenantContext, id: string): Promise<Paysli
     taxWithheld: row.taxWithheld,
     net: row.net,
     superAmount: row.superAmount,
+    taxNote: row.taxNote,
+    reviewNotes: row.reviewNotes,
     currency: row.currency,
     employerDetails: row.employerDetails,
     positionTitle: row.positionTitle,

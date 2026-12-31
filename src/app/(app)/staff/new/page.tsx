@@ -10,7 +10,7 @@ import { HireForm } from '@/modules/hiring/components/hire-form';
 import { getMemberToHire } from '@/modules/hiring/award-level-service';
 import { getHiringDefaults } from '@/modules/hiring/hiring-defaults';
 import { getApplicant, getOpening } from '@/modules/recruitment/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 import { isEncryptionConfigured } from '@/server/crypto';
 import { isEmailConfigured } from '@/server/email';
 import { isFairWorkConfigured } from '@/server/fair-work';
@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: 'Hire someone' };
 
 export default async function NewHirePage({ searchParams }: PageProps<'/staff/new'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'employees.manage');
+  requirePageAccess(ctx, 'employees.manage');
 
   // Arriving from recruitment: carry the successful applicant's details into the form.
   const params = await searchParams;

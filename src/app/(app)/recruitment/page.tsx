@@ -9,7 +9,7 @@ import { formatDate } from '@/lib/format';
 import { OpeningButton } from '@/modules/recruitment/components/recruitment-tools';
 import { listOpenings } from '@/modules/recruitment/queries';
 import { JOB_TYPE_LABELS, OPENING_STATUS_LABELS } from '@/modules/recruitment/schemas';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Recruitment' };
 
@@ -17,7 +17,7 @@ const STATUS_VARIANT = { draft: 'outline', open: 'default', closed: 'secondary' 
 
 export default async function RecruitmentPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'recruitment.manage');
+  requirePageAccess(ctx, 'recruitment.manage');
   const openings = await listOpenings(ctx);
 
   return (

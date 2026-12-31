@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { PageHeader } from '@/components/data/page-header';
 import { CannedResponses } from '@/modules/social/components/canned-responses';
 import { listCannedResponses } from '@/modules/social/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Saved replies' };
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'Saved replies' };
  */
 export default async function SavedRepliesPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'social.reply');
+  requirePageAccess(ctx, 'social.reply');
   const replies = await listCannedResponses(ctx);
   return (
     <div className="flex w-full max-w-4xl flex-col gap-5">

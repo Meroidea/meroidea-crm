@@ -20,7 +20,7 @@ import { formatAmount } from '@/modules/books/labels';
 import { getBooksSettings } from '@/modules/books/queries';
 import { TPAR_INDUSTRIES } from '@/modules/books/tpar';
 import { tparReport, type TparPayee } from '@/modules/books/tpar-queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Taxable payments annual report' };
 
@@ -50,7 +50,7 @@ const amount = (cents: number) =>
 
 export default async function TparPage({ searchParams }: PageProps<'/books/tpar'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.tax');
+  requirePageAccess(ctx, 'books.tax');
   if (!(await getBooksSettings(ctx))) redirect('/books');
   const today = zonedToday(ctx.tenant.timezone);
   const thisYear =

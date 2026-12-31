@@ -5,7 +5,7 @@ import { EmailList } from '@/modules/social/components/email-list';
 import { InboxRealtime } from '@/modules/social/components/inbox-realtime';
 import { listConversations } from '@/modules/social/queries';
 import { inboxFiltersSchema } from '@/modules/social/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 import { EmailWorkspace } from './email-workspace';
 import { areaSettings, areaSwitchedOn, loadInboxArea } from './inbox-area';
@@ -20,7 +20,7 @@ export async function MeroAIInboxScreen({
   query: Record<string, string | string[] | undefined>;
 }) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'social.view');
+  requirePageAccess(ctx, 'social.view');
   if (!areaSwitchedOn(ctx.tenant.features, 'email')) notFound();
   const filters = inboxFiltersSchema.parse(query);
   const [{ rows, nextCursor }, area] = await Promise.all([

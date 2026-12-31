@@ -18,7 +18,7 @@ import { getSignRequest } from '@/modules/esign/queries';
 import { signersWhoseTurnItIs } from '@/modules/esign/rules';
 import { requestIdSchema } from '@/modules/esign/schemas';
 import type { EventView } from '@/modules/esign/types';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Signature request' };
 
@@ -54,7 +54,7 @@ export default async function SignatureRequestPage({
   params,
 }: PageProps<'/documents/signatures/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'files.request_signatures');
+  requirePageAccess(ctx, 'files.request_signatures');
   const parsed = requestIdSchema.safeParse(await params);
   const request = parsed.success ? await getSignRequest(ctx, parsed.data.id) : null;
   if (!request) notFound();

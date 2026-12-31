@@ -18,13 +18,13 @@ import { getInventorySummary, listCategories, listItems } from '@/modules/invent
 import { inventoryFiltersSchema } from '@/modules/inventory/schemas';
 import type { InventoryItemRow } from '@/modules/inventory/types';
 import { findReport, reportAvailable } from '@/modules/reports/catalog';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Inventory' };
 
 export default async function InventoryPage({ searchParams }: PageProps<'/inventory'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'inventory.view');
+  requirePageAccess(ctx, 'inventory.view');
   const canManage = hasPermission(ctx, 'inventory.manage');
   const valuation = findReport('stock-valuation');
   const canValue =

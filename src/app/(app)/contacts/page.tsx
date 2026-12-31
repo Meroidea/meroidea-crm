@@ -21,7 +21,7 @@ import {
   contactListFiltersSchema,
   type ContactStatus,
 } from '@/modules/contacts/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Contacts' };
 
@@ -33,7 +33,7 @@ const STATUS_TONE: Record<ContactStatus, CountTone> = {
 
 export default async function ContactsPage({ searchParams }: PageProps<'/contacts'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'contacts.view');
+  requirePageAccess(ctx, 'contacts.view');
   const label = ctx.tenant.labels.contact;
 
   const filters = contactListFiltersSchema.parse(await searchParams);

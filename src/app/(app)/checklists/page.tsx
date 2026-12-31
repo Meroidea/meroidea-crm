@@ -15,7 +15,7 @@ import {
   type WorklistView,
 } from '@/modules/documents/schemas';
 import { getWorklist } from '@/modules/documents/worklist-queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Checklists' };
 
@@ -42,7 +42,7 @@ const VIEW_LABELS: Record<WorklistView, { title: string; empty: string }> = {
  */
 export default async function ChecklistsPage({ searchParams }: PageProps<'/checklists'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'documents.view');
+  requirePageAccess(ctx, 'documents.view');
   const params = await searchParams;
   const filters = worklistFiltersSchema.parse({
     view: params.view,

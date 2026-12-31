@@ -20,7 +20,7 @@ import { listDepartments, listStaff } from '@/modules/hiring/staff-queries';
 import { staffFiltersSchema } from '@/modules/hiring/staff-schemas';
 import type { ContractStatus, StaffRow } from '@/modules/hiring/types';
 import { listStaffFileFlags, type StaffFileFlag } from '@/modules/staff-files/queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Staff' };
 
@@ -118,7 +118,7 @@ const MARKERS = ['bg-chart-1', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5', 'bg-cha
 
 export default async function StaffPage({ searchParams }: PageProps<'/staff'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'employees.manage');
+  requirePageAccess(ctx, 'employees.manage');
   const filters = staffFiltersSchema.parse(await searchParams);
   const [{ rows, counts }, departments, flags, gaps] = await Promise.all([
     listStaff(ctx, filters),

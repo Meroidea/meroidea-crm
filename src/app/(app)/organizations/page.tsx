@@ -13,7 +13,7 @@ import { Card } from '@/components/ui/card';
 import { OrganizationsTable } from '@/modules/organizations/components/organizations-table';
 import { countOrganizationsByType, listOrganizations } from '@/modules/organizations/queries';
 import { organizationListFiltersSchema } from '@/modules/organizations/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Organizations' };
 
@@ -25,7 +25,7 @@ function typeLabel(type: string) {
 
 export default async function OrganizationsPage({ searchParams }: PageProps<'/organizations'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'organizations.view');
+  requirePageAccess(ctx, 'organizations.view');
   const labels = ctx.tenant.labels;
 
   const filters = organizationListFiltersSchema.parse(await searchParams);

@@ -13,7 +13,7 @@ import { BillCreditForm, PayBillForm, VoidBillThing } from '@/modules/books/comp
 import { SourceEntries } from '@/modules/books/components/source-entries';
 import { formatAmount } from '@/modules/books/labels';
 import { listAccounts, listTaxCodes } from '@/modules/books/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Bill' };
 
@@ -21,7 +21,7 @@ const STATUS_LABEL = { open: 'To pay', overdue: 'Overdue', paid: 'Paid', void: '
 
 export default async function BillPage({ params }: PageProps<'/books/bills/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.view');
+  requirePageAccess(ctx, 'books.view');
   const parsed = z.object({ id: z.uuid() }).safeParse(await params);
   const bill = parsed.success ? await getBill(ctx, parsed.data.id) : null;
   if (!bill) notFound();

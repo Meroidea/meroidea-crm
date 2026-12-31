@@ -12,7 +12,7 @@ import { formatCalendarDate, formatMoney } from '@/lib/format';
 import { LONG_SERVICE_RULES } from '@/modules/payroll/leave';
 import { AdjustLeaveForm, LeaveSettingsForm } from '@/modules/payroll/components/leave-tools';
 import { leaveLiability } from '@/modules/payroll/leave-service';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Leave and leave liability' };
 
@@ -26,7 +26,7 @@ const STATUS = {
 
 export default async function LeavePage({ searchParams }: PageProps<'/payroll/leave'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'payroll.manage');
+  requirePageAccess(ctx, 'payroll.manage');
   const today = zonedToday(ctx.tenant.timezone);
   const asAt = params.parse(await searchParams).asAt ?? today;
   const liability = await leaveLiability(ctx, asAt);

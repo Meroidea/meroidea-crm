@@ -10,7 +10,7 @@ import { feedIncludes } from '@/modules/calendar/feed-includes';
 import { getMyCalendarFeed } from '@/modules/calendar/queries';
 import { addMonthsToDate } from '@/modules/calendar/repeat';
 import { calendarParamsSchema } from '@/modules/calendar/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Calendar' };
 
@@ -27,7 +27,7 @@ function weeksOf(firstDay: string): string[] {
 
 export default async function CalendarPage({ searchParams }: PageProps<'/calendar'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'calendar.view');
+  requirePageAccess(ctx, 'calendar.view');
   const includes = feedIncludes(ctx);
   const params = calendarParamsSchema.parse(await searchParams);
   const today = zonedToday(ctx.tenant.timezone);

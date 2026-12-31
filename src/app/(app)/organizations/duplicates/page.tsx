@@ -7,14 +7,14 @@ import { Card } from '@/components/ui/card';
 import { formatDate } from '@/lib/format';
 import { DuplicatePairs, type ReviewPair } from '@/modules/dedup/components/duplicate-pairs';
 import { findOrganizationDuplicatePairs } from '@/modules/dedup/queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Find duplicates' };
 
 export default async function OrganizationDuplicatesPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'organizations.merge');
-  requirePermission(ctx, 'organizations.manage');
+  requirePageAccess(ctx, 'organizations.merge');
+  requirePageAccess(ctx, 'organizations.manage');
   const labels = ctx.tenant.labels;
   const found = await findOrganizationDuplicatePairs(ctx);
   const pairs: ReviewPair[] = found.map((pair) => {

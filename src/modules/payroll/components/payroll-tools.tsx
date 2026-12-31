@@ -37,11 +37,6 @@ export function AuthoriseForm({
   const [hoursFrom, setHoursFrom] = useState<'roster' | 'timesheets'>('roster');
   const [employerDetails, setEmployerDetails] = useState(defaultEmployerDetails);
   const [error, setError] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<{
-    skipped: SkippedPerson[];
-    taxByHand: SkippedPerson[];
-    toCheck: SkippedPerson[];
-  } | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const submit = () =>
@@ -58,19 +53,9 @@ export function AuthoriseForm({
         const fieldError = Object.values(result.error.fieldErrors ?? {})[0]?.[0];
         return setError(fieldError ?? result.error.message);
       }
-      setOutcome(result.data);
+      // The page then shows the drafts, with what to check on each (it is saved on the payslip).
       router.refresh();
     });
-
-  if (outcome) {
-    return (
-      <>
-        <PeopleNotice title="Not everyone on the roster got a payslip" people={outcome.skipped} />
-        <PeopleNotice title="Tax to enter by hand" people={outcome.taxByHand} />
-        <PeopleNotice title="Payslips to check before releasing" people={outcome.toCheck} />
-      </>
-    );
-  }
 
   return (
     <form
@@ -165,13 +150,13 @@ export function AuthoriseForm({
   );
 }
 
-function PeopleNotice({ title, people }: { title: string; people: SkippedPerson[] }) {
+export function PeopleNotice({ title, people }: { title: string; people: SkippedPerson[] }) {
   if (people.length === 0) return null;
   return (
     <Notice tone="warning" title={title}>
       <ul className="list-disc space-y-1 pl-4">
         {people.map((person) => (
-          <li key={person.name}>
+          <li key={`${person.name} ${person.reason}`}>
             <span className="font-medium" data-sensitive>
               {person.name}:
             </span>{' '}
@@ -188,18 +173,21 @@ export function TaxWithheldInput({
   id,
   value,
   employeeName,
+  toConfirm,
 }: {
   id: string;
   value: string;
   employeeName: string;
+  /** The tax could not be worked out: the payslip waits until someone enters or confirms it. */
+  toConfirm: boolean;
 }) {
   const router = useRouter();
   const [amount, setAmount] = useState(value);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const save = () => {
-    if (amount.trim() === value) return;
+  const save = (confirmed = false) => {
+    if (amount.trim() === value && !confirmed) return;
     startTransition(async () => {
       setError(null);
       const result = await setTaxWithheldAction({ id, taxWithheld: amount });
@@ -221,9 +209,21 @@ export function TaxWithheldInput({
         disabled={isPending}
         value={amount}
         onChange={(event) => setAmount(event.target.value)}
-        onBlur={save}
+        onBlur={() => save()}
         className="h-8 w-28 text-right tabular-nums"
       />
+      {toConfirm && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={isPending}
+          aria-label={`Confirm the tax for ${employeeName}`}
+          onClick={() => save(true)}
+        >
+          Confirm
+        </Button>
+      )}
       {error && <span className="max-w-48 text-right text-xs text-destructive-text">{error}</span>}
     </span>
   );

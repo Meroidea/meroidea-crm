@@ -13,14 +13,14 @@ import { TaskList } from '@/modules/tasks/components/task-list';
 import { TaskQuickAdd } from '@/modules/tasks/components/task-quick-add';
 import { countTasks, listTasks } from '@/modules/tasks/queries';
 import { taskListFiltersSchema } from '@/modules/tasks/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Tasks' };
 
 export default async function TasksPage({ searchParams }: PageProps<'/tasks'>) {
   const ctx = await requireTenantContext();
   const canManageTasks = hasPermission(ctx, 'tasks.manage');
-  requirePermission(ctx, 'tasks.view');
+  requirePageAccess(ctx, 'tasks.view');
   const filters = taskListFiltersSchema.parse(await searchParams);
   const [tasks, counts, members] = await Promise.all([
     listTasks(ctx, filters),

@@ -16,7 +16,7 @@ import { InboxRealtime } from '@/modules/social/components/inbox-realtime';
 import type { Mailbox } from '@/modules/social/providers/types';
 import { listConversations } from '@/modules/social/queries';
 import { inboxFiltersSchema } from '@/modules/social/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 import { areaSettings, areaSwitchedOn, loadInboxArea } from './inbox-area';
 import { EmailWorkspace } from './email-workspace';
@@ -33,7 +33,7 @@ export async function InboxScreen({
   mailbox: Mailbox;
 }) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'social.view');
+  requirePageAccess(ctx, 'social.view');
   if (!areaSwitchedOn(ctx.tenant.features, mailbox)) notFound();
   const filters = inboxFiltersSchema.parse(query);
   const [{ rows, nextCursor }, area] = await Promise.all([

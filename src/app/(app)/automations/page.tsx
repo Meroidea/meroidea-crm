@@ -15,14 +15,14 @@ import {
 } from '@/modules/automations/queries';
 import { recipesFor } from '@/modules/automations/recipes';
 import { isAiConfigured } from '@/server/ai';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Automations' };
 
 /** Automations (ADR-114, ADR-148): a main module of its own, outside Settings (ADR-119). */
 export default async function AutomationsPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'automations.manage');
+  requirePageAccess(ctx, 'automations.manage');
   const [rules, runs, options, approvals, stepsDone] = await Promise.all([
     listAutomations(ctx),
     listRecentRuns(ctx),

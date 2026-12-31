@@ -8,13 +8,13 @@ import { Badge } from '@/components/ui/badge';
 import { ModulePlayer } from '@/modules/training/components/module-player';
 import { TrainingBody } from '@/modules/training/components/training-body';
 import { getModuleToLearn } from '@/modules/training/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Training module' };
 
 export default async function ModulePage({ params }: PageProps<'/training/modules/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'training.learn');
+  requirePageAccess(ctx, 'training.learn');
   const parsed = z.object({ id: z.uuid() }).safeParse(await params);
   const lesson = parsed.success ? await getModuleToLearn(ctx, parsed.data.id) : null;
   if (!lesson) notFound();

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 
 import {
   employeePayrollDetails,
@@ -19,6 +19,7 @@ import {
   zonedDateToInstant,
   zonedToday,
 } from '@/lib/dates';
+import { formatCalendarDate } from '@/lib/format';
 import { AppError } from '@/lib/errors';
 import { awardInterpreter } from '@/modules/awards';
 import { recordPayslipsInBooks } from '@/modules/books/hooks';
@@ -26,8 +27,8 @@ import { withRatesOn, type AwardRateRow } from '@/modules/hiring/award-in-force'
 import { dayLoadings } from '@/modules/hiring/award-rates';
 import { readAwardRates } from '@/modules/hiring/award-sync';
 import { agreementOn } from '@/modules/hiring/pay-changes';
-import { getRosterRules } from '@/modules/roster/queries';
-import { centsToAmount, ORDINARY_LOADINGS } from '@/modules/roster/rules';
+import { rosterRulesForPay } from '@/modules/roster/queries';
+import { centsToAmount } from '@/modules/roster/rules';
 import type { RosterRules } from '@/modules/roster/types';
 import { employerSnapshot } from '@/modules/settings/business';
 import { recordPaidRosterTime } from '@/modules/timesheets/hooks';
@@ -38,6 +39,7 @@ import { hasFeature, hasPermission, requirePermission, type TenantContext } from
 import { withRls, type Tx } from '@/server/db/with-rls';
 
 import type { AuthoriseRosterInput, StpExportInput } from './schemas';
+import { unlistedHolidays } from './payday-super';
 import { payslipLinesFor, type WorkedShift } from './lines';
 import { payslipEmail } from './notify';
 import { recordLeaveForPayslips } from './leave-service';
@@ -118,9 +120,7 @@ export async function authoriseRoster(
   toCheck: SkippedPerson[];
 }> {
   requirePermission(ctx, 'payroll.manage');
-  const rules: RosterRules = hasPermission(ctx, 'rosters.view')
-    ? await getRosterRules(ctx)
-    : { loadings: ORDINARY_LOADINGS, breakRules: [], holidays: [], tradesLate: false };
+  const rules: RosterRules = await rosterRulesForPay(ctx);
   return withRls(ctx, async (tx) => {
     const [roster] = await tx
       .select()
@@ -393,22 +393,33 @@ export async function authoriseRoster(
       };
       const paidDates = new Set(hourly.flatMap((part) => part.shifts.map((shift) => shift.date)));
       const paidShifts = entry.shifts.filter((shift) => paidDates.has(shift.date));
+      const reviewNotes: string[] = [];
       if (stretches.length > 1) {
-        toCheck.push({
-          name,
-          reason:
-            hourly.length < stretches.length
-              ? 'Pay conditions changed during this period, and part of it is on a salary. Only the hourly days are on the payslip, so add the salary for the rest.'
-              : 'Pay conditions changed during this period. The days before and after were worked out separately, so check any overtime that builds up over the whole week.',
-        });
+        reviewNotes.push(
+          hourly.length < stretches.length
+            ? 'Pay conditions changed during this period, and part of it is on a salary. Only the hourly days are on the payslip, so add the salary for the rest.'
+            : 'Pay conditions changed during this period. The days before and after were worked out separately, so check any overtime that builds up over the whole week.',
+        );
       }
       const byHand = hourly.find((stretch) => !paidByAwardRules(stretch.contract));
       if (byHand) {
-        toCheck.push({
-          name,
-          reason: `Overtime, evening and night rates under ${byHand.contract.awardName ?? 'their award'} are not worked out automatically for this person. The hours were paid at their rate with the weekend and public holiday loading, so check them against the award.`,
-        });
+        reviewNotes.push(
+          `Overtime, evening and night rates under ${byHand.contract.awardName ?? 'their award'} are not worked out automatically for this person. The hours were paid at their rate with the weekend and public holiday loading, so check them against the award.`,
+        );
       }
+      const unlisted =
+        contract.employmentType === 'contractor'
+          ? []
+          : unlistedHolidays(
+              paidShifts.map((shift) => shift.date),
+              holidays,
+            );
+      if (unlisted.length > 0) {
+        reviewNotes.push(
+          `Worked on ${unlisted.map(formatCalendarDate).join(' and ')}, a national public holiday that is not in your public holiday list. Those hours were paid as an ordinary day, so check what is owed and add the difference.`,
+        );
+      }
+      toCheck.push(...reviewNotes.map((reason) => ({ name, reason })));
       const gross = centsToAmount(pay.grossCents);
       const declaration = details.find((row) => row.employeeId === employee.id) ?? null;
       const withholding: Withholding = canReadDetails
@@ -447,6 +458,8 @@ export async function authoriseRoster(
         hourlyRate: contract.payRate,
         gross,
         taxWithheld: centsToAmount(taxCents),
+        taxNote: withholding.calculated ? null : withholding.reason,
+        reviewNotes,
         net: centsToAmount(pay.grossCents - taxCents),
         superRate: input.superRate,
         // Super is on ordinary time earnings, so overtime is left out of it.
@@ -579,6 +592,7 @@ export async function setTaxWithheld(
         taxWithheld: input.taxWithheld,
         // Typed by hand, so adding pay items later keeps it (ADR-097).
         taxManual: true,
+        taxNote: null,
         net: sql`${payslips.gross} - ${payslips.salarySacrificeSuper} - ${payslips.salarySacrificeOther} - ${input.taxWithheld}::numeric - ${payslips.postTaxDeductions}`,
         updatedBy: ctx.userId,
       })
@@ -610,6 +624,26 @@ export async function releasePayslips(
 ): Promise<{ released: number }> {
   requirePermission(ctx, 'payroll.manage');
   return withRls(ctx, async (tx) => {
+    // Pay released with tax nobody worked out leaves the business short with the ATO, and a
+    // released payslip cannot be corrected. Zero is fine once someone has confirmed it.
+    const waiting = await tx
+      .select({ name: payslips.employeeName })
+      .from(payslips)
+      .where(
+        and(
+          eq(payslips.tenantId, ctx.tenantId),
+          eq(payslips.rosterId, rosterId),
+          eq(payslips.status, 'draft'),
+          isNotNull(payslips.taxNote),
+        ),
+      )
+      .orderBy(asc(payslips.employeeName));
+    if (waiting.length > 0) {
+      throw new AppError(
+        'CONFLICT',
+        `Enter or confirm the tax first for: ${waiting.map((row) => row.name).join(', ')}.`,
+      );
+    }
     const released = await tx
       .update(payslips)
       .set({ status: 'released', releasedAt: new Date(), updatedBy: ctx.userId })

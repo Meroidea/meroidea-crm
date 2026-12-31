@@ -10,13 +10,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { formatMoney } from '@/lib/format';
 import { listPartners } from '@/modules/partners/queries';
 import { PARTNER_STATUS_LABELS } from '@/modules/partners/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Partners' };
 
 export default async function PartnersPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'partners.view');
+  requirePageAccess(ctx, 'partners.view');
   const partners = await listPartners(ctx);
   const label = ctx.tenant.labels.partner;
   const canManage = hasPermission(ctx, 'partners.manage');

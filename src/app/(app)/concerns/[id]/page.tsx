@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { ConcernReply, ConcernStatusControls } from '@/modules/concerns/components/concern-tools';
 import { getConcern } from '@/modules/concerns/queries';
 import { CONCERN_CATEGORIES, CONCERN_STATUS_LABELS } from '@/modules/concerns/schemas';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Question' };
 
@@ -18,7 +18,7 @@ const STATUS_VARIANT = { open: 'outline', in_progress: 'secondary', resolved: 'd
 
 export default async function ConcernPage({ params }: PageProps<'/concerns/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'concerns.raise');
+  requirePageAccess(ctx, 'concerns.raise');
   const parsed = z.object({ id: z.uuid() }).safeParse(await params);
   const concern = parsed.success ? await getConcern(ctx, parsed.data.id) : null;
   if (!concern) notFound();

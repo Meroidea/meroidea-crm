@@ -12,13 +12,13 @@ import { documentEditorOrigin } from '@/modules/files/editor-site';
 import { DOCUMENT_FORMATS, formatBytes } from '@/modules/files/formats';
 import { getDocument, listFolders } from '@/modules/files/queries';
 import { documentIdSchema } from '@/modules/files/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Document' };
 
 export default async function DocumentPage({ params }: PageProps<'/documents/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'files.view');
+  requirePageAccess(ctx, 'files.view');
   const parsed = documentIdSchema.safeParse(await params);
   const document = parsed.success ? await getDocument(ctx, parsed.data.id) : null;
   if (!document) notFound();

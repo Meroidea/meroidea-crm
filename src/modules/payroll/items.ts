@@ -209,6 +209,8 @@ export async function updatePayItems(
         salarySacrificeOther: toAmount(totals.sacrificeOtherCents),
         postTaxDeductions: toAmount(totals.postTaxCents),
         taxWithheld: toAmount(taxCents),
+        // Pay items change the taxable pay, so tax nobody typed is settled or asked for again.
+        ...(payslip.taxManual ? {} : { taxNote: taxReason }),
         net: toAmount(net),
         superAmount: toAmount(superGuaranteeCents(totals.superableCents, payslip.superRate)),
         updatedBy: ctx.userId,

@@ -11,14 +11,14 @@ import { formatRelative } from '@/lib/format';
 import { CategoryManager, PortalSettings } from '@/modules/kb/components/kb-tools';
 import { getPortalSettings, listArticles, listCategories } from '@/modules/kb/queries';
 import { ARTICLE_STATUS_LABELS, articleSearchSchema } from '@/modules/kb/schemas';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Knowledge base' };
 
 /** The knowledge base's editor (ADR-071): articles, categories and the public portal. */
 export default async function KnowledgeBasePage({ searchParams }: PageProps<'/kb'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'kb.manage');
+  requirePageAccess(ctx, 'kb.manage');
   const { q } = articleSearchSchema.parse({ q: (await searchParams).q ?? '' });
   const [articles, categories, portal] = await Promise.all([
     listArticles(ctx, { q: q || undefined }),

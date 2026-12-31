@@ -9,13 +9,13 @@ import { MeroAIBillCapture } from '@/modules/ai/components/meroai-books';
 import { BillForm } from '@/modules/books/components/bill-forms';
 import { getBooksSettings, listAccounts, listTaxCodes } from '@/modules/books/queries';
 import { isAiConfigured } from '@/server/ai';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Enter a bill' };
 
 export default async function NewBillPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.record');
+  requirePageAccess(ctx, 'books.record');
   if (!(await getBooksSettings(ctx))) redirect('/books');
   const [accounts, taxCodes, suppliers] = await Promise.all([
     listAccounts(ctx),

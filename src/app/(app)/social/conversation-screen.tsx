@@ -58,7 +58,7 @@ import {
   snoozeChoices,
   windowEnds,
 } from '@/modules/social/service';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 import { EmailWorkspace } from './email-workspace';
 import { areaSettings, areaSwitchedOn, loadInboxArea } from './inbox-area';
@@ -80,7 +80,7 @@ export async function ConversationScreen({
   mailbox: Mailbox;
 }) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'social.view');
+  requirePageAccess(ctx, 'social.view');
   const parsed = z.uuid().safeParse(id);
   const filters = inboxFiltersSchema.parse(query);
   if (!areaSwitchedOn(ctx.tenant.features, mailbox)) notFound();

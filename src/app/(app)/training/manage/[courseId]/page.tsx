@@ -13,7 +13,7 @@ import {
 } from '@/modules/training/components/manage-tools';
 import { getAssignmentOptions, getCourseToManage } from '@/modules/training/queries';
 import { COURSE_STATUS_LABELS } from '@/modules/training/schemas';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Training course' };
 
@@ -23,7 +23,7 @@ export default async function ManageCoursePage({
   params,
 }: PageProps<'/training/manage/[courseId]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'training.manage');
+  requirePageAccess(ctx, 'training.manage');
   const parsed = z.object({ courseId: z.uuid() }).safeParse(await params);
   const course = parsed.success ? await getCourseToManage(ctx, parsed.data.courseId) : null;
   if (!course) notFound();

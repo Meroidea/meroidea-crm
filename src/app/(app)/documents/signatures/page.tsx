@@ -9,7 +9,7 @@ import { formatDate } from '@/lib/format';
 import { RequestStatusBadge } from '@/modules/esign/components/status-badge';
 import { listSignRequests } from '@/modules/esign/queries';
 import { requestFiltersSchema } from '@/modules/esign/schemas';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Signature requests' };
 
@@ -26,7 +26,7 @@ export default async function SignatureRequestsPage({
   searchParams,
 }: PageProps<'/documents/signatures'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'files.request_signatures');
+  requirePageAccess(ctx, 'files.request_signatures');
   const filters = requestFiltersSchema.parse(await searchParams);
   const { items, nextCursor } = await listSignRequests(ctx, filters);
 

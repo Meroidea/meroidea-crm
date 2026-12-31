@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import { ExpenseActions, NewExpenseButton } from '@/modules/expenses/components/expense-tools';
 import { getExpenseTotals, listExpenses } from '@/modules/expenses/queries';
 import { EXPENSE_STATUS_LABELS, expenseParamsSchema } from '@/modules/expenses/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Expenses' };
 
@@ -27,7 +27,7 @@ const STATUS_VARIANT = {
 
 export default async function ExpensesPage({ searchParams }: PageProps<'/expenses'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'expenses.submit');
+  requirePageAccess(ctx, 'expenses.submit');
   const canManage = hasPermission(ctx, 'expenses.manage');
   const params = expenseParamsSchema.parse(await searchParams);
   const view = canManage ? (params.view ?? 'mine') : 'mine';

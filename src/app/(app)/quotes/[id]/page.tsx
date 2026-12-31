@@ -10,7 +10,7 @@ import { QuoteActions, QuoteEditor } from '@/modules/quotes/components/quote-too
 import { getQuote } from '@/modules/quotes/queries';
 import { quoteIdSchema } from '@/modules/quotes/schemas';
 import { quoteNumber, type QuoteDetail } from '@/modules/quotes/types';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Quote' };
 
@@ -74,7 +74,7 @@ function QuoteDocument({ quote }: { quote: QuoteDetail }) {
 
 export default async function QuotePage({ params, searchParams }: PageProps<'/quotes/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'quotes.view');
+  requirePageAccess(ctx, 'quotes.view');
   const parsed = quoteIdSchema.safeParse(await params);
   const quote = parsed.success ? await getQuote(ctx, parsed.data.id) : null;
   if (!quote) notFound();

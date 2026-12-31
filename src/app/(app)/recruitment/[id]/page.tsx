@@ -15,14 +15,14 @@ import {
 } from '@/modules/recruitment/components/recruitment-tools';
 import { getOpening, listApplicants } from '@/modules/recruitment/queries';
 import { JOB_TYPE_LABELS, STAGE_LABELS, STAGES } from '@/modules/recruitment/schemas';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 import { serverEnv } from '@/server/env';
 
 export const metadata: Metadata = { title: 'Job' };
 
 export default async function OpeningPage({ params }: PageProps<'/recruitment/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'recruitment.manage');
+  requirePageAccess(ctx, 'recruitment.manage');
   const parsed = z.object({ id: z.uuid() }).safeParse(await params);
   const opening = parsed.success ? await getOpening(ctx, parsed.data.id) : null;
   if (!opening) notFound();

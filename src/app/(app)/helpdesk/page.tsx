@@ -24,7 +24,7 @@ import {
   type Queue,
 } from '@/modules/helpdesk/schemas';
 import { helpdeskAssignees } from '@/modules/helpdesk/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 import { serverEnv } from '@/server/env';
 
 export const metadata: Metadata = { title: 'Helpdesk' };
@@ -38,7 +38,7 @@ const PRIORITY_VARIANT = {
 
 export default async function HelpdeskPage({ searchParams }: PageProps<'/helpdesk'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'tickets.work');
+  requirePageAccess(ctx, 'tickets.work');
   const params = helpdeskParamsSchema.parse(await searchParams);
   const queue: Queue = params.queue ?? 'open';
   const [tickets, counts, form, people] = await Promise.all([

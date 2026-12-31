@@ -9,7 +9,7 @@ import { channelFor } from '@/modules/purchasing/channels';
 import { OrderBuilder } from '@/modules/purchasing/components/order-tools';
 import { getSupplier, listSupplierItems, listSuppliers } from '@/modules/purchasing/queries';
 import { nextDeliveryDates } from '@/modules/purchasing/schedule';
-import { hasFeature, requirePermission, requireTenantContext } from '@/server/context';
+import { hasFeature, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Place an order' };
 
@@ -18,7 +18,7 @@ const paramsSchema = z.object({ supplier: z.uuid().optional().catch(undefined) }
 export default async function NewOrderPage({ searchParams }: PageProps<'/orders/new'>) {
   const ctx = await requireTenantContext();
   if (!hasFeature(ctx, 'orders')) notFound();
-  requirePermission(ctx, 'purchasing.manage');
+  requirePageAccess(ctx, 'purchasing.manage');
   const { supplier: supplierId } = paramsSchema.parse(await searchParams);
   const [suppliers, supplier] = await Promise.all([
     listSuppliers(ctx),

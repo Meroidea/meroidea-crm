@@ -19,7 +19,7 @@ import { LEAD_TYPE_LABELS } from '@/modules/contacts/schemas';
 import { ImportReportDownload } from '@/modules/imports/components/import-report-download';
 import { getImportBatch } from '@/modules/imports/queries';
 import { IMPORT_OUTCOME_LABELS } from '@/modules/imports/schemas';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Upload report' };
 
@@ -33,7 +33,7 @@ const SHOWN_ROWS = 1000;
 
 export default async function ImportReportPage({ params }: PageProps<'/imports/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'contacts.import');
+  requirePageAccess(ctx, 'contacts.import');
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const batch = await getImportBatch(ctx, id);

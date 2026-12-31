@@ -4,6 +4,7 @@ import { createBrowserClient } from '@supabase/ssr';
 import { Eye, PenLine } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { authCookieOptions } from '@/lib/auth-cookies';
 import { publicEnv } from '@/lib/env.public';
 
 /** What one browser tab says about itself on the presence channel: ids and a flag, no words. */
@@ -38,7 +39,9 @@ export function useConversationPresence(
 
   useEffect(() => {
     if (!tenantId || !userId) return;
-    const supabase = createBrowserClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey);
+    const supabase = createBrowserClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey, {
+      cookieOptions: authCookieOptions,
+    });
     const channel = supabase.channel(`social-presence:${tenantId}`, {
       config: { private: true, presence: { key: userId } },
     });

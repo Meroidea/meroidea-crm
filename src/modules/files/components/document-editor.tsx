@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { MeroOrb } from '@/components/motion/mero-orb';
+import { authCookieOptions } from '@/lib/auth-cookies';
 import { publicEnv } from '@/lib/env.public';
 import {
   MeroAIDocumentPanel,
@@ -180,6 +181,7 @@ export function DocumentEditor({
         const sent = await createBrowserClient(
           publicEnv.supabaseUrl,
           publicEnv.supabasePublishableKey,
+          { cookieOptions: authCookieOptions },
         )
           .storage.from('documents')
           .uploadToSignedUrl(ticket.data.path, ticket.data.token, file, {
@@ -266,6 +268,7 @@ export function DocumentEditor({
       const sent = await createBrowserClient(
         publicEnv.supabaseUrl,
         publicEnv.supabasePublishableKey,
+        { cookieOptions: authCookieOptions },
       )
         .storage.from('documents')
         .uploadToSignedUrl(ticket.data.path, ticket.data.token, file, {

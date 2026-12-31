@@ -2,7 +2,7 @@ import 'server-only';
 
 import { sql } from 'drizzle-orm';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 
 import { AppError } from '@/lib/errors';
@@ -238,4 +238,13 @@ export function requirePermission(ctx: TenantContext, key: PermissionKey): void 
   if (!hasPermission(ctx, key)) {
     throw new AppError('FORBIDDEN', 'You do not have access to that.');
   }
+}
+
+/**
+ * requirePermission for a page. Someone without the permission gets the workspace's "not found"
+ * page (404). Thrown as an error it would be answered as a server fault (500), so a real fault
+ * and an ordinary refusal would look the same to the person and in the error log.
+ */
+export function requirePageAccess(ctx: TenantContext, key: PermissionKey): void {
+  if (!hasPermission(ctx, key)) notFound();
 }

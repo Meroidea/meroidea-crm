@@ -30,13 +30,13 @@ import {
   TASK_STATUSES,
 } from '@/modules/projects/schemas';
 import { formatHours } from '@/modules/roster/hours';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Project' };
 
 export default async function ProjectPage({ params }: PageProps<'/projects/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'projects.view');
+  requirePageAccess(ctx, 'projects.view');
   const canManage = hasPermission(ctx, 'projects.manage');
   const parsed = z.object({ id: z.uuid() }).safeParse(await params);
   const project = parsed.success ? await getProject(ctx, parsed.data.id) : null;

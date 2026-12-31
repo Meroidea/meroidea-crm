@@ -16,7 +16,7 @@ import { invoiceParamsSchema, type InvoiceFilter } from '@/modules/invoices/sche
 import { invoiceNumber, type InvoiceRow } from '@/modules/invoices/types';
 import { MeroAIInvoicesPanel } from '@/modules/ai/components/meroai-invoices';
 import { isAiConfigured } from '@/server/ai';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Invoices' };
 
@@ -51,7 +51,7 @@ const EMPTY: Record<InvoiceFilter, string> = {
 
 export default async function InvoicesPage({ searchParams }: PageProps<'/invoices'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'invoices.manage');
+  requirePageAccess(ctx, 'invoices.manage');
   const params = invoiceParamsSchema.parse(await searchParams);
   const status = params.status ?? 'all';
   const [{ items: invoices, nextBefore }, totals] = await Promise.all([

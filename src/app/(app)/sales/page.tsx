@@ -13,7 +13,7 @@ import { formatCalendarDate, formatMoney } from '@/lib/format';
 import { sumMoney } from '@/modules/books/money';
 import { AddDailySaleButton, DailySaleActions } from '@/modules/sales/components/daily-sales-tools';
 import { getSalesPostingChoices, listDailySales } from '@/modules/sales/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Daily sales' };
 
@@ -38,7 +38,7 @@ function lastDay(month: string): string {
 
 export default async function DailySalesPage({ searchParams }: PageProps<'/sales'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'sales.view');
+  requirePageAccess(ctx, 'sales.view');
   const today = zonedToday(ctx.tenant.timezone);
   const month = paramsSchema.parse(await searchParams).month ?? today.slice(0, 7);
   const canRecord = hasPermission(ctx, 'sales.record');

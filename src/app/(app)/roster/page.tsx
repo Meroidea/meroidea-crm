@@ -31,13 +31,13 @@ import {
 import { rosterPageParamsSchema } from '@/modules/roster/schemas';
 import { getTradingHours } from '@/modules/trading-hours/queries';
 import { isAiConfigured } from '@/server/ai';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Roster' };
 
 export default async function RosterPage({ searchParams }: PageProps<'/roster'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'rosters.view');
+  requirePageAccess(ctx, 'rosters.view');
   const canManage = hasPermission(ctx, 'rosters.manage');
   const canPay = hasPermission(ctx, 'payroll.manage');
   // MeroAI builds rosters for whoever can manage them, once the platform owner has switched the

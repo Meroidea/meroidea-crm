@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { OpportunityForm } from '@/modules/opportunities/components/opportunity-form';
 import { searchContactOptions } from '@/modules/contacts/queries';
 import { getOpportunityFormOptions } from '@/modules/opportunities/form-options';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'New opportunity' };
 
@@ -13,7 +13,7 @@ export default async function NewOpportunityPage({
   searchParams,
 }: PageProps<'/opportunities/new'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'opportunities.create');
+  requirePageAccess(ctx, 'opportunities.create');
   const params = await searchParams;
   const contactId = typeof params.contact === 'string' ? params.contact : '';
   // A contact named in the link (from its page) starts chosen, if the viewer may see it.

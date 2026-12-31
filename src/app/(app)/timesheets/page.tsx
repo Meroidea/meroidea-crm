@@ -17,13 +17,13 @@ import { getTimesheetPeriod, previousPeriodCosts } from '@/modules/timesheets/pe
 import { getOpenEntry } from '@/modules/timesheets/queries';
 import { timesheetParamsSchema } from '@/modules/timesheets/schemas';
 import { getTimesheet } from '@/modules/timesheets/sheet';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Timesheets' };
 
 export default async function TimesheetsPage({ searchParams }: PageProps<'/timesheets'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'timesheets.clock');
+  requirePageAccess(ctx, 'timesheets.clock');
   const canManage = hasPermission(ctx, 'timesheets.manage');
   const params = timesheetParamsSchema.parse(await searchParams);
   const timezone = ctx.tenant.timezone;

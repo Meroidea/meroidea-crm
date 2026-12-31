@@ -8,13 +8,13 @@ import { PageHeader } from '@/components/data/page-header';
 import { formatDateTime } from '@/lib/format';
 import { ArticleEditor } from '@/modules/kb/components/article-editor';
 import { getArticle, listCategories, portalUrl } from '@/modules/kb/queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Article' };
 
 export default async function ArticlePage({ params }: PageProps<'/kb/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'kb.manage');
+  requirePageAccess(ctx, 'kb.manage');
   const parsed = z.object({ id: z.uuid() }).safeParse(await params);
   const [article, categories] = await Promise.all([
     parsed.success ? getArticle(ctx, parsed.data.id) : null,

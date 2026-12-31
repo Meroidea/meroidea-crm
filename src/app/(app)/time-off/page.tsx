@@ -22,7 +22,7 @@ import {
   type LeaveRequestRow,
 } from '@/modules/timeoff/queries';
 import { LEAVE_STATUS_LABELS, timeOffParamsSchema } from '@/modules/timeoff/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Time off' };
 
@@ -98,7 +98,7 @@ function RequestList({
 
 export default async function TimeOffPage({ searchParams }: PageProps<'/time-off'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'timeoff.request');
+  requirePageAccess(ctx, 'timeoff.request');
   const canManage = hasPermission(ctx, 'timeoff.manage');
   const requested = timeOffParamsSchema.parse(await searchParams).view ?? 'mine';
   const view = canManage ? requested : 'mine';

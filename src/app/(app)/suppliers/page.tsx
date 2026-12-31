@@ -12,7 +12,7 @@ import { Notice } from '@/components/ui/notice';
 import { SupplierFormButton } from '@/modules/purchasing/components/supplier-tools';
 import { listSuppliers } from '@/modules/purchasing/queries';
 import { describeDeliveryDays } from '@/modules/purchasing/schedule';
-import { hasFeature, requirePermission, requireTenantContext } from '@/server/context';
+import { hasFeature, requirePageAccess, requireTenantContext } from '@/server/context';
 import { isEmailConfigured } from '@/server/email';
 
 export const metadata: Metadata = { title: 'Suppliers' };
@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: 'Suppliers' };
 export default async function SuppliersPage() {
   const ctx = await requireTenantContext();
   if (!hasFeature(ctx, 'suppliers')) notFound();
-  requirePermission(ctx, 'purchasing.manage');
+  requirePageAccess(ctx, 'purchasing.manage');
   const suppliers = await listSuppliers(ctx);
 
   return (

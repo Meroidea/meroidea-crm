@@ -9,7 +9,7 @@ import { CourseForm } from '@/modules/training/components/manage-tools';
 import { TrainingTabs } from '@/modules/training/components/training-tabs';
 import { listCoursesToManage } from '@/modules/training/queries';
 import { COURSE_STATUS_LABELS } from '@/modules/training/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Training courses' };
 
@@ -17,7 +17,7 @@ const STATUS_VARIANT = { draft: 'outline', published: 'default', archived: 'seco
 
 export default async function ManageTrainingPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'training.manage');
+  requirePageAccess(ctx, 'training.manage');
   const courses = await listCoursesToManage(ctx);
 
   return (

@@ -22,13 +22,13 @@ import {
   unpaidPayslips,
 } from '@/modules/books/queries';
 import { findReport, reportAvailable, reportHref } from '@/modules/reports/catalog';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Books' };
 
 export default async function BooksPage({ searchParams }: PageProps<'/books'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.view');
+  requirePageAccess(ctx, 'books.view');
   const settings = await getBooksSettings(ctx);
   const today = zonedToday(ctx.tenant.timezone);
   // Figures open their report in Insight → Reports (ADR-120), when the person may run it there.

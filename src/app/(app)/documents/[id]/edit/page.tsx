@@ -6,7 +6,7 @@ import { documentEditorOrigin } from '@/modules/files/editor-site';
 import { getDocument } from '@/modules/files/queries';
 import { documentIdSchema } from '@/modules/files/schemas';
 import { isAiConfigured } from '@/server/ai';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Edit document' };
 
@@ -15,7 +15,7 @@ export const maxDuration = 300;
 
 export default async function EditDocumentPage({ params }: PageProps<'/documents/[id]/edit'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'files.view');
+  requirePageAccess(ctx, 'files.view');
   const parsed = documentIdSchema.safeParse(await params);
   const document = parsed.success ? await getDocument(ctx, parsed.data.id) : null;
   if (!document) notFound();

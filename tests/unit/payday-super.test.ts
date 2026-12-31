@@ -9,7 +9,20 @@ import {
   nationalHolidays,
   quarterlyDueDate,
   superDueDate,
+  unlistedHolidays,
 } from '@/modules/payroll/payday-super';
+
+describe('national holidays missing from a business’s list', () => {
+  it('names only the ones worked and not listed', () => {
+    expect(
+      unlistedHolidays(
+        ['2026-12-26', '2026-12-25', '2026-12-25', '2026-12-24'],
+        new Set(['2026-12-26']),
+      ),
+    ).toEqual(['2026-12-25']);
+    expect(unlistedHolidays(['2027-03-26', '2027-03-27'], new Set())).toEqual(['2027-03-26']);
+  });
+});
 
 describe('business days', () => {
   it('finds Easter', () => {

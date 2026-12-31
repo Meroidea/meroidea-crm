@@ -1,6 +1,7 @@
 import { createBrowserClient } from '@supabase/ssr';
 
 import { uploadScan } from '@/components/upload/upload-scan';
+import { authCookieOptions } from '@/lib/auth-cookies';
 import { publicEnv } from '@/lib/env.public';
 import { finishDocumentUploadAction, startDocumentUploadAction } from '@/modules/documents/actions';
 import {
@@ -62,7 +63,9 @@ async function sendChecked(
     sizeBytes: file.size,
   });
   if (!ticket.ok) return ticket.error.message;
-  const sent = await createBrowserClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey)
+  const sent = await createBrowserClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey, {
+    cookieOptions: authCookieOptions,
+  })
     .storage.from('documents')
     .uploadToSignedUrl(ticket.data.path, ticket.data.token, file, {
       contentType: RECORD_FILE_FORMATS[extension].mimeType,

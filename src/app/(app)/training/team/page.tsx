@@ -10,13 +10,13 @@ import { ProgressBar } from '@/modules/training/components/progress-ring';
 import { TeamGrid } from '@/modules/training/components/team-grid';
 import { TrainingTabs } from '@/modules/training/components/training-tabs';
 import { getTeamProgress } from '@/modules/training/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Staff training' };
 
 export default async function TeamTrainingPage({ searchParams }: PageProps<'/training/team'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'training.view_all');
+  requirePageAccess(ctx, 'training.view_all');
   const view =
     z
       .object({ view: z.enum(['people', 'averages']).optional().catch(undefined) })

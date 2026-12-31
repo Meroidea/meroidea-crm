@@ -23,7 +23,7 @@ import { listActiveMembers } from '@/modules/members/queries';
 import {
   hasFeature,
   hasPermission,
-  requirePermission,
+  requirePageAccess,
   requireTenantContext,
 } from '@/server/context';
 
@@ -50,7 +50,7 @@ const VIEW_TONE = {
 export default async function LeadsPage({ searchParams }: PageProps<'/leads'>) {
   const ctx = await requireTenantContext();
   if (!hasFeature(ctx, 'leads')) notFound();
-  requirePermission(ctx, 'contacts.view');
+  requirePageAccess(ctx, 'contacts.view');
   const filters = leadQueueFiltersSchema.parse(await searchParams);
   const view: LeadView = filters.view ?? 'mine';
 

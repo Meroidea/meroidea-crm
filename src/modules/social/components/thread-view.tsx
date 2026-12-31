@@ -22,6 +22,7 @@ import { ActionButton } from '@/components/ui/action-button';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { uploadScan } from '@/components/upload/upload-scan';
+import { authCookieOptions } from '@/lib/auth-cookies';
 import { publicEnv } from '@/lib/env.public';
 import { BLOCKED_PREFIX } from '@/lib/upload-problem';
 import type { StoredCompose } from '@/modules/social/email-doc';
@@ -298,10 +299,9 @@ export function ThreadView({
         await uploadScan.refused(chosen.name, ticket.error.message);
         return router.refresh();
       }
-      const storage = createBrowserClient(
-        publicEnv.supabaseUrl,
-        publicEnv.supabasePublishableKey,
-      ).storage.from('social-media');
+      const storage = createBrowserClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey, {
+        cookieOptions: authCookieOptions,
+      }).storage.from('social-media');
       const uploaded = await storage.uploadToSignedUrl(
         ticket.data.path,
         ticket.data.token,

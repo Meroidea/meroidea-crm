@@ -16,13 +16,13 @@ import { BooksNav } from '@/modules/books/components/books-nav';
 import { ENTRY_KIND_LABELS, formatAmount } from '@/modules/books/labels';
 import { getBooksSettings, listEntries } from '@/modules/books/queries';
 import { ENTRY_KINDS, entryParamsSchema } from '@/modules/books/schemas';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Transactions' };
 
 export default async function EntriesPage({ searchParams }: PageProps<'/books/entries'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.view');
+  requirePageAccess(ctx, 'books.view');
   if (!(await getBooksSettings(ctx))) redirect('/books');
   const params = entryParamsSchema.parse(await searchParams);
   const { items, nextCursor } = await listEntries(ctx, params);

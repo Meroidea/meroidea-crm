@@ -7,13 +7,13 @@ import { zonedToday } from '@/lib/dates';
 import { listBills } from '@/modules/books/bills-queries';
 import { PayBillsForm } from '@/modules/books/components/bill-forms';
 import { getBooksSettings, listAccounts } from '@/modules/books/queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Pay bills' };
 
 export default async function PayBillsPage() {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.record');
+  requirePageAccess(ctx, 'books.record');
   if (!(await getBooksSettings(ctx))) redirect('/books');
   const [bills, accounts] = await Promise.all([
     listBills(ctx, { status: 'open' }),

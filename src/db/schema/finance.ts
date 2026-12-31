@@ -123,6 +123,10 @@ export const payslips = pgTable(
     taxWithheld: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
     /** Set when someone typed the tax: a recalculation then keeps it (ADR-097). */
     taxManual: boolean().notNull().default(false),
+    /** Why the tax still has to be entered by hand. While set, the payslip cannot be released. */
+    taxNote: text(),
+    /** What someone should look over before releasing, in plain words. */
+    reviewNotes: jsonb().$type<string[]>().notNull().default([]),
     /** Taken off before tax: salary sacrificed to super (S) and for other benefits (O). */
     salarySacrificeSuper: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
     salarySacrificeOther: numeric({ precision: 14, scale: 2 }).notNull().default('0'),

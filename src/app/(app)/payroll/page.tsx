@@ -12,7 +12,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
 import { formatCalendarDate } from '@/lib/format';
 import { listPayRuns } from '@/modules/payroll/queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Payroll' };
 
@@ -20,7 +20,7 @@ const paramsSchema = z.object({ cursor: z.iso.date().optional().catch(undefined)
 
 export default async function PayrollPage({ searchParams }: PageProps<'/payroll'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'payroll.manage');
+  requirePageAccess(ctx, 'payroll.manage');
   const { cursor } = paramsSchema.parse(await searchParams);
   const { items: runs, nextBefore } = await listPayRuns(ctx, { before: cursor });
 

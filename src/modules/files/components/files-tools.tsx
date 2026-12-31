@@ -37,6 +37,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { authCookieOptions } from '@/lib/auth-cookies';
 import { publicEnv } from '@/lib/env.public';
 import {
   createDocumentAction,
@@ -64,10 +65,9 @@ export function UploadButton({ folders }: { folders: string[] }) {
     const chosen = Array.from(files);
     if (input.current) input.current.value = '';
     startTransition(async () => {
-      const storage = createBrowserClient(
-        publicEnv.supabaseUrl,
-        publicEnv.supabasePublishableKey,
-      ).storage.from('documents');
+      const storage = createBrowserClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey, {
+        cookieOptions: authCookieOptions,
+      }).storage.from('documents');
       for (const file of chosen) {
         const parts = splitFileName(file.name);
         if (!parts) {

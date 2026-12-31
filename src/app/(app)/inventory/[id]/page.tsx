@@ -18,7 +18,7 @@ import { listSupplierItemOptions } from '@/modules/purchasing/queries';
 import {
   hasFeature,
   hasPermission,
-  requirePermission,
+  requirePageAccess,
   requireTenantContext,
 } from '@/server/context';
 
@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: 'Inventory item' };
 
 export default async function InventoryItemPage({ params }: PageProps<'/inventory/[id]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'inventory.view');
+  requirePageAccess(ctx, 'inventory.view');
   const parsed = itemIdSchema.safeParse(await params);
   const item = parsed.success ? await getItem(ctx, parsed.data.id) : null;
   if (!item) notFound();

@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { cn } from '@/lib/utils';
+import { authCookieOptions } from '@/lib/auth-cookies';
 import { publicEnv } from '@/lib/env.public';
 import {
   finishCustomerUploadAction,
@@ -75,7 +76,9 @@ async function sendChecked(
     ? await startPortalUploadAction({ ...start, requestId })
     : await startCustomerUploadAction(start);
   if (!ticket.ok) return ticket.error.message;
-  const sent = await createBrowserClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey)
+  const sent = await createBrowserClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey, {
+    cookieOptions: authCookieOptions,
+  })
     .storage.from('documents')
     .uploadToSignedUrl(ticket.data.path, ticket.data.token, file, {
       contentType: RECORD_FILE_FORMATS[extension].mimeType,

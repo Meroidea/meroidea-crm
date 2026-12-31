@@ -25,7 +25,7 @@ import { StageBadge } from '@/modules/opportunities/components/stage-badge';
 import { countOpportunitiesByStage, listOpportunities } from '@/modules/opportunities/queries';
 import { opportunityListFiltersSchema } from '@/modules/opportunities/schemas';
 import { getPipelineConfig } from '@/modules/pipelines/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Opportunities' };
 
@@ -33,7 +33,7 @@ const TONES: Record<string, CountTone> = { won: 'primary', lost: 'destructive' }
 
 export default async function OpportunitiesPage({ searchParams }: PageProps<'/opportunities'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'opportunities.view');
+  requirePageAccess(ctx, 'opportunities.view');
   const label = ctx.tenant.labels.opportunity;
   const filters = opportunityListFiltersSchema.parse(await searchParams);
   const [page, counts, pipeline, members] = await Promise.all([

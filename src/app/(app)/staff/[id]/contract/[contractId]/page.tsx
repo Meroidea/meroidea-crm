@@ -8,7 +8,7 @@ import { PrintButton } from '@/components/data/print-button';
 import { Button } from '@/components/ui/button';
 import { ContractDocument } from '@/modules/hiring/components/contract-document';
 import { getEmployee } from '@/modules/hiring/queries';
-import { requirePermission, requireTenantContext } from '@/server/context';
+import { requirePageAccess, requireTenantContext } from '@/server/context';
 
 import { letterheadOf, signaturesOf } from '../../_sections/contract-page';
 
@@ -19,7 +19,7 @@ export default async function ContractPrintPage({
   params,
 }: PageProps<'/staff/[id]/contract/[contractId]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'employees.manage');
+  requirePageAccess(ctx, 'employees.manage');
   const ids = z.object({ id: z.uuid(), contractId: z.uuid() }).safeParse(await params);
   if (!ids.success) notFound();
   const employee = await getEmployee(ctx, ids.data.id);

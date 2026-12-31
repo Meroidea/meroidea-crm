@@ -8,6 +8,7 @@ import { addDaysToDate } from '@/lib/dates';
 import { formatCalendarDate, formatMoney } from '@/lib/format';
 import {
   AuthoriseForm,
+  PeopleNotice,
   ReleaseButton,
   TaxWithheldInput,
 } from '@/modules/payroll/components/payroll-tools';
@@ -15,22 +16,24 @@ import {
   getLastEmployerDetails,
   getPayRun,
   listPayslipsForRoster,
+  listUnlistedHolidays,
   listUnpaidPeople,
 } from '@/modules/payroll/queries';
 import { formatWorked } from '@/modules/payroll/types';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Pay run' };
 
 export default async function PayRunPage({ params }: PageProps<'/payroll/[rosterId]'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'payroll.manage');
+  requirePageAccess(ctx, 'payroll.manage');
   const parsed = z.object({ rosterId: z.uuid() }).safeParse(await params);
   const run = parsed.success ? await getPayRun(ctx, parsed.data.rosterId) : null;
   if (!run) notFound();
   const payslips = run.authorisedAt ? await listPayslipsForRoster(ctx, run.id) : [];
   const drafts = payslips.filter((payslip) => payslip.status === 'draft');
   const unpaid = run.authorisedAt ? await listUnpaidPeople(ctx, run.id) : [];
+  const unlisted = run.authorisedAt ? [] : await listUnlistedHolidays(ctx, run);
   const money = (value: string, currency: string) => formatMoney(value, currency);
 
   return (
@@ -70,6 +73,17 @@ export default async function PayRunPage({ params }: PageProps<'/payroll/[roster
         </Notice>
       )}
 
+      {unlisted.length > 0 && (
+        <Notice
+          tone="warning"
+          title={`${unlisted.map(formatCalendarDate).join(' and ')} would be paid as an ordinary day`}
+        >
+          This is a national public holiday, but it is not in your public holiday list. Add it on
+          the roster, under Actions, Pay loadings and breaks, before you authorise, or anyone who
+          worked it is paid without the public holiday rate.
+        </Notice>
+      )}
+
       {!run.authorisedAt ? (
         <AuthoriseForm
           rosterId={run.id}
@@ -84,6 +98,18 @@ export default async function PayRunPage({ params }: PageProps<'/payroll/[roster
         </p>
       ) : (
         <>
+          <PeopleNotice
+            title="Tax to enter by hand before you can release"
+            people={drafts.flatMap((payslip) =>
+              payslip.taxNote ? [{ name: payslip.employeeName, reason: payslip.taxNote }] : [],
+            )}
+          />
+          <PeopleNotice
+            title="Payslips to check before releasing"
+            people={drafts.flatMap((payslip) =>
+              payslip.reviewNotes.map((reason) => ({ name: payslip.employeeName, reason })),
+            )}
+          />
           <section className="overflow-hidden rounded-xl border bg-card">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[44rem] text-sm">
@@ -142,6 +168,7 @@ export default async function PayRunPage({ params }: PageProps<'/payroll/[roster
                             id={payslip.id}
                             value={payslip.taxWithheld}
                             employeeName={payslip.employeeName}
+                            toConfirm={payslip.taxNote !== null}
                           />
                         ) : (
                           money(payslip.taxWithheld, payslip.currency)

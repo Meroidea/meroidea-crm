@@ -10,13 +10,13 @@ import { BooksNav } from '@/modules/books/components/books-nav';
 import { formatAmount } from '@/modules/books/labels';
 import { ACCOUNT_TYPES, SUBTYPE_LABELS } from '@/modules/books/packs';
 import { getBooksSettings, listAccounts, listTaxCodes } from '@/modules/books/queries';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 
 export const metadata: Metadata = { title: 'Chart of accounts' };
 
 export default async function AccountsPage({ searchParams }: PageProps<'/books/accounts'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'books.view');
+  requirePageAccess(ctx, 'books.view');
   if (!(await getBooksSettings(ctx))) redirect('/books');
   const showArchived = (await searchParams).archived === '1';
   const [accounts, taxCodes] = await Promise.all([

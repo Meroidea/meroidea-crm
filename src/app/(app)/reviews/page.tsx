@@ -15,7 +15,7 @@ import {
 } from '@/modules/reviews/components/review-tools';
 import { getReviewSummary, listReviewLinks, listReviews } from '@/modules/reviews/queries';
 import { REVIEW_STATUS_LABELS, reviewParamsSchema } from '@/modules/reviews/schemas';
-import { hasPermission, requirePermission, requireTenantContext } from '@/server/context';
+import { hasPermission, requirePageAccess, requireTenantContext } from '@/server/context';
 import { serverEnv } from '@/server/env';
 
 export const metadata: Metadata = { title: 'Reviews' };
@@ -36,7 +36,7 @@ function Stars({ rating }: { rating: number }) {
 
 export default async function ReviewsPage({ searchParams }: PageProps<'/reviews'>) {
   const ctx = await requireTenantContext();
-  requirePermission(ctx, 'reviews.view');
+  requirePageAccess(ctx, 'reviews.view');
   const canManage = hasPermission(ctx, 'reviews.manage');
   const params = reviewParamsSchema.parse(await searchParams);
   const view = params.view ?? 'inbox';
