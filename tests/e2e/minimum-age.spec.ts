@@ -1,10 +1,16 @@
 import { expect, test } from '@playwright/test';
 
+import { zonedToday } from '@/lib/dates';
+
 import { PLATFORM_OWNER_STATE } from './support/accounts';
 import { addPerson, giveDateOfBirth, onboardBusiness } from './support/flows';
 
-/** Someone who turns `age` this year on 1 January, so they are that age whatever today is. */
-const bornFor = (age: number) => `${new Date().getUTCFullYear() - age}-01-01`;
+/**
+ * Someone who turns `age` this year on 1 January, so they are that age whatever today is. The year
+ * is the business's: Sydney reaches 1 January eleven hours before UTC does.
+ */
+const bornFor = (age: number) =>
+  `${Number(zonedToday('Australia/Sydney').slice(0, 4)) - age}-01-01`;
 
 test('the platform owner sets a minimum age, and someone younger cannot get in', async ({
   page,
